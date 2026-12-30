@@ -6,7 +6,7 @@ type: product
 
 # Run a check
 
-A check is a script that an agent wrote and that nobody has read. `hostCheckWorkshop` runs it without giving it a network, a credential or another checkout, and says whether its result can be trusted. It works on macOS only. On another platform it refuses before anything starts. No command uses it yet.
+A check is a script that an agent wrote and that nobody has read. `hostCheckWorkshop` runs it without giving it a network, a credential or another checkout, and says whether its result can be trusted. It works on macOS only. On another platform it refuses before anything starts. [`hancrafted issue triage`](../../packages/issue/docs/product/close-and-ready-a-ticket.md) uses it for the evidence of a ticket.
 
 [How a check is trusted](../decision-records/0004-how-a-check-is-trusted.md) gives the reasons and the measured numbers.
 

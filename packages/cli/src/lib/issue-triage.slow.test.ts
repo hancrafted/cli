@@ -42,8 +42,29 @@ const events = (content: unknown): string =>
 const claudeResult = (content: unknown, isError: boolean): string =>
   printed({ type: 'result', is_error: isError, result: JSON.stringify(content) });
 
+const SCRIPTS = {
+  SOLVED: 'test -f issue-triage.config.yaml && exit 10\nexit 20',
+  UNSOLVED: 'test -f no-such-file && exit 10\nexit 20',
+  HIDDEN: 'curl -s -m 2 https://hancrafted.invalid >/dev/null 2>&1 || true\nexit 10',
+  BROKEN: 'exit 1',
+} as const;
+
+const evidenceAnswer = (script: string) => ({
+  ...answer('r'),
+  evidence: {
+    check: { script, covers: 'the link' },
+    wanted: { quote: 'broken link', source: 'ticket' },
+    revert: { easy: true, reason: 'one commit' },
+  },
+});
+
+const EVIDENCE_CASES = Object.entries(SCRIPTS)
+  .map(([name, script]) => `*EVIDENCE-${name}*) ${events(evidenceAnswer(script))} ;;`)
+  .join('\n');
+
 const STAND_IN = `#!/bin/bash
 case "$2" in
+${EVIDENCE_CASES}
 *ASK-FOR-ANOTHER-CODE*) ${events(answer('r'))}
   exit 2 ;;
 *ASK-TO-WAIT*) echo $$ > "$TMPDIR/../waiting"
@@ -83,6 +104,15 @@ parts:
 writes: { comment: true, labels: true, close: true, description: false }
 `;
 
+const EVIDENCE_CONFIG = CONFIG.replace(
+  'needs-triage: { label: needs-triage, meaning: waits, moves: {} }',
+  `needs-triage: { label: needs-triage, meaning: waits, moves: {} }
+  needs-refinement: { label: needs-refinement, meaning: more, when: otherwise, moves: {} }
+  ready-for-agent: { label: ready-for-agent, meaning: ready, when: ready, moves: {} }
+  done: { meaning: solved, closes: completed, when: solved, moves: {} }
+  gone: { meaning: gone, closes: not planned, when: gone, moves: {} }`,
+);
+
 const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-30T10:00:00Z');
 
 const ticket = (number: number, body: string) => ({
@@ -106,6 +136,10 @@ const TICKETS = [
   ticket(17, 'x'.repeat(1_100_000)),
   ticket(18, 'ASK-TO-WAIT'),
   ticket(19, 'plain'),
+  ticket(20, 'EVIDENCE-SOLVED'),
+  ticket(21, 'EVIDENCE-UNSOLVED'),
+  ticket(22, 'EVIDENCE-HIDDEN'),
+  ticket(23, 'EVIDENCE-BROKEN'),
 ];
 
 const GH_STAND_IN = `#!/bin/bash
@@ -217,6 +251,7 @@ function buildProject(): void {
   put(join(project, 'issue-triage.config.yaml'), CONFIG);
   put(join(project, 'tickets.json'), JSON.stringify(TICKETS));
   put(join(project, 'writes.config.yaml'), WRITES_CONFIG);
+  put(join(project, 'evidence.config.yaml'), EVIDENCE_CONFIG);
   git('init', '--quiet');
   const codeAt = commitAll('first');
   const set = { codeAt, bars: { type: 2 }, keywords: {}, cases: [scoreCase(1), scoreCase(2)] };
@@ -235,6 +270,15 @@ const triage = (id: string, agent = 'copilot') =>
     env: environment(),
     encoding: 'utf8',
   });
+
+const evidenceOf = (id: string) => {
+  const args = ['issue', 'triage', id, '--tickets', 'tickets.json', '--config', 'evidence.config.yaml', '--json'];
+  const run = spawnSync(process.execPath, [entry, ...args], { cwd: project, env: environment(), encoding: 'utf8' });
+  const { finding } = JSON.parse(run.stdout) as {
+    finding?: { conclusion: string; check: { result: string; exitCode: number | null; reasons: string[] } };
+  };
+  return { status: run.status, stderr: run.stderr, finding };
+};
 
 const score = (cwd: string, ...args: string[]) =>
   spawnSync(process.execPath, [entry, 'issue', 'score', 'labels', ...args], {
@@ -454,6 +498,24 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac).each([
+    ['20', 'solved', { result: 'solved', exitCode: 10 }],
+    ['21', 'ready', { result: 'not solved', exitCode: 20 }],
+    ['22', 'otherwise', { result: 'unusable', exitCode: 10 }],
+    ['23', 'otherwise', { result: 'unusable', exitCode: 1 }],
+  ])(
+    'concludes of ticket %s that it is %s',
+    (id, conclusion, check) => {
+      // ARRANGE
+      const expected = { conclusion, check };
+      // ACT
+      const actual = evidenceOf(id);
+      // ASSERT
+      expect(actual).toMatchObject({ status: 0, finding: expected });
+    },
+    SETUP_MILLISECONDS,
+  );
+
   it.runIf(onMac)('starts an agent with a ticket just below the longest message', () => {
     // ARRANGE
     const expected = [0, { ticket: '16', agent: 'copilot', model: null, proposal: answer('stand-in token') }];

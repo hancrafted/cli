@@ -6,7 +6,7 @@ type: product
 
 # Triage a ticket
 
-`hancrafted issue triage <ticket>` asks an agent which labels one waiting ticket should carry, checks the answer and prints it. It writes to the tracker only with `--write`, and then only what the config allows. It never writes to the repository.
+`hancrafted issue triage <ticket>` asks an agent which labels one waiting ticket should carry, checks the answer and prints it. It writes to the tracker only with `--write`, and then only what the config allows. It never writes to the repository. With a config that names states by their outcome, it also [closes a ticket or makes it ready](close-and-ready-a-ticket.md).
 
 ```sh
 hancrafted issue triage 87
@@ -19,7 +19,7 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 
 | Option | What it does |
 | --- | --- |
-| `--write` | Writes the triage comment, and the labels of each part that is on step 2. |
+| `--write` | Writes the triage comment, the labels of each part that is on step 2 and the [move of a state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
 | `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
@@ -27,7 +27,7 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
 | `--agent copilot` or `claude` | The agent. Default: `copilot`. Codex and Antigravity do not run isolated. |
 | `--model <name>`, `--effort <level>` | Passed to the agent. |
-| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. A usage or config error is text on stderr, also with this option. |
+| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `finding` and `move` with [evidence](close-and-ready-a-ticket.md), `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. A usage or config error is text on stderr, also with this option. |
 
 `hancrafted issue refine` is a reserved name and has no command yet.
 
@@ -59,7 +59,7 @@ The steps have a fixed order:
 2. It reads the ticket and runs the agent.
 3. It reads the ticket again. When the ticket is closed by then, is not waiting any more, or its title, body, labels or comments changed, it writes nothing and reports the dropped decision. A comment by anyone counts as a change.
 4. It saves a note before a write on this machine, with the labels that it is about to set. When that fails, it writes nothing to GitHub.
-5. It sets the labels, then writes the comment, which says what happened to the labels.
+5. It sets the labels, then writes the comment, which says what happened to the labels. A run that also moves the ticket has [another order](close-and-ready-a-ticket.md#when-triage-moves-the-ticket).
 6. It [records the decision](read-and-overrule-decisions.md#records). When that fails, the run fails and names what was written.
 
 - **Labels:** only for a field whose part is on step 2. The command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
@@ -101,10 +101,11 @@ The config holds what differs from project to project. The procedure of the agen
 | `parts.<name>.step` | `1` shows the proposal, `2` lets `--write` write it. |
 | `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, such as `2026-12-30T10:00:00Z`. |
 | `parts.<name>.after` | Parts that have to be on step 2 before this one can be. |
-| `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. Nothing closes a ticket yet. |
+| `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. `close` covers each state with `closes`. |
+| `states.<name>.when`, `decisions`, `prepare` | See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |
 | `writes.description` | Nothing reads this key yet. |
 
-The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case. No move is made yet.
+The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case.
 
 You switch a part on in the config file. Triage never changes that file:
 
@@ -129,9 +130,9 @@ done
 
 ## What is refused
 
-The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. A refusal names such a brace. It prints a proposal only when all of this holds, and otherwise lists every problem:
+The agent answers with one JSON object that holds `fields`, with [evidence](close-and-ready-a-ticket.md#what-the-agent-offers) also `evidence`, and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. A refusal names such a brace. It prints a proposal only when all of this holds, and otherwise lists every problem:
 
-- There is no key besides `fields`. A `state` in particular is refused, because code decides the state.
+- There is no other key. A `state` in particular is refused, because code decides the state.
 - Each field of the config is there, and there is no other field and no other value.
 - The number of choices fits `choose`, `none` stands alone, and no value comes twice.
 - Each choice has a reason and a quote, and the quote is in the title, the body or one comment of the ticket. Runs of white space count as one space. Characters that nobody sees, such as a zero-width space, do not count as text.
@@ -152,7 +153,7 @@ A ticket can be too long. The message with the skill, the fields and the ticket 
 
 ## What leaves the machine
 
-The title, the body and the text of each comment by a person who may write go to the model host of the agent, together with the fields of the config and the skill. With `--tickets`, all comments go there. The agent may read the files of the copy of the repository and send them too. Authors and labels of the ticket are not sent.
+The title, the body and the text of each comment by a person who may write go to the model host of the agent, together with the fields of the config and the skills, and with evidence the patterns of `decisions`. With `--tickets`, all comments go there. The agent may read the files of the copy of the repository and send them too. Authors and labels of the ticket are not sent.
 
 With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The words of a quote are in the ticket already, but the agent chooses which words it quotes. That choice can carry a few bits to a stranger whose ticket asked for it. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
 

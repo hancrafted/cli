@@ -12,25 +12,41 @@ states:
     meaning: The ticket waits for triage.
     moves:
       needs-refinement: human
-      ready-for-agent: human
-      done: human
-      no-longer-applicable: human
+      ready-for-agent: triage
+      done: triage
+      no-longer-applicable: triage
   needs-refinement:
     label: needs-refinement
     meaning: A person has to say more before an agent can build it.
+    when: otherwise
     moves: {}
   ready-for-agent:
     label: ready-for-agent
     meaning: An agent can build it without a question.
+    when: ready
     moves: {}
   done:
     meaning: What the ticket asks for is already true in the repository.
     closes: completed
+    when: solved
     moves: {}
   no-longer-applicable:
     meaning: What the ticket is about no longer exists.
     closes: not planned
+    when: gone
     moves: {}
+
+# The documents that hold decisions. The agent reads them to find what a wanted behaviour contradicts.
+decisions:
+  - .archgate/adrs/*.md
+  - docs/vision/*.md
+  - docs/decision-records/*.md
+  - packages/*/docs/decision-records/*.md
+
+# Runs in the copy of the commit before the agent and before each check, outside the sandbox and with a network. It
+# runs no script of a package.
+prepare:
+  - npm ci --ignore-scripts --no-audit --no-fund
 
 fields:
   type:
