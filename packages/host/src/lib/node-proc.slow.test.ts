@@ -40,12 +40,13 @@ const folder = fs.makeTemporaryDirectory('signal-test-');
 const args = ['-e', ${JSON.stringify(agent)}];
 const request = { command: process.execPath, args, cwd: folder, environment: machine.baseEnvironment() };
 void proc.run({ ...request, output: 'capture', ${limit} }).then(() => console.log('went on'));
-const wait = setInterval(() => {
+const tellPids = () => {
   const read = fs.read(folder + '/pids');
   if (read.kind !== 'text' || !/^\\d+ \\d+$/.test(read.text)) return;
   clearInterval(wait);
   console.log(JSON.stringify({ folder, pids: [...new Set(read.text.split(' ').map(Number))] }));
-}, 20);
+};
+const wait = setInterval(tellPids, 20);
 `;
 
 const FOLDERS_COME_AND_GO = `

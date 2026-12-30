@@ -83,7 +83,7 @@ const MODEL_OF_A_MESSAGE_BY_THE_CLI = '<synthetic>';
 const isModelOutput = ({ type, message }: StreamEvent): boolean =>
   type === 'assistant' &&
   message?.model !== MODEL_OF_A_MESSAGE_BY_THE_CLI &&
-  (message?.content ?? []).some((block) => block.type !== 'text' || block.text?.trim() !== '');
+  (message?.content ?? []).some(({ text }) => text?.trim() !== '');
 
 export const claudeModelAnswered = (stdout: string): boolean => eventsOf(stdout).some(isModelOutput);
 

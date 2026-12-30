@@ -264,6 +264,17 @@ describe('failure cases', () => {
     expect(resultOf(actual)).toMatchObject({ results: { 'case-03': { agent: { kind: 'refused' } } } });
   });
 
+  it('names no unclosed brace for a refused proposal that is complete', async () => {
+    // ARRANGE
+    const answer = (task: AgentTask) =>
+      titleIn(task.message) === 'Tidy the workflow' ? { output: '{"a":1}' } : answerFor(RIGHT, task);
+    // ACT
+    const actual = await score({ answer });
+    // ASSERT
+    expect(actual.out).toMatch(/issues\/30\): validate the proposal: /);
+    expect(actual.out).not.toContain('is never closed');
+  });
+
   const RUN = ['--model', 'm'];
 
   const REFUSED: readonly (readonly [string, World, string])[] = [
@@ -500,8 +511,8 @@ describe('edge cases', () => {
     ['silence of the model with code 0', { output: '', modelAnswered: false, stderr: 'quota exceeded' }, 'run-failed'],
     ['an answer that starts like an error', { output: 'error: I cannot decide.' }, 'refused'],
     ['a timeout before the model said anything', { timedOut: true, modelAnswered: false }, 'run-failed'],
-    ['a triage of more than 10 minutes', { timedOut: true, modelAnswered: true }, 'refused'],
-    ['a timeout that tells nothing about the model', { timedOut: true }, 'refused'],
+    ['a triage of more than 10 minutes', { timedOut: true, exitCode: -1, modelAnswered: true }, 'refused'],
+    ['a timeout that tells nothing about the model', { timedOut: true, exitCode: -1 }, 'refused'],
     ['an answer that is no proposal', { output: '{"fields":{}}' }, 'refused'],
   ];
 

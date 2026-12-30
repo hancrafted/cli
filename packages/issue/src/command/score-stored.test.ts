@@ -134,6 +134,21 @@ describe('failure cases', () => {
     expect(actual.out).toMatch(/case-15\]\(.*\): not asked/);
   });
 
+  it('counts only failures of Jev in a row, and none for a refusal', async () => {
+    // ARRANGE
+    const cases = Array.from({ length: 7 }, (_, index) => ({ ...scoreSet().cases[0], id: `case-1${index}` }));
+    const set = { ...scoreSet(), cases };
+    const first = await score({ set });
+    const jev = jevStandIn((_init, count) =>
+      count % 3 === 0 ? Response.json({ answers: { q0: { type: 'refusal' } } }) : new Response('', { status: 402 }),
+    );
+    // ACT
+    const actual = await after(first, '--jev', { set, apiKey: KEY, fetch: jev.fetch });
+    // ASSERT
+    expect(jev.asked.length).toBe(cases.length);
+    expect(actual.err).not.toContain('in a row');
+  });
+
   it('asks Jev a second time only for the cases without an answer, and a refusal is an answer', async () => {
     // ARRANGE
     const first = await score();
@@ -248,6 +263,18 @@ describe('edge cases', () => {
     const jev = jevStandIn();
     // ACT
     await after(first, '--jev', { apiKey: KEY, fetch: jev.fetch, config: otherMeaning() });
+    // ASSERT
+    expect(jev.asked).toHaveLength(4);
+  });
+
+  it('asks Jev for every case again when the answers are of another model of Jev', async () => {
+    // ARRANGE
+    const first = await after(await score(), '--jev', { apiKey: KEY, fetch: jevStandIn().fetch });
+    const whole = resultOf(first) as { jev: object };
+    const older = JSON.stringify({ ...whole, jev: { ...whole.jev, model: 'typesafe/jev-1.0.0' } });
+    const jev = jevStandIn();
+    // ACT
+    await after(first, '--jev', { apiKey: KEY, fetch: jev.fetch, files: { [fileOf(first)]: older } });
     // ASSERT
     expect(jev.asked).toHaveLength(4);
   });
