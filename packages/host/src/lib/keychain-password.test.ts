@@ -17,7 +17,12 @@ describe('success cases', () => {
     // ASSERT
     expect(actual).toBe('made-up-password');
     expect(ports.ran()).toMatchObject([
-      { command: '/usr/bin/security', args: ['find-generic-password', '-s', 'made-up-service', '-w'] },
+      {
+        command: '/usr/bin/security',
+        args: ['find-generic-password', '-s', 'made-up-service', '-w'],
+        output: 'capture',
+        timeoutMilliseconds: 60_000,
+      },
     ]);
   });
 });

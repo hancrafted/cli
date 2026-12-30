@@ -98,7 +98,7 @@ The command reads the key from your login keychain, once and only when a case is
 security add-generic-password -U -a "$USER" -s hancrafted-requesty -T "" -w
 ```
 
-`-w` must be the last option and have no value: `security` then asks for the key, so it does not get into the history of your shell. `-T ""` trusts no program, so macOS asks you before the key is read. Choose "Allow". After "Always Allow", or without `-T ""`, every program of your user can read the key without a question. Answer within a minute, else the command stops without a request. Give the key a low spending limit at requesty.ai, and allow it `typesafe/jev-1.16.0`.
+`-w` must be the last option and have no value: `security` then asks for the key, so it does not get into the history of your shell. `-T ""` trusts no program, so macOS asks you before the key is read. Choose "Allow", and only right after you started `--jev` yourself: the question looks the same when another program asks through `security`. After "Always Allow", or without `-T ""`, every program of your user can read the key without a question. Answer within a minute, else the command stops without a request. Give the key a low spending limit at requesty.ai, and allow it `typesafe/jev-1.16.0`.
 
 ```sh
 EVALS_LIVE=1 hancrafted issue score labels --jev <result.json>

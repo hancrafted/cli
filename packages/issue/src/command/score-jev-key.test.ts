@@ -44,7 +44,7 @@ describe('failure cases', () => {
     const actual = await after(first, '--jev', { ...world, fetch: jev.fetch });
     // ASSERT
     expect([actual.code, jev.asked, actual.textOf('.json')]).toEqual([2, [], first.textOf('.json')]);
-    expect(actual.err).toContain(`the keychain gave none for the service ${SERVICE}`);
+    expect(actual.err).toContain(`the keychain gave no usable one for the service ${SERVICE}`);
   });
 
   it('says how to store the key without typing it into the command line', async () => {
