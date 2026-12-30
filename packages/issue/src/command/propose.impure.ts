@@ -1,6 +1,8 @@
 import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import type { TriageConfig } from '../config/config.types.ts';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
+import type { FileFormat } from '../ticket/ticket-file.types.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
 import { modelAnswered, notWaiting } from '../triage/judge-run.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
@@ -22,8 +24,13 @@ async function step<Result>(name: string, work: () => Result | Promise<Result>):
   }
 }
 
-const sourceOf = ({ ports, args, tracked, cwd }: TriageRequest): TicketSource =>
-  tracked?.tracker ?? fileTicketSource(ports, under(cwd, args.tickets ?? ''));
+export const fileFormatOf = ({ ticketFile, states, waiting }: TriageConfig): FileFormat => ({
+  mapping: ticketFile,
+  waitingLabel: states[waiting]?.label ?? '',
+});
+
+const sourceOf = ({ ports, args, tracked, cwd, config }: TriageRequest): TicketSource =>
+  tracked?.tracker ?? fileTicketSource(ports, under(cwd, args.tickets ?? ''), fileFormatOf(config));
 
 async function waitingReading(request: TriageRequest): Promise<Reading> {
   const { args, config, tracked } = request;

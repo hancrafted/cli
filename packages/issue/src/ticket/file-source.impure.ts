@@ -1,6 +1,8 @@
 import type { AbsolutePath, Fs, Ports } from '@hancrafted/kernel';
-import { numberOf, ticketFrom } from './ticket-json.pure.ts';
-import type { TicketSource } from './ticket.types.ts';
+import { fileEntries } from './file-entries.pure.ts';
+import type { FileEntry, FileFormat, FileSource } from './ticket-file.types.ts';
+
+const GH_FORMAT: FileFormat = { waitingLabel: '' };
 
 function ticketsIn(fs: Fs, file: AbsolutePath): readonly unknown[] {
   const read = fs.read(file);
@@ -15,12 +17,19 @@ function ticketsIn(fs: Fs, file: AbsolutePath): readonly unknown[] {
   return document;
 }
 
-export function fileTicketSource({ fs }: Pick<Ports, 'fs'>, file: AbsolutePath): TicketSource {
+export function fileTicketSource(
+  { fs }: Pick<Ports, 'fs'>,
+  file: AbsolutePath,
+  format: FileFormat = GH_FORMAT,
+): FileSource {
+  const entries = (): readonly FileEntry[] => fileEntries(ticketsIn(fs, file), format);
   return {
+    entries,
     async read(id) {
-      const found = ticketsIn(fs, file).find((ticket) => numberOf(ticket) === Number(id));
+      const found = entries().find((entry) => entry.id === id);
       if (found === undefined) throw new Error(`there is no ticket ${id} in ${file}`);
-      return ticketFrom(found, id);
+      if ('problem' in found) throw new Error(found.problem);
+      return found.ticket;
     },
   };
 }

@@ -69,19 +69,24 @@ function agentArgs({ options, switches }: Words): AgentArgs | string {
   };
 }
 
-function ticketProblem(tickets: readonly string[]): string | undefined {
+const CONTROL_OR_BIDIRECTIONAL = /[\p{Cc}\p{Bidi_Control}]/u;
+
+function ticketProblem(tickets: readonly string[], fromFile: boolean): string | undefined {
   if (tickets.length !== 1) return 'triage needs one ticket';
-  if (COUNT.test(tickets[0] ?? '')) return undefined;
-  return `a ticket is a number such as 12, not ${JSON.stringify(tickets[0])}`;
+  const [ticket = ''] = tickets;
+  if (fromFile) {
+    return CONTROL_OR_BIDIRECTIONAL.test(ticket) ? 'the name of a ticket holds no control character' : undefined;
+  }
+  return COUNT.test(ticket) ? undefined : `a ticket is a number such as 12, not ${JSON.stringify(ticket)}`;
 }
 
 function oneOf(words: Words): IssueArgs {
   const [, ...tickets] = words.positionals;
-  const problem = ticketProblem(tickets) ?? misplaced(words, 'triage', 'triage of one ticket');
+  const file = words.options['--tickets'];
+  const problem = ticketProblem(tickets, file !== undefined) ?? misplaced(words, 'triage', 'triage of one ticket');
   if (problem !== undefined) return usage(problem);
   const shared = agentArgs(words);
   if (typeof shared === 'string') return usage(shared);
-  const file = words.options['--tickets'];
   if (shared.write && file !== undefined) return usage('--write needs the tracker: a ticket file takes no writes');
   return { kind: 'triage', args: { ...shared, ticket: tickets[0] ?? '', tickets: file } };
 }

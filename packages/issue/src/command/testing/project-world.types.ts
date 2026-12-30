@@ -1,0 +1,11 @@
+import type { AgentAnswer, AgentTask } from '@hancrafted/kernel';
+
+export interface ProjectWorld {
+  readonly argv?: readonly string[];
+  readonly config?: unknown;
+  readonly tickets?: unknown;
+  readonly answer?: (task: AgentTask) => Partial<AgentAnswer> | Promise<Partial<AgentAnswer>>;
+  readonly files?: Readonly<Record<string, string>>;
+  readonly commit?: string;
+  readonly variables?: Readonly<Record<string, string>>;
+}

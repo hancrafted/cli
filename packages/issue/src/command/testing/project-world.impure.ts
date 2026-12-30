@@ -1,0 +1,66 @@
+import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath, AgentAnswer, AgentTask, Io } from '@hancrafted/kernel';
+import { stringify } from 'yaml';
+import { projectConfig, projectTickets } from '../../fixtures/project-fixtures.pure.ts';
+import { createIssueCommand } from '../../index.ts';
+import type { ProjectWorld } from './project-world.types.ts';
+
+export const PROJECT = '/shop' as AbsolutePath;
+
+export const COMMIT = 'a'.repeat(40);
+
+interface Field {
+  readonly rules?: readonly string[];
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
+const RULE = /^"(.+)" is (\w+)$/;
+
+const lineAfter = (message: string, start: string): string => {
+  const lines = message.split('\n');
+  return lines[lines.findIndex((line) => line.startsWith(start)) + 1] ?? '';
+};
+
+export const ticketIn = ({ message }: AgentTask): { title: string; body: string } =>
+  JSON.parse(lineAfter(message, 'The next line is the ticket')) as { title: string; body: string };
+
+function chosen({ rules = [], values }: Field, body: string): string {
+  const hit = rules.map((rule) => RULE.exec(rule)).find((match) => match !== null && body.includes(match[1] ?? ''));
+  return hit?.[2] ?? Object.keys(values).at(-1) ?? '';
+}
+
+export function byTheRules(task: AgentTask): Partial<AgentAnswer> {
+  const fields = JSON.parse(lineAfter(task.message, 'The next line is the fields')) as Record<string, Field>;
+  const { title, body } = ticketIn(task);
+  const answered = Object.entries(fields).map(([name, field]) => {
+    const value = chosen(field, body);
+    return [name, [{ value, reason: `it is ${value}`, quote: title }]];
+  });
+  return { output: JSON.stringify({ fields: Object.fromEntries(answered) }) };
+}
+
+const filesOf = ({ config = projectConfig(), tickets = projectTickets(), files = {} }: ProjectWorld) => ({
+  [`${PROJECT}/issue-triage.config.yaml`]: stringify(config),
+  [`${PROJECT}/tickets.json`]: JSON.stringify(tickets),
+  ...files,
+});
+
+export async function inProject(world: ProjectWorld = {}) {
+  const ports = memoryPorts({
+    files: filesOf(world),
+    assets: { 'packages/issue/assets/triage/SKILL.md': '# Triage' },
+    variables: world.variables ?? {},
+    startedAt: Date.parse('2026-12-30T10:00:00Z'),
+    respond: () => ({ code: 0, stdout: `${world.commit ?? COMMIT}\n`, stderr: '', milliseconds: 1 }),
+  });
+  const agentHarness = memoryAgentHarness({ run: world.answer ?? byTheRules });
+  const told = { out: '', err: '' };
+  const io: Io = {
+    out: (text) => void (told.out += text),
+    err: (text) => void (told.err += text),
+    readStdin: async () => '',
+  };
+  const command = createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' });
+  const code = await command.run(world.argv ?? ['triage', '--all', '--tickets', 'tickets.json'], io, PROJECT);
+  return { code, ...told, ports, tasks: agentHarness.tasks(), ran: ports.ran() };
+}
