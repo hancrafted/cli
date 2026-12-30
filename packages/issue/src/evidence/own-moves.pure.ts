@@ -1,4 +1,5 @@
 import type { Records } from '../record/decision.types.ts';
+import { timeOfMove } from './landing.pure.ts';
 import type { OwnMove } from './move.types.ts';
 
 export function ownMoves({ decisions, intents }: Records): readonly OwnMove[] {
@@ -9,7 +10,7 @@ export function ownMoves({ decisions, intents }: Records): readonly OwnMove[] {
   const unfinished = intents.flatMap(({ id, ticket, move }) =>
     move === undefined || finished.has(id) ? [] : [{ ...move, id, ticket, made: 'unknown' as const }],
   );
-  return [...recorded, ...unfinished].sort((left, right) => Date.parse(left.at) - Date.parse(right.at));
+  return [...recorded, ...unfinished].sort((left, right) => timeOfMove(left) - timeOfMove(right));
 }
 
 export const closedByTriage = (records: Records, ticket: string): boolean =>

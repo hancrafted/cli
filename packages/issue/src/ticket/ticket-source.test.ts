@@ -43,7 +43,7 @@ describe('success cases', () => {
       variables: { PATH: '/usr/bin', GIT_DIR: '/x', GIT_SSH_COMMAND: 'x' },
       respond: () => ({ code: 0, stdout: JSON.stringify(ghTicket()), stderr: '', milliseconds: 1 }),
     });
-    const fields = 'number,title,body,labels,state,author,updatedAt,comments,url';
+    const fields = 'number,labels,state,stateReason,closedAt,title,body,author,updatedAt,comments,url';
     const expected = {
       command: 'gh',
       args: ['issue', 'view', '12', '--repo', 'octocat/tools', '--json', fields],
@@ -163,7 +163,7 @@ describe('edge cases', () => {
       const ticket = await source.read('12');
       // ASSERT
       expect(ticket.comments.map((comment) => comment.text)).toEqual([marked, 'mine']);
-      expect(ticket.ownComments).toEqual({ newest: '7', count: 1 });
+      expect(ticket.ownComments).toEqual({ newest: '7', count: 1, author: 'hubot' });
     },
   );
 
@@ -182,7 +182,7 @@ describe('edge cases', () => {
     // ACT
     const ticket = await source.read('12');
     // ASSERT
-    expect(ticket.ownComments).toEqual({ newest: '9', count: 2 });
+    expect(ticket.ownComments).toEqual({ newest: '9', count: 2, author: 'hubot' });
   });
 
   it.each(SUBJECTS)('reads a closed ticket of $name with no body and a deleted author', async (subject) => {

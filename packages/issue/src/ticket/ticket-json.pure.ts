@@ -11,10 +11,12 @@ import {
 import type { Check } from '../config/shape.types.ts';
 import { PullRequestError } from './tracker-error.pure.ts';
 import { isTriageComment } from './triage-comment.pure.ts';
-import type { TrackerTicket } from './ticket-json.types.ts';
-import type { OwnComments, Ticket } from './ticket.types.ts';
+import type { TrackerState, TrackerTicket } from './ticket-json.types.ts';
+import type { OwnComments, Ticket, TicketState } from './ticket.types.ts';
 
-export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments,url';
+export const STATE_FIELDS = 'number,labels,state,stateReason,closedAt';
+
+export const TICKET_FIELDS = `${STATE_FIELDS},title,body,author,updatedAt,comments,url`;
 
 const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
 
@@ -42,22 +44,44 @@ function ownCommentsOf(comments: readonly TrackerComment[]): OwnComments {
   if (newest === undefined) return { count: 0 };
   const id = COMMENT_ID.exec(newest.url ?? '')?.[1];
   if (id === undefined) throw new Error(`cannot read the id of the comment ${newest.url}`);
-  return { newest: id, count: own.length };
+  const { author: by } = newest;
+  return { newest: id, count: own.length, ...(by?.login === undefined ? {} : { author: by.login }) };
 }
 
-const ticketShape = objectOf({
+const textOrNull: Check = (value, path) => (value === null ? [] : anyText(value, path));
+
+const state = {
   required: {
     number: ticketNumber,
-    title: filledText,
-    body: anyText,
     labels: listOf(objectOf({ required: { name: filledText }, othersAllowed: true })),
     state: filledText,
-    updatedAt: filledText,
-    comments: listOf(comment),
   },
-  optional: { author, url: anyText },
+  optional: { stateReason: textOrNull, closedAt: textOrNull },
+};
+
+const ticketShape = objectOf({
+  required: { ...state.required, title: filledText, body: anyText, updatedAt: filledText, comments: listOf(comment) },
+  optional: { ...state.optional, author, url: anyText },
   othersAllowed: true,
 });
+
+const stateShapes = listOf(objectOf({ ...state, othersAllowed: true }));
+
+const filled = (text: string | null | undefined): text is string => text !== null && text !== undefined && text !== '';
+
+const stateOf = (read: TrackerState): TicketState => ({
+  id: String(read.number),
+  labels: read.labels.map((label) => label.name),
+  open: read.state.toUpperCase() === 'OPEN',
+  ...(filled(read.stateReason) ? { closedAs: read.stateReason.toLowerCase().replaceAll('_', ' ') } : {}),
+  ...(filled(read.closedAt) ? { closedAt: Date.parse(read.closedAt) } : {}),
+});
+
+export function statesFrom(document: unknown): readonly TicketState[] {
+  const problems = stateShapes(document, 'answer');
+  if (problems.length > 0) throw new Error(`cannot read the answer of gh: ${problems.join('; ')}`);
+  return (document as readonly TrackerState[]).map(stateOf);
+}
 
 export const numberOf = (document: unknown): unknown => valueAt(document, 'number');
 
@@ -74,11 +98,9 @@ function answerAbout(document: unknown, id: string): TrackerTicket {
 export function ticketFrom(document: unknown, id: string): Ticket {
   const read = answerAbout(document, id);
   return {
-    id: String(read.number),
+    ...stateOf(read),
     title: read.title,
     body: read.body,
-    labels: read.labels.map((label) => label.name),
-    open: read.state.toUpperCase() === 'OPEN',
     author: read.author?.login ?? '',
     updatedAt: read.updatedAt,
     comments: read.comments

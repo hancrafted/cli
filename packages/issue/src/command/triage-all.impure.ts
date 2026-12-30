@@ -6,6 +6,7 @@ import { notWaiting } from '../triage/judge-run.pure.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
 import { skillsSent } from '../evidence/skills-text.impure.ts';
+import { severalStates } from '../triage/several-states.pure.ts';
 import type { AllArgs } from './args.types.ts';
 import { decisionOf } from './decision.impure.ts';
 import type { Tracked, Triage } from './issue-command.types.ts';
@@ -68,9 +69,11 @@ async function one(all: All, started: Started): Promise<Result> {
   const skipped = (reason: string): Result => said(all, id, { kind: 'skipped', reason });
   const ticket = await tracker.read(id);
   if (notWaiting(ticket, config) !== undefined) return skipped('it is not waiting any more');
-  if (!(await tracker.mayWrite(ticket.author))) {
-    record(all, started, { kind: 'skipped', reason: NO_ACCESS, reading: privateReading(ticket) });
-    return skipped(NO_ACCESS);
+  const several = severalStates(ticket, config);
+  const left = several ?? ((await tracker.mayWrite(ticket.author)) ? undefined : NO_ACCESS);
+  if (left !== undefined) {
+    record(all, started, { kind: 'skipped', reason: left, reading: privateReading(ticket) });
+    return skipped(left);
   }
   const reading = await readingOf(tracker, ticket);
   if (!args.again && wasTriaged(all, reading)) return skipped('already triaged');

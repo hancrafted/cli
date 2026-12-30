@@ -7,7 +7,8 @@ function labelsText({ written, plan }: Pick<Writes, 'written' | 'plan'>): string
 
 export function writtenText(writes: Pick<Writes, 'written' | 'plan'>): string {
   const comment = writes.written.comment === undefined ? undefined : 'the comment';
-  const moved = writes.written.move === undefined ? undefined : `the state ${writes.written.move.to}`;
+  const { move } = writes.written;
+  const moved = move === undefined ? undefined : `${move.made === true ? '' : 'perhaps '}the state ${move.to}`;
   const parts = [comment, labelsText(writes), moved].filter((part) => part !== undefined);
   return parts.length === 0 ? 'Nothing was written to the ticket' : `Written to the ticket: ${parts.join(', ')}`;
 }

@@ -52,12 +52,17 @@ function labelsLine({ written, plan }: Triaged): string | undefined {
   return written.labels.length === 0 ? undefined : `Labels set: ${listed(written.labels)}.`;
 }
 
+const MADE: Readonly<Record<string, (to: string) => string>> = {
+  true: (to) => `Triage moved the ticket to ${to}.`,
+  half: (to) => `Triage moved the ticket only by half to ${to}.`,
+  unknown: (to) => `It is unknown whether triage moved the ticket to ${to}.`,
+};
+
 function movedLine({ written, move }: Triaged): string | undefined {
   const made = written.move;
-  if (made?.made === 'unknown') return `It is unknown whether triage moved the ticket to ${printable(made.to)}.`;
-  if (made !== undefined) return `Triage moved the ticket to ${printable(made.to)}.`;
+  if (made !== undefined) return MADE[String(made.made)]?.(printable(made.to));
   if (move?.kind !== 'shown') return undefined;
-  return `The state stays, ${printable(move.to)} is only proposed: ${printable(move.why)}.`;
+  return `The state stays, ${printable(move.to)} is only proposed: ${printable(move.why.join(', '))}.`;
 }
 
 function writtenLines(triaged: Triaged): readonly string[] {
@@ -129,11 +134,23 @@ const offered = ({ proposal, finding }: Extract<Triaged['outcome'], { readonly k
   ...(finding === undefined ? {} : { finding: printableFinding(finding) }),
 });
 
-function resultOf(args: TriageArgs, { outcome, kind, reasons, written }: Triaged): object {
+const movedTo = ({ move, written }: Triaged): object =>
+  move === undefined
+    ? {}
+    : {
+        move: {
+          to: move.to,
+          made: written.move?.made ?? false,
+          ...(move.kind === 'shown' ? { reasons: move.why.map(printable) } : {}),
+        },
+      };
+
+function resultOf(args: TriageArgs, triaged: Triaged): object {
+  const { outcome, kind, reasons, written } = triaged;
   const proposal = outcome.kind === 'proposed' && (args.write || kind === 'triaged') ? offered(outcome) : {};
   const problems = kind === 'failed' ? { problems: reasons.map(printable) } : {};
   const dropped = kind === 'dropped' ? { dropped: reasons } : {};
-  return { ...proposal, ...problems, ...dropped, ...(args.write ? { written } : {}) };
+  return { ...proposal, ...problems, ...dropped, ...movedTo(triaged), ...(args.write ? { written } : {}) };
 }
 
 function jsonText(args: TriageArgs, triaged: Triaged): string {

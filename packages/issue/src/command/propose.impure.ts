@@ -9,6 +9,7 @@ import type { Outcome } from '../triage/outcome.types.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
 import { runTriage } from '../triage/run-triage.impure.ts';
+import { severalStates } from '../triage/several-states.pure.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { TriageRequest } from './issue-command.types.ts';
 import { readingOf } from './read-permissions.impure.ts';
@@ -33,7 +34,7 @@ async function waitingReading(request: TriageRequest): Promise<Reading> {
   if (request.reading !== undefined) return request.reading;
   const ticket = await step('read the ticket', () => sourceOf(request).read(args.ticket));
   await step('check the ticket', () => {
-    const problem = notWaiting(ticket, config);
+    const problem = notWaiting(ticket, config) ?? severalStates(ticket, config);
     if (problem !== undefined) throw new Error(problem);
   });
   if (tracked === undefined) return privateReading(ticket);

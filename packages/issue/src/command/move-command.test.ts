@@ -76,8 +76,11 @@ describe('success cases', () => {
     // ACT
     await subject.run(...WRITE);
     // ASSERT
-    expect(subject.intents()[0]?.move).toEqual({ to: 'done', when: 'solved', at: '2026-12-30T10:00:01.000Z' });
-    expect(subject.records()[0]?.written).toMatchObject({ move: { to: 'done', made: true } });
+    const move = { to: 'done', when: 'solved', at: '2026-12-30T10:00:01.000Z', since: '2026-12-01T00:00:00Z' };
+    expect(subject.intents()[0]?.move).toEqual({ ...move, seenAt: '2026-12-01T00:00:00Z' });
+    expect(subject.records()[0]?.written).toMatchObject({
+      move: { ...move, seenAt: '2026-12-30T10:00:01Z', made: true, landedAt: '2026-12-30T10:00:01.000Z' },
+    });
   });
 });
 
@@ -164,12 +167,15 @@ describe('failure cases', () => {
     const subject = moving({ evidence: SOLVED });
     await subject.run(...WRITE);
     subject.github.add(13);
-    subject.github.failures.add('issue view 12');
+    subject.github.reopen(12);
+    subject.github.failures.add('api repos/octocat/tools/issues/12/events');
     // ACT
     const actual = await subject.run('triage', '13', '--write');
     // ASSERT
     expect(subject.github.tickets.get(13)?.open).toBe(true);
-    expect(actual.out).toContain('closing behaves as on step 1');
+    expect(actual.out).toContain(
+      'closing behaves as on step 1, because ticket 12, which triage moved to done, cannot be read: ',
+    );
   });
 
   it('records a move whose end nobody knows as unknown', async () => {

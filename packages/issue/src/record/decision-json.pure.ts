@@ -33,12 +33,14 @@ const made = {
 
 const target = { to: filledText, when: oneOf(...CONCLUSIONS), at: dateTime };
 
+const whereFrom = { since: dateTime, seenAt: dateTime };
+
 const madeMove: Check = (value, path) =>
-  value === true || value === 'unknown' ? [] : [`${path}: must be true or "unknown"`];
+  [true, 'half', 'unknown'].includes(value as string) ? [] : [`${path}: must be true, "half" or "unknown"`];
 
 const intentShape = objectOf({
   required: { ...made, labels: texts },
-  optional: { move: objectOf({ required: target }) },
+  optional: { move: objectOf({ required: target, optional: whereFrom }) },
 });
 
 const decisionShape = objectOf({
@@ -61,7 +63,7 @@ const decisionShape = objectOf({
       optional: {
         comment: oneOf('created', 'updated'),
         ownComments: aNumber,
-        move: objectOf({ required: { ...target, made: madeMove } }),
+        move: objectOf({ required: { ...target, made: madeMove }, optional: { ...whereFrom, landedAt: dateTime } }),
       },
     }),
     milliseconds: aNumber,
@@ -71,6 +73,7 @@ const decisionShape = objectOf({
     finding: findingShape,
     modelAnswered: trueOrFalse,
     usage: usageShape,
+    fieldsHash: anyText,
   },
 });
 

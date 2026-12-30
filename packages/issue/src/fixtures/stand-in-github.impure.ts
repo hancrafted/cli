@@ -1,12 +1,12 @@
 import type { ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import { maintainerOf, relabelled } from './stand-in-changes.impure.ts';
+import { happenedOn, maintainerOf, ME, relabelled, secondOf, shutAs } from './stand-in-changes.impure.ts';
 import type { Change, StandInState, StandInTicket } from './stand-in-github.types.ts';
-
-const ME = 'maintainer';
 
 const REPOSITORY = 'octocat/tools';
 
-const TICKET_JSON = 'number title body labels state author updatedAt createdAt comments url'.split(' ');
+const TICKET_JSON = 'number title body labels state stateReason author updatedAt createdAt closedAt comments url'.split(
+  ' ',
+);
 
 const UNRESOLVED = 'GraphQL: Could not resolve to an issue or pull request with the number of';
 
@@ -30,6 +30,9 @@ const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTi
   createdAt: `2026-11-01T00:00:${String(number).padStart(2, '0')}Z`,
   author: ME,
   comments: [],
+  updatedAt: '2026-12-01T00:00:00Z',
+  closedAt: null,
+  stateReason: '',
   ...changes,
 });
 
@@ -56,7 +59,9 @@ function jsonOf(each: StandInTicket, fields: string): Record<string, unknown> | 
     labels: each.labels.map((name) => ({ name })),
     state: each.open ? 'OPEN' : 'CLOSED',
     author: { login: each.author },
-    updatedAt: '2026-12-01T00:00:00Z',
+    stateReason: each.stateReason,
+    updatedAt: each.updatedAt,
+    closedAt: each.closedAt,
     createdAt: each.createdAt,
     comments: each.comments.map(commentJson(each.number)),
     url: `https://github.com/octocat/tools/${each.pullRequest ? 'pull' : 'issues'}/${each.number}`,
@@ -108,8 +113,7 @@ const close: Verb = (state, found, { words }) => {
   if (reason !== 'completed' && reason !== 'not planned') return refused('invalid argument for "-r, --reason" flag');
   if (!found.open) return ok('');
   state.writes.push(`close ${found.number} ${reason}`);
-  found.open = false;
-  state.happened(found, { event: 'closed', reason: reason.replace(' ', '_') });
+  shutAs(state, found, { reason });
   return ok('');
 };
 
@@ -119,7 +123,8 @@ function list(state: StandInState, words: readonly string[]): ProcessResult {
   const flags = flagsOf(words, ['--repo', '--state', '--label', '--limit', '--json']);
   if (flags === undefined) return refused('unknown flag');
   const asked = (each: StandInTicket): boolean => each.open || flags['--state'] === 'all';
-  const labelled = (each: StandInTicket): boolean => each.labels.includes(flags['--label'] ?? '');
+  const labelled = (each: StandInTicket): boolean =>
+    flags['--label'] === undefined || each.labels.includes(flags['--label']);
   const found = [...state.tickets.values()].filter((each) => asked(each) && labelled(each));
   const limited = found.reverse().slice(0, Number(flags['--limit'] ?? LIMIT_OF_GH));
   return ok(JSON.stringify(limited.map((each) => jsonOf(each, flags['--json'] ?? ''))));
@@ -170,6 +175,7 @@ function events(state: StandInState, path: string): ProcessResult {
 function api(state: StandInState, words: readonly string[], input?: string): ProcessResult {
   const [path = '', ...flags] = words;
   if (flags.join(' ') === '--paginate --slurp') return events(state, path);
+  if (path === 'repos/octocat/tools/commits?per_page=1') return ok(JSON.stringify([{ sha: state.tip }]));
   return words.length === 1 ? permission(state, path) : patch(state, words, input);
 }
 
@@ -200,15 +206,12 @@ function stateOf(): StandInState {
     stalled: new Set(),
     before: new Map(),
     events: new Map(),
+    tip: 'c0ffee',
     clock: () => Date.parse('2026-12-30T10:00:00Z'),
-    happened(on, { event, name, reason }) {
-      const list = this.events.get(on.number) ?? [];
-      const at = new Date(this.clock()).toISOString();
-      const label = name === undefined ? {} : { label: { name } };
-      this.events.set(on.number, [...list, { event, created_at: at, state_reason: reason ?? null, ...label }]);
-    },
+    happened: happenedOn,
     say(on, author, body) {
       lastComment += 1;
+      on.updatedAt = secondOf(this.clock());
       on.comments.push({ id: lastComment, author, body });
       return lastComment;
     },
@@ -225,6 +228,8 @@ export function standInGithub() {
   const found = (number: number): StandInTicket => state.tickets.get(number) ?? add(number);
   return {
     ...state,
+    say: (on: StandInTicket, author: string, body: string) => state.say(on, author, body),
+    push: (commit: string) => void (state.tip = commit),
     ...maintainerOf(state, found),
     add,
     useClock: (clock: () => number) => void (state.clock = clock),

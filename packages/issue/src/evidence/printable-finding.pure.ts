@@ -1,17 +1,16 @@
 import { printable } from '../command/printable.pure.ts';
+import { linesWithoutUnseen } from '../text/visible-text.pure.ts';
 import type { Finding, ScriptResult } from './finding.types.ts';
 
-const printableLines = (text: string): string => text.split('\n').map(printable).join('\n');
-
-const value = (_key: string, each: unknown): unknown => (typeof each === 'string' ? printableLines(each) : each);
+const value = (_key: string, each: unknown): unknown => (typeof each === 'string' ? linesWithoutUnseen(each) : each);
 
 export const printableFinding = (finding: Finding): Finding => JSON.parse(JSON.stringify(finding, value)) as Finding;
 
 const indented = (text: string): readonly string[] =>
-  text
+  linesWithoutUnseen(text)
     .trimEnd()
     .split('\n')
-    .map((line) => `    ${printable(line)}`);
+    .map((line) => `    ${line}`);
 
 function resultLines<Result extends string>(name: string, script: string | undefined, of: ScriptResult<Result>) {
   if (script === undefined) return [];

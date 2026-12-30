@@ -1,3 +1,7 @@
+import type { Basis } from './decision.types.ts';
+
+export type Version = Pick<Basis, 'agent' | 'model' | 'effort' | 'skillHash' | 'configHash' | 'fieldsHash'>;
+
 export type Verdict = 'confirmed' | 'overruled' | 'open' | 'unknown';
 
 export interface FieldEvidence {
@@ -9,4 +13,13 @@ export interface FieldEvidence {
   readonly present: readonly string[];
   readonly left: boolean;
   readonly typed: boolean;
+}
+
+export interface PartVerdict {
+  readonly decision: string;
+  readonly ticket: string;
+  readonly part: string;
+  readonly version: Version;
+  readonly time: string;
+  readonly verdict: Verdict;
 }

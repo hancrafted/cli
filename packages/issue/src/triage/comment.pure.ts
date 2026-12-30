@@ -1,6 +1,7 @@
 import { evidenceBlock } from '../evidence/evidence-comment.pure.ts';
 import type { Offered } from '../evidence/move.types.ts';
 import { markedComment } from '../ticket/triage-comment.pure.ts';
+import type { Comment, Longest } from './comment.types.ts';
 import { hasLabel } from './field-labels.pure.ts';
 import type { Choice, Proposal } from './proposal.types.ts';
 import { leftOutText } from './reading.pure.ts';
@@ -20,27 +21,25 @@ interface Given {
   readonly ahead?: boolean;
 }
 
-interface Longest {
-  readonly reason: number;
-  readonly quote: number;
-  readonly code: number;
-}
-
 const MOST_CHARACTERS = 65_536;
 
-const WHOLE: Longest = { reason: 1000, quote: 1000, code: 20_000 };
+const WHOLE: Longest = { reason: 1000, quote: 1000, output: 2000, scripts: true };
 
 const SHORTER: readonly Longest[] = [
-  { reason: 300, quote: 1000, code: 8000 },
-  { reason: 100, quote: 1000, code: 4000 },
-  { reason: 0, quote: 1000, code: 1000 },
-  { reason: 0, quote: 100, code: 0 },
-  { reason: 0, quote: 0, code: 0 },
+  { ...WHOLE, reason: 300 },
+  { ...WHOLE, reason: 100 },
+  { ...WHOLE, reason: 0 },
+  { ...WHOLE, reason: 0, output: 500 },
+  { ...WHOLE, reason: 0, output: 0 },
+  { ...WHOLE, reason: 0, output: 0, quote: 100 },
+  { ...WHOLE, reason: 0, output: 0, quote: 0 },
+  { ...WHOLE, reason: 0, output: 500, scripts: false },
+  { reason: 0, quote: 0, output: 0, scripts: false },
 ];
 
 const PRIVATE_REASON = "The reason is in the record on the Maintainer's machine.";
 
-const CUT = 'The reasons are cut, because GitHub takes no comment of more than 65,536 characters.';
+const CUT = 'This comment is cut, because GitHub takes no comment of more than 65,536 characters.';
 
 const spans = (labels: readonly string[]): string => labels.map((label) => codeSpan(label)).join(', ');
 
@@ -106,10 +105,12 @@ function textWith(given: Given, longest: Longest): string {
   ].join('\n');
 }
 
-export function commentText(given: Given): string {
-  const whole = textWith(given, WHOLE);
-  const fits = (text: string): boolean => markedComment(text).length <= MOST_CHARACTERS;
+const fits = ({ text }: Comment): boolean => markedComment(text).length <= MOST_CHARACTERS;
+
+export function commentText(given: Given): Comment {
+  const written = (longest: Longest): Comment => ({ text: textWith(given, longest), whole: longest.scripts });
+  const whole = written(WHOLE);
   if (fits(whole)) return whole;
-  const cut = SHORTER.map((longest) => textWith(given, longest));
+  const cut = SHORTER.map(written);
   return cut.find(fits) ?? cut.at(-1) ?? whole;
 }

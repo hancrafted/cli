@@ -3,49 +3,70 @@ import type { TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { RefusedByTrackerError } from '../ticket/tracker-error.pure.ts';
 import type { Tracker } from '../ticket/tracker.types.ts';
-import { hasLabel } from '../triage/field-labels.pure.ts';
 import { tooLong } from '../triage/time-limit.pure.ts';
 import type { Written } from '../triage/write.types.ts';
+import { endOfMove } from './move-end.pure.ts';
 import type { MoveTarget } from './move.types.ts';
+
+const TIME_FOR_GITHUB_TO_SHOW_IT = 2000;
 
 interface Sender {
   readonly tracker: Tracker;
   readonly config: TriageConfig;
   spent(): number;
+  wait(milliseconds: number): Promise<void>;
 }
 
 interface SentState {
   readonly written: Pick<Written, 'move'>;
   readonly reasons: readonly string[];
+  readonly stays?: string;
 }
 
-async function change({ tracker, config }: Sender, ticket: Ticket, { to }: MoveTarget): Promise<void> {
-  const state = config.states[to];
+interface Attempt {
+  readonly ticket: Ticket;
+  readonly move: MoveTarget;
+  readonly error?: unknown;
+}
+
+async function change({ tracker, config }: Sender, { ticket, move }: Attempt): Promise<void> {
+  const state = config.states[move.to];
   if (state?.closes !== undefined) return tracker.close(ticket.id, state.closes);
   const remove = config.states[config.waiting]?.label ?? '';
   return tracker.moveLabel(ticket.id, { add: state?.label ?? '', remove });
 }
 
-async function isThere({ tracker, config }: Sender, { id }: Ticket, { to }: MoveTarget): Promise<boolean> {
-  const { open, labels } = await tracker.read(id);
-  const state = config.states[to];
-  return state?.closes === undefined ? hasLabel(labels, state?.label ?? '') : !open;
+async function endNow({ tracker, config }: Sender, { ticket: { id }, move }: Attempt) {
+  return endOfMove({ config, move, ticket: await tracker.read(id), events: await tracker.events(id) });
 }
 
-interface Failure {
-  readonly ticket: Ticket;
-  readonly move: MoveTarget;
-  readonly error: unknown;
+async function endAfter(sender: Sender, attempt: Attempt) {
+  const end = await endNow(sender, attempt);
+  if (end.kind !== 'unclear' && (end.kind !== 'absent' || attempt.error !== undefined)) return end;
+  await sender.wait(TIME_FOR_GITHUB_TO_SHOW_IT);
+  return endNow(sender, attempt);
 }
 
-async function afterFailure(sender: Sender, { ticket, move, error }: Failure): Promise<SentState> {
-  const problem = `write: ${reasonOf(error)}`;
-  const unknown = { written: { move: { ...move, made: 'unknown' as const } }, reasons: [problem] };
+const problemsOf = ({ error }: Attempt): readonly string[] =>
+  error === undefined ? [] : [`write: ${reasonOf(error)}`];
+
+function sentWith(attempt: Attempt, end: Awaited<ReturnType<typeof endNow>>): SentState {
+  const { move, error } = attempt;
+  if (end.kind === 'whole') return { written: { move: { ...move, made: true, landedAt: end.landedAt } }, reasons: [] };
+  if (end.kind === 'foreign') return { written: {}, reasons: [], stays: end.what };
+  const problems = problemsOf(attempt);
+  if (end.kind === 'half') return { written: { move: { ...move, made: 'half' } }, reasons: [...problems, end.what] };
+  if (error instanceof RefusedByTrackerError) return { written: {}, reasons: problems };
+  const unseen = problems.length === 0 ? ['GitHub took the move, and does not show it'] : problems;
+  return { written: { move: { ...move, made: 'unknown' } }, reasons: unseen };
+}
+
+async function settled(sender: Sender, attempt: Attempt): Promise<SentState> {
   try {
-    if (await isThere(sender, ticket, move)) return { written: { move: { ...move, made: true } }, reasons: [] };
-    return error instanceof RefusedByTrackerError ? { written: {}, reasons: [problem] } : unknown;
+    return sentWith(attempt, await endAfter(sender, attempt));
   } catch (unread) {
-    return { ...unknown, reasons: [problem, `read the ticket again: ${reasonOf(unread)}`] };
+    const reasons = [...problemsOf(attempt), `read the ticket again: ${reasonOf(unread)}`];
+    return { written: { move: { ...attempt.move, made: 'unknown' } }, reasons };
   }
 }
 
@@ -53,9 +74,9 @@ export async function sendState(sender: Sender, ticket: Ticket, move: MoveTarget
   const late = tooLong(sender.spent());
   if (late !== undefined) return { written: {}, reasons: [`move the ticket: ${late}`] };
   try {
-    await change(sender, ticket, move);
-    return { written: { move: { ...move, made: true } }, reasons: [] };
+    await change(sender, { ticket, move });
   } catch (error) {
-    return afterFailure(sender, { ticket, move, error });
+    return settled(sender, { ticket, move, error });
   }
+  return settled(sender, { ticket, move });
 }

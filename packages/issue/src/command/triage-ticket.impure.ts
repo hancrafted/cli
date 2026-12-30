@@ -25,7 +25,8 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
     return { kind: 'triaged', reasons: [], written: NOTHING } satisfies Writes;
   const { agent, model = null } = args;
   const now = () => ports.clock.now();
-  return writeTriage({ ...tracked, config, reading, proposal, finding, id, agent, model, now, spent });
+  const wait = (milliseconds: number) => ports.clock.sleep(milliseconds);
+  return writeTriage({ ...tracked, config, reading, proposal, finding, id, agent, model, now, spent, wait });
 }
 
 function saved(store: DecisionStore, decision: Decision, triaged: Triaged): Triaged {

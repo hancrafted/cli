@@ -1,7 +1,7 @@
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
-import { eventsFrom, isLogin, labelNamesFrom, mayWriteFrom, waitingFrom } from './github-answer-json.pure.ts';
+import { eventsFrom, isLogin, labelNamesFrom, mayWriteFrom, tipFrom, waitingFrom } from './github-answer-json.pure.ts';
 import { githubProblem, isClearRefusal, noAnswer } from './github-answer.pure.ts';
-import { TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
+import { STATE_FIELDS, statesFrom, TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
 import type { OwnComments } from './ticket.types.ts';
 import { RefusedByTrackerError } from './tracker-error.pure.ts';
 import type { Tracker } from './tracker.types.ts';
@@ -10,6 +10,8 @@ import { markedComment } from './triage-comment.pure.ts';
 const LIMIT_SECONDS = 60;
 
 const MOST_LISTED = '1000';
+
+const ALL_STATES = ['--state', 'all', '--limit', MOST_LISTED, '--json', STATE_FIELDS];
 
 const NOT_FOUND = 'HTTP 404';
 
@@ -105,11 +107,13 @@ async function writeComment(gh: Gh, repository: string, { id, text, own }: NewCo
   return { action: 'updated' as const, ownComments: own.count };
 }
 
-function stateCalls(gh: Gh, repository: string): Pick<Tracker, 'events' | 'moveLabel' | 'close'> {
+function stateCalls(gh: Gh, repository: string): Pick<Tracker, 'events' | 'states' | 'tip' | 'moveLabel' | 'close'> {
   const paged = ['--paginate', '--slurp'];
   return {
     events: async (id) =>
       eventsFrom(await gh.json({ args: ['api', `repos/${repository}/issues/${id}/events`, ...paged], id })),
+    states: async () => statesFrom(await gh.json({ args: ['issue', 'list', '--repo', repository, ...ALL_STATES] })),
+    tip: async () => tipFrom(await gh.json({ args: ['api', `repos/${repository}/commits?per_page=1`] })),
     async moveLabel(id, { add, remove }) {
       const labels = ['--add-label', add, '--remove-label', remove];
       await gh.text({ args: ['issue', 'edit', id, '--repo', repository, ...labels], id });

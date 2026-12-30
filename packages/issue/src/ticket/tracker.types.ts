@@ -1,4 +1,4 @@
-import type { OwnComments, TicketSource } from './ticket.types.ts';
+import type { OwnComments, TicketSource, TicketState } from './ticket.types.ts';
 
 export interface CommentWrite {
   readonly action: 'created' | 'updated';
@@ -10,6 +10,7 @@ export interface TicketEvent {
   readonly at: number;
   readonly label?: string;
   readonly reason?: string;
+  readonly actor?: string;
 }
 
 export interface LabelMove {
@@ -27,6 +28,8 @@ export interface Tracker extends TicketSource {
   comment(id: string, text: string, own: OwnComments): Promise<CommentWrite>;
   addLabels(id: string, labels: readonly string[]): Promise<void>;
   events(id: string): Promise<readonly TicketEvent[]>;
+  states(): Promise<readonly TicketState[]>;
+  tip(): Promise<string>;
   moveLabel(id: string, move: LabelMove): Promise<void>;
   close(id: string, reason: CloseAs): Promise<void>;
 }

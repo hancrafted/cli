@@ -14,6 +14,7 @@ export interface Basis {
   readonly effort: string | null;
   readonly skillHash: string;
   readonly configHash: string;
+  readonly fieldsHash?: string;
 }
 
 export interface Decision extends Basis {

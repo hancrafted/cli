@@ -1,6 +1,7 @@
 import type { Hash } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
+import { fieldsText } from '../triage/message.pure.ts';
 import type { Basis, Decision } from './decision.types.ts';
 
 interface Given {
@@ -23,6 +24,7 @@ export function basisOf({ hash, config, skill, agent, model, effort }: Given, ti
     effort: effort ?? null,
     skillHash: hash.sha256(skill),
     configHash: hash.sha256(JSON.stringify(config)),
+    fieldsHash: hash.sha256(fieldsText(config.fields)),
   };
 }
 

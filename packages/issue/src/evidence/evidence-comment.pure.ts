@@ -1,23 +1,25 @@
+import type { Longest } from '../triage/comment.types.ts';
 import { codeSpan } from '../triage/safe-text.pure.ts';
-import { codeBlock } from './code-block.pure.ts';
+import { shortCommit } from './short-commit.pure.ts';
+import { codeBlock, scriptBlock } from './code-block.pure.ts';
 import { TICKET_SOURCE } from './cited-paths.pure.ts';
 import type { ScriptResult } from './finding.types.ts';
 import type { MovePlan, Offered } from './move.types.ts';
-
-interface Longest {
-  readonly quote: number;
-  readonly code: number;
-}
 
 const HAND_BACK =
   'When you build this ticket and the check still fails after three attempts, hand the ticket back: a check can be wrong.';
 
 const PRIVATE = "The scripts, their output and the texts of the agent are in the record on the Maintainer's machine.";
 
+const TOO_LONG = 'too long to show, see the record';
+
+const commitLine = ({ finding: { commit }, repository }: Offered): string =>
+  `commit: [${shortCommit(commit)}](https://github.com/${repository}/commit/${commit})`;
+
 const moveLine = (move: MovePlan): string =>
   move.kind === 'move'
     ? `Triage moves this ticket to ${codeSpan(move.to)}.`
-    : `Triage proposes ${codeSpan(move.to)} and leaves the state as it is: ${codeSpan(move.why)}.`;
+    : `Triage proposes ${codeSpan(move.to)} and leaves the state as it is: ${move.why.map((why) => codeSpan(why)).join(', ')}.`;
 
 function resultLines<Result extends string>(
   name: string,
@@ -29,11 +31,15 @@ function resultLines<Result extends string>(
   return [`${name}: ${codeSpan(of.result)}${code}`, ...reasons];
 }
 
-function scriptLines(script: string, output: string | undefined, { code }: Longest): readonly string[] {
-  if (code === 0) return [];
-  const shown = output === undefined || output.trim() === '' ? [] : ['output:', ...codeBlock(output, code)];
-  return [...codeBlock(script, code), ...shown];
+function outputLines(output: string | undefined, longest: number): readonly string[] {
+  if (output === undefined || output.trim() === '') return [];
+  return longest === 0 ? [`output: ${TOO_LONG}`] : ['output:', ...codeBlock(output, longest)];
 }
+
+const scriptLines = (script: string, output: string | undefined, { scripts, output: most }: Longest) => [
+  ...(scripts ? scriptBlock(script) : [`script: ${TOO_LONG}`]),
+  ...outputLines(output, most),
+];
 
 function checkLines(offered: Offered, longest: Longest): readonly string[] {
   const { finding, publishable } = offered;
@@ -76,6 +82,7 @@ export function evidenceBlock(offered: Offered, longest: Longest): string {
     moveLine(move),
     ...finding.unmet.map((unmet) => `- not ready: ${unmet}`),
     '',
+    commitLine(offered),
     ...checkLines(offered, longest),
     ...goneLines(offered, longest),
     '',
@@ -83,5 +90,5 @@ export function evidenceBlock(offered: Offered, longest: Longest): string {
     ...(publishable ? [] : ['', PRIVATE]),
     ...(finding.conclusion === 'ready' ? ['', HAND_BACK] : []),
   ];
-  return lines.map((line) => `> ${line}`.trimEnd()).join('\n');
+  return lines.map((line) => (line === '' ? '>' : `> ${line}`)).join('\n');
 }

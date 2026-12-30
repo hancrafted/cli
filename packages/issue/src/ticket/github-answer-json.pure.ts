@@ -28,23 +28,37 @@ interface GithubEvent {
   readonly created_at: string;
   readonly label?: { readonly name: string } | null;
   readonly state_reason?: string | null;
+  readonly actor?: { readonly login: string } | null;
 }
 
 const KINDS: readonly string[] = ['closed', 'reopened', 'labeled', 'unlabeled'];
 
 const isKind = (kind: string): kind is TicketEvent['kind'] => KINDS.includes(kind);
 
-function eventOf({ event, created_at, label, state_reason }: GithubEvent): readonly TicketEvent[] {
+const closingReason = ({ state_reason }: GithubEvent): string => (state_reason ?? 'completed').replaceAll('_', ' ');
+
+function eventOf(read: GithubEvent): readonly TicketEvent[] {
+  const { event, created_at, label, actor } = read;
   if (!isKind(event)) return [];
   const named = label?.name === undefined ? {} : { label: label.name };
-  const reason = state_reason === null || state_reason === undefined ? {} : { reason: state_reason };
-  return [{ kind: event, at: Date.parse(created_at), ...named, ...reason }];
+  const by = actor?.login === undefined ? {} : { actor: actor.login };
+  const reason = event === 'closed' ? { reason: closingReason(read) } : {};
+  return [{ kind: event, at: Date.parse(created_at), ...named, ...by, ...reason }];
 }
 
 export function eventsFrom(document: unknown): readonly TicketEvent[] {
   const event = objectOf({ required: { event: filledText, created_at: filledText }, othersAllowed: true });
   const pages = listed<unknown>(document, listOf(event)) as unknown as readonly (readonly GithubEvent[])[];
   return pages.flat().flatMap(eventOf);
+}
+
+export function tipFrom(document: unknown): string {
+  const [newest] = listed<{ readonly sha: string }>(
+    document,
+    objectOf({ required: { sha: filledText }, othersAllowed: true }),
+  );
+  if (newest === undefined) throw new Error('cannot read the answer of gh: the default branch has no commit');
+  return newest.sha;
 }
 
 export const labelNamesFrom = (document: unknown): readonly string[] =>

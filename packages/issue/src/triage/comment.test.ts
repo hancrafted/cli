@@ -26,7 +26,7 @@ describe('success cases', () => {
     // ARRANGE
     const reason = 'r'.repeat(900);
     // ACT
-    const actual = commentText(givenWith(10, { reason, quote: 'q' }));
+    const { text: actual } = commentText(givenWith(10, { reason, quote: 'q' }));
     // ASSERT
     expect(actual).toContain(reason);
     expect(actual).not.toContain('are cut');
@@ -41,10 +41,10 @@ describe('failure cases', () => {
     // ARRANGE
     const given = givenWith(count, texts);
     // ACT
-    const actual = commentText(given);
+    const { text: actual } = commentText(given);
     // ASSERT
     expect(markedComment(actual).length).toBeLessThanOrEqual(MOST_CHARACTERS);
-    expect(actual).toContain('The reasons are cut, because GitHub takes no comment of more than 65,536 characters.');
+    expect(actual).toContain('This comment is cut, because GitHub takes no comment of more than 65,536 characters.');
     expect(actual.split(`- quote: \` ${texts.quote} \``)).toHaveLength(count + 1);
   });
 });
@@ -53,9 +53,9 @@ describe('edge cases', () => {
   it('counts the hidden marker, so a text of exactly the limit is cut', () => {
     // ARRANGE
     const given = { ...givenWith(68, { reason: 'r'.repeat(880), quote: 'q' }), model: 'm' };
-    const missing = MOST_CHARACTERS - commentText(given).length;
+    const missing = MOST_CHARACTERS - commentText(given).text.length;
     // ACT
-    const actual = commentText({ ...given, model: 'm'.repeat(1 + missing) });
+    const { text: actual } = commentText({ ...given, model: 'm'.repeat(1 + missing) });
     // ASSERT
     expect(missing).toBeGreaterThan(0);
     expect(missing).toBeLessThan(1000);
@@ -66,7 +66,7 @@ describe('edge cases', () => {
     // ARRANGE
     const given = { ...givenWith(1, { reason: 'r', quote: 'q' }), model: '@octocat #1' };
     // ACT
-    const actual = commentText(given);
+    const { text: actual } = commentText(given);
     // ASSERT
     expect(actual).toContain(', model ` @octocat #1 `.');
   });
@@ -75,7 +75,7 @@ describe('edge cases', () => {
     // ARRANGE
     const given = givenWith(100, { reason: 'r'.repeat(1000), quote: 'q'.repeat(1000) });
     // ACT
-    const actual = commentText(given);
+    const { text: actual } = commentText(given);
     // ASSERT
     expect(markedComment(actual).length).toBeLessThanOrEqual(MOST_CHARACTERS);
   });
