@@ -6,31 +6,49 @@ tracker:
 
 waiting: needs-triage
 
+# A transition says where a ticket can go from a state and who moves it. Code enforces only `by: triage`, out of the
+# waiting state. A `by: human` transition is documentation, because GitHub lets a person change any label.
 states:
   needs-triage:
     label: needs-triage
     meaning: The ticket waits for triage.
-    moves:
-      needs-refinement: human
-      ready-for-agent: human
-      done: human
-      no-longer-applicable: human
+    transitions:
+      - { to: needs-refinement, by: human, guard: otherwise }
+      - { to: ready-for-agent, by: triage, guard: ready }
+      - { to: done, by: triage, guard: solved }
+      - { to: no-longer-applicable, by: triage, guard: gone }
   needs-refinement:
     label: needs-refinement
     meaning: A person has to say more before an agent can build it.
-    moves: {}
+    transitions:
+      - { to: needs-triage, by: human }
   ready-for-agent:
     label: ready-for-agent
     meaning: An agent can build it without a question.
-    moves: {}
+    transitions:
+      - { to: needs-triage, by: human }
   done:
     meaning: What the ticket asks for is already true in the repository.
-    closes: completed
-    moves: {}
+    closeAs: completed
+    transitions:
+      - { to: needs-triage, by: human }
   no-longer-applicable:
     meaning: What the ticket is about no longer exists.
-    closes: not planned
-    moves: {}
+    closeAs: not planned
+    transitions:
+      - { to: needs-triage, by: human }
+
+# The documents that hold decisions. The agent reads them to find what a wanted behaviour contradicts.
+decisions:
+  - .archgate/adrs/*.md
+  - docs/vision/*.md
+  - docs/decision-records/*.md
+  - packages/*/docs/decision-records/*.md
+
+# Runs once in the copy of the commit, before the agent and the checks, outside the sandbox and with a network. It runs
+# no script of a package.
+prepare:
+  - npm ci --ignore-scripts --no-audit --no-fund
 
 fields:
   type:
@@ -67,8 +85,10 @@ fields:
       markdown:
         meaning: >-
           packages/markdown: the command `hancrafted markdown`, which checks markdown files against a config and
-          writes indexes, its config language, its answers and its skill. Editing documents of this repository is not
-          this domain.
+          writes indexes, its config language, its answers and its skill. A ticket from the old repository
+          markdown-harness names its places before the move: the command `mh`, its packages below src/packages/, its
+          fixtures and its skill are packages/markdown today. Editing documents of this repository is not this domain,
+          and neither are the general documents of the old one.
         example: The index writer drops the description of a folder.
       init:
         meaning: >-
@@ -124,10 +144,10 @@ fields:
 # Each part starts on step 1, which shows the proposal. Step 2 lets `hancrafted issue triage --write` write it, and
 # needs `since`, the moment the Maintainer switched it on. Triage never changes this file.
 parts:
-  labels: { fields: [type, domain], step: 1 }
-  concern: { fields: [concern], step: 1 }
-  closing: { moves: [done, no-longer-applicable], step: 1 }
-  ready: { moves: [ready-for-agent], step: 1, after: [labels] }
+  labels: { fields: [type, domain], step: 1, bar: { score: labels, keeps: { of: 40, least: 36 } } }
+  concern: { fields: [concern], step: 1, bar: { confirmed: 10 } }
+  closing: { transitions: [done, no-longer-applicable], step: 1, bar: { confirmed: 20 } }
+  ready: { transitions: [ready-for-agent], step: 1, after: [labels], bar: { score: checks, confirmed: 10 } }
 
 writes:
   comment: true

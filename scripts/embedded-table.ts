@@ -8,6 +8,7 @@ export const ASSET_ROOTS = [
   'packages/host/assets',
   'packages/init/assets',
   'packages/issue/assets',
+  'skills/triage-ticket/references',
 ] as const;
 export const GENERATED_FILE = 'packages/cli/src/embedded.generated.ts';
 

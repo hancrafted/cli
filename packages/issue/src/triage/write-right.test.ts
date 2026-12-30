@@ -46,7 +46,10 @@ describe('success cases', () => {
   it('makes a move that the config gives to triage and writes its labels', () => {
     // ARRANGE
     const config = configDocument() as unknown as TriageConfig;
-    const waiting = { ...config.states['needs-triage'], moves: { 'ready-for-agent': 'triage' as const } };
+    const waiting = {
+      ...config.states['needs-triage'],
+      transitions: [{ to: 'ready-for-agent', by: 'triage' as const }],
+    };
     const given = { ...config, states: { ...config.states, 'needs-triage': { ...waiting, meaning: 'm' } } };
     // ACT
     const actual = triageMay(given, { step: 2 }, READY);
@@ -67,7 +70,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('only shows a move to a state that the waiting state has no move to', () => {
+  it('only shows a move to a state that the waiting state has no transition to', () => {
     // ARRANGE
     const target: WriteTarget = { kind: 'move', to: 'needs-triage' };
     // ACT

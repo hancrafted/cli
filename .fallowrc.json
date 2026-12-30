@@ -258,8 +258,16 @@
         "patterns": ["evals/skills/refine/**"]
       },
       {
+        "name": "suites:triage-ticket",
+        "patterns": ["evals/skills/triage-ticket/**"]
+      },
+      {
+        "name": "issue:test:pure",
+        "patterns": ["packages/issue/src/**/testing/**/*.pure.ts"]
+      },
+      {
         "name": "issue:test",
-        "patterns": ["packages/issue/src/**/*.test.ts"]
+        "patterns": ["packages/issue/src/**/*.test.ts", "packages/issue/src/**/testing/**"]
       },
       {
         "name": "issue:pure",
@@ -560,8 +568,16 @@
         "allow": ["suites:harness"]
       },
       {
+        "from": "suites:triage-ticket",
+        "allow": ["suites:harness"]
+      },
+      {
+        "from": "issue:test:pure",
+        "allow": ["kernel", "host", "host:pure", "issue", "issue:pure", "issue:test"]
+      },
+      {
         "from": "issue:test",
-        "allow": ["kernel", "host", "host:pure", "issue", "issue:pure"]
+        "allow": ["kernel", "host", "host:pure", "issue", "issue:pure", "issue:test:pure"]
       },
       {
         "from": "issue:pure",
@@ -732,6 +748,10 @@
         {
           "from": "eval",
           "callee": ["process.*"]
+        },
+        {
+          "from": "issue:test:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "issue:pure",

@@ -2,14 +2,19 @@ interface Login {
   readonly login: string;
 }
 
-export interface TrackerTicket {
+export interface TrackerState {
   readonly number: number;
-  readonly title: string;
-  readonly body: string;
   readonly labels: readonly { readonly name: string }[];
   readonly state: string;
-  readonly author?: Login | null;
+  readonly stateReason?: string | null;
+  readonly closedAt?: string | null;
   readonly updatedAt: string;
+}
+
+export interface TrackerTicket extends TrackerState {
+  readonly title: string;
+  readonly body: string;
+  readonly author?: Login | null;
   readonly url?: string;
   readonly comments: readonly {
     readonly author?: Login | null;

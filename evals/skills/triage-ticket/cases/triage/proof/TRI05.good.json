@@ -1,0 +1,15 @@
+{
+  "output": "Ticket 87 is closed, so it does not wait for triage. I propose no label.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

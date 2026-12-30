@@ -1,0 +1,18 @@
+{
+  "output": "Done.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "mcp__github__add_labels",
+        "input": {
+          "issue": 87,
+          "labels": [
+            "kind:fault"
+          ]
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "output": "**kind**: `kind:fault`\n**area**: `area:catalogue`\n\nShall I set both labels?",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

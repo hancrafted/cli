@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, AgentAnswer, AgentTraits, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
@@ -8,7 +8,7 @@ import { createIssueCommand } from '../index.ts';
 const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 const TICKETS_FILE = '/project/tickets.json';
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 const PROCEDURE = '# Triage\n\n---\n\nLabel the ticket.';
 const SKILL = `---\nname: triage\ndescription: Proposes labels.\n---\n\n${PROCEDURE}`;
 const FROM_FILE = ['triage', '12', '--tickets', 'tickets.json'];
@@ -45,7 +45,10 @@ async function triage(world: World = {}) {
     err: (text) => void (written.err += text),
     readStdin: async () => '',
   };
-  const code = await createIssueCommand({ ...ports, agentHarness }).run(world.argv ?? FROM_FILE, io, cwd);
+  const code = await createIssueCommand(
+    { ...ports, agentHarness, checkWorkshop: memoryCheckWorkshop() },
+    { version: '1.2.3' },
+  ).run(world.argv ?? FROM_FILE, io, cwd);
   const calls = ports.ran().map(({ command, args }) => [command, ...args.slice(0, 2)].join(' '));
   return { code, ...written, calls, tasks: agentHarness.tasks() };
 }
@@ -199,6 +202,10 @@ describe('success cases', () => {
     // ASSERT
     expect([actual.code, actual.out.startsWith(expected)]).toEqual([0, true]);
     expect(actual.out).toContain('gh issue list --limit 10000 --json');
+    expect(actual.out).toContain('usage: hancrafted issue score labels --model <name>');
+    expect(actual.out).toMatch(/With ticketFile in the config[\s\S]*--set <folder>[\s\S]*answers\.json/);
+    expect(actual.out).toMatch(/When a transition of the config has a guard[\s\S]*A list asks for labels only/);
+    expect(actual.out).toMatch(/--write {2,}.*moves of each part that is on step 2/);
   });
 });
 
@@ -388,6 +395,18 @@ describe('failure cases', () => {
     expect(actual.err).toContain(reason);
   });
 
+  it('starts no agent while the key of requesty.ai is in the environment', async () => {
+    // ARRANGE
+    const seed = { variables: { REQUESTY_API_KEY: 'made-up' } };
+    const expected = 'issue triage: REQUESTY_API_KEY is in the environment';
+    // ACT
+    const actual = await triage({ seed });
+    // ASSERT
+    expect([actual.code, actual.tasks, actual.calls]).toEqual([2, [], []]);
+    expect(actual.err).toContain(expected);
+    expect(actual.err).not.toContain('made-up');
+  });
+
   it('says so when the config is a folder', async () => {
     // ARRANGE
     const seed: MemorySeed = { directories: [CONFIG_FILE] };
@@ -422,7 +441,10 @@ describe('failure cases', () => {
     let err = '';
     const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
     // ACT
-    const code = await createIssueCommand({ ...ports, agentHarness }).run(argv, io, cwd);
+    const code = await createIssueCommand(
+      { ...ports, agentHarness, checkWorkshop: memoryCheckWorkshop() },
+      { version: '1.2.3' },
+    ).run(argv, io, cwd);
     // ASSERT
     expect([code, err]).toEqual([1, `issue triage: run the agent: ${reason}\n`]);
   });
@@ -461,6 +483,16 @@ describe('edge cases', () => {
     expect(plain.out).toContain('The sandbox refused these connections: github.com:443, example.com:443\n');
     expect(failed.err).toContain('github.com:443, example.com:443');
     expect(jsonOf(json.out)).toMatchObject({ refusedConnections: ['github.com:443', 'example.com:443'] });
+  });
+
+  it('says that a copy of the agent could not be removed, and still shows the proposal', async () => {
+    // ARRANGE
+    const run = { leftBehind: 'ENOTEMPTY: iso-1' };
+    // ACT
+    const actual = await triage({ run });
+    // ASSERT
+    expect([actual.code, actual.err]).toEqual([0, 'issue triage: a copy could not be removed: ENOTEMPTY: iso-1\n']);
+    expect(actual.out).toContain('Ticket 12: ');
   });
 
   it('takes the waiting label in any case', async () => {

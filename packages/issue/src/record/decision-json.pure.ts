@@ -10,17 +10,21 @@ import {
   step,
   textMatching,
   trueOrFalse,
+  usageShape,
 } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
+import { findingShape } from '../evidence/finding-shape.pure.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
+import { decisionAsRead, intentAsRead } from './stored-names.pure.ts';
 
-const textOrNull: Check = (value, path) => (value === null ? [] : anyText(value, path));
+const textOrNull: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));
 
 const texts = listOf(anyText);
 
 const choice = objectOf({ required: { value: filledText, reason: anyText, quote: anyText } });
 
-const labelsOrUnknown: Check = (value, path) => (value === 'unknown' ? [] : texts(value, path));
+const labelsOrUnknown: ShapeCheck = (value, path) => (value === 'unknown' ? [] : texts(value, path));
 
 const made = {
   id: filledText,
@@ -28,7 +32,26 @@ const made = {
   ticket: textMatching(/^[1-9][0-9]*$/, 'must be a number'),
 };
 
-const intentShape = objectOf({ required: { ...made, labels: texts } });
+const target = { to: filledText, guard: oneOf(...CONCLUSIONS), at: dateTime };
+
+const whereFrom = { since: dateTime, seenAt: dateTime, by: filledText };
+
+export const versionShape = objectOf({
+  required: { agent: filledText, model: textOrNull, effort: textOrNull, skillHash: anyText },
+  optional: { fieldsHash: anyText },
+});
+
+const onlyTrue: ShapeCheck = (value, path) => (value === true ? [] : [`${path}: must be true`]);
+
+const madeMove: ShapeCheck = (value, path) =>
+  [true, 'half', 'unknown'].includes(value as string) ? [] : [`${path}: must be true, "half" or "unknown"`];
+
+const intentShape = objectOf({
+  required: { ...made, labels: texts },
+  optional: {
+    move: objectOf({ required: { ...target, version: versionShape }, optional: { ...whereFrom, begun: onlyTrue } }),
+  },
+});
 
 const decisionShape = objectOf({
   required: {
@@ -47,20 +70,30 @@ const decisionShape = objectOf({
     leftOutComments: aNumber,
     written: objectOf({
       required: { labels: labelsOrUnknown },
-      optional: { comment: oneOf('created', 'updated'), ownComments: aNumber },
+      optional: {
+        comment: oneOf('created', 'updated'),
+        ownComments: aNumber,
+        move: objectOf({
+          required: { ...target, made: madeMove },
+          optional: { ...whereFrom, landedAt: dateTime, leftAt: dateTime },
+        }),
+      },
     }),
     milliseconds: aNumber,
   },
   optional: {
     proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
-    usage: mapOf(aNumber),
+    finding: findingShape,
+    modelAnswered: trueOrFalse,
+    usage: usageShape,
+    fieldsHash: anyText,
   },
 });
 
-function documentFrom(text: string, shape: Check): unknown {
+export function documentFrom(text: string, shape: ShapeCheck, asRead = (document: unknown) => document): unknown {
   let document: unknown;
   try {
-    document = JSON.parse(text);
+    document = asRead(JSON.parse(text));
   } catch {
     return 'is not valid JSON';
   }
@@ -68,6 +101,8 @@ function documentFrom(text: string, shape: Check): unknown {
   return problems.length === 0 ? document : problems.join('; ');
 }
 
-export const decisionFrom = (text: string): Decision | string => documentFrom(text, decisionShape) as Decision | string;
+export const decisionFrom = (text: string): Decision | string =>
+  documentFrom(text, decisionShape, decisionAsRead) as Decision | string;
 
-export const intentFrom = (text: string): Intent | string => documentFrom(text, intentShape) as Intent | string;
+export const intentFrom = (text: string): Intent | string =>
+  documentFrom(text, intentShape, intentAsRead) as Intent | string;

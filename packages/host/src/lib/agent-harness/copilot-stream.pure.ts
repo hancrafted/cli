@@ -1,6 +1,6 @@
 import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
-import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
+import { modelsIn, numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { jsonLines, jsonRecord, recordAt, textAt } from './json-lines.pure.ts';
 import type { JsonRecord } from './json-lines.types.ts';
 
@@ -48,12 +48,24 @@ function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
     : { failure: `the session ended with code ${JSON.stringify(end.exitCode)}` };
 }
 
+const MODEL_TEXT_KEYS = ['content', 'deltaContent', 'inputDelta'];
+
+function isModelOutput(event: JsonRecord): boolean {
+  if (!textAt(event, 'type').startsWith('assistant.')) return false;
+  const data = recordAt(event, 'data');
+  const requested = Array.isArray(data.toolRequests) && data.toolRequests.length > 0;
+  return requested || MODEL_TEXT_KEYS.some((key) => textAt(data, key).trim() !== '');
+}
+
+export const copilotModelAnswered = (stdout: string): boolean => jsonLines(stdout).some(isModelOutput);
+
 export function parseCopilotStream(stdout: string, usageReport?: string): ParsedRun {
   const events = jsonLines(stdout);
   return {
     output: outputOf(events),
     toolCalls: toolCallsOf(events),
     ...copilotUsage(events, usageReport),
+    ...modelsIn(jsonRecord(usageReport ?? '')?.modelMetrics),
     ...failureOf(events),
   };
 }

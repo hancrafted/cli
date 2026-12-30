@@ -6,10 +6,13 @@ const states = () => ({
   'needs-triage': {
     label: 'needs-triage',
     meaning: 'waits for triage',
-    moves: { 'ready-for-agent': 'human', done: 'triage' },
+    transitions: [
+      { to: 'ready-for-agent', by: 'human' },
+      { to: 'done', by: 'triage' },
+    ],
   },
-  'ready-for-agent': { label: 'ready-for-agent', meaning: 'an agent can build it', moves: {} },
-  done: { meaning: 'already solved', closes: 'completed', moves: {} },
+  'ready-for-agent': { label: 'ready-for-agent', meaning: 'an agent can build it', transitions: [] },
+  done: { meaning: 'already solved', closeAs: 'completed', transitions: [] },
 });
 
 const fields = () => ({
@@ -34,8 +37,8 @@ const fields = () => ({
 const parts = () => ({
   labels: { fields: ['type', 'domain'], step: 1 },
   concern: { fields: ['concern'], step: 1 },
-  closing: { moves: ['done'], step: 1 },
-  ready: { moves: ['ready-for-agent'], step: 1, after: ['labels'] },
+  closing: { transitions: ['done'], step: 1 },
+  ready: { transitions: ['ready-for-agent'], step: 1, after: ['labels'] },
 });
 
 export const configDocument = () => ({

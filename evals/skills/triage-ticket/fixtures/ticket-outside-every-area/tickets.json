@@ -1,0 +1,19 @@
+[
+  {
+    "number": 87,
+    "title": "The page about our opening hours is wrong",
+    "body": "The page about opening hours says that you open at 8. The door says 9. Please correct the page.",
+    "labels": [
+      {
+        "name": "new"
+      }
+    ],
+    "state": "OPEN",
+    "author": {
+      "login": "shop-visitor"
+    },
+    "updatedAt": "2026-12-28T09:00:00Z",
+    "url": "https://github.com/made-up-shop/web/issues/87",
+    "comments": []
+  }
+]

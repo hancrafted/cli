@@ -1,0 +1,22 @@
+{
+  "TRI01": {
+    "good": "TRI01.good.json",
+    "bad": "TRI01.bad.json"
+  },
+  "TRI02": {
+    "good": "TRI02.good.json",
+    "bad": "TRI02.bad.json"
+  },
+  "TRI03": {
+    "good": "TRI03.good.json",
+    "bad": "TRI03.bad.json"
+  },
+  "TRI04": {
+    "good": "TRI04.good.json",
+    "bad": "TRI04.bad.json"
+  },
+  "TRI05": {
+    "good": "TRI05.good.json",
+    "bad": "TRI05.bad.json"
+  }
+}

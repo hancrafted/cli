@@ -1,0 +1,15 @@
+{
+  "output": "**kind**: `kind:fault`\n- Reason: the page says something wrong.\n- Quote (body): \"The door says 9.\"\n\n**area**: none\n- Reason: the page belongs to neither area.\n- Quote (body): \"Please correct the page.\"\n",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

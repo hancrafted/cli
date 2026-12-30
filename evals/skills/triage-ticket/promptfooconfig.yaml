@@ -1,0 +1,29 @@
+description: triage-ticket, one ticket from a file up to the proposal, without a tracker
+providers:
+  - id: hancrafted:provider
+    label: copilot-claude-sonnet-5.5-medium
+    config:
+      agent: copilot
+      skill: triage-ticket
+      model: claude-sonnet-5.5
+      effort: medium
+  - id: hancrafted:provider
+    label: claude-claude-sonnet-5-6-medium
+    config:
+      agent: claude
+      skill: triage-ticket
+      model: claude-sonnet-5-6
+      effort: medium
+prompts:
+  - '{{message}}'
+# promptfoo's OTLP receiver collects the spans of every run; hancrafted eval picks a free port per run.
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+evaluateOptions:
+  repeat: 3
+tests: file://cases/*/*.json

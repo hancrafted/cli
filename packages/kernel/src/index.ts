@@ -10,6 +10,7 @@ export type {
   Hash,
   InterruptSignal,
   Machine,
+  MachineNames,
   Ports,
   Proc,
   ProcessEnvironment,
@@ -40,3 +41,11 @@ export type {
   IsolatedRepositoryPlace,
   ToolCall,
 } from './lib/agent-harness.types.ts';
+export type {
+  CheckLimit,
+  CheckReport,
+  CheckRun,
+  CheckWorkshop,
+  PreparedCommit,
+  RepositoryCommit,
+} from './lib/check-workshop.types.ts';

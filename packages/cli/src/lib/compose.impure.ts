@@ -1,6 +1,6 @@
 import { createAdrCommand } from '@hancrafted/adr';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
-import { hostAgentHarness } from '@hancrafted/host';
+import { hostAgentHarness, hostCheckWorkshop } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import { createIssueCommand } from '@hancrafted/issue';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
@@ -32,8 +32,16 @@ function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
 }
 
 function issueCommand(ports: Ports) {
-  const standIns = agentLaunchSettingsOf({ ...evalSettingsOf(ports.machine.variables), live: true });
-  return createIssueCommand({ ...ports, agentHarness: hostAgentHarness(ports, standIns) });
+  const settings = evalSettingsOf(ports.machine.variables);
+  const standIns = agentLaunchSettingsOf({ ...settings, live: true });
+  const issuePorts = {
+    ...ports,
+    agentHarness: hostAgentHarness(ports, standIns),
+    checkWorkshop: hostCheckWorkshop(ports),
+    scoreHarness: hostAgentHarness(ports, agentLaunchSettingsOf(settings)),
+    jev: { live: settings.live, fetch, stopAfter: (milliseconds: number) => AbortSignal.timeout(milliseconds) },
+  };
+  return createIssueCommand(issuePorts, { version: HANCRAFTED_VERSION });
 }
 
 const FACTORIES: Factories = {

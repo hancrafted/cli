@@ -243,8 +243,12 @@
       "globs": ["evals/skills/refine/**"],
       "allow": ["suites:harness"]
     },
+    "suites:triage-ticket": {
+      "globs": ["evals/skills/triage-ticket/**"],
+      "allow": ["suites:harness"]
+    },
     "issue:test": {
-      "globs": ["packages/issue/src/**/*.test.ts"],
+      "globs": ["packages/issue/src/**/*.test.ts", "packages/issue/src/**/testing/**"],
       "allow": ["kernel", "host", "issue"]
     },
     "issue": {

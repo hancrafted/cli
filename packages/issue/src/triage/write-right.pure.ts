@@ -3,11 +3,12 @@ import type { WriteTarget } from './write.types.ts';
 
 const isAllowed = ({ writes, states }: TriageConfig, target: WriteTarget): boolean => {
   if (target.kind === 'labels') return writes.labels;
-  return states[target.to]?.closes === undefined ? writes.labels : writes.close;
+  return states[target.to]?.closeAs === undefined ? writes.labels : writes.close;
 };
 
 const isForTriage = ({ waiting, states }: TriageConfig, target: WriteTarget): boolean =>
-  target.kind === 'labels' || states[waiting]?.moves[target.to] === 'triage';
+  target.kind === 'labels' ||
+  states[waiting]?.transitions.some(({ to, by }) => to === target.to && by === 'triage') === true;
 
 export function triageMay(
   config: TriageConfig,

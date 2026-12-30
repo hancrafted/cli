@@ -37,7 +37,7 @@ function goneLabels(history: History, named: Named): Pick<FieldEvidence, 'gone' 
 }
 
 export function fieldEvidence(history: History, named: Named): FieldEvidence {
-  const { config, ticket, set, current } = history;
+  const { config, ticket, set, current, movedByTriage } = history;
   const { name, field } = named;
   const choices = choicesIn(current, name);
   const { type } = config.fields;
@@ -50,7 +50,7 @@ export function fieldEvidence(history: History, named: Named): FieldEvidence {
     ),
     ...goneLabels(history, named),
     present: labelsOfField(field, ticket.labels),
-    left: notWaiting(ticket, config) !== undefined,
+    left: !movedByTriage && notWaiting(ticket, config) !== undefined,
     typed: type === undefined || labelsOfField(type, ticket.labels).length > 0,
   };
 }

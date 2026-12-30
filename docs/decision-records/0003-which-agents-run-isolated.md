@@ -1,6 +1,6 @@
 ---
 title: Which agents run isolated, and with which protection
-description: Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on, why they sign in with a limited token and not through the keychain, why one keychain service is open for Copilot, and what Codex and Antigravity still need. Read it before you let another agent run isolated, open more of the keychain or loosen a permission.
+description: Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on, why they sign in with a limited token and not through the keychain, why one keychain service is open for Copilot, how Codex and Antigravity can triage without it, and what they still need to run isolated. Read it before you let another agent run isolated, open more of the keychain or loosen a permission.
 type: technical-decision
 status: accepted
 ---
@@ -38,6 +38,7 @@ An agent also has to sign in to its model. Both CLIs normally do that through th
 3. Claude may run `bash` in an isolated run, as Copilot already may. Without it, an agent could not try out a check that it writes.
 4. Copilot comes first and Claude second when one of them is chosen for a run.
 5. The places where macOS keeps keychain files with passwords are closed to an isolated agent: the home folder and `/Library/Keychains`. So are `/Volumes` and the temporary folders outside the copy. The services of the keychain are closed too, with one exception: Copilot reaches `com.apple.SecurityServer`, because it cannot connect without it. `hancrafted` reads one limited token for the CLI outside the sandbox and hands it over in the environment of that run. Without the token the run is refused; it never falls back to the normal sign-in.
+6. Codex, Antigravity and every other agent harness can triage a ticket through the skill `triage-ticket`, without our sandbox and with writes to the ticket. The skill asks before each write, whatever step the config has. The Maintainer decided this on 2026-12-30, so that harnesses which our sandbox does not support are not left out. `hancrafted issue triage` stays the way with a sandbox.
 
 ## Consequences
 
@@ -47,7 +48,9 @@ An isolated agent can still leak its own token. Whoever has it can make model re
 
 For Copilot, the closed files alone keep the passwords of the keychain safe. For Claude, the closed services are a second barrier. So a change that opens a folder with a keychain file is worse for Copilot than for Claude.
 
-Triage depends on two agents. When neither is available, it cannot run.
+`hancrafted issue triage` depends on two agents. When neither is available, it cannot run, and only the skill is left.
+
+With the skill, ticket text meets an agent that has the rights of the user: the files, the network and the sign-in of `gh`. Nothing but the text of the skill, the permission rules of the agent harness and the yes of the user stands between an instruction in a ticket and a command. The yes protects the ticket, but not the machine, because the agent reads the ticket before it asks. No code checks the quotes, and no record is kept. Use the command for a ticket by somebody whom you do not trust.
 
 ## Why one keychain service is open for Copilot
 

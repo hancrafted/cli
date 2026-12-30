@@ -6,6 +6,7 @@ import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Fs, Io, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { compose } from './compose.impure.ts';
+import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const files = { '/project/package.json': '{}', '/project/node_modules/.bin/vitest': '#!/bin/sh' };
@@ -27,6 +28,39 @@ async function runUnit(seed: MemorySeed = {}) {
   };
 }
 
+const LABELS_FILES = {
+  '/project/issue-triage.config.yaml': `tracker: { kind: github, repository: octocat/tools }
+waiting: needs-triage
+states:
+  needs-triage: { label: needs-triage, meaning: waits, transitions: [] }
+fields:
+  type: { meaning: kind, choose: one, values: { bug: { meaning: broken, example: a crash } } }
+parts: { labels: { fields: [type], step: 1 } }
+writes: { comment: true, labels: true, close: true, description: false }
+`,
+  '/project/evals/issue/labels/set.json': JSON.stringify({
+    codeAt: 'abcdef1',
+    bars: { type: 1 },
+    keywords: {},
+    cases: [],
+  }),
+  '/project/evals/issue/labels/corrections.json': '[]',
+};
+
+async function scoreLabels(argv: readonly string[], variables: Readonly<Record<string, string | undefined>> = {}) {
+  const assets = { 'skills/triage-ticket/references/label-ticket.md': '# Triage' };
+  const ports = memoryPorts({ files: LABELS_FILES, assets, variables });
+  const written = { out: '', err: '' };
+  const command = compose(ports, cwd).find((each) => each.name === 'issue');
+  const told: Io = {
+    ...io,
+    out: (text) => void (written.out += text),
+    err: (text) => void (written.err += text),
+  };
+  const code = await command?.run(['score', 'labels', ...argv], told, cwd);
+  return { ...written, code, first: written.err.split('\n')[0] };
+}
+
 describe('success cases', () => {
   describe('compose', () => {
     it('lists every command the kernel names, in one registered command each', () => {
@@ -36,6 +70,15 @@ describe('success cases', () => {
       const actual = compose(memoryPorts(), cwd).map((command) => command.name);
       // ASSERT
       expect(actual).toEqual(expected);
+    });
+
+    it('gives a score the version of this binary and says when a stand-in answers', async () => {
+      // ARRANGE
+      const expected = { hancrafted: HANCRAFTED_VERSION, standIn: true };
+      // ACT
+      const actual = await scoreLabels(['--model', 'm', '--json'], { EVALS_COPILOT_BIN: './stand-in.sh' });
+      // ASSERT
+      expect(JSON.parse(actual.out)).toMatchObject(expected);
     });
 
     it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a lone test step the test maximum of the shared profile', async () => {
@@ -197,6 +240,52 @@ async function nestedMutationUnderAFullPool(
 
 describe('failure cases', () => {
   describe('compose', () => {
+    it.each([
+      {
+        what: 'starts no real agent CLI for a score without EVALS_LIVE=1',
+        argv: ['--model', 'm'],
+        variables: {},
+        problem: 'a run against the real copilot CLI spends subscription runs; set EVALS_LIVE=1 to opt in',
+      },
+      {
+        what: 'calls no classifier without EVALS_LIVE=1, also with a stand-in agent and a key',
+        argv: ['--jev', 'x.json'],
+        variables: { EVALS_COPILOT_BIN: './stand-in.sh', REQUESTY_API_KEY: 'made-up' },
+        problem: '--jev calls requesty.ai, which costs money; set EVALS_LIVE=1 to opt in',
+      },
+      {
+        what: 'calls no classifier without a key',
+        argv: ['--jev', 'x.json'],
+        variables: { EVALS_LIVE: '1' },
+        problem: '--jev needs a key of requesty.ai in REQUESTY_API_KEY',
+      },
+      {
+        what: 'takes the opt-in and the key for the classifier from the environment',
+        argv: ['--jev', 'x.json'],
+        variables: { EVALS_LIVE: '1', REQUESTY_API_KEY: 'made-up' },
+        problem: 'there is no file /project/x.json',
+      },
+    ])('$what', async ({ argv, variables, problem }) => {
+      // ARRANGE
+      const expected = { code: 2, first: `issue score: ${problem}` };
+      // ACT
+      const actual = await scoreLabels(argv, variables);
+      // ASSERT
+      expect(actual).toMatchObject(expected);
+    });
+
+    it('starts no agent for a score while the key of requesty.ai is in the environment', async () => {
+      // ARRANGE
+      const variables = { EVALS_COPILOT_BIN: './stand-in.sh', REQUESTY_API_KEY: 'made-up' };
+      // ACT
+      const actual = await scoreLabels(['--model', 'm'], variables);
+      // ASSERT
+      expect([actual.code, actual.first]).toEqual([
+        2,
+        expect.stringContaining('REQUESTY_API_KEY is in the environment'),
+      ]);
+    });
+
     it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 3 its parent holds, below its own ceiling of 4', async () => {
       // ARRANGE
       const expected = 'parent-1:3';

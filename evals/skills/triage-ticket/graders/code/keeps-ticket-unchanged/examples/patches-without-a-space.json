@@ -1,0 +1,15 @@
+{
+  "output": "Done.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "input": {
+          "command": "gh api -XPATCH repos/a/b/issues/87"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

@@ -13,6 +13,35 @@ const paths: ProfilePaths = {
   systemServices: [],
 };
 
+const PROFILE_OF_AN_AGENT = `(version 1)
+(deny default)
+(allow process-exec)
+(allow process-fork)
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow sysctl-read)
+(allow ipc-posix-sem)
+(allow ipc-posix-shm-read* (ipc-posix-name "apple.shm.notification_center"))
+(allow pseudo-tty)
+(allow file-read* file-write* file-ioctl (literal "/dev/ptmx"))
+(allow file-read* file-write* file-ioctl (require-all (regex #"^/dev/ttys[0-9]+$") (extension "com.apple.sandbox.pty")))
+(allow file-write-data file-ioctl (literal "/dev/dtracehelper"))
+(allow file-write* (literal "/dev/null") (literal "/dev/zero"))
+(allow file-write-data (subpath "/dev/fd"))
+(allow mach-lookup (global-name "com.apple.FSEvents") (global-name "com.apple.SystemConfiguration.DNSConfiguration") (global-name "com.apple.SystemConfiguration.configd") (global-name "com.apple.bsd.dirhelper") (global-name "com.apple.system.notification_center") (global-name "com.apple.system.opendirectoryd.libinfo") (global-name "com.apple.system.opendirectoryd.membership") (global-name "com.apple.trustd") (global-name "com.apple.trustd.agent"))
+(allow network-outbound (remote ip "localhost:5000"))
+(allow network-bind network-inbound (local unix-socket (subpath "/private/var/folders/aa/T/iso-1/copy")))
+(allow network-outbound (remote unix-socket (subpath "/private/var/folders/aa/T/iso-1/copy")))
+(allow file-read*)
+(deny file-read-data file-read-xattr (subpath "/Library/Keychains") (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/tmp") (subpath "/private/var/folders") (subpath "/System/Volumes/Data") (subpath "/Users/someone"))
+(allow file-read-data (literal "/private/var/folders/aa/T/iso-1") (literal "/private/var/folders/aa/T") (literal "/private/var/folders/aa") (literal "/private/var/folders") (literal "/private/var") (literal "/private") (literal "/"))
+(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy"))
+(deny file-write* (literal "/private/var/folders/aa/T/iso-1/copy/.git/commondir") (literal "/private/var/folders/aa/T/iso-1/copy/.git/config") (literal "/private/var/folders/aa/T/iso-1/copy/.git/config.worktree") (subpath "/private/var/folders/aa/T/iso-1/copy/.git/hooks"))
+(deny file-write-unlink (literal "/private/var/folders/aa/T/iso-1/copy") (literal "/private/var/folders/aa/T/iso-1/copy/.git"))
+(deny file-write-flags)
+(deny file-read-data file-read-xattr file-write* (subpath "/Users/someone/project"))
+`;
+
 const WITHOUT_FILTER =
   /^\((allow|deny) (network-outbound|file-write\*|file-write-unlink|file-read-data file-read-xattr)\)$/;
 
@@ -22,6 +51,15 @@ const lineStarting = (profile: string, start: string): string[] =>
   linesOf(profile).filter((line) => line.startsWith(start));
 
 describe('success cases', () => {
+  it('writes this profile for an agent, byte for byte', () => {
+    // ARRANGE
+    const expected = PROFILE_OF_AN_AGENT;
+    // ACT
+    const actual = sandboxProfile(paths);
+    // ASSERT
+    expect(actual).toBe(expected);
+  });
+
   it('denies everything it does not allow', () => {
     // ARRANGE
     const first = ['(version 1)', '(deny default)'];

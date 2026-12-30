@@ -1,0 +1,53 @@
+# The triage of a small bakery, a made-up example. docs/product/use-triage-in-another-project.md says what each
+# key does.
+waiting: new
+
+states:
+  new: { label: new, meaning: Nobody has sorted the report yet., transitions: [] }
+
+fields:
+  priority:
+    meaning: How soon somebody has to act.
+    choose: one
+    rules:
+      - A fridge, a freezer or a cooled display that is warmer than it should be is P1.
+      - Food that could make a customer ill is P1.
+      - When no till takes a payment, it is P1.
+    values:
+      P1:
+        meaning: Food may be unsafe, or the shop cannot sell.
+        example: The milk fridge shows 12 degrees.
+        next: Call the shift lead now.
+      P2:
+        meaning: Work of today or tomorrow suffers without it.
+        example: One of the two mixers does not start.
+        next: Put it on the list of today.
+      P3:
+        meaning: Nothing suffers this week.
+        example: A price sign is faded.
+        next: Take it up at the Monday meeting.
+
+  team:
+    meaning: Who takes the report up.
+    choose: one
+    rules:
+      - A report about a delivery to a café is for the vans, also when the bread was wrong.
+    values:
+      bakehouse:
+        meaning: Ovens, mixers, dough, cold rooms and what is baked.
+        example: The second oven does not reach its heat.
+      counter:
+        meaning: The shop, its tills, its displays and its customers.
+        example: A till does not print a receipt.
+      vans:
+        meaning: Deliveries to cafés and the two delivery vans.
+        example: A café got its rolls an hour late.
+
+parts:
+  all: { fields: [priority, team], step: 1 }
+
+writes: { comment: false, labels: false, close: false, description: false }
+
+list: [priority, team]
+
+ticketFile: { id: ref, title: subject, body: report, comments: notes }

@@ -348,8 +348,9 @@ describe('failure cases', () => {
     expect(error).toEqual(
       new Error(
         `cannot run ${agent} isolated: the keychain gave no token for the service ${service}, ` +
-          `because the entry is missing or empty or access was refused; it needs ${kind} ` +
-          '(docs/product/run-an-agent-isolated.md)',
+          `because the entry is missing or empty or access was refused. It needs ${kind}. ` +
+          `Store it with \`security add-generic-password -U -a "$USER" -s ${service} -w\`, which asks for the token. ` +
+          'See https://github.com/hancrafted/cli/blob/main/docs/product/run-an-agent-isolated.md#create-and-store-a-token',
       ),
     );
     expect(made.ports.ran().map((request) => request.command)).toEqual([SECURITY]);
@@ -483,6 +484,37 @@ describe('edge cases', () => {
     const { ran, ports } = await start('claude', {}, setup);
     // ASSERT
     expect(ports.fs.kindOf(ran.request.cwd, false)).toBeUndefined();
+  });
+
+  it('hands over the answer before it removes the copy', async () => {
+    // ARRANGE
+    const stdout = JSON.stringify({ type: 'result', is_error: false, result: `it is ${TOKEN}` });
+    const { agentHarness, ports, launched } = world({ result: { ...ENDED, stdout } });
+    const copyNow = () => ports.fs.kindOf(launched().request.cwd, false);
+    const seen: unknown[] = [];
+    const ended = ({ output }: { readonly output: string }) => void seen.push([output, copyNow()]);
+    // ACT
+    await agentHarness.run({ agent: 'claude', message: 'hi', place: PLACE, ended });
+    // ASSERT
+    expect([seen, copyNow()]).toEqual([[[`it is ${MARKER}`, 'directory']], undefined]);
+  });
+
+  it('keeps the answer when the copy cannot be removed, and says what stays', async () => {
+    // ARRANGE
+    const stdout = JSON.stringify({ type: 'result', is_error: false, result: 'done' });
+    const { ports, launches } = world({ result: { ...ENDED, stdout } });
+    const remove = (folder: AbsolutePath) => {
+      if (launches.length > 0) throw new Error('ENOTEMPTY: the copy');
+      ports.fs.remove(folder);
+    };
+    const agentHarness = hostAgentHarness({ ...ports, fs: { ...ports.fs, remove } });
+    // ACT
+    const actual = await agentHarness.run({ agent: 'claude', message: 'hi', place: PLACE });
+    // ASSERT
+    expect(actual).toMatchObject({
+      output: 'done',
+      leftBehind: expect.stringContaining('ENOTEMPTY: the copy') as string,
+    });
   });
 
   it('removes the copy when the start itself throws', async () => {

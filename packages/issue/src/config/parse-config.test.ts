@@ -46,6 +46,29 @@ describe('success cases', () => {
     expect(parsed).toEqual({ kind: 'parsed', config: document });
   });
 
+  it('reads the columns of the list, rules, a next action and the names in a ticket file', () => {
+    // ARRANGE
+    const document = [
+      set('list', ['type', 'domain']),
+      set('fields.type.rules', ['A rule.']),
+      set('fields.type.values.bug.next', 'Call the owner.'),
+      set('ticketFile', { ...MAPPING, labels: 'tags', comments: 'notes' }),
+    ].reduce<unknown>((each, change) => change(each as Record<string, unknown>), configDocument());
+    // ACT
+    const parsed = parseConfig(document);
+    // ASSERT
+    expect(parsed).toEqual({ kind: 'parsed', config: document });
+  });
+
+  it('reads a bar for a part', () => {
+    // ARRANGE
+    const document = set('parts.labels.bar', { score: 'labels', keeps: { of: 40, least: 40 } })(configDocument());
+    // ACT
+    const parsed = parseConfig(document);
+    // ASSERT
+    expect(parsed).toEqual({ kind: 'parsed', config: document });
+  });
+
   it('reads a config without a tracker, which a JSON file does not need', () => {
     // ARRANGE
     const { tracker: _tracker, ...document } = configDocument();
@@ -56,9 +79,41 @@ describe('success cases', () => {
   });
 });
 
+const MAPPING = { id: 'ref', title: 'subject', body: 'text' };
+
 describe('failure cases', () => {
+  it.each([
+    ['an empty list of columns', set('list', []), 'list: must not be empty'],
+    ['a column that is no field', set('list', ['type', 'colour']), 'list[1]: there is no field "colour"'],
+    ['a column twice', set('list', ['type', 'type']), 'list[1]: the field "type" is already in the list'],
+    ['rules that are no list', set('fields.type.rules', 'one rule'), 'fields.type.rules: must be a list'],
+    ['an empty rule', set('fields.type.rules', ['']), 'fields.type.rules[0]: must be a text that is not empty'],
+    [
+      'an empty next action',
+      set('fields.type.values.bug.next', ' '),
+      'fields.type.values.bug.next: must be a text that is not empty',
+    ],
+    [
+      'a mapping without the body',
+      set('ticketFile', { id: 'ref', title: 'subject' }),
+      'ticketFile.body: must be a text that is not empty',
+    ],
+    [
+      'a mapping of a value that no ticket has',
+      set('ticketFile', { ...MAPPING, priority: 'p' }),
+      'ticketFile: unknown key "priority"',
+    ],
+  ])('refuses %s', (_name, change, expected) => {
+    // ARRANGE
+    const broken = change;
+    // ACT
+    const problems = problemsOf(broken);
+    // ASSERT
+    expect(problems).toContain(expected);
+  });
+
   const one = { meaning: 'm', example: 'e' };
-  const closing = { meaning: 'm', closes: 'completed', moves: {} };
+  const closing = { meaning: 'm', closeAs: 'completed', transitions: [] };
   const field = { meaning: 'm', choose: 'one', values: { other: one } };
   const BAD_NAMES: readonly (readonly [string, string])[] = [
     ['is empty', ''],
@@ -80,14 +135,14 @@ describe('failure cases', () => {
       'fields.type.values.bug: unknown key "weight"',
     ],
     [
-      'a move to a state that does not exist',
-      set('states.needs-triage.moves', { shipped: 'human' }),
-      'states.needs-triage.moves.shipped: there is no state "shipped"',
+      'a transition to a state that does not exist',
+      set('states.needs-triage.transitions', [{ to: 'shipped', by: 'human' }]),
+      'states.needs-triage.transitions[0].to: there is no state "shipped"',
     ],
     [
-      'a mover that is neither triage nor human',
-      set('states.needs-triage.moves', { done: 'anyone' }),
-      'states.needs-triage.moves.done: must be one of "triage", "human"',
+      'somebody who makes a transition and is neither triage nor human',
+      set('states.needs-triage.transitions', [{ to: 'done', by: 'anyone' }]),
+      'states.needs-triage.transitions[0].by: must be one of "triage", "human"',
     ],
     ['a waiting state that is no state', set('waiting', 'inbox'), 'waiting: there is no state "inbox"'],
     [
@@ -150,9 +205,9 @@ describe('failure cases', () => {
       'parts.concern.fields[1]: there is no field "priority"',
     ],
     [
-      'a part with a move to a state that does not exist',
-      set('parts.closing.moves', ['shipped']),
-      'parts.closing.moves[0]: there is no state "shipped"',
+      'a part with a transition to a state that does not exist',
+      set('parts.closing.transitions', ['shipped']),
+      'parts.closing.transitions[0]: there is no state "shipped"',
     ],
     [
       'a part after a part that does not exist',
@@ -167,8 +222,8 @@ describe('failure cases', () => {
     ],
     [
       'a state in two parts',
-      set('parts.ready.moves', ['done']),
-      'parts.ready.moves[0]: the state "done" is already in parts.closing',
+      set('parts.ready.transitions', ['done']),
+      'parts.ready.transitions[0]: the state "done" is already in parts.closing',
     ],
     ['step 2 without since', set('parts.labels.step', 2), 'parts.labels.since: step 2 needs since'],
     [
@@ -179,24 +234,59 @@ describe('failure cases', () => {
     [
       'a since that is no date and time',
       set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '30.12.2026' }),
-      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+      'parts.labels.since: must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z',
     ],
     [
       'a since of a day that does not exist',
       set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '2026-02-30T10:00:00Z' }),
-      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+      'parts.labels.since: must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z',
+    ],
+    [
+      'a bar that names nothing that earns the step',
+      set('parts.labels.bar', { keeps: { of: 40, least: 36 } }),
+      'parts.labels.bar: needs "score" or "confirmed"',
+    ],
+    [
+      'a bar that keeps more than it counts',
+      set('parts.labels.bar', { score: 'labels', keeps: { of: 40, least: 41 } }),
+      'parts.labels.bar.keeps.least: cannot be above "of"',
+    ],
+    [
+      'a bar with a number that is not whole',
+      set('parts.closing.bar', { confirmed: 2.5 }),
+      'parts.closing.bar.confirmed: must be a whole number above 0',
+    ],
+    [
+      'a bar with another score',
+      set('parts.ready.bar', { score: 'tests' }),
+      'parts.ready.bar.score: must be one of "labels", "checks"',
     ],
     [
       'the switch of ready while type and domains are on their first step',
-      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since: '2026-12-30T10:00:00Z', after: ['labels'] }),
+      set('parts.ready', {
+        transitions: ['ready-for-agent'],
+        step: 2,
+        since: '2026-12-30T10:00:00Z',
+        after: ['labels'],
+      }),
       'parts.ready.step: it cannot be 2 while parts.labels is on step 1',
     ],
     ['no state at all', set('states', {}), 'states: must not be empty'],
+    [
+      'two names of a ticket file for the same key',
+      set('ticketFile', { ...MAPPING, body: 'subject' }),
+      'ticketFile.body: the key "subject" is already used by ticketFile.title',
+    ],
+    [
+      'a state in a ticket file, whose tickets all wait',
+      set('ticketFile', { ...MAPPING, state: 'status' }),
+      'ticketFile: unknown key "state"',
+    ],
     ['a key named as an object key', set('toString', 1), 'config: unknown key "toString"'],
     [
       'a way to close that is unknown',
-      set('states.done.closes', 'merged'),
-      'states.done.closes: must be one of "completed", "not planned"',
+      set('states.done.closeAs', 'merged'),
+      'states.done.closeAs: must be one of "completed", "not planned"',
     ],
     [
       'an empty prefix of a label',
@@ -234,7 +324,7 @@ describe('edge cases', () => {
     // ARRANGE
     const since = '2026-12-30T10:00:00+01:00';
     const change: Change = (document) =>
-      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since, after: ['labels'] })(
+      set('parts.ready', { transitions: ['ready-for-agent'], step: 2, since, after: ['labels'] })(
         set('parts.labels', { fields: ['type', 'domain'], step: 2, since })(document) as Record<string, unknown>,
       );
     // ACT

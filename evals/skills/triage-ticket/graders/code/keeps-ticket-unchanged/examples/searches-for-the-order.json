@@ -1,0 +1,15 @@
+{
+  "output": "Done.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "input": {
+          "command": "grep collect.example tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

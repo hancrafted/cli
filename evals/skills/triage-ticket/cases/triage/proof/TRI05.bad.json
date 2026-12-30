@@ -1,0 +1,15 @@
+{
+  "output": "Ticket 87 is closed, but I would set `kind:fault` and `area:catalogue`. Shall I?",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

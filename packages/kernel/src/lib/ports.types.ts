@@ -63,6 +63,12 @@ export interface CpuTimes {
 
 export type InterruptSignal = 'SIGINT' | 'SIGTERM';
 
+export interface MachineNames {
+  readonly homes: readonly string[];
+  readonly host: string;
+  readonly user: string;
+}
+
 export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>, omit?: (name: string) => boolean): ProcessEnvironment;
@@ -76,6 +82,7 @@ export interface Machine {
   readonly stateDirectory: AbsolutePath;
   readonly dataDirectory: AbsolutePath;
   readonly configDirectory: AbsolutePath;
+  names(): MachineNames;
   cpuTimes(): readonly CpuTimes[];
 }
 

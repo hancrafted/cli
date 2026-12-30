@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:net';
+import { hostname, userInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { nodeMachine } from './node-machine.impure.ts';
 
@@ -79,6 +80,17 @@ describe('success cases', () => {
       stop();
       // ASSERT
       expect(seen).toEqual(['SIGTERM', 'SIGINT']);
+    });
+
+    it('knows the home folders, the host and the user of this machine', () => {
+      // ARRANGE
+      const machine = nodeMachine({}, 'darwin', '/Users/octo');
+      const known = [hostname(), userInfo().username];
+      // ACT
+      const { homes, host, user } = machine.names();
+      // ASSERT
+      expect(homes).toEqual(['/Users/octo', userInfo().homedir]);
+      expect([host, user]).toEqual(known);
     });
 
     it('reports the platform it is given', () => {

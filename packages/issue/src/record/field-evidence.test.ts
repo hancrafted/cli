@@ -14,7 +14,7 @@ const goneOf = (changes: Partial<History>): readonly string[] => {
   const field = config.fields.concern;
   if (field === undefined) throw new Error('the config has no field concern');
   const history: History = {
-    ...{ config, ticket: waitingTicket(), earlier: [] },
+    ...{ config, ticket: waitingTicket(), earlier: [], movedByTriage: false },
     set: [{ at: 1, labels: ['security'], certain: true }],
     current: { at: 3, proposal: proposing('performance') },
     ...changes,
