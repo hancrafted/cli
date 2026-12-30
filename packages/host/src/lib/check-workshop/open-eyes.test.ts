@@ -32,6 +32,7 @@ const bench = benchWith([]);
 const logThat = (isReading: boolean, isNamed: boolean, asked: readonly string[] = []): RefusalLog => {
   const watch: RefusalWatch = {
     refusals: () => [],
+    isUnclear: () => false,
     isNamed: () => isNamed,
     askedPaths: () => asked,
     stop: () => undefined,

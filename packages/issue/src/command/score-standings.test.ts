@@ -79,6 +79,6 @@ describe('edge cases', () => {
     // ACT
     const actual = await scored(bar, { argv: ['--model', 'sonnet'] });
     // ASSERT
-    expect([actual.code, actual.standings]).toEqual([0, []]);
+    expect([actual.code, actual.standings]).toEqual([1, []]);
   });
 });

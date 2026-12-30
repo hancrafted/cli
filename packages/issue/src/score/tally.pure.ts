@@ -4,13 +4,15 @@ import { caseRunOf, hasAnswer, jevRunOf, leftIn } from './agent-run.pure.ts';
 import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
 import { keywordLabels } from './keyword.pure.ts';
+import { isUnknownModel } from './unknown-model.pure.ts';
 import type {
   Correction,
   JevAnswers,
   Labels,
   Measured,
+  Ran,
+  Results,
   ScoreCase,
-  ScoreResult,
   ScoreSet,
   Tally,
 } from './score.types.ts';
@@ -27,7 +29,10 @@ export const isPartial = ({ set, result }: Pick<Scored, 'set' | 'result'>): bool
   result.selected.length < set.cases.length;
 
 export const isJudged = (scored: Pick<Scored, 'set' | 'result'>): boolean =>
-  !isPartial(scored) && !scored.result.standIn && leftIn(scored.result).length === 0;
+  !isPartial(scored) &&
+  !scored.result.standIn &&
+  !isUnknownModel(scored.result.model) &&
+  leftIn(scored.result).length === 0;
 
 function agentLabels({ result }: Scored, { id }: ScoreCase): Labels | undefined {
   const run = caseRunOf(result, id)?.agent;
@@ -110,7 +115,7 @@ function spendingOf(runs: readonly Measured[], timed: readonly Measured[]) {
   };
 }
 
-export function agentSpendingOf({ results }: ScoreResult) {
+export function agentSpendingOf({ results }: { readonly results: Results<Ran> }) {
   const cases = Object.values(results);
   return spendingOf(
     cases.flatMap(({ agent, earlier = [] }) => [...earlier, agent]),

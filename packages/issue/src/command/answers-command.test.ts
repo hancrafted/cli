@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { projectConfig, projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
 import { byTheRules, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
 
-const SCORE = ['score', 'labels', '--set', 'labels', '--model', 'm'];
+const SCORE = ['score', 'labels', '--set', 'labels', '--model', 'm1'];
 
 const SCORES = '/data/issue/local--shop/scores' as AbsolutePath;
 
@@ -334,7 +334,7 @@ describe('failure cases', () => {
     // ARRANGE
     const { files } = answersWorld();
     const moved = Object.entries(files).map(([file, text]) => [file.replace('/labels/', '/cl\u00e9/'), text] as const);
-    const argv = ['score', 'labels', '--set', 'cl\u00e9', '--model', 'm'];
+    const argv = ['score', 'labels', '--set', 'cl\u00e9', '--model', 'm1'];
     // ACT
     const actual = await inProject({ argv, files: Object.fromEntries(moved), tracked: ['cle\u0301/notes.txt'] });
     // ASSERT
@@ -366,7 +366,7 @@ describe('failure cases', () => {
     };
     const world = { files, tracked: ['README.md'], top, links: { '/linked': PROJECT } };
     // ACT
-    const actual = await inProject({ ...world, argv: ['score', 'labels', '--set', '.', '--model', 'm'] });
+    const actual = await inProject({ ...world, argv: ['score', 'labels', '--set', '.', '--model', 'm1'] });
     // ASSERT
     expect([actual.code, actual.err.includes('put the answers into a folder of their own'), actual.tasks]).toEqual([
       2,

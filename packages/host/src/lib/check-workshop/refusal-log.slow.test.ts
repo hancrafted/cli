@@ -4,6 +4,7 @@ import { nodeClock } from '../node-clock.impure.ts';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { openCheckWorld } from '../testing/check-world.impure.ts';
 import type { CheckWorld } from '../testing/check-world.types.ts';
+import type { RefusalWatch } from './check-workshop.types.ts';
 import { openRefusalLog } from './refusal-log.impure.ts';
 
 const onMac = process.platform === 'darwin';
@@ -30,13 +31,16 @@ let world: CheckWorld;
 
 let named = 0;
 
-async function readFrom(...lines: readonly string[]): Promise<readonly string[]> {
+async function watchOver(...lines: readonly string[]): Promise<RefusalWatch> {
   const log = openRefusalLog(world.program(`saying-${(named += 1)}`, saying(...lines)), PREFIX);
   const watch = log.watch(TAG);
   await nodeClock.sleep(1000);
   log.close();
-  return watch.refusals([STARTED_US]);
+  return watch;
 }
+
+const readFrom = async (...lines: readonly string[]): Promise<readonly string[]> =>
+  (await watchOver(...lines)).refusals([STARTED_US]);
 
 beforeAll(() => {
   if (onMac) world = openCheckWorld();
@@ -64,6 +68,18 @@ describe('failure cases', () => {
     // ASSERT
     const expected = ['something that the log does not name'];
     expect(actual).toEqual([expected, expected, expected]);
+  });
+
+  it.runIf(onMac)('is unclear only while no refusal and no question of the script itself is in the log', async () => {
+    // ARRANGE
+    const own = eventOf(questionOf('cat', STARTED_US));
+    const cut = '{"broken';
+    const many = Array.from({ length: 21 }, (_, index) => eventOf(questionOf('cat', `/other/${index}`)));
+    const logs = [[own], [cut], [own, cut], [cut, eventOf(refusalOf('a'))], [cut, many[0] ?? ''], many];
+    // ACT
+    const watches = await Promise.all(logs.map((lines) => watchOver(HEADING, ...lines, '')));
+    // ASSERT
+    expect(watches.map((watch) => watch.isUnclear([STARTED_US]))).toEqual([false, true, true, false, false, false]);
   });
 
   it.runIf(onMac)('takes no line of the log from a program that only imitates the kernel', async () => {

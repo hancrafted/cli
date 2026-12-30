@@ -36,7 +36,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 - A run was ended by a signal.
 - A run tried something forbidden, also when the script hid the failure. The reason names the act, the target and the program.
 - A run asked for a name in a closed folder, for example with `test -e`, `test -r`, `stat` or `cd` on another checkout. macOS allows the question, so the script gets an answer that depends on this Mac.
-- The log of macOS held a line that `hancrafted` cannot read or cannot place during a run. This can come from another program.
+- The log of macOS held a line that `hancrafted` cannot read or cannot place during a run. This can come from another program. When nothing else speaks against the run, it carries `isUnclear`, because nobody can tell whether the script or another program was refused.
 - The two runs ended with different codes.
 - The log of macOS did not show what `hancrafted` has to see there: a refusal of our own after each run, and a steady row of them around it. `hancrafted` first repeats such a run, at most three times in all.
 

@@ -112,7 +112,7 @@ describe('success cases', () => {
     // ARRANGE
     const expected = {
       agent: 'copilot',
-      model: 'm',
+      model: 'm1',
       effort: null,
       codeAt: scoreSet().codeAt,
       complete: true,
@@ -205,7 +205,7 @@ describe('success cases', () => {
     const agent = expect.objectContaining({ field: 'type', scorer: 'agent', after: 4, met: true });
     const expected = { complete: true, differs: [], scores: expect.arrayContaining([agent]) };
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--json'] });
+    const actual = await score({ argv: ['--model', 'm1', '--json'] });
     // ASSERT
     expect(JSON.parse(actual.out)).toMatchObject(expected);
   });
@@ -217,7 +217,7 @@ describe('success cases', () => {
       '/other/corrections.json': '[]',
       '/project/other.yaml': stringify({ ...configDocument(), tracker: { kind: 'github', repository: 'a/b' } }),
     };
-    const argv = ['--model', 'm', '--set', '../other', '--config', 'other.yaml'];
+    const argv = ['--model', 'm1', '--set', '../other', '--config', 'other.yaml'];
     // ACT
     const actual = await score({ argv, files });
     // ASSERT
@@ -295,7 +295,7 @@ describe('failure cases', () => {
     expect(actual.out).not.toContain('is never closed');
   });
 
-  const RUN = ['--model', 'm'];
+  const RUN = ['--model', 'm1'];
 
   const REFUSED: readonly (readonly [string, World, string])[] = [
     [
@@ -350,8 +350,8 @@ describe('failure cases', () => {
           `--rescore takes no ${option}`,
         ] as const,
     ),
-    ['--jev with --model', { argv: ['--jev', 'x', '--model', 'm'], apiKey: KEY }, '--jev takes no --model'],
-    ['--continue with --model', { argv: ['--continue', 'x', '--model', 'm'] }, '--continue takes no --model'],
+    ['--jev with --model', { argv: ['--jev', 'x', '--model', 'm1'], apiKey: KEY }, '--jev takes no --model'],
+    ['--continue with --model', { argv: ['--continue', 'x', '--model', 'm1'] }, '--continue takes no --model'],
     ['--continue without its result', { argv: ['--continue', 'x.json'] }, 'there is no file /project/x.json'],
   ];
 
@@ -395,7 +395,7 @@ describe('failure cases', () => {
       // ARRANGE
       const files = { '/project/keys/set.json': JSON.stringify(scoreSet()), '/project/keys/corrections.json': '[]' };
       // ACT
-      const actual = await score({ argv: ['--model', 'm', '--set', 'keys'], files, tree, top });
+      const actual = await score({ argv: ['--model', 'm1', '--set', 'keys'], files, tree, top });
       // ASSERT
       expect([actual.code, actual.tasks]).toEqual([2, []]);
       expect(actual.err).toContain('holds the answer key');
@@ -426,7 +426,7 @@ describe('failure cases', () => {
       // ARRANGE
       const files = { '/copy/keys/set.json': JSON.stringify(scoreSet()), '/copy/keys/corrections.json': '[]' };
       // ACT
-      const actual = await score({ argv: ['--model', 'm', '--set', '/copy/keys'], files, tree });
+      const actual = await score({ argv: ['--model', 'm1', '--set', '/copy/keys'], files, tree });
       // ASSERT
       expect([actual.code, actual.tasks]).toEqual([2, []]);
       expect(actual.err).toContain('holds the answer key');
@@ -441,7 +441,7 @@ describe('failure cases', () => {
       if (writes > 1) throw new Error('ENOSPC: no space left on device');
     };
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], beforeWrite });
+    const actual = await score({ argv: ['--model', 'm1', '--parallel', '1'], beforeWrite });
     // ASSERT
     expect([actual.code, actual.tasks.length, actual.out]).toEqual([2, 1, '']);
     expect(actual.err).toContain('cannot write the result');
@@ -456,7 +456,7 @@ describe('failure cases', () => {
       if (writes === 2) throw new Error('EIO: i/o error');
     };
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--parallel', '2'], beforeWrite });
+    const actual = await score({ argv: ['--model', 'm1', '--parallel', '2'], beforeWrite });
     // ASSERT
     expect([actual.code, actual.tasks.length]).toEqual([2, 2]);
   });
@@ -483,7 +483,7 @@ describe('edge cases', () => {
       '| type | agent | 2 of 2 | 2 of 2 | not judged | no |',
     ];
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01,case-02'], set });
+    const actual = await score({ argv: ['--model', 'm1', '--only', 'case-01,case-02'], set });
     // ASSERT
     expect([actual.code, actual.tasks.length]).toEqual([1, 2]);
     expect(lines(actual.out)).toEqual(expect.arrayContaining(expected));
@@ -507,7 +507,7 @@ describe('edge cases', () => {
     const expected = 'AGENTS.md allows a run on Claude only when the Maintainer asks for it';
     const files = { '/project/AGENTS.md': readFileSync(join(sourceTreeRoot(), 'AGENTS.md'), 'utf8') };
     // ACT
-    const claude = await score({ argv: ['--model', 'm', '--agent', 'claude'], files });
+    const claude = await score({ argv: ['--model', 'm1', '--agent', 'claude'], files });
     const copilot = await score();
     // ASSERT
     expect(claude.err.split('\n')[0]).toContain(expected);
@@ -521,7 +521,7 @@ describe('edge cases', () => {
       '- [case-04](https://github.com/octocat/tools/issues/40): not run',
     ];
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], answer: noQuota });
+    const actual = await score({ argv: ['--model', 'm1', '--parallel', '1'], answer: noQuota });
     // ASSERT
     expect([actual.code, actual.tasks.length]).toEqual([1, 3]);
     expect(actual.err).toContain('3 runs failed in a row, so no further case starts');
@@ -538,7 +538,7 @@ describe('edge cases', () => {
       return count % 3 === 0 ? { output: 'I cannot decide.' } : noQuota();
     };
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], set: { ...scoreSet(), cases }, answer });
+    const actual = await score({ argv: ['--model', 'm1', '--parallel', '1'], set: { ...scoreSet(), cases }, answer });
     // ASSERT
     expect(actual.tasks).toHaveLength(7);
   });
@@ -559,7 +559,7 @@ describe('edge cases', () => {
     const expected = { results: { 'case-01': { agent: { kind } } } };
     const answered = (task: AgentTask) => ({ ...answerFor(RIGHT, task), ...answer });
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01'], answer: answered });
+    const actual = await score({ argv: ['--model', 'm1', '--only', 'case-01'], answer: answered });
     // ASSERT
     expect(resultOf(actual)).toMatchObject(expected);
   });
@@ -588,7 +588,7 @@ describe('edge cases', () => {
     };
     const beforeWrite = (path: string) => void written.push(path);
     // ACT
-    await score({ argv: ['--model', 'm', '--parallel', '1'], answer, beforeWrite });
+    await score({ argv: ['--model', 'm1', '--parallel', '1'], answer, beforeWrite });
     // ASSERT
     expect(seen).toEqual([1, 2, 3, 4]);
   });
@@ -638,7 +638,7 @@ describe('edge cases', () => {
     const corrections = [{ ...correct('case-01', 'type', 'feature'), reason: `why${escape}` }];
     // ACT
     const plain = await score({ answer, corrections });
-    const json = await score({ answer, corrections, argv: ['--model', 'm', '--json'] });
+    const json = await score({ answer, corrections, argv: ['--model', 'm1', '--json'] });
     // ASSERT
     expect(`${plain.out}${plain.err}${json.out}`).not.toMatch(/[^\P{Cc}\n]|\p{Cf}/u);
     expect(plain.out).toContain('case-04');

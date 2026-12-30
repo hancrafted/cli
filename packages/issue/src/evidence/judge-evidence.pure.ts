@@ -2,10 +2,9 @@ import type { TriageConfig } from '../config/config.types.ts';
 import { isRecord } from '../config/shape.pure.ts';
 import type { TicketText } from '../ticket/ticket.types.ts';
 import { refusedAnswer } from '../triage/judge-run.pure.ts';
-import type { Judged } from '../triage/outcome.types.ts';
-import type { Proposal } from '../triage/proposal.types.ts';
 import { validateProposal } from '../triage/validate.pure.ts';
-import type { CitedFiles, Evidence } from './evidence.types.ts';
+import type { CitedFiles } from './evidence.types.ts';
+import type { Offered } from './investigate.types.ts';
 import { validateEvidence } from './validate-evidence.pure.ts';
 
 interface Answered {
@@ -15,10 +14,6 @@ interface Answered {
   readonly ticket: TicketText;
   readonly files: CitedFiles;
 }
-
-type Offered =
-  | { readonly kind: 'offered'; readonly proposal: Proposal; readonly evidence: Evidence }
-  | Extract<Judged, { readonly kind: 'failed' }>;
 
 export const evidenceIn = (object: unknown): unknown => (isRecord(object) ? object.evidence : undefined);
 

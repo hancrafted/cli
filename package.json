@@ -32,6 +32,7 @@
     "parity:markdown": "node scripts/parity-markdown.ts",
     "parity:init": "node scripts/parity-init.ts",
     "parity:init:baseline": "node scripts/parity-init-baseline.ts",
+    "gen:check-set": "node scripts/build-check-set.ts",
     "gen:label-set": "node scripts/build-label-set.ts",
     "gen:embedded": "node scripts/gen-embedded.ts",
     "gen:embedded:check": "node scripts/gen-embedded.ts --check",

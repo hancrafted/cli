@@ -7,13 +7,13 @@ interface NotOffered {
   readonly reasons: readonly [];
 }
 
-interface Unusable {
+export interface Unusable {
   readonly result: 'unusable';
   readonly reasons: readonly string[];
   readonly publicReasons: readonly string[];
 }
 
-interface Usable<Result> {
+export interface Usable<Result> {
   readonly result: Result;
   readonly exitCode: number;
   readonly output: string;

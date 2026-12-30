@@ -1,6 +1,6 @@
 import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
-import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
+import { modelsIn, numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { jsonLines, jsonRecord, recordAt, textAt } from './json-lines.pure.ts';
 import type { JsonRecord } from './json-lines.types.ts';
 
@@ -65,6 +65,7 @@ export function parseCopilotStream(stdout: string, usageReport?: string): Parsed
     output: outputOf(events),
     toolCalls: toolCallsOf(events),
     ...copilotUsage(events, usageReport),
+    ...modelsIn(jsonRecord(usageReport ?? '')?.modelMetrics),
     ...failureOf(events),
   };
 }

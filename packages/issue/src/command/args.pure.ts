@@ -1,3 +1,4 @@
+import { CHECKS_HELP, checksOf } from '../replay/replay-args.pure.ts';
 import type { AgentArgs, IssueArgs, TriageAgent, Words } from './args.types.ts';
 import { SCORE_HELP, scoreOf } from './score-args.pure.ts';
 import { wordsOf } from './words.pure.ts';
@@ -5,6 +6,7 @@ import { wordsOf } from './words.pure.ts';
 export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--tickets <file.json>] [options]
        hancrafted issue triage --all [--write] [--limit <n>] [--again] [options]
        hancrafted issue triage --all --tickets <file.json> [--parallel <n>] [--csv] [options]
+       hancrafted issue score checks --clones <folder> [options]
        hancrafted issue compare <result> <result> [--json]
        hancrafted issue summary [--since <date>] [--offline] [--config <file>] [--json]
                 [--agent copilot|claude] [--model <name>] [--effort <level>]
@@ -43,7 +45,8 @@ state that they show. A list asks for labels only.
 
 Exit codes: 0 nothing failed, 1 refused or failed, 2 usage or config error.
 
-${SCORE_HELP}`;
+${SCORE_HELP}
+${CHECKS_HELP}`;
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
 
@@ -184,7 +187,7 @@ const SUBCOMMANDS: ReadonlyMap<string, (words: Words) => IssueArgs> = new Map([
   ['triage', triageOf],
   ['summary', summaryOf],
   ['compare', compareOf],
-  ['score', scoreOf],
+  ['score', (words) => (words.positionals[1] === 'checks' ? checksOf(words) : scoreOf(words))],
   ['refine', () => usage('refine is a reserved name: it has no command yet')],
 ]);
 

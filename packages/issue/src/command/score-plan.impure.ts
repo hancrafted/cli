@@ -23,7 +23,8 @@ const CONFIG_FILE = 'issue-triage.config.yaml';
 
 const SET_FILE = 'set.json';
 
-export const scoreHarness = ({ ports }: ScoreRequest): AgentHarness => ports.scoreHarness ?? ports.agentHarness;
+export const scoreHarness = ({ ports }: Pick<ScoreRequest, 'ports'>): AgentHarness =>
+  ports.scoreHarness ?? ports.agentHarness;
 
 async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, config: TriageConfig) {
   const { fs } = ports;
@@ -71,9 +72,14 @@ function selectedOf({ only }: NewRunArgs, { set }: ScoreBasis): readonly string[
   return only === undefined ? ids : ids.filter((id) => only.includes(id));
 }
 
-function refuseExposedKey({ ports }: ScoreRequest): void {
+export function refuseExposedKey({ ports }: Pick<ScoreRequest, 'ports'>): void {
   const problem = exposedKeyProblem(ports.machine.variables);
   if (problem !== undefined) throw new Error(problem);
+}
+
+export function refuseHarness(request: Pick<ScoreRequest, 'ports'>, agent: ScoreResult['agent']): void {
+  const { refusal } = scoreHarness(request).traits(agent);
+  if (refusal !== undefined) throw new Error(refusal);
 }
 
 async function refuseAgent(
@@ -82,17 +88,18 @@ async function refuseAgent(
   { agent, codeAt: commit }: Pick<ScoreResult, 'agent' | 'codeAt'>,
 ): Promise<void> {
   const { ports, cwd } = request;
-  const { refusal } = scoreHarness(request).traits(agent);
-  if (refusal !== undefined) throw new Error(refusal);
+  refuseHarness(request, agent);
   const { folder, keyFile } = basis;
   await refuseAnswerKey(ports, { cwd, folder, keyFile, commit });
 }
 
-const isStandIn = (request: ScoreRequest, agent: ScoreResult['agent']): boolean =>
+export const isStandIn = (request: Pick<ScoreRequest, 'ports'>, agent: ScoreResult['agent']): boolean =>
   scoreHarness(request).traits(agent).standIn === true;
 
-function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
-  const { agent, effort } = request.args;
+export function refuseEffort(
+  request: Pick<ScoreRequest, 'ports'>,
+  { agent, effort }: { readonly agent: ScoreResult['agent']; readonly effort?: string | undefined },
+): void {
   if (effort === undefined || scoreHarness(request).traits(agent).efforts.includes(effort)) return;
   throw new Error(`${agent} has no effort ${JSON.stringify(effort)}`);
 }
@@ -112,7 +119,7 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
   const basis = await basisOf(request);
   const folder = dataFolder(ports.machine, projectFor(request, basis), 'scores');
   const selected = selectedOf(args, basis);
-  refuseEffort(request);
+  refuseEffort(request, args);
   await refuseAgent(request, basis, { agent: args.agent, codeAt: basis.set.codeAt });
   const at = new Date(ports.clock.now()).toISOString();
   const name = `${at.replace(/[:.]/g, '')}-${ports.machine.randomId().slice(0, 8)}.json`;

@@ -1,6 +1,6 @@
 import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
-import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
+import { modelsIn, numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { isRecord } from './guards.pure.ts';
 
 interface StreamEvent {
@@ -93,6 +93,7 @@ export function parseClaudeStream(stdout: string): ParsedRun {
     output: outputOf(events),
     toolCalls: events.flatMap(toolCallsOf),
     ...claudeUsage(events),
+    ...modelsIn(events.findLast((event) => event.type === 'result')?.modelUsage),
     ...failureOf(events),
   };
 }

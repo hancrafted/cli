@@ -51,6 +51,7 @@ interface AgentTaskDetails {
   readonly trace?: AgentTrace;
   readonly environment?: Readonly<Record<string, string>>;
   readonly timeoutMilliseconds?: number;
+  readonly ended?: (answer: AgentAnswer) => void;
 }
 
 export type AgentTask = AgentTaskDetails & AgentAtPlace;
@@ -73,6 +74,8 @@ export interface AgentAnswer {
   readonly refusedConnections?: readonly string[];
   readonly milliseconds: number;
   readonly usage?: AgentUsage;
+  readonly models?: readonly string[];
+  readonly leftBehind?: string;
   readonly failure?: string;
 }
 
@@ -83,7 +86,7 @@ export interface AgentQuestion {
   readonly environment?: Readonly<Record<string, string>>;
 }
 
-export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'modelAnswered' | 'failure'>;
+export type AgentReply = Pick<AgentAnswer, 'output' | 'exitCode' | 'stderr' | 'timedOut' | 'milliseconds'>;
 
 export interface AgentLaunchSettings {
   readonly binaries?: Readonly<Partial<Record<AgentName, string>>>;

@@ -20,10 +20,18 @@ const COLOURS_AFTER_A_SPACE_FOR_THE_ESCAPE = String.raw` \[(?:[0-9;]+m(?!\p{L}*\
 
 const EACH_COLOUR = new RegExp([...ESCAPE_SEQUENCES, COLOURS_AFTER_A_SPACE_FOR_THE_ESCAPE].join('|'), 'gu');
 
+const ESCAPE_IN_JSON = /(\\[nrt])/;
+
+const withoutNamesAfterEscapes = (text: string, names: MachineNames): string =>
+  text
+    .split(ESCAPE_IN_JSON)
+    .map((part) => withoutNames(part, names))
+    .join('');
+
 function open(text: string, { names, as }: Published): string {
   const plain = text.replace(EACH_COLOUR, MARK);
   const marked = withMarksForUnseen(as === 'line' ? collapsed(plain) : plain, MARK);
-  const clean = withoutNames(marked, names).replaceAll(MARK, '');
+  const clean = withoutNamesAfterEscapes(withoutNames(marked, names), names).replaceAll(MARK, '');
   return as === 'line' ? collapsed(clean) : clean.trimEnd();
 }
 

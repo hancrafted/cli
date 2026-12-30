@@ -79,7 +79,8 @@ function portsOf(world: World) {
     ...world.seed,
   });
   const write: Fs['write'] = (path, text, mode) => {
-    world.beforeWrite?.(path);
+    if (path.includes('.lock-')) world.locked?.(path);
+    else world.beforeWrite?.(path);
     ports.fs.write(path, text, mode);
   };
   return { ...ports, fs: { ...ports.fs, write } };
@@ -111,7 +112,7 @@ export async function score(world: World = {}) {
     { ...ports, agentHarness: unused(), checkWorkshop: memoryCheckWorkshop(), scoreHarness: agentHarness, jev },
     { version: world.version ?? '1.2.3' },
   );
-  const code = await command.run(['score', 'labels', ...(world.argv ?? ['--model', 'm'])], io, cwd);
+  const code = await command.run(['score', 'labels', ...(world.argv ?? ['--model', 'm1'])], io, cwd);
   const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
   const textOf = (suffix: string): string => {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);

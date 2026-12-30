@@ -1,5 +1,6 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import type { EndedAnswer } from '../evidence/investigate.types.ts';
 import type { TicketState, TicketText } from '../ticket/ticket.types.ts';
 import { readAnswer } from './answer.pure.ts';
 import type { Judged } from './outcome.types.ts';
@@ -10,7 +11,7 @@ const NO_OBJECT = 'read the answer: the answer holds no JSON object';
 const UNCLOSED = 'read the answer: a brace, or a quotation mark in braces, is never closed';
 
 interface Run {
-  readonly answer: AgentAnswer;
+  readonly answer: EndedAnswer;
   readonly limitMinutes: number;
 }
 
@@ -23,13 +24,13 @@ const failed = (problem: string): Failed => ({ kind: 'failed', problems: [proble
 const withDetails = (problem: string, ...details: readonly (string | undefined)[]): string =>
   [problem, ...details.map((detail) => detail?.trim())].filter(Boolean).join(': ');
 
-function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitMinutes: number): string | undefined {
+function runProblem({ timedOut, exitCode, failure, stderr }: EndedAnswer, limitMinutes: number): string | undefined {
   if (timedOut) return `the agent did not end within ${limitMinutes} minutes`;
   if (exitCode !== 0) return withDetails(`the agent ended with code ${exitCode}`, failure, stderr);
   return failure === undefined ? undefined : withDetails('the agent failed', failure, stderr);
 }
 
-export const modelAnswered = (answer: AgentAnswer | undefined): boolean | undefined =>
+export const modelAnswered = (answer: Pick<AgentAnswer, 'modelAnswered'> | undefined): boolean | undefined =>
   answer === undefined ? false : answer.modelAnswered;
 
 export function answerObject({ answer, limitMinutes }: Run): AnswerObject {

@@ -318,7 +318,8 @@ function world() {
     file !== undefined && existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
   const stored = (name: string) => {
     const at = join(data, 'issue/octocat--tools', name);
-    return existsSync(at) ? readdirSync(at).map((file) => join(at, file)) : [];
+    const names = existsSync(at) ? readdirSync(at) : [];
+    return names.filter((file) => !file.includes('.lock-')).map((file) => join(at, file));
   };
   return {
     data,
@@ -409,7 +410,7 @@ describe('success cases', () => {
     // ARRANGE
     const expected = '| type | agent | 2 of 2 | 2 of 2 | not judged | no |';
     // ACT
-    const run = score(project, '--set', '../labels', '--model', 'm');
+    const run = score(project, '--set', '../labels', '--model', 'm1');
     // ASSERT
     expect([run.status, run.stdout.split('\n')]).toEqual([1, expect.arrayContaining([expected])]);
     expect(run.stdout).toContain('Stand-in: a script answered in place of copilot.');
@@ -428,7 +429,7 @@ describe('failure cases', () => {
     const expected = 'holds the answer key in nested/evals/issue/labels/';
     const config = join(project, 'issue-triage.config.yaml');
     // ACT
-    const run = score(join(project, folder), '--set', set, '--model', 'm', '--config', config);
+    const run = score(join(project, folder), '--set', set, '--model', 'm1', '--config', config);
     // ASSERT
     expect([run.status, run.stdout]).toEqual([2, '']);
     expect(run.stderr).toContain(expected);
@@ -506,7 +507,7 @@ describe('failure cases', () => {
   it.runIf(onMac)('stores no failure for a case whose agent was stopped, and starts no further case', async () => {
     // ARRANGE
     const { agent, stopped, stored } = world();
-    const options = ['--set', '../waiting', '--model', 'm', '--parallel', '1'];
+    const options = ['--set', '../waiting', '--model', 'm1', '--parallel', '1'];
     // ACT
     const actual = await stopped(agent, 'score', 'labels', ...options);
     // ASSERT
@@ -610,7 +611,7 @@ describe('edge cases', () => {
     // ARRANGE
     const expected = 'issue score: the set has no case "case-99"';
     // ACT
-    const run = score(sourceTreeRoot(), '--model', 'm', '--only', 'case-99');
+    const run = score(sourceTreeRoot(), '--model', 'm1', '--only', 'case-99');
     // ASSERT
     expect([run.status, run.stderr.split('\n')[0]]).toEqual([2, expected]);
   });

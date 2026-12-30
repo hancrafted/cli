@@ -485,6 +485,16 @@ describe('edge cases', () => {
     expect(jsonOf(json.out)).toMatchObject({ refusedConnections: ['github.com:443', 'example.com:443'] });
   });
 
+  it('says that a copy of the agent could not be removed, and still shows the proposal', async () => {
+    // ARRANGE
+    const run = { leftBehind: 'ENOTEMPTY: iso-1' };
+    // ACT
+    const actual = await triage({ run });
+    // ASSERT
+    expect([actual.code, actual.err]).toEqual([0, 'issue triage: a copy could not be removed: ENOTEMPTY: iso-1\n']);
+    expect(actual.out).toContain('Ticket 12: ');
+  });
+
   it('takes the waiting label in any case', async () => {
     // ARRANGE
     const labels = [{ name: 'Needs-Triage' }];

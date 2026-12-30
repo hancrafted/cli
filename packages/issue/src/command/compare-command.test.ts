@@ -22,7 +22,7 @@ function withRule(rule: string) {
   return { ...config, fields: { ...config.fields, priority } };
 }
 
-const LIST = ['triage', '--all', '--tickets', 'tickets.json', '--model', 'm', '--effort', 'high'];
+const LIST = ['triage', '--all', '--tickets', 'tickets.json', '--model', 'm1', '--effort', 'high'];
 
 const listed = (world: ProjectWorld = {}) => inProject({ argv: LIST, ...world });
 
@@ -47,7 +47,7 @@ async function scoredOnly(...ids: readonly string[]): Promise<string> {
   const answers = Object.fromEntries(['REQ-1', 'REQ-2', 'REQ-3'].map((id) => [id, expected]));
   const set = { tickets: '/shop/tickets.json', neverMiss: { priority: ['P1'] }, answers };
   const only = ids.length === 0 ? [] : ['--only', ids.join(',')];
-  const argv = ['score', 'labels', '--set', '/out', '--model', 'm', ...only];
+  const argv = ['score', 'labels', '--set', '/out', '--model', 'm1', ...only];
   return storedBy(await inProject({ argv, files: { '/out/answers.json': JSON.stringify(set) } }), SCORES);
 }
 

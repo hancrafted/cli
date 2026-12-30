@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, CheckRun } from '@hancrafted/kernel';
 import { stopHereWhenEnding, trackLastTask } from '../end-on-signal.impure.ts';
 import { inheritsInIsolation, scriptVariables } from '../isolation/isolation-environment.pure.ts';
 import { openClone } from '../isolation/isolated-copy.impure.ts';
@@ -7,7 +7,7 @@ import type { IsolatedCopy } from '../isolation/isolation.types.ts';
 import { sandboxed } from '../isolation/sandbox-profile.pure.ts';
 import { askedByUs, checkProfile, openSearchPath, profilePaths } from './check-profile.pure.ts';
 import { NO_TIME_LEFT } from './check-verdict.pure.ts';
-import type { Attempt, GivenRun, ScriptStart, Workbench } from './check-workshop.types.ts';
+import type { Attempt, GivenRun, RefusalWatch, ScriptStart, Workbench } from './check-workshop.types.ts';
 import { endLeftovers, endLeftoversNow } from './leftover-processes.impure.ts';
 import { ROW_LEAD_MILLISECONDS, ROW_SLACK_MILLISECONDS } from './refusal-row.pure.ts';
 import { startScript } from './script-process.impure.ts';
@@ -68,6 +68,11 @@ async function runToTheEnd({ ports }: Workbench, copy: IsolatedCopy, start: Scri
   return { end: { ...end, output: await process.output() }, endedAt, noneLeft };
 }
 
+const seenBy = (watch: RefusalWatch, asked: readonly string[]): Pick<CheckRun, 'refusals' | 'isUnclear'> => ({
+  refusals: watch.refusals(asked),
+  ...(watch.isUnclear(asked) ? { isUnclear: true } : {}),
+});
+
 async function runIn(bench: Workbench, copy: IsolatedCopy, given: GivenRun): Promise<Attempt> {
   const { ports, settings } = bench;
   const { witness, eyes, earliestStart, deadline } = given;
@@ -85,7 +90,7 @@ async function runIn(bench: Workbench, copy: IsolatedCopy, given: GivenRun): Pro
     const span = { from: startedAt - ROW_SLACK_MILLISECONDS, to: performance.now() + ROW_SLACK_MILLISECONDS };
     const markerShown = await witness.showsOwnRefusal(eyes.log, LONGEST_MARKER_WAIT_MILLISECONDS);
     const rowShown = await witness.showsWholeRow(eyes, rowWatch, span);
-    const run = { ...end, refusals: watch.refusals(askedByUs(bench)) };
+    const run = { ...end, ...seenBy(watch, askedByUs(bench)) };
     return { run, endedAt, unseen: unseenAfter(noneLeft, markerShown, rowShown) };
   } finally {
     watch.stop();

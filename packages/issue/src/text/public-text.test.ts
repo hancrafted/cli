@@ -47,6 +47,15 @@ describe('failure cases', () => {
     expect(actual.map((each) => each.replaceAll('  ', ' '))).toEqual(['by <user>: denied', 'by <user>: denied']);
   });
 
+  it.each([String.raw`\n`, String.raw`\r`, String.raw`\t`])('finds a name after the escape %s of JSON', (escape) => {
+    // ARRANGE
+    const text = `"a${escape}octo${escape}b"`;
+    // ACT
+    const actual = [line(text), lines(text)];
+    // ASSERT
+    expect(actual).toEqual(Array(2).fill(`"a${escape}<user>${escape}b"`));
+  });
+
   it('finds a coloured name that touches the next word', () => {
     // ARRANGE
     const text = '\u001b[36mocto\u001b[39mlogged in';

@@ -26,6 +26,7 @@ export interface Workbench {
 
 export interface RefusalWatch {
   refusals(askedByUs: readonly string[]): readonly string[];
+  isUnclear(askedByUs: readonly string[]): boolean;
   isNamed(): boolean;
   askedPaths(): readonly string[];
   stop(): void;

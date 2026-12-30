@@ -8,32 +8,37 @@ interface Found {
   readonly refusals: Set<string>;
   readonly questions: Map<string, string>;
   named: boolean;
+  isRefusedByName: boolean;
 }
 
-function add({ refusals, questions }: Found, message: string, askedPath: string | undefined): void {
+function add({ refusals, questions }: Found, message: string, askedPath: string | undefined): 'question' | 'refusal' {
   const isQuestion = askedPath !== undefined && (questions.has(askedPath) || questions.size < MOST_REFUSALS_NAMED);
   if (isQuestion) questions.set(askedPath, questions.get(askedPath) ?? refusalText(message));
   else if (refusals.size < MOST_REFUSALS_NAMED) refusals.add(refusalText(message));
+  return isQuestion ? 'question' : 'refusal';
 }
 
 // decision: docs/decision-records/0004-how-a-check-is-trusted.md
 function note(watched: ReadonlyMap<string, Found>, message: string, ownTag: string | undefined): void {
-  const askedPath = ownTag === undefined ? undefined : askedPathIn(message);
-  for (const [tag, found] of watched) {
-    if (ownTag !== undefined && ownTag !== tag) continue;
-    found.named ||= ownTag === tag;
-    add(found, message, askedPath);
+  if (ownTag === undefined) {
+    for (const found of watched.values()) add(found, message, undefined);
+    return;
   }
+  const found = watched.get(ownTag);
+  if (found === undefined) return;
+  found.named = true;
+  found.isRefusedByName ||= add(found, message, askedPathIn(message)) === 'refusal';
 }
 
 function watchOf(watched: Map<string, Found>, tag: string): RefusalWatch {
-  const found: Found = { refusals: new Set(), questions: new Map(), named: false };
+  const found: Found = { refusals: new Set(), questions: new Map(), named: false, isRefusedByName: false };
   watched.set(tag, found);
+  const askedByTheScript = (askedByUs: readonly string[]): readonly string[] =>
+    [...found.questions].flatMap(([path, text]) => (askedByUs.includes(path) ? [] : [text]));
   return {
-    refusals: (askedByUs) => [
-      ...found.refusals,
-      ...[...found.questions].flatMap(([path, text]) => (askedByUs.includes(path) ? [] : [text])),
-    ],
+    refusals: (askedByUs) => [...found.refusals, ...askedByTheScript(askedByUs)],
+    isUnclear: (askedByUs) =>
+      found.refusals.size > 0 && !found.isRefusedByName && askedByTheScript(askedByUs).length === 0,
     isNamed: () => found.named,
     askedPaths: () => [...found.questions.keys()],
     stop: () => void watched.delete(tag),

@@ -41,6 +41,10 @@ export interface Measured {
   readonly models?: readonly string[];
 }
 
+export type Ran = Measured & { readonly kind: string };
+
+export type Results<Run extends Ran = AgentRun> = Readonly<Record<string, CaseRun<Run>>>;
+
 export type AgentRun = Measured &
   (
     | { readonly kind: 'proposed'; readonly proposal: Proposal }
@@ -53,9 +57,9 @@ export interface JevRun extends Measured {
   readonly problems?: readonly string[];
 }
 
-export interface CaseRun {
-  readonly agent: AgentRun;
-  readonly earlier?: readonly AgentRun[];
+export interface CaseRun<Run extends Ran = AgentRun> {
+  readonly agent: Run;
+  readonly earlier?: readonly Run[];
 }
 
 export interface JevAnswers {
@@ -106,7 +110,7 @@ export interface ScoreResult {
   readonly selected: readonly string[];
   readonly notSelected?: readonly string[];
   readonly complete: boolean;
-  readonly results: Readonly<Record<string, CaseRun>>;
+  readonly results: Results;
   readonly jev?: JevAnswers;
 }
 

@@ -14,7 +14,7 @@ import { evidenceMessage } from './evidence-message.pure.ts';
 import type { Evidence } from './evidence.types.ts';
 import { factsOf } from './facts.pure.ts';
 import type { Finding } from './finding.types.ts';
-import type { Investigation } from './investigate.types.ts';
+import type { Answered, Asking, Investigation, Judging, Offered } from './investigate.types.ts';
 import { evidenceIn, judgeOffer } from './judge-evidence.pure.ts';
 import { scriptResult } from './script-result.pure.ts';
 
@@ -29,8 +29,8 @@ interface Offer {
   readonly commit: string;
 }
 
-function taskOf(run: Investigation, prepared: PreparedCommit, ticket: Ticket): AgentTask {
-  const { assets, config, agent, model, effort } = run;
+function taskOf(run: Asking, prepared: PreparedCommit, ticket: Ticket): AgentTask {
+  const { assets, config, agent, model, effort, ended } = run;
   const skills = { skill: skillText(assets), evidenceSkill: evidenceSkillText(assets) };
   return {
     agent,
@@ -39,8 +39,12 @@ function taskOf(run: Investigation, prepared: PreparedCommit, ticket: Ticket): A
     timeoutMilliseconds: Math.max(1, LIMIT_MILLISECONDS - run.spentMilliseconds()),
     ...(model === undefined ? {} : { model }),
     ...(effort === undefined ? {} : { effort }),
+    ...(ended === undefined ? {} : { ended }),
   };
 }
+
+export const askAgent = (run: Asking, prepared: PreparedCommit, ticket: Ticket): Promise<AgentAnswer> =>
+  run.agentHarness.run(taskOf(run, prepared, ticket));
 
 async function checked(run: Investigation, prepared: PreparedCommit, script: string): Promise<CheckReport> {
   const left = (): number => LIMIT_MILLISECONDS - run.spentMilliseconds();
@@ -62,22 +66,20 @@ async function findingOf(run: Investigation, prepared: PreparedCommit, offer: Of
   return { evidence, check, gone, ...concluded, state, commit };
 }
 
-async function judged(run: Investigation, prepared: PreparedCommit, answered: Answered): Promise<Judged> {
-  const { answer, ticket, commit } = answered;
+export async function judgeAnswer(run: Judging, { answer, ticket, commit }: Answered): Promise<Offered> {
   const read = answerObject({ answer, limitMinutes: LIMIT_MINUTES });
   if (read.kind === 'failed') return read;
   const paths = citedPaths(evidenceIn(read.object));
   const files = await filesOfCommit(run, { cwd: run.cwd, commit, paths });
-  const offer = judgeOffer({ ...read, config: run.config, ticket, files });
+  return judgeOffer({ ...read, config: run.config, ticket, files });
+}
+
+async function judged(run: Investigation, prepared: PreparedCommit, answered: Answered): Promise<Judged> {
+  const { ticket, commit } = answered;
+  const offer = await judgeAnswer(run, answered);
   if (offer.kind === 'failed') return offer;
   const finding = await findingOf(run, prepared, { ...offer, ticket, commit });
   return { kind: 'proposed', proposal: offer.proposal, finding };
-}
-
-interface Answered {
-  readonly answer: AgentAnswer;
-  readonly ticket: Ticket;
-  readonly commit: string;
 }
 
 const failed = (step: string, error: unknown): Judged => {
@@ -89,7 +91,7 @@ async function inPrepared(run: Investigation, prepared: PreparedCommit, ticket: 
   if (prepared.problem !== undefined) return { judged: failed('prepare the copy', prepared.problem) };
   let answer: AgentAnswer;
   try {
-    answer = await run.agentHarness.run(taskOf(run, prepared, ticket));
+    answer = await askAgent(run, prepared, ticket);
   } catch (error) {
     return { judged: failed('run the agent', error) };
   }

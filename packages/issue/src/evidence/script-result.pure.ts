@@ -1,5 +1,5 @@
 import type { CheckReport } from '@hancrafted/kernel';
-import type { ScriptResult } from './finding.types.ts';
+import type { ScriptResult, Unusable, Usable } from './finding.types.ts';
 
 const HOLDS = 10;
 
@@ -13,17 +13,16 @@ interface Words<Result> {
   readonly doesNotHold: Result;
 }
 
-const unusable = (reasons: readonly string[], publicReasons = reasons) => ({
-  result: 'unusable' as const,
+const unusable = (reasons: readonly string[], publicReasons = reasons): Unusable => ({
+  result: 'unusable',
   reasons,
   publicReasons,
 });
 
-export function scriptResult<Result>(
-  report: CheckReport | undefined,
+export function resultOfReport<Result>(
+  report: CheckReport,
   { holds, doesNotHold }: Words<Result>,
-): ScriptResult<Result> {
-  if (report === undefined) return { result: 'none', reasons: [] };
+): Unusable | Usable<Result> {
   if (report.verdict === 'unusable') {
     const wasRefused = report.runs.some(({ refusals }) => refusals.length > 0);
     return unusable(report.reasons, wasRefused ? [FORBIDDEN] : report.reasons);
@@ -34,3 +33,6 @@ export function scriptResult<Result>(
   if (exitCode === DOES_NOT_HOLD) return { result: doesNotHold, exitCode, output, reasons: [] };
   return unusable([`the script ended with code ${exitCode}, and only ${HOLDS} and ${DOES_NOT_HOLD} are a result`]);
 }
+
+export const scriptResult = <Result>(report: CheckReport | undefined, words: Words<Result>): ScriptResult<Result> =>
+  report === undefined ? { result: 'none', reasons: [] } : resultOfReport(report, words);

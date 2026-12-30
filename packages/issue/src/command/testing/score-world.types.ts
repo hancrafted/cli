@@ -21,6 +21,7 @@ export interface World {
   readonly fetch?: typeof fetch;
   readonly files?: Readonly<Record<string, string>>;
   readonly beforeWrite?: (path: string) => void;
+  readonly locked?: (path: string) => void;
 }
 
 export interface Asked {
