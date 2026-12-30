@@ -10,7 +10,7 @@ const OUTPUT = 'TOKEN=made-up-1';
 
 const REFUSAL = 'file-read-data /private/made-up-2 (cat)';
 
-const FORBIDDEN = 'tried something forbidden';
+const FORBIDDEN = 'shows something forbidden while the script ran';
 
 const REFUSED: EvidenceWorld = { run: () => ({ exitCode: 77, output: OUTPUT, refusals: [REFUSAL] }) };
 
@@ -95,7 +95,7 @@ describe('failure cases', () => {
     expect(actual).toContain(REFUSAL);
   });
 
-  it('publishes that a check tried something forbidden, without a text or a code that the script chose', async () => {
+  it('publishes that the log shows something forbidden, without a text or a code that the script chose', async () => {
     // ARRANGE
     const subject = world(REFUSED);
     // ACT

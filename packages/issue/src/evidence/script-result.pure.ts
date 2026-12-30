@@ -5,7 +5,8 @@ const HOLDS = 10;
 
 const DOES_NOT_HOLD = 20;
 
-const FORBIDDEN = "the script tried something forbidden, and the record on the Maintainer's machine says what";
+const FORBIDDEN =
+  "the log of macOS shows something forbidden while the script ran, and the record on the Maintainer's machine says what";
 
 interface Words<Result> {
   readonly holds: Result;

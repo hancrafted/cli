@@ -47,7 +47,7 @@ The rule above all others: whatever the log gives that `hancrafted` cannot read,
 
 All numbers are from one Mac with macOS 27.2.1 and 16 cores, on 2026-12-30. Other programs used it at the same time, so the load average stands beside each number.
 
-Without a row (option 2), hidden attempts by `node` were trusted with one check at a time: 8 of 115 in one measurement of 100 seconds, against 0 of 116 by `curl`, `cat` and `bash`. The log had lost the line in both runs, and the losses came in two spells of 9 seconds. Why macOS loses these lines is not known. This is the reason for option 3.
+Without a row (option 2), an early measurement trusted some hidden attempts by `node`, with one check at a time, because the log had lost the line in both runs. Why macOS loses these lines is not known. This is the reason for option 3. The raw output of that measurement is gone, so this record gives no number for it.
 
 This code was measured with one check at a time, and the report of each check was kept:
 
