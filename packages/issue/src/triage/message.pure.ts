@@ -9,9 +9,11 @@ interface Parts {
   readonly ticket: TicketText;
 }
 
-const fieldsAsAsked = (fields: Parts['fields']) =>
-  Object.fromEntries(
-    Object.entries(fields).map(([name, { meaning, choose, values }]) => [name, { meaning, choose, values }]),
+export const fieldsText = (fields: Parts['fields']): string =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(fields).map(([name, { meaning, choose, values }]) => [name, { meaning, choose, values }]),
+    ),
   );
 
 const ticketAsData = ({ title, body, comments }: TicketText) => ({
@@ -31,7 +33,7 @@ export function triageMessage({ skill, fields, ticket }: Parts): string {
     '## Fields',
     '',
     'The next line is the fields as one JSON value.',
-    JSON.stringify(fieldsAsAsked(fields)),
+    fieldsText(fields),
     '',
     '## Ticket',
     '',

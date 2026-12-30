@@ -1,4 +1,15 @@
-import { anyText, filledText, isRecord, listOf, mapOf, objectOf, oneOf, trueOrFalse } from '../config/shape.pure.ts';
+import {
+  aNumber,
+  anyText,
+  filledText,
+  isRecord,
+  listOf,
+  mapOf,
+  objectOf,
+  oneOf,
+  trueOrFalse,
+  usageShape,
+} from '../config/shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { ScoreResult } from './score.types.ts';
 
@@ -6,9 +17,7 @@ const effort: Check = (value, path) => (value === null ? [] : anyText(value, pat
 
 const texts = listOf(anyText);
 
-const amount: Check = (value, path) => (typeof value === 'number' ? [] : [`${path}: must be a number`]);
-
-const measured = { milliseconds: amount, usage: mapOf(amount) };
+const measured = { milliseconds: aNumber, usage: usageShape };
 
 const choice = objectOf({ required: { value: anyText, reason: anyText, quote: anyText } });
 

@@ -2,7 +2,7 @@ import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
-import { notWaiting } from '../triage/judge-run.pure.ts';
+import { modelAnswered, notWaiting } from '../triage/judge-run.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
@@ -41,7 +41,12 @@ async function proposed({ ports, args, config, cwd, timeoutMilliseconds }: Triag
   const { agentHarness, assets } = ports;
   const place = { cwd, commit: 'HEAD', timeoutMilliseconds: timeoutMilliseconds() };
   const { judged, answer } = await runTriage({ ...args, ...place, agentHarness, assets, config }, sent);
-  return { ...judged, refusedConnections: answer?.refusedConnections ?? [], usage: answer?.usage };
+  return {
+    ...judged,
+    refusedConnections: answer?.refusedConnections ?? [],
+    modelAnswered: modelAnswered(answer),
+    usage: answer?.usage,
+  };
 }
 
 const failed = (error: unknown): Outcome => ({ kind: 'failed', problems: [reasonOf(error)], refusedConnections: [] });

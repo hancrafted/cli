@@ -1,13 +1,14 @@
 import type { AbsolutePath, AgentHarness } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
+import { dataFolder } from '../record/data-folder.pure.ts';
 import { leftIn } from '../score/agent-run.pure.ts';
 import { refuseAnswerKey, SET_FOLDER } from '../score/answer-key.impure.ts';
 import { differencesFrom, hashesThatDiffer } from '../score/differences.pure.ts';
-import { loadResult, loadSet, resultFolder, textOf } from '../score/files.impure.ts';
+import { loadResult, loadSet } from '../score/files.impure.ts';
 import { exposedKeyProblem, requestyKey } from '../score/requesty-key.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
-import { messageWithoutTicket } from '../triage/message.pure.ts';
+import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
 import { under } from './propose.impure.ts';
@@ -19,8 +20,7 @@ export const scoreHarness = ({ ports }: ScoreRequest): AgentHarness => ports.sco
 
 function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
   const { fs, hash, assets } = ports;
-  const configFile = under(cwd, args.config ?? CONFIG_FILE);
-  const read = loadConfig(fs, configFile);
+  const read = loadConfig(fs, under(cwd, args.config ?? CONFIG_FILE));
   if (read.kind === 'refused') throw new Error(read.problems.join('\n'));
   const { config } = read;
   const folder = under(cwd, args.set ?? SET_FOLDER);
@@ -29,7 +29,7 @@ function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
   const skill = skillText(assets);
   const hashes = {
     set: hash.sha256(text),
-    config: hash.sha256(textOf(fs, configFile)),
+    config: hash.sha256(fieldsText(config.fields)),
     skill: hash.sha256(skill),
     message: hash.sha256(messageWithoutTicket(skill, config.fields)),
   };
@@ -48,9 +48,14 @@ function selectedOf({ only }: NewRunArgs, { set }: Basis): readonly string[] {
   return only === undefined ? ids : ids.filter((id) => only.includes(id));
 }
 
+function refuseExposedKey({ ports }: ScoreRequest): void {
+  const problem = exposedKeyProblem(ports.machine.variables);
+  if (problem !== undefined) throw new Error(problem);
+}
+
 async function refuseAgent(request: ScoreRequest, basis: Basis, agent: ScoreResult['agent']): Promise<void> {
   const { ports, cwd } = request;
-  const refusal = exposedKeyProblem(ports.machine.variables) ?? scoreHarness(request).traits(agent).refusal;
+  const { refusal } = scoreHarness(request).traits(agent);
   if (refusal !== undefined) throw new Error(refusal);
   await refuseAnswerKey(ports, { cwd, folder: basis.folder, commit: basis.set.codeAt });
 }
@@ -65,9 +70,10 @@ function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
 }
 
 async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
+  refuseExposedKey(request);
   const { ports, args, settings } = request;
   const basis = basisOf(request);
-  const folder = resultFolder(ports, repositoryOf(basis.config));
+  const folder = dataFolder(ports.machine, repositoryOf(basis.config), 'scores');
   const selected = selectedOf(args, basis);
   refuseEffort(request);
   await refuseAgent(request, basis, args.agent);
@@ -90,6 +96,7 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
 }
 
 async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan> {
+  refuseExposedKey(request);
   const { ports, args, cwd, settings } = request;
   const basis = basisOf(request);
   const file = under(cwd, args.result);

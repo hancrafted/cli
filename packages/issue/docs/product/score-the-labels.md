@@ -6,7 +6,7 @@ type: product
 
 # Score the labels
 
-`hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It writes nothing to a tracker or to the repository.
+`hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It never calls the tracker: it reads nothing there, asks for no permission, writes nothing and records no decision, also when the config lets [triage](triage-a-ticket.md#what---write-writes) write. It writes nothing to the repository either.
 
 ```sh
 EVALS_LIVE=1 hancrafted issue score labels --model <name>
@@ -66,7 +66,7 @@ After 3 failures of the run itself in a row, no further case starts. The cases t
 
 While a case has no answer, no bar is judged and the exit code is 1, also when enough cases are right.
 
-It refuses a result when the set, the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command left no trace, so it is not in that number.
+It refuses a result when the set, what the agent reads of the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command is not stored as a failure and left no trace, so it is not in that number.
 
 Three things to keep in mind:
 
@@ -104,10 +104,10 @@ Jev reports tokens and no cost. The report computes the cost from the documented
 
 ## Result and report
 
-The result is a JSON file below `<state directory>/issue/<owner>/<repository>/scores/` of the tracker of the config. It is written after each case and holds:
+The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records) of the repository that the config names as its tracker. No system cleans up that folder, because the answers were paid for. The result is written after each case and holds:
 
 - the date, the version of `hancrafted`, the agent, the model, the effort and the commit
-- the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill
+- the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill. The hash of the config covers only what the agent reads of it: the name, `meaning` and `choose` of each field, and the name, `meaning` and `example` of each value. A changed `step`, `since`, `writes`, state, tracker or `labelPrefix` changes no answer, so a paid result stays the same as today
 - for each case the labels with reasons and quotes or the problems, the time, the usage, and each earlier run that failed by itself
 - the answers of Jev with their model, the hash of the config and the date of the last `--jev`
 

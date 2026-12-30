@@ -1,11 +1,11 @@
 import { dirname, join } from 'node:path';
-import type { AbsolutePath, Fs, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { parseSet } from './set.pure.ts';
 import { resultFrom } from './result.pure.ts';
 import type { ParsedSet, ScoreResult } from './score.types.ts';
 
-export function textOf(fs: Fs, file: AbsolutePath): string {
+function textOf(fs: Fs, file: AbsolutePath): string {
   const read = fs.read(file);
   if (read.kind === 'text') return read.text;
   throw new Error(read.kind === 'missing' ? `there is no file ${file}` : `cannot read ${file}: ${read.code}`);
@@ -43,8 +43,4 @@ export function writeResult(fs: Fs, file: AbsolutePath, result: ScoreResult): vo
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`cannot write the result ${file}: ${reason}`, { cause: error });
   }
-}
-
-export function resultFolder(ports: Pick<Ports, 'machine'>, repository: string): AbsolutePath {
-  return join(ports.machine.stateDirectory, 'issue', ...repository.split('/'), 'scores') as AbsolutePath;
 }

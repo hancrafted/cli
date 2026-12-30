@@ -10,7 +10,7 @@ export const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 export const SET_FILE = '/project/evals/issue/labels/set.json';
 const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
-export const SCORES = '/state/issue/octocat/tools/scores';
+export const SCORES = '/data/issue/octocat--tools/scores';
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 export const KEY = 'sk-made-up-key';
 
@@ -84,12 +84,13 @@ function portsOf(world: World) {
 }
 
 export async function score(world: World = {}) {
-  const ports = portsOf(world);
+  const paths: string[] = [];
+  const ports = portsOf({ ...world, beforeWrite: (path) => (paths.push(path), world.beforeWrite?.(path)) });
   const agentHarness = harnessOf(world);
-  const written = { out: '', err: '' };
+  const told = { out: '', err: '' };
   const io: Io = {
-    out: (text) => void (written.out += text),
-    err: (text) => void (written.err += text),
+    out: (text) => void (told.out += text),
+    err: (text) => void (told.err += text),
     readStdin: async () => '',
   };
   const jev = {
@@ -107,7 +108,7 @@ export async function score(world: World = {}) {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
     return read.kind === 'text' ? read.text : '';
   };
-  return { code, ...written, tasks: agentHarness.tasks(), stored, textOf, ran: ports.ran() };
+  return { code, ...told, tasks: agentHarness.tasks(), stored, textOf, ran: ports.ran(), written: paths };
 }
 
 const unused = (): AgentHarness => memoryAgentHarness({ run: () => Promise.reject(new Error('the wrong harness')) });
@@ -155,6 +156,12 @@ export function jevStandIn(respond?: (asked: Asked, count: number) => Response) 
     return Response.json({ answers: answersTo(body), usage: { input_tokens: 1_000_000, output_tokens: 0 } });
   };
   return { fetch: fetched, asked };
+}
+
+export function configThatWrites() {
+  const { parts, writes, ...document } = configDocument();
+  const labels = { ...parts.labels, step: 2, since: '2026-12-30T10:00:00Z' };
+  return { ...document, parts: { ...parts, labels }, writes: { ...writes, close: false } };
 }
 
 export function otherMeaning() {

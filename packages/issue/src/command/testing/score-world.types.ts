@@ -43,4 +43,5 @@ export interface ScoredWorld {
   readonly stored: readonly string[];
   readonly textOf: (suffix: string) => string;
   readonly ran: readonly ProcessRequest[];
+  readonly written: readonly string[];
 }

@@ -6,6 +6,7 @@ import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import {
   cwd,
+  configThatWrites,
   SCORES,
   KEY,
   RIGHT,
@@ -23,7 +24,21 @@ import {
 } from './testing/score-world.impure.ts';
 import type { Picks, World } from './testing/score-world.types.ts';
 
+const ASKED_FIELDS =
+  '{"type":{"meaning":"the kind of change","choose":"one","values":{"bug":{"meaning":"a broken promise","example":"example of a broken promise"},"feature":{"meaning":"new behaviour","example":"example of new behaviour"}}},"domain":{"meaning":"where the change lands","choose":"some-or-none","values":{"markdown":{"meaning":"the markdown command","example":"example of the markdown command"},"slots":{"meaning":"the slot pool","example":"example of the slot pool"}}},"concern":{"meaning":"what else matters","choose":"where-it-applies","values":{"performance":{"meaning":"speed","example":"example of speed"},"security":{"meaning":"secrets","example":"example of secrets"}}}}';
+
 describe('success cases', () => {
+  it('asks no tracker and records no decision, also when the config lets triage write', async () => {
+    // ARRANGE
+    const config = configThatWrites();
+    // ACT
+    const actual = await score({ config });
+    // ASSERT
+    expect(actual.code).toBe(0);
+    expect(new Set(actual.ran.map(({ command }) => command))).toEqual(new Set(['git']));
+    expect(actual.written.filter((file) => !file.startsWith(SCORES))).toEqual([]);
+  });
+
   it('runs every case isolated at the commit of the set, four at a time, through the message of triage', async () => {
     // ARRANGE
     let running = 0;
@@ -79,7 +94,7 @@ describe('success cases', () => {
   it('stores the version and the hashes of the set, the config, the skill and the message without a ticket', async () => {
     // ARRANGE
     const hashOf = (text: string) => memoryPorts().hash.sha256(text);
-    const { set, config, skill } = { set: scoreSet(), config: stringify(configDocument()), skill: '# Triage' };
+    const { set, config, skill } = { set: scoreSet(), config: ASKED_FIELDS, skill: '# Triage' };
     const hash = expect.stringMatching(/^[0-9a-f]{64}$/);
     const expected = { set: hashOf(JSON.stringify(set)), config: hashOf(config), skill: hashOf(skill), message: hash };
     // ACT
@@ -202,7 +217,7 @@ describe('success cases', () => {
     const actual = await score({ argv, files });
     // ASSERT
     expect(lines(actual.out)).toContain('| type | agent | 4 of 4 | 4 of 4 | 4 of 4 | yes |');
-    expect(actual.err).toContain('/state/issue/a/b/scores/');
+    expect(actual.err).toContain('/data/issue/a--b/scores/');
   });
 });
 
@@ -284,6 +299,16 @@ describe('failure cases', () => {
       'set EVALS_LIVE=1 to opt in',
     ],
     ['a key of requesty.ai in the environment', { apiKey: KEY }, 'REQUESTY_API_KEY is in the environment'],
+    [
+      'a key of requesty.ai, before it reads the config',
+      { argv: [...RUN, '--config', 'none.yaml'], apiKey: KEY },
+      'issue score: REQUESTY_API_KEY is in the environment',
+    ],
+    [
+      'a key of requesty.ai, before it reads the result to continue',
+      { argv: ['--continue', 'none.json'], apiKey: KEY },
+      'issue score: REQUESTY_API_KEY is in the environment',
+    ],
     ['--jev without EVALS_LIVE=1', { argv: ['--jev', 'x'], apiKey: KEY, live: false }, 'set EVALS_LIVE=1 to opt in'],
     ['--jev without a key', { argv: ['--jev', 'x'] }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],
     ['--jev with a blank key', { argv: ['--jev', 'x'], apiKey: ' ' }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],

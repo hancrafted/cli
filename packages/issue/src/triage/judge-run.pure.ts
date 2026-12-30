@@ -25,6 +25,9 @@ function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitM
   return failure === undefined ? undefined : withDetails('the agent failed', failure, stderr);
 }
 
+export const modelAnswered = (answer: AgentAnswer | undefined): boolean | undefined =>
+  answer === undefined ? false : answer.modelAnswered;
+
 export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: TicketText): Judged {
   const problem = runProblem(answer, limitMinutes);
   if (problem !== undefined) return failed(`run the agent: ${problem}`);

@@ -1,9 +1,10 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
+import { modelAnswered } from '../triage/judge-run.pure.ts';
 import type { JudgedRun } from '../triage/run-triage.types.ts';
 import type { AgentRun, CaseRun, Measured, ScoreResult } from './score.types.ts';
 
 function runFailed(answer: AgentAnswer | undefined): boolean {
-  if (answer === undefined || answer.modelAnswered === false) return true;
+  if (answer === undefined || modelAnswered(answer) === false) return true;
   return !answer.timedOut && (answer.exitCode !== 0 || answer.failure !== undefined);
 }
 

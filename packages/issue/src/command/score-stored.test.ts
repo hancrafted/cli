@@ -1,7 +1,6 @@
 import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
-import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import {
   KEY,
   RIGHT,
@@ -12,6 +11,7 @@ import {
   resultOf,
   fileOf,
   after,
+  configThatWrites,
   failing,
   noQuota,
   answersTo,
@@ -23,6 +23,16 @@ import {
 import type { World } from './testing/score-world.types.ts';
 
 describe('success cases', () => {
+  it('continues a result, and calls nothing different, when only what triage may write changed', async () => {
+    // ARRANGE
+    const first = await score({ answer: failing(noQuota, 'Add an option') });
+    // ACT
+    const actual = await after(first, '--continue', { config: configThatWrites() });
+    // ASSERT
+    expect([actual.code, titlesOf(actual)]).toEqual([0, ['Add an option']]);
+    expect(actual.out).not.toContain('Not the same as today');
+  });
+
   it('asks Jev in a step of its own that starts no agent, and adds the answers to the result', async () => {
     // ARRANGE
     const jev = jevStandIn();
@@ -247,7 +257,7 @@ describe('edge cases', () => {
   it('says when Jev was asked with another config than the agent', async () => {
     // ARRANGE
     const first = await score();
-    const config = { ...configDocument(), writes: { ...configDocument().writes, close: false } };
+    const config = otherMeaning();
     const expected = 'Jev was asked with another config than the agent.';
     // ACT
     const other = await after(first, '--jev', { apiKey: KEY, fetch: jevStandIn().fetch, config });

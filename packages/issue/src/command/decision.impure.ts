@@ -18,9 +18,10 @@ interface Made {
 
 const UNDECIDED: Outcome = { kind: 'failed', problems: [], refusedConnections: [] };
 
-const answerOf = (outcome: Outcome): Pick<Decision, 'proposal' | 'refusedConnections' | 'usage'> => ({
+const answerOf = (outcome: Outcome): Pick<Decision, 'proposal' | 'refusedConnections' | 'modelAnswered' | 'usage'> => ({
   ...(outcome.kind === 'proposed' ? { proposal: outcome.proposal } : {}),
   refusedConnections: outcome.refusedConnections,
+  ...(outcome.modelAnswered === undefined ? {} : { modelAnswered: outcome.modelAnswered }),
   ...(outcome.usage === undefined ? {} : { usage: outcome.usage }),
 });
 

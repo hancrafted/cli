@@ -18,6 +18,7 @@ type ConfigDocument = ReturnType<typeof configDocument>;
 interface MemorySeed {
   files: Readonly<Record<string, string>>;
   assets: Readonly<Record<string, string>>;
+  variables: Readonly<Record<string, string>>;
   startedAt: number;
   respond(request: ProcessRequest): Promise<ProcessResult>;
 }
@@ -42,6 +43,8 @@ export interface WorldChanges {
   readonly answer?: unknown;
   readonly during?: (github: Github, spend: Spend) => unknown;
   readonly usage?: AgentUsage;
+  readonly ending?: Partial<AgentAnswer>;
+  readonly variables?: Readonly<Record<string, string>>;
   readonly refusedConnections?: readonly string[];
   readonly fs?: (fs: Ports['fs']) => Partial<Ports['fs']>;
 }

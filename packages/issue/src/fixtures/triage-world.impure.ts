@@ -54,6 +54,7 @@ function portsOf({ memoryPorts }: Memory, changes: WorldChanges) {
   const ports = memoryPorts({
     files: { [CONFIG_FILE]: configText(changes) },
     assets: { [SKILL_ASSET]: '# Triage' },
+    variables: changes.variables ?? {},
     startedAt: Date.parse('2026-12-30T10:00:00Z'),
     respond: async (request) => {
       sent.push(request);
@@ -87,7 +88,7 @@ export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
     run: async (task) => {
       await changes.during?.(github, spend);
       const { usage, refusedConnections } = changes;
-      return { output: outputOf(answerTo(answer, task)), usage, refusedConnections };
+      return { output: outputOf(answerTo(answer, task)), usage, refusedConnections, ...changes.ending };
     },
   });
   const run = runnerOf({ ...ports, agentHarness });
