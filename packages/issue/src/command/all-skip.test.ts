@@ -30,6 +30,11 @@ const triagedThen = async (subject: Subject, change: (subject: Subject) => void)
   return subject.run(...ALL);
 };
 
+function asTheOtherAccount(subject: Subject): void {
+  for (const comment of ticketOf(subject).comments)
+    comment.author = comment.author === 'maintainer' ? 'hubot' : 'maintainer';
+}
+
 describe('success cases', () => {
   it('writes a hash of the ticket under the marker of its comment', async () => {
     // ARRANGE
@@ -48,6 +53,20 @@ describe('success cases', () => {
     // ASSERT
     expect(actual.out).toContain(SKIPPED);
     expect(subject.tasks()).toHaveLength(1);
+  });
+
+  it('skips an unchanged ticket for each of two accounts that triaged it', async () => {
+    // ARRANGE
+    const subject = world();
+    subject.github.permissions.set('hubot', 'write');
+    // ACT
+    for (const _turn of [1, 2, 3, 4]) {
+      await subject.run(...ALL);
+      asTheOtherAccount(subject);
+    }
+    // ASSERT
+    expect(subject.tasks()).toHaveLength(2);
+    expect(subject.tasks()[1]?.message).not.toContain('Triage proposal');
   });
 
   const UNCHANGED: readonly (readonly [string, (subject: Subject) => void])[] = [
@@ -95,19 +114,23 @@ describe('failure cases', () => {
     expect(ticketOf(subject).labels).toEqual(['needs-triage', 'bug', 'domain:markdown']);
   });
 
-  it('takes a hash in a comment of somebody else for none', async () => {
-    // ARRANGE
-    const subject = world();
-    await subject.run(...ALL);
-    const [own] = ticketOf(subject).comments;
-    ticketOf(subject).comments.length = 0;
-    subject.github.say(ticketOf(subject), 'hubot', own?.body ?? '');
-    subject.github.permissions.set('hubot', 'read');
-    // ACT
-    await subject.run(...ALL);
-    // ASSERT
-    expect(subject.tasks()).toHaveLength(2);
-  });
+  it.each(['read', 'write'])(
+    'lets a comment with the hash of the ticket cause no skip, by an author who may %s',
+    async (right) => {
+      // ARRANGE
+      const subject = world();
+      await subject.run(...ALL);
+      const [own] = ticketOf(subject).comments;
+      ticketOf(subject).comments.length = 0;
+      subject.github.permissions.set('hubot', right);
+      subject.github.say(ticketOf(subject), 'hubot', own?.body ?? '');
+      // ACT
+      const actual = await subject.run(...ALL);
+      // ASSERT
+      expect(actual.out).not.toContain(SKIPPED);
+      expect(subject.records().at(-1)).toMatchObject({ leftOutComments: right === 'read' ? 1 : 0 });
+    },
+  );
 
   const UNHASHED: readonly (readonly [string, (subject: Subject) => void])[] = [
     ['the labels were refused', (subject) => void subject.github.labels.splice(0)],

@@ -37,6 +37,8 @@ const COMMENTS_OF_THE_SKILL: readonly [string, string][] = [
   ['without its mark', VISIBLE_LINE],
 ];
 
+const COMMENT_OF_TRIAGE = `<!-- hancrafted issue triage -->\n### Triage proposal\n${WORDS_OF_THE_SKILL}`;
+
 describe('success cases', () => {
   it.each(COMMENTS_OF_THE_SKILL)('sends no comment of the skill to the agent %s', async (_name, text) => {
     // ARRANGE
@@ -49,10 +51,10 @@ describe('success cases', () => {
     expect(subject.records()[0]).toMatchObject({ kind: 'triaged', leftOutComments: 0 });
   });
 
-  it('sends no comment of the skill from a ticket file, for a list too', async () => {
+  it('sends no comment of the skill or of triage from a ticket file, for a list too', async () => {
     // ARRANGE
     const { ticketFile: _ticketFile, ...config } = projectConfig();
-    const comments = [COMMENT, 'It also takes 40 seconds.'].map((body) => ({
+    const comments = [COMMENT, COMMENT_OF_TRIAGE, 'It also takes 40 seconds.'].map((body) => ({
       createdAt: '2026-12-02T00:00:00Z',
       body,
     }));
@@ -75,6 +77,17 @@ describe('failure cases', () => {
     // ARRANGE
     const subject = world({ answer: quoting(WORDS_OF_THE_SKILL) });
     say(subject, COMMENT);
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect([actual.code, subject.github.writes]).toEqual([1, []]);
+  });
+
+  it('refuses a quote from a comment of triage by another account', async () => {
+    // ARRANGE
+    const subject = world({ answer: quoting(WORDS_OF_THE_SKILL) });
+    subject.github.permissions.set('hubot', 'write');
+    say(subject, COMMENT_OF_TRIAGE, 'hubot');
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT

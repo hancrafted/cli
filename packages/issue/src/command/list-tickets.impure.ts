@@ -17,7 +17,7 @@ import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { FileEntry } from '../ticket/ticket-file.types.ts';
 import { headCommit } from '../triage/commit.impure.ts';
 import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
-import { withoutTheSkill } from '../triage/reading.pure.ts';
+import { withoutCommentsOfTriage } from '../triage/reading.pure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import { runTriage } from '../triage/run-triage.impure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
@@ -65,7 +65,7 @@ function workOf(entries: readonly FileEntry[], config: TriageConfig): Work {
   return {
     listed: waiting.map((entry) => ({ id: entry.id, title: 'ticket' in entry ? entry.ticket.title : entry.title })),
     cases: waiting.flatMap((entry) =>
-      'ticket' in entry ? [{ id: entry.id, ticket: withoutTheSkill(entry.ticket) }] : [],
+      'ticket' in entry ? [{ id: entry.id, ticket: withoutCommentsOfTriage(entry.ticket) }] : [],
     ),
     unreadable: waiting.flatMap((entry) =>
       'problem' in entry ? [[entry.id, { kind: 'refused', problems: [entry.problem] }] as const] : [],
