@@ -228,8 +228,8 @@ describe('edge cases', () => {
     const actual = await subject.run('triage', '13', '--write');
     // ASSERT
     expect(subject.github.tickets.get(13)?.open).toBe(true);
-    expect(actual.out).toContain(
-      'closing behaves as on step 1, because ticket 12, which triage moved to done, was reopened',
+    expect(actual.out).toMatch(
+      /closing behaves as on step 1, because it fell back on \S+: ticket 12, which triage moved to done, was reopened\. /,
     );
   });
 

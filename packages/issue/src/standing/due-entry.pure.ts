@@ -1,0 +1,74 @@
+import type { Version } from '../record/verdict.types.ts';
+import { isUnknownModel } from '../score/unknown-model.pure.ts';
+import { versionOf } from '../record/version.pure.ts';
+import { fallOf } from './fall.pure.ts';
+import { isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
+import type { Earned, LedgerEntry, Proof } from './ledger.types.ts';
+import { barOf, seenOf } from './part-of.pure.ts';
+import { newestScore } from './scores.pure.ts';
+import type { Facts } from './standing.types.ts';
+
+type ByScore = Required<Pick<Proof, 'from' | 'score'>>;
+
+function provenByScore(facts: Facts, part: string): ByScore | undefined {
+  const newest = newestScore(facts, barOf(facts, part).score);
+  if (facts.problems.length > 0 || newest?.met !== true) return undefined;
+  const { at, progress } = newest;
+  return Date.parse(at) > lastFall(facts, part) ? { from: at, score: { at, progress } } : undefined;
+}
+
+type ByRow = Required<Pick<Proof, 'from' | 'tickets'>>;
+
+function provenByRow(facts: Facts, part: string, needed: number): ByRow | undefined {
+  const row = seenOf(facts, part).row;
+  if (facts.unreadable.length > 0 || row?.from === undefined || row.unread !== undefined) return undefined;
+  if (row.tickets.length < needed) return undefined;
+  return { from: row.from, tickets: row.tickets.slice(0, needed) };
+}
+
+function provenBy(facts: Facts, part: string): readonly (ByScore | ByRow | undefined)[] {
+  const { score, confirmed } = barOf(facts, part);
+  return [
+    ...(score === undefined ? [] : [provenByScore(facts, part)]),
+    ...(confirmed === undefined ? [] : [provenByRow(facts, part, confirmed)]),
+  ];
+}
+
+function proofOf(facts: Facts, part: string): Proof | undefined {
+  const needed = provenBy(facts, part);
+  const proven = needed.filter((each) => each !== undefined);
+  const [from] = proven.map((each) => each.from).toSorted((left, right) => Date.parse(left) - Date.parse(right));
+  return proven.length < needed.length || from === undefined ? undefined : { ...Object.assign({}, ...proven), from };
+}
+
+interface Seen {
+  readonly part: string;
+  readonly at: string;
+  readonly version: Version;
+}
+
+function fallenNow(facts: Facts, seen: Seen): LedgerEntry | undefined {
+  const why = facts.unreadable.length > 0 ? undefined : fallOf(facts, seen.part);
+  return why === undefined ? undefined : { kind: 'fallen', ...seen, why };
+}
+
+function setHashOf(facts: Facts, part: string): Pick<Earned, 'setHash'> {
+  const { score } = barOf(facts, part);
+  const setHash = score === undefined ? undefined : facts.setHashes[score];
+  return setHash === undefined ? {} : { setHash };
+}
+
+function earnedNow(facts: Facts, seen: Seen): Earned | undefined {
+  const { part } = seen;
+  const bar = facts.bars[part];
+  const proof = facts.brokenEntries.length > 0 ? undefined : proofOf(facts, part);
+  if (proof === undefined || bar === undefined) return undefined;
+  return { kind: 'earned', ...seen, bar, ...setHashOf(facts, part), proof };
+}
+
+export function dueEntry(facts: Facts, part: string, now: string): LedgerEntry | undefined {
+  if (isUnknownModel(facts.version.model)) return undefined;
+  const seen = { part, at: now, version: versionOf(facts.version) };
+  if (isSwitchedOn(facts, part)) return fallenNow(facts, seen);
+  return standingEarned(facts, part) === undefined ? earnedNow(facts, seen) : undefined;
+}

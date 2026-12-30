@@ -38,6 +38,7 @@ export type ParsedSet =
 export interface Measured {
   readonly milliseconds?: number;
   readonly usage?: AgentUsage;
+  readonly models?: readonly string[];
 }
 
 export type AgentRun = Measured &

@@ -53,18 +53,18 @@ function ticketAfter(events: readonly TicketEvent[]) {
   return { ...waitingTicket(), ...state, updatedAt };
 }
 
-function judged({ move, to = move?.to ?? 'done', later, events }: Case) {
+function verdictFor({ move, to = move?.to ?? 'done', later, events }: Case) {
   const decided = { id: 'one', time: AT, to, from: after(0), move } as unknown as Decided;
   const moves: readonly OwnMove[] = [
     ...(move === undefined ? [] : [{ ...move, id: 'one', ticket: '12' }]),
     ...(later === undefined ? [] : [{ ...later, id: 'two', ticket: '12' }]),
   ];
   const ticket = ticketAfter(events);
-  const { actedAt: _actedAt, ...verdict } = moveVerdict({
-    config,
-    acts: ticketActs({ config, ticket, events, moves }),
-    decided,
-  });
+  return moveVerdict({ config, acts: ticketActs({ config, ticket, events, moves }), decided });
+}
+
+function judged(given: Case) {
+  const { actedAt: _actedAt, ...verdict } = verdictFor(given);
   return verdict;
 }
 
@@ -226,6 +226,26 @@ describe('edge cases', () => {
     const actual = judged(subject);
     // ASSERT
     expect(actual).toEqual({ verdict: 'open' });
+  });
+
+  it.each<[string, Case, number]>([
+    [
+      'the first confirmation, also when the ticket is built later',
+      { to: 'ready-for-agent', events: [labeled(1), closed(9)] },
+      1,
+    ],
+    [
+      'the first overruling, also when work goes on after it',
+      { events: [closed(1), reopened(2), closed(8), reopened(9)] },
+      2,
+    ],
+  ])('gives the time of %s', (_name, given, minutes) => {
+    // ARRANGE
+    const subject = given;
+    // ACT
+    const actual = verdictFor(subject);
+    // ASSERT
+    expect(actual.actedAt).toBe(after(minutes));
   });
 
   it('does not take the closing before its own ready label for a word on it', () => {

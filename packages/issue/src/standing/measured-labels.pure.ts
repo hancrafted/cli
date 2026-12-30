@@ -31,6 +31,7 @@ export function measuredLabels(scored: Scored, skills: Skills): ScoreOfVersion |
     version,
     setHash: hashes.set,
     at: result.at,
+    ...(hashes.message === skills.message ? {} : { notAsToday: 'message' }),
     met: tallies.length > 0 && tallies.every(({ met }) => met),
     progress: progressOf(tallies),
   };

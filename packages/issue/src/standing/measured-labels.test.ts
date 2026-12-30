@@ -2,20 +2,27 @@ import { describe, expect, it } from 'vitest';
 import type { Scored } from '../score/tally.types.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import { scoreText, SET_TEXT } from '../fixtures/standing-fixtures.pure.ts';
+import { messageWithoutTicket } from '../triage/message.pure.ts';
 import { measuredLabels } from './measured-labels.pure.ts';
+
+type Fields = Parameters<typeof scoreText>[0]['fields'];
 
 const config = configDocument();
 
 const HASH = { sha256: (text: string) => `#${text.length}` };
 
-const SKILLS = { triage: HASH.sha256('# Triage'), sent: 'both skills' };
+const SKILLS = {
+  triage: HASH.sha256('# Triage'),
+  sent: 'both skills',
+  message: HASH.sha256(messageWithoutTicket('# Triage', config.fields as unknown as Fields)),
+};
 
 const SET = JSON.parse(SET_TEXT) as { cases: Scored['set']['cases']; keywords: object };
 
 type Result = Scored['result'];
 
 function scored(seed: { right?: boolean; changes?: Partial<Result> } = {}): Scored {
-  const fields = config.fields as unknown as Parameters<typeof scoreText>[0]['fields'];
+  const fields = config.fields as unknown as Fields;
   const result = JSON.parse(scoreText({ hash: HASH, fields, skill: '# Triage', right: seed.right })) as Result;
   return {
     set: { ...SET, bars: { type: 1 } } as unknown as Scored['set'],
@@ -55,6 +62,7 @@ describe('failure cases', () => {
     ['a partial result', { complete: false }],
     ['a result that a stand-in gave', { standIn: true }],
     ['a result of a run that stopped', { results: {} }],
+    ['a run of which no case is in the set of today', { selected: [] }],
   ])('earns nothing with %s', (_name, changes) => {
     // ARRANGE
     const given = scored({ changes });
@@ -75,11 +83,30 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('did not meet a bar without a single judged field', () => {
+    // ARRANGE
+    const given = scored();
+    const withoutBars = { ...given, set: { ...given.set, bars: {} } } as unknown as Scored;
+    // ACT
+    const actual = measuredLabels(withoutBars, SKILLS);
+    // ASSERT
+    expect(actual?.met ?? false).toBe(false);
+  });
+
+  it('says when the message was built in another way than today', () => {
+    // ARRANGE
+    const given = scored();
+    // ACT
+    const actual = measuredLabels(given, { ...SKILLS, message: 'another' });
+    // ASSERT
+    expect(actual?.notAsToday).toBe('message');
+  });
+
   it('keeps the hash of another triage skill, so that it matches no run of today', () => {
     // ARRANGE
     const given = scored();
     // ACT
-    const actual = measuredLabels(given, { triage: 'another', sent: 'both skills' });
+    const actual = measuredLabels(given, { ...SKILLS, triage: 'another' });
     // ASSERT
     expect(actual?.version.skillHash).toBe(given.result.hashes.skill);
   });

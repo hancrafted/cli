@@ -10,12 +10,20 @@ export function movesThatCount(config: TriageConfig, records: Records, part: str
   return ownMoves(records).filter((move) => moves.includes(move.to) && lastTime(move) >= wholeSecond(since));
 }
 
-export function heldReason({ parts }: TriageConfig, part: string, settled: readonly Settled[]): string | undefined {
+const landedSince = ({ parts }: TriageConfig, part: string, settled: readonly Settled[]): readonly Settled[] => {
   const since = wholeSecond(parts[part]?.since ?? '');
-  const found = settled.find(
-    ({ landed = since, reversal, problem }) => landed >= since && (reversal !== undefined || problem !== undefined),
-  );
-  if (found === undefined) return undefined;
-  const { move, reversal, problem = '' } = found;
-  return `ticket ${move.ticket}, which triage moved to ${move.to}, ${reversal?.what ?? problem}`;
+  return settled.filter(({ landed = since }) => landed >= since);
+};
+
+const told = ({ ticket, to }: OwnMove, what: string): string =>
+  `ticket ${ticket}, which triage moved to ${to}, ${what}`;
+
+export function reversedMove(config: TriageConfig, part: string, settled: readonly Settled[]): string | undefined {
+  const found = landedSince(config, part, settled).find(({ reversal }) => reversal !== undefined);
+  return found?.reversal === undefined ? undefined : told(found.move, found.reversal.what);
+}
+
+export function doubtfulMove(config: TriageConfig, part: string, settled: readonly Settled[]): string | undefined {
+  const found = landedSince(config, part, settled).find(({ problem }) => problem !== undefined);
+  return found?.problem === undefined ? undefined : told(found.move, found.problem);
 }

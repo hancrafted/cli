@@ -25,7 +25,8 @@ function notOverruled(given: Given, weighed: readonly Weighed[]): MoveVerdict {
   const last = weighed.at(-1);
   if (last?.weight === 'doubts') return { verdict: 'unknown', why: last.what };
   const isConfirmed = has(weighed, 'confirms') || last?.weight === 'confirms while closed';
-  return isConfirmed ? { verdict: 'confirmed', actedAt: last?.at } : withoutAnAct(given);
+  const first = weighed.find(({ weight }) => weight === 'confirms' || weight === 'confirms while closed');
+  return isConfirmed ? { verdict: 'confirmed', actedAt: first?.at } : withoutAnAct(given);
 }
 
 export function moveVerdict(given: Given): MoveVerdict {

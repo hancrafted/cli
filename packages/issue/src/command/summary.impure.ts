@@ -1,33 +1,30 @@
 import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
 import { asksForEvidence } from '../evidence/asks-for-evidence.pure.ts';
 import { readyWithoutEnd, ticketsToLookAt } from '../evidence/every-fifth.pure.ts';
-import type { DecisionStore, Records } from '../record/decision.types.ts';
+import type { Records } from '../record/decision.types.ts';
 import { newestRuns } from '../record/newest-runs.pure.ts';
 import { ticketSummary } from '../record/summary.pure.ts';
 import type { NewestRun } from '../record/summary.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
-import type { TicketEvent, Tracker } from '../ticket/tracker.types.ts';
+import type { TicketEvent } from '../ticket/tracker.types.ts';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { SummaryArgs } from './args.types.ts';
 import { runJudged } from './run-judged.pure.ts';
-import type { IssuePorts } from './issue-command.types.ts';
+import type { IssuePorts, Tracked } from './issue-command.types.ts';
 import { skillsSent } from '../evidence/skills-text.impure.ts';
 import { basisOf } from '../record/basis.pure.ts';
 import type { Version } from '../record/verdict.types.ts';
 import { versionOf } from '../record/version.pure.ts';
-import { readMeasured } from '../standing/read-measured.impure.ts';
+import { onThisMachine } from '../standing/on-this-machine.impure.ts';
 import { judgeParts } from '../standing/standings.impure.ts';
 import type { TicketReader } from '../ticket/reader.types.ts';
-import { ticketReader } from '../ticket/ticket-reader.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { printable } from './printable.pure.ts';
 import { summaryJson, summaryText } from './summary-report.pure.ts';
 
-interface Given {
+interface Given extends Tracked {
   readonly args: SummaryArgs;
   readonly config: TriageConfig;
-  readonly tracker: Tracker;
-  readonly store: DecisionStore;
   readonly io: Io;
   readonly ports: IssuePorts;
   readonly cwd: AbsolutePath;
@@ -56,19 +53,19 @@ function versionNow({ args, config, ports }: Given, records: Records): Version {
 }
 
 export async function summary(given: Given): Promise<ExitCode> {
-  const { args, config, store, io, tracker, ports, cwd } = given;
+  const { args, config, store, io, ports, cwd } = given;
   const records = store.read();
   const since = args.since === undefined ? Number.NEGATIVE_INFINITY : Date.parse(args.since);
-  const reader = ticketReader(tracker);
+  const reader = given.readerNow();
   const version = versionNow(given, records);
-  const { standings, settled } = await judgeParts({
+  const { standings, settled, brokenEntries } = await judgeParts({
     config,
     records,
     version,
-    everyPart: true,
+    withProgress: true,
     alsoSettle: readyWithoutEnd(config, records),
     ...(args.offline ? {} : { reader }),
-    ...readMeasured({ ports, config, cwd }),
+    ...onThisMachine({ ports, config, cwd }),
   });
   const marked = ticketsToLookAt(config, records, settled);
   const tickets = [];
@@ -76,7 +73,9 @@ export async function summary(given: Given): Promise<ExitCode> {
     const read = await readTicket(given, reader, run);
     tickets.push(ticketSummary({ config, records, run, lookAt: marked.has(run.ticket), ...read }));
   }
-  const report = { tickets, unreadable: records.unreadable, offline: args.offline, version, standings };
+  const unreadable = [...records.unreadable, ...brokenEntries];
+  const isEvidenceSent = asksForEvidence(config);
+  const report = { tickets, unreadable, offline: args.offline, version, standings, isEvidenceSent };
   io.out(args.json ? summaryJson(report) : summaryText(report));
   return 0;
 }

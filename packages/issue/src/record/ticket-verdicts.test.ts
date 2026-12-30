@@ -70,6 +70,25 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [['bug'], true],
+    [[], false],
+    ['unknown' as const, true],
+  ])('says for the written labels %o whether the decision perhaps set one itself', async (labels, expected) => {
+    // ARRANGE
+    const subject = triageWorld({ memoryPorts, memoryAgentHarness, memoryCheckWorkshop }, FIRST);
+    await subject.run(...AGAIN);
+    const { decisions, ...rest } = decisionStore(subject.ports, 'octocat/tools').read();
+    const records = {
+      ...rest,
+      decisions: decisions.map((each) => ({ ...each, written: { ...each.written, labels } })),
+    };
+    // ACT
+    const actual = ticketVerdicts({ config, records, id: '12' }).find(({ part }) => part === 'labels');
+    // ASSERT
+    expect(actual?.setLabels).toBe(expected);
+  });
+
   it('gives the version of a move whose run left no decision', async () => {
     // ARRANGE
     const version = { agent: 'copilot', model: null, effort: null, skillHash: 'skill' };

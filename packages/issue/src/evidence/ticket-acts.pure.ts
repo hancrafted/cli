@@ -12,7 +12,7 @@ interface Given {
   readonly moves: readonly OwnMove[];
 }
 
-const LAG_OF_AN_EVENT = 2000;
+export const LAG_OF_AN_EVENT = 2000;
 
 const isKnown = ({ made }: OwnMove): boolean => made === true;
 

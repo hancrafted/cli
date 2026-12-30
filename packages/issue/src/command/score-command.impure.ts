@@ -8,6 +8,7 @@ import { barsMet, talliesOf } from '../score/tally.pure.ts';
 import { printable } from './printable.pure.ts';
 import { SCORE_USAGE } from './score-args.pure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
+import { writeStandings } from './score-standings.impure.ts';
 import { askedJev, measured } from './score-measure.impure.ts';
 import { planOf } from './score-plan.impure.ts';
 
@@ -48,7 +49,10 @@ export async function score(request: ScoreRequest): Promise<ExitCode> {
     return failed(request, error, `${SCORE_USAGE}\n`);
   }
   try {
-    return report(request, plan, await resultOf(request, plan));
+    const result = await resultOf(request, plan);
+    const code = report(request, plan, result);
+    await writeStandings(request, plan, result);
+    return code;
   } catch (error) {
     return failed(request, error);
   }

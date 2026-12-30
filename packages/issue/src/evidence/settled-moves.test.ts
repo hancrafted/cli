@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { TriageConfig } from '../config/config.types.ts';
 import { evidenceDocument } from '../fixtures/evidence-fixtures.pure.ts';
 import { configDocument, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
-import { ticketReader } from '../ticket/ticket-reader.impure.ts';
+import { ticketReaders } from '../ticket/ticket-reader.impure.ts';
 import type { Tracker } from '../ticket/tracker.types.ts';
-import { heldReason } from './held-parts.pure.ts';
+import { reversedMove } from './held-parts.pure.ts';
 import type { OwnMove } from './move.types.ts';
 import { settledMoves } from './settled-moves.impure.ts';
 
@@ -32,7 +32,7 @@ function askedOf() {
   return {
     calls,
     tracker,
-    asked: { config, reader: ticketReader(tracker), records: { decisions: [], intents: [], unreadable: [] } },
+    asked: { config, reader: ticketReaders(tracker)(), records: { decisions: [], intents: [], unreadable: [] } },
   };
 }
 
@@ -54,7 +54,7 @@ describe('failure cases', () => {
     const at = Date.parse(SINCE) + 5000;
     const reopened = { kind: 'closed' as const, reason: 'not planned', at, actor: 'maintainer' };
     const later = { ...move('two'), to: 'gone', made: 'unknown' as const, at: '2026-12-30T10:00:04Z' };
-    const reader = ticketReader({ ...tracker, eventsWithChanges: async () => [reopened] });
+    const reader = ticketReaders({ ...tracker, eventsWithChanges: async () => [reopened] })();
     const states = { ...config.states, gone: { meaning: 'gone', closes: 'not planned' as const, moves: {} } };
     const records = {
       intents: [],
@@ -76,7 +76,9 @@ describe('failure cases', () => {
     const reversal = { at: Date.parse(SINCE) + 5000, what: 'was reopened' };
     const landed = [Date.parse(SINCE), Date.parse(SINCE) - 1000];
     // ACT
-    const actual = landed.map((time) => heldReason(config, 'closing', [{ move: move('one'), landed: time, reversal }]));
+    const actual = landed.map((time) =>
+      reversedMove(config, 'closing', [{ move: move('one'), landed: time, reversal }]),
+    );
     // ASSERT
     expect(actual).toEqual([expect.stringContaining('was reopened'), undefined]);
   });

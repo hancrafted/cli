@@ -2,8 +2,8 @@ import type { AbsolutePath, AgentTask, Io, Ports, ProcessRequest, ProcessResult 
 import { parse, stringify } from 'yaml';
 import { DECISION_LINE, DECISION_FILE, evidenceAnswer, evidenceDocument } from './evidence-fixtures.pure.ts';
 import { createIssueCommand, type IssuePorts } from '../index.ts';
-import { MODEL, scoreText, SET_TEXT } from './standing-fixtures.pure.ts';
-import type { ScoreSeed } from './standing-fixtures.types.ts';
+import { earnedEntries, MODEL, scoreText, SET_TEXT } from './standing-fixtures.pure.ts';
+import type { EarnedSeed } from './standing-fixtures.types.ts';
 import { standInGithub } from './stand-in-github.impure.ts';
 import { configDocument, goodAnswer } from './triage-fixtures.pure.ts';
 import type { Memory, WorldChanges } from './triage-world.types.ts';
@@ -93,14 +93,21 @@ const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json' as Absol
 
 export const SCORES = '/data/issue/octocat--tools/scores' as AbsolutePath;
 
+export const LEDGER = '/data/issue/octocat--tools/standings' as AbsolutePath;
+
 function measure(ports: Pick<Ports, 'fs' | 'hash'>, changes: WorldChanges): void {
-  const { fields } = parse(configText(changes)) as { readonly fields: ScoreSeed['fields'] };
+  const { fields, parts } = parse(configText(changes)) as Pick<EarnedSeed, 'fields' | 'parts'>;
   ports.fs.makeDirectory('/project/evals/issue/labels' as AbsolutePath, false);
   ports.fs.makeDirectory(SCORES, false);
   ports.fs.write(SET_FILE, SET_TEXT);
   ports.fs.write(CORRECTIONS_FILE, '[]');
   const seed = { hash: ports.hash, fields, skill: '# Triage', ...(changes.measured || {}) };
   ports.fs.write(`${SCORES}/earned.json` as AbsolutePath, scoreText(seed));
+  if (changes.ledger === false) return;
+  ports.fs.makeDirectory(LEDGER, false);
+  const skill = changes.evidence === undefined ? '# Triage' : '# Triage# Evidence';
+  for (const entry of earnedEntries({ ...seed, parts, skill, at: undefined }))
+    ports.fs.write(`${LEDGER}/${entry.part}.json` as AbsolutePath, JSON.stringify(entry));
 }
 
 function withModel(ports: IssuePorts, argv: readonly string[]): readonly string[] {

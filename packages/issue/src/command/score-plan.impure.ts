@@ -17,7 +17,7 @@ import { headCommit } from '../triage/commit.impure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
 import { under } from './propose.impure.ts';
-import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
+import type { ScoreBasis, Plan, ScoreRequest } from './score-command.types.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
 
@@ -40,7 +40,7 @@ async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, con
   return { set: parsed.set, corrections: parsed.corrections, text, keyFile: SET_FILE };
 }
 
-async function basisOf(request: ScoreRequest): Promise<Basis> {
+async function basisOf(request: ScoreRequest): Promise<ScoreBasis> {
   const { ports, args, cwd } = request;
   const { hash, assets } = ports;
   const read = loadConfig(ports, under(cwd, args.config ?? CONFIG_FILE));
@@ -59,12 +59,12 @@ async function basisOf(request: ScoreRequest): Promise<Basis> {
   return { config, folder, hashes, ...loaded };
 }
 
-function projectFor({ cwd }: ScoreRequest, { config, keyFile }: Basis): string {
+function projectFor({ cwd }: ScoreRequest, { config, keyFile }: ScoreBasis): string {
   if (keyFile === ANSWERS_FILE || config.tracker !== undefined) return projectOf(config, cwd);
   throw new Error('the config names no tracker: add "tracker", the result is stored under its repository');
 }
 
-function selectedOf({ only }: NewRunArgs, { set }: Basis): readonly string[] {
+function selectedOf({ only }: NewRunArgs, { set }: ScoreBasis): readonly string[] {
   const ids = set.cases.map((each) => each.id);
   const unknown = only?.find((id) => !ids.includes(id));
   if (unknown !== undefined) throw new Error(`the set has no case ${JSON.stringify(unknown)}`);
@@ -78,7 +78,7 @@ function refuseExposedKey({ ports }: ScoreRequest): void {
 
 async function refuseAgent(
   request: ScoreRequest,
-  basis: Basis,
+  basis: ScoreBasis,
   { agent, codeAt: commit }: Pick<ScoreResult, 'agent' | 'codeAt'>,
 ): Promise<void> {
   const { ports, cwd } = request;
@@ -97,7 +97,7 @@ function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
   throw new Error(`${agent} has no effort ${JSON.stringify(effort)}`);
 }
 
-const readBy = ({ ports }: ScoreRequest, { config, set }: Basis, selected: readonly string[]) => ({
+const readBy = ({ ports }: ScoreRequest, { config, set }: ScoreBasis, selected: readonly string[]) => ({
   rules: rulesOf(config),
   columns: columnsOf(config),
   ticketHashes: ticketHashesOf(
@@ -135,7 +135,7 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
   return { ...basis, result, file: `${folder}/${name}` as AbsolutePath };
 }
 
-function refuseOtherText({ ports }: ScoreRequest, { set }: Basis, result: ScoreResult): void {
+function refuseOtherText({ ports }: ScoreRequest, { set }: ScoreBasis, result: ScoreResult): void {
   const readAnew = ticketsReadAnew(result, ticketHashesOf(ports.hash, set.cases));
   if (readAnew.length === 0) return;
   throw new Error(`cannot continue: the agent would read another text than in the result: ${readAnew.join(', ')}`);

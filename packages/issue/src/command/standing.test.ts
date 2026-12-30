@@ -1,11 +1,8 @@
-import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { scoreText } from '../fixtures/standing-fixtures.pure.ts';
-import type { ScoreSeed } from '../fixtures/standing-fixtures.types.ts';
-import { SCORES, triageWorld } from '../fixtures/triage-world.impure.ts';
+import { SCORES } from '../fixtures/triage-world.impure.ts';
 import type { WorldChanges } from '../fixtures/triage-world.types.ts';
-import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
+import { agreed, callsOf, isClosed, measure, summaryOf, triage, world } from './testing/standing-world.impure.ts';
 
 const WRITE = ['--write'];
 
@@ -14,44 +11,6 @@ const jsonLines = (text: string): unknown[] =>
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line) as unknown);
-
-const world = (changes: WorldChanges = {}) =>
-  triageWorld(
-    { memoryPorts, memoryAgentHarness, memoryCheckWorkshop },
-    { labelsStep: 2, moving: {}, evidence: { run: () => ({ exitCode: 10 }) }, ...changes },
-  );
-
-type Subject = ReturnType<typeof world>;
-
-const triage = async (subject: Subject, number: number, ...flags: string[]) => {
-  if (!subject.github.tickets.has(number)) subject.github.add(number);
-  const result = await subject.run('triage', String(number), ...WRITE, ...flags);
-  await subject.spend(60_000);
-  return result;
-};
-
-const summaryOf = async (subject: Subject, ...flags: string[]) => {
-  const { out } = await subject.run('summary', '--json', ...flags);
-  const { parts, held } = JSON.parse(out) as {
-    parts: { part: string; now: number; why: string[]; confirmed: unknown }[];
-    held: string[];
-  };
-  return { held, parts: Object.fromEntries(parts.map((each) => [each.part, each])) };
-};
-
-const isClosed = (subject: Subject, number: number) => subject.github.tickets.get(number)?.open === false;
-
-const agreed = async (subject: Subject, number: number, ...flags: string[]) => {
-  const { parts } = await summaryOf(subject, ...flags);
-  await triage(subject, number, ...flags);
-  return [parts.closing?.now, isClosed(subject, number) ? 2 : 1];
-};
-
-const measure = (subject: Subject, name: string, seed: Partial<ScoreSeed>) => {
-  const fields = configDocument().fields as unknown as ScoreSeed['fields'];
-  const text = scoreText({ hash: subject.ports.hash, fields, skill: '# Triage', ...seed });
-  subject.ports.fs.write(`${SCORES}/${name}.json` as AbsolutePath, text);
-};
 
 const fallen = async () => {
   const subject = world();
@@ -81,13 +40,17 @@ describe('success cases', () => {
     steps.push(await agreed(subject, 13));
     subject.github.reopen(13);
     steps.push(await agreed(subject, 14));
+    measure(subject, 'again', { at: '2026-12-30T10:30:00Z' });
     await subject.spend(3_600_000);
-    subject.configure({ moving: { since: LATER } });
     steps.push(await agreed(subject, 15));
+    await subject.spend(3_600_000);
+    subject.configure({ moving: { since: '2026-12-30T12:00:00Z' } });
+    steps.push(await agreed(subject, 16));
     // ASSERT
     expect(steps).toEqual([
       [1, 1],
       [2, 2],
+      [1, 1],
       [1, 1],
       [2, 2],
     ]);
@@ -180,7 +143,7 @@ describe('failure cases', () => {
     // ASSERT
     const { parts } = await summaryOf(subject);
     expect(actual).toEqual([1, 1]);
-    expect(parts.closing?.why.join(' ')).toContain('the label scores cannot be read');
+    expect(parts.closing?.why.join(' ')).toContain(`the label score ${SCORES}/broken.json cannot be read`);
   });
 });
 
@@ -200,7 +163,7 @@ describe('edge cases', () => {
     subject.configure({ ...changes, moving: { ...changes.moving, ...(changes.moving?.step === 2 ? SWITCHED : {}) } });
     subject.github.add(12);
     // ACT
-    const actual = await trackerCalls(subject, 'triage', '12', '--write', '--model', model);
+    const actual = await callsOf(subject, 'triage', '12', '--write', '--model', model);
     // ASSERT
     expect([actual.events, actual.graphql]).toEqual([0, 0]);
   });
@@ -225,7 +188,9 @@ describe('edge cases', () => {
   it('acts once the bar of confirmations was met before since', async () => {
     // ARRANGE
     const subject = await shownTwice();
-    subject.configure({ ...confirmedBar(2), moving: { since: '2026-12-30T11:00:00Z' } });
+    await subject.run('summary', '--model', 'm1');
+    await subject.spend(3_600_000);
+    subject.configure({ ...confirmedBar(2), moving: { since: '2026-12-30T12:00:00Z' } });
     // ACT
     const actual = await agreed(subject, 14, '--model', 'm1');
     // ASSERT
@@ -251,22 +216,12 @@ describe('edge cases', () => {
     return subject;
   };
 
-  const trackerCalls = async (subject: Subject, ...argv: string[]) => {
-    const before = subject.calls().length;
-    await subject.run(...argv);
-    const after = subject.calls().slice(before);
-    const kinds = { list: /--state all/, view: /^issue view/, events: /events/, graphql: /graphql/ };
-    return Object.fromEntries(
-      Object.entries(kinds).map(([kind, pattern]) => [kind, after.filter((call) => pattern.test(call)).length]),
-    );
-  };
-
   it('asks for the list once and for the events of the 3 changed tickets when it writes', async () => {
     // ARRANGE
     const subject = await fortyMoves();
     subject.github.add(12);
     // ACT
-    const actual = await trackerCalls(subject, 'triage', '12', '--write');
+    const actual = await callsOf(subject, 'triage', '12', '--write');
     // ASSERT
     expect([actual.list, actual.events, actual.graphql]).toEqual([1, 4, 0]);
   });
@@ -275,12 +230,12 @@ describe('edge cases', () => {
     // ARRANGE
     const subject = await fortyMoves();
     // ACT
-    const actual = await trackerCalls(subject, 'summary');
+    const actual = await callsOf(subject, 'summary');
     // ASSERT
-    expect(actual).toEqual({ list: 1, view: 40, events: 40, graphql: 0 });
+    expect(actual).toMatchObject({ list: 1, view: 40, events: 40, graphql: 0 });
   });
 
-  it('reads no more old tickets for a bar of confirmations than the row needs', async () => {
+  it('reads no old ticket for a bar of confirmations once the ledger says that it was met', async () => {
     // ARRANGE
     const closingBar = confirmedBar(1);
     const subject = world(closingBar);
@@ -290,13 +245,14 @@ describe('edge cases', () => {
       subject.github.shut(number, 'completed');
       await subject.spend(2000);
     }
+    await subject.run('summary', '--model', 'm1');
     await subject.spend(3_600_000);
-    subject.configure({ ...confirmedBar(2), moving: { since: '2026-12-30T11:00:00Z' } });
+    subject.configure({ ...confirmedBar(2), moving: SWITCHED });
     subject.github.add(12);
     // ACT
-    const actual = await trackerCalls(subject, 'triage', '12', '--write', '--model', 'm1');
+    const actual = await callsOf(subject, 'triage', '12', '--write', '--model', 'm1');
     // ASSERT
-    expect([isClosed(subject, 12), actual.events, actual.graphql]).toEqual([true, 3, 2]);
+    expect([isClosed(subject, 12), actual.events, actual.graphql]).toEqual([true, 1, 0]);
   });
 
   const shownAndClosed = async (count: number, changes: WorldChanges = confirmedBar(1)) => {
@@ -313,18 +269,19 @@ describe('edge cases', () => {
 
   const SWITCHED = { since: '2026-12-30T11:00:00Z' };
 
-  it('ends a row at an old ticket whose events cannot be read', async () => {
+  it('does not know a row with an old ticket whose events cannot be read', async () => {
     // ARRANGE
     const subject = await shownAndClosed(3);
     subject.github.failures.add('api repos/octocat/tools/issues/21/events');
+    subject.github.relabel(21, { add: 'performance' });
     subject.configure({ ...confirmedBar(2), moving: SWITCHED });
     // ACT
     const actual = await summaryOf(subject, '--model', 'm1');
     // ASSERT
-    expect([actual.parts.closing?.now, actual.parts.closing?.why.join(' ')]).toEqual([
-      1,
-      expect.stringContaining('1 of 2 tickets of this version were confirmed in a row'),
-    ]);
+    expect(actual.parts.closing).toMatchObject({
+      ...{ now: 1, confirmed: 'unknown', earned: null },
+      confirmedNote: expect.stringContaining('ticket 21 cannot be read') as string,
+    });
   });
 
   it('reads no events of old tickets that nobody touched', async () => {
@@ -338,22 +295,21 @@ describe('edge cases', () => {
     subject.configure({ ...confirmedBar(2), moving: SWITCHED });
     subject.github.add(12);
     // ACT
-    const actual = await trackerCalls(subject, 'triage', '12', '--write', '--model', 'm1');
+    const actual = await callsOf(subject, 'triage', '12', '--write', '--model', 'm1');
     // ASSERT
     expect(actual.events).toBe(0);
   });
 
-  it('counts every part as step 1 when a ticket that triage moved cannot be read', async () => {
+  it('counts only the part as step 1 that a ticket which cannot be read concerns', async () => {
     // ARRANGE
     const subject = world();
     await triage(subject, 12);
     subject.github.reopen(12);
     subject.github.failures.add('api repos/octocat/tools/issues/12/events');
-    measure(subject, 'm2', { model: 'm2' });
     // ACT
-    const actual = await summaryOf(subject, '--model', 'm2');
+    const actual = await summaryOf(subject, '--model', 'm1');
     // ASSERT
-    expect(actual.parts.labels?.why.join(' ')).toContain('the verdicts cannot be read: ticket 12');
+    expect(actual.held).toEqual([expect.stringMatching(/^closing .*ticket 12, .* cannot be read/)]);
   });
 
   it('does not read the stored results of the check score as label scores', async () => {

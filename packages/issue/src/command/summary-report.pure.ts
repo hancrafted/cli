@@ -3,7 +3,8 @@ import type { Unreadable } from '../record/decision.types.ts';
 import type { DecisionSummary, NewestRun, TicketSummary } from '../record/summary.types.ts';
 import type { BarConfig } from '../config/config.types.ts';
 import type { Version } from '../record/verdict.types.ts';
-import { fallenBack, isKnownModel } from '../standing/standing-of.pure.ts';
+import { isUnknownModel } from '../score/unknown-model.pure.ts';
+import { fallenBack } from '../standing/standing-of.pure.ts';
 import type { Standing, Standings } from '../standing/standing.types.ts';
 import { printable } from './printable.pure.ts';
 
@@ -13,6 +14,7 @@ interface Given {
   readonly offline: boolean;
   readonly version: Version;
   readonly standings: Standings;
+  readonly isEvidenceSent: boolean;
 }
 
 const tokens = (usage: AgentUsage | null): string => {
@@ -97,15 +99,33 @@ function headLine({ part, configured, now, why }: Standing): readonly string[] {
   return [`${part} behaves as on step 1, because ${why.join('; and ')}`];
 }
 
-function standingLines(standing: Standing): readonly string[] {
-  const { bar, score, confirmed, overruled, since = '' } = standing;
-  const needed = bar?.confirmed;
-  const row = confirmed === 'unknown' ? 'unknown' : `${confirmed} of ${needed} in a row`;
+const ONE_SKILL = '  the label score sends the triage skill alone; triage sends the evidence skill with it';
+
+function rowLine({ bar, fallen, confirmed, confirmedNote }: Standing): readonly string[] {
+  if (confirmed === null) return [];
+  const row = confirmed === 'unknown' ? 'unknown' : `${confirmed} of ${bar?.confirmed} in a row`;
+  const from = fallen === null ? '' : ' since the last fall';
+  return [`  confirmed: ${row}${from}${confirmedNote === undefined ? '' : `, ${confirmedNote}`}`];
+}
+
+function progressLines(standing: Standing): readonly string[] {
+  const { bar, earned, fallen, score } = standing;
+  if (bar === null) return [];
+  return [
+    `  bar: ${barLine(bar)}`,
+    `  met: ${earned === null ? 'not written down for this version, bar and set' : `written down on ${earned}`}`,
+    ...(fallen === null ? [] : [`  last fall: ${fallen.at}, ${fallen.why}`]),
+    ...(score === null ? [] : [`  ${score}`]),
+    ...rowLine(standing),
+  ];
+}
+
+function standingLines(standing: Standing, isEvidenceSent: boolean): readonly string[] {
+  const { bar, overruled, since = '' } = standing;
   return [
     ...headLine(standing),
-    ...(bar === null ? [] : [`  bar: ${barLine(bar)}`]),
-    ...(score === null ? [] : [`  ${score}`]),
-    ...(confirmed === null ? [] : [`  confirmed: ${row}`]),
+    ...progressLines(standing),
+    ...(bar?.score === 'labels' && isEvidenceSent ? [ONE_SKILL] : []),
     ...overruled.map(
       ({ field, overruled: count, of, allowed }) =>
         `  overruled since ${since}${field === undefined ? '' : `, ${field}`}: ${count} of ${of}, at most ${allowed}`,
@@ -113,12 +133,12 @@ function standingLines(standing: Standing): readonly string[] {
   ];
 }
 
-function stepLines({ version, standings }: Given): readonly string[] {
-  const model = isKnownModel(version.model) ? `the model ${version.model}` : 'an unknown model';
+function stepLines({ version, standings, isEvidenceSent }: Given): readonly string[] {
+  const model = isUnknownModel(version.model) ? 'an unknown model' : `the model ${version.model}`;
   const effort = version.effort === null ? 'the default effort' : `the effort ${version.effort}`;
   return [
     `The steps are judged for ${version.agent}, ${model} and ${effort}.`,
-    ...Object.values(standings).flatMap(standingLines),
+    ...Object.values(standings).flatMap((standing) => standingLines(standing, isEvidenceSent)),
     '',
   ].map(printable);
 }
@@ -126,10 +146,11 @@ function stepLines({ version, standings }: Given): readonly string[] {
 export function summaryText(given: Given): string {
   const { tickets, unreadable, offline } = given;
   const lines = [
+    ...unreadable.map(({ file, problem }) => printable(`Unreadable record ${file}: ${problem}`)),
+    ...(unreadable.length === 0 ? [] : ['No part acts by itself until each of them is repaired or removed.', '']),
     ...(offline ? ['The tracker was not read, so verdicts are unknown.', ''] : []),
     ...stepLines(given),
     ...tickets.flatMap((summary) => [...ticketLines(summary), '']),
-    ...unreadable.map(({ file, problem }) => printable(`Unreadable record ${file}: ${problem}`)),
     ...(tickets.length === 0 ? ['No decision is recorded.'] : []),
   ];
   return `${lines.join('\n').trimEnd()}\n`;

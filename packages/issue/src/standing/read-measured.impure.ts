@@ -1,6 +1,7 @@
 import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import { dateTime } from '../config/shape.pure.ts';
 import { skillsSent } from '../evidence/skills-text.impure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
@@ -10,9 +11,13 @@ import { loadAnswers, loadResult, loadSet } from '../score/files.impure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import { reasonOf } from '../command/reason-of.pure.ts';
 import { measuredLabels } from './measured-labels.pure.ts';
-import type { ScoreOfVersion, MeasuredRead } from './standing.types.ts';
+import type { ScoreResult } from '../score/score.types.ts';
+import { messageWithoutTicket } from '../triage/message.pure.ts';
+import type { MeasuredRead, Skills } from './standing.types.ts';
 
 const CHECKS = 'checks-';
+
+const unread = (file: string): string => `the label score ${file} cannot be read`;
 
 interface Given {
   readonly ports: Pick<Ports, 'fs' | 'hash' | 'machine' | 'assets'>;
@@ -41,22 +46,42 @@ function resultFiles({ ports, config, cwd }: Given): readonly AbsolutePath[] {
     .map((name) => join(folder, name) as AbsolutePath);
 }
 
+function skillsOfToday({ ports, config }: Given): Skills {
+  const { hash, assets } = ports;
+  const triage = skillText(assets);
+  return {
+    triage: hash.sha256(triage),
+    sent: hash.sha256(skillsSent(assets, config)),
+    message: hash.sha256(messageWithoutTicket(triage, config.fields)),
+  };
+}
+
+function resultIn({ ports }: Given, file: AbsolutePath): ScoreResult | string {
+  try {
+    const result = loadResult(ports.fs, file);
+    return dateTime(result.at, 'at').length > 0 ? `${unread(file)}: its "at" is no time with a zone` : result;
+  } catch (error) {
+    return `${unread(file)}: ${reasonOf(error)}`;
+  }
+}
+
 function read(given: Given): MeasuredRead {
   const { ports, config } = given;
   const today = todaysSet(given);
   if (today === undefined) return { measured: [], setHashes: {}, problems: [] };
   const { set, corrections, text } = today;
   const setHash = ports.hash.sha256(text);
-  const skills = {
-    triage: ports.hash.sha256(skillText(ports.assets)),
-    sent: ports.hash.sha256(skillsSent(ports.assets, config)),
+  const skills = skillsOfToday(given);
+  const results = resultFiles(given).map((file) => resultIn(given, file));
+  const measured = results
+    .filter((each) => typeof each !== 'string')
+    .filter(({ hashes }) => hashes.set === setHash)
+    .map((result) => measuredLabels({ set, corrections, config, result, differs: [] }, skills));
+  return {
+    measured: measured.filter((each) => each !== undefined),
+    setHashes: { labels: setHash },
+    problems: results.filter((each) => typeof each === 'string'),
   };
-  const measured: readonly (ScoreOfVersion | undefined)[] = resultFiles(given).map((file) => {
-    const result = loadResult(ports.fs, file);
-    if (result.hashes.set !== setHash) return undefined;
-    return measuredLabels({ set, corrections, config, result, differs: [] }, skills);
-  });
-  return { measured: measured.filter((each) => each !== undefined), setHashes: { labels: setHash }, problems: [] };
 }
 
 export function readMeasured(given: Given): MeasuredRead {

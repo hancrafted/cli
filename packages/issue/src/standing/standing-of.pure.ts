@@ -1,185 +1,127 @@
-import type { PartConfig, ScoreName, TriageConfig } from '../config/config.types.ts';
-import { heldReason, movesThatCount } from '../evidence/held-parts.pure.ts';
-import type { Version } from '../record/verdict.types.ts';
-import { beforeSince, confirmedInARow, onePerTicket, overruledOfLast, sinceSwitch } from './counted.pure.ts';
-import type { Facts, ScoreOfVersion, Overruled, Standing, Standings } from './standing.types.ts';
+import type { BarConfig, PartConfig, TriageConfig } from '../config/config.types.ts';
+import { doubtfulMove } from '../evidence/held-parts.pure.ts';
+import type { Unreadable } from '../record/decision.types.ts';
+import { isUnknownModel } from '../score/unknown-model.pure.ts';
+import { overruledSince } from './fall.pure.ts';
+import { newestFall, standingEarned } from './in-ledger.pure.ts';
+import { barOf, partOf, seenOf, sinceOf } from './part-of.pure.ts';
+import { MOST_TICKETS } from './row.pure.ts';
+import { missedScore, missingScore, SCORE_NAMES, scoreLine } from './scores.pure.ts';
+import type { Facts, Standing, Standings } from './standing.types.ts';
 
-const UNKNOWN_MODELS: readonly string[] = ['', 'auto', 'default'];
+type Reason = string | undefined;
 
-export const isKnownModel = (model: string | null): boolean => model !== null && !UNKNOWN_MODELS.includes(model);
-
-const VERSION_NAMES: Readonly<Record<keyof Version, string>> = {
-  agent: 'agent',
-  model: 'model',
-  effort: 'effort',
-  skillHash: 'skill',
-  fieldsHash: '`fields` in the config',
-};
-
-const differingIn = (left: Version, right: Version): readonly string[] =>
-  (Object.keys(VERSION_NAMES) as readonly (keyof Version)[])
-    .filter((key) => left[key] !== right[key])
-    .map((key) => VERSION_NAMES[key]);
-
-const isSameVersion = (left: Version, right: Version): boolean => differingIn(left, right).length === 0;
-
-const SCORE_NAMES: Readonly<Record<ScoreName, string>> = { labels: 'label score', checks: 'check score' };
-
-const newestOf = (measured: readonly ScoreOfVersion[]): ScoreOfVersion | undefined =>
-  measured.toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at)).at(-1);
-
-const measuredToday = ({ measured, version, setHashes }: Facts, score: ScoreName): readonly ScoreOfVersion[] =>
-  measured.filter(
-    (each) => each.score === score && each.setHash === setHashes[score] && isSameVersion(each.version, version),
-  );
-
-function withoutScore(facts: Facts, score: ScoreName): string {
-  const met = newestOf(facts.measured.filter((each) => each.score === score && each.met));
-  const name = SCORE_NAMES[score];
-  if (met === undefined) return `no ${name} of this version on today's set is measured`;
-  const differing = differingIn(met.version, facts.version);
-  if (differing.length > 0) return `the ${name} that met its bar had another ${differing.join(' and ')} than now`;
-  return `the ${name} that met its bar was measured on another set than today's`;
+function lacking({ version }: Facts, { bar }: PartConfig): readonly Reason[] {
+  return [
+    isUnknownModel(version.model) ? 'the model is not known; a run with --model names it by its full name' : undefined,
+    bar === undefined ? 'the config names no bar for it' : undefined,
+  ];
 }
 
-function scoreProblem(facts: Facts, score: ScoreName, since: string): string | undefined {
-  const today = measuredToday(facts, score);
-  const earned = newestOf(today.filter(({ at }) => Date.parse(at) < Date.parse(since)));
-  if (earned?.met === true) return undefined;
-  const name = SCORE_NAMES[score];
-  if (earned !== undefined)
-    return `the newest ${name} of this version before ${since} missed its bar: ${earned.progress}`;
-  if (today.some(({ met }) => met)) return `this version met the ${name} only after ${since}, so set a new since`;
-  return withoutScore(facts, score);
+const brokenFile = ([first]: readonly Unreadable[]): Reason =>
+  first === undefined ? undefined : `${first.file} ${first.problem}; repair or remove it`;
+
+const neededProof = ({ score, confirmed }: BarConfig): string =>
+  [
+    ...(score === undefined ? [] : [`a ${SCORE_NAMES[score]} that starts after that and meets its bar`]),
+    ...(confirmed === undefined ? [] : [`${confirmed} tickets confirmed in a row after that`]),
+  ].join(' and ');
+
+function fallenReason(facts: Facts, part: string, bar: BarConfig): Reason {
+  const fall = newestFall(facts, part);
+  if (fall === undefined) return undefined;
+  return `it fell back on ${fall.at}: ${fall.why}. It needs ${neededProof(bar)}, and then a new since`;
 }
 
-const verdictsFor = ({ verdicts, version }: Facts, part: string) =>
-  verdicts.filter((each) => each.part === part && isSameVersion(each.version, version));
-
-function rowProblem(facts: Facts, part: string, { bar, since = '' }: PartConfig): string | undefined {
-  const needed = bar?.confirmed;
-  if (needed === undefined || facts.unread !== undefined) return undefined;
-  const row = confirmedInARow(onePerTicket(beforeSince(verdictsFor(facts, part), since)));
-  return row >= needed
-    ? undefined
-    : `${row} of ${needed} tickets of this version were confirmed in a row before ${since}`;
+function unearnedReason(facts: Facts, { score, confirmed }: BarConfig): Reason {
+  const gap = missingScore(facts, score) ?? missedScore(facts, score);
+  if (gap !== undefined) return gap;
+  if (confirmed === undefined) return 'that its bar is met is not written down on this machine';
+  const row = `no row of ${confirmed} confirmed tickets of this version is written down on this machine`;
+  return `${row}; the summary counts it and writes it down once it is full`;
 }
 
-function earningProblems(facts: Facts, part: string, config: PartConfig): readonly string[] {
-  const { bar, since = '' } = config;
-  const score = bar?.score;
-  return [score === undefined ? undefined : scoreProblem(facts, score, since), rowProblem(facts, part, config)].filter(
-    (each) => each !== undefined,
-  );
+function ledgerReason(facts: Facts, part: string): Reason {
+  const { unwritten } = seenOf(facts, part);
+  if (unwritten !== undefined) return unwritten;
+  const [bar, since, earned] = [barOf(facts, part), sinceOf(facts, part), standingEarned(facts, part)];
+  if (earned === undefined) return fallenReason(facts, part, bar) ?? unearnedReason(facts, bar);
+  if (Date.parse(earned.at) < Date.parse(since)) return undefined;
+  return `its bar was seen as met only on ${earned.at}, which is not before ${since}, so set a new since`;
 }
 
-function overruledSince(facts: Facts, part: string, { bar, since, fields = [] }: PartConfig): readonly Overruled[] {
-  const keeps = bar?.keeps;
-  if (since === undefined || keeps === undefined) return [];
-  const counted = onePerTicket(sinceSwitch(verdictsFor(facts, part), since));
-  const each = fields.length === 0 ? [undefined] : fields;
-  return each.map((field) => overruledOfLast(counted, keeps, field));
+const scoreFileReason = (facts: Facts, part: string): Reason =>
+  barOf(facts, part).score === undefined ? undefined : facts.problems[0];
+
+function unreadReason(facts: Facts, part: string): Reason {
+  const { unread, settled } = seenOf(facts, part);
+  return doubtfulMove(facts.config, part, settled) ?? unread;
 }
 
-const movedBy = ({ config, records }: Facts, part: string): ReadonlySet<string> =>
-  new Set(movesThatCount(config, records, part).map(({ id }) => id));
-
-function holdsOf(facts: Facts, part: string): ReadonlyMap<string, string> {
-  const counting = movedBy(facts, part);
-  const settled = facts.settled.filter(({ move }) => counting.has(move.id));
-  const tickets = [...new Set(settled.map(({ move }) => move.ticket))];
-  return new Map(
-    tickets.flatMap((ticket) => {
-      const own = settled.filter(({ move }) => move.ticket === ticket);
-      const reason = heldReason(facts.config, part, own);
-      return reason === undefined ? [] : [[ticket, reason] as const];
-    }),
-  );
-}
-
-function fallenProblems(facts: Facts, part: string, config: PartConfig): readonly string[] {
-  const { bar, since = '' } = config;
-  if (bar?.keeps !== undefined) {
-    return overruledSince(facts, part, config)
-      .filter(({ overruled, allowed }) => overruled > allowed)
-      .map(
-        ({ field, overruled, of, allowed }) =>
-          `${field ?? part}: ${overruled} of the last ${of} decisions were overruled since ${since}, more than ${allowed}`,
-      );
-  }
-  const held = holdsOf(facts, part);
-  return onePerTicket(sinceSwitch(verdictsFor(facts, part), since))
-    .filter(({ verdict, ticket }) => verdict === 'overruled' && !held.has(ticket))
-    .map(({ ticket }) => `a decision on ticket ${ticket} was overruled since ${since}`);
-}
-
-function unreadProblem({ unread }: Facts, { bar }: PartConfig): string | undefined {
-  if (unread === undefined) return undefined;
-  const fallen = bar?.keeps === undefined ? '' : ', so it is unknown whether it fell back';
-  return `the verdicts cannot be read: ${unread}${fallen}`;
-}
-
-function lackingIn(facts: Facts, part: PartConfig): readonly string[] {
-  const model = isKnownModel(facts.version.model) ? undefined : 'the model is not known; a run with --model names it';
-  const bar = part.bar === undefined ? 'the config names no bar for it' : undefined;
-  return [model, bar].filter((each) => each !== undefined);
-}
-
-function reasonsOnStepTwo(facts: Facts, part: string, config: PartConfig): readonly string[] {
-  const holds = holdsOf(facts, part);
-  const unread = unreadProblem(facts, config);
-  const lacking = lackingIn(facts, config);
-  const measured =
-    lacking.length > 0
-      ? []
-      : [
-          ...earningProblems(facts, part, config),
-          ...(unread === undefined ? fallenProblems(facts, part, config) : []),
-          ...(config.bar?.score === undefined ? [] : facts.problems),
-        ];
-  return [...holds.values(), ...(unread === undefined ? [] : [unread]), ...lacking, ...measured];
-}
-
-const isUnjudged = ({ unread, version }: Facts): boolean => unread !== undefined || !isKnownModel(version.model);
-
-function scoreOfPart(facts: Facts, { bar }: PartConfig): string | null {
-  const score = bar?.score;
-  if (score === undefined) return null;
-  return `${SCORE_NAMES[score]}: ${newestOf(measuredToday(facts, score))?.progress ?? 'not measured'}`;
-}
-
-function rowOfPart(facts: Facts, part: string, { bar }: PartConfig): Standing['confirmed'] {
-  if (bar?.confirmed === undefined) return null;
-  return isUnjudged(facts) ? 'unknown' : confirmedInARow(onePerTicket(verdictsFor(facts, part)));
-}
-
-const progressOf = (facts: Facts, part: string, config: PartConfig) => ({
-  score: scoreOfPart(facts, config),
-  confirmed: rowOfPart(facts, part, config),
-  overruled: isUnjudged(facts) ? [] : overruledSince(facts, part, config),
-});
-
-function lowerBefore(facts: Facts, part: string, seen: readonly string[]): readonly string[] {
-  const after = facts.config.parts[part]?.after ?? [];
-  return after
+function lowerBefore(facts: Facts, part: string, seen: readonly string[]): Reason {
+  const lower = (partOf(facts, part).after ?? [])
     .filter((name) => !seen.includes(name))
-    .filter((name) => standingOf(name, facts, [...seen, part]).now === 1)
-    .map((name) => `it comes after ${name}, which counts as step 1`);
+    .find((name) => stepOf(facts, name, [...seen, part]).now === 1);
+  return lower === undefined ? undefined : `it comes after ${lower}, which counts as step 1`;
 }
 
-function judged(facts: Facts, part: string, seen: readonly string[]) {
-  const config: PartConfig = facts.config.parts[part] ?? { step: 1 };
-  if (config.step === 1) return { now: 1 as const, why: lackingIn(facts, config) };
-  const why = [...reasonsOnStepTwo(facts, part, config), ...lowerBefore(facts, part, seen)];
-  return { now: why.length === 0 ? (2 as const) : (1 as const), why };
+function stepOf(facts: Facts, part: string, seen: readonly string[] = []): Pick<Standing, 'now' | 'why'> {
+  const reason = [
+    ...lacking(facts, partOf(facts, part)),
+    brokenFile(facts.unreadable),
+    brokenFile(facts.brokenEntries),
+    scoreFileReason(facts, part),
+    ledgerReason(facts, part),
+    unreadReason(facts, part),
+    lowerBefore(facts, part, seen),
+  ].find((each) => each !== undefined);
+  return reason === undefined ? { now: 2, why: [] } : { now: 1, why: [reason] };
 }
 
-export function standingOf(part: string, facts: Facts, seen: readonly string[] = []): Standing {
-  const config: PartConfig = facts.config.parts[part] ?? { step: 1 };
-  const { step: configured, bar = null, since } = config;
-  const shown = since === undefined ? {} : { since };
-  const { now, why } = judged(facts, part, seen);
-  return { part, configured, now, why, bar, ...shown, ...progressOf(facts, part, config) };
+function brokenRow(facts: Facts, part: string): Reason {
+  const earned = standingEarned(facts, part);
+  const { row } = seenOf(facts, part);
+  const { confirmed = 0 } = barOf(facts, part);
+  if (earned === undefined || row === undefined) return undefined;
+  if (row.unread !== undefined || row.isCutOff === true || row.tickets.length >= confirmed) return undefined;
+  return `the row that met its bar on ${earned.at} was broken since, so do not switch it on now`;
+}
+
+const notesOf = (facts: Facts, part: string): readonly string[] =>
+  [
+    ...lacking(facts, partOf(facts, part)),
+    scoreFileReason(facts, part),
+    brokenRow(facts, part),
+    seenOf(facts, part).unwritten,
+  ].filter((each) => each !== undefined);
+
+function rowOfPart(facts: Facts, part: string): Pick<Standing, 'confirmed' | 'confirmedNote'> {
+  if (barOf(facts, part).confirmed === undefined) return { confirmed: null };
+  const { row } = seenOf(facts, part);
+  if (row === undefined) return { confirmed: 'unknown' };
+  if (row.unread !== undefined) return { confirmed: 'unknown', confirmedNote: row.unread };
+  const note = row.isCutOff ? { confirmedNote: `not known beyond the newest ${MOST_TICKETS}` } : {};
+  return { confirmed: row.tickets.length, ...note };
+}
+
+function inLedger(facts: Facts, part: string): Pick<Standing, 'earned' | 'fallen'> {
+  const fall = newestFall(facts, part);
+  const fallen = fall === undefined ? null : { at: fall.at, why: fall.why };
+  return { earned: standingEarned(facts, part)?.at ?? null, fallen };
+}
+
+export function standingOf(part: string, facts: Facts): Standing {
+  const { step: configured, bar = null, since } = partOf(facts, part);
+  const { unread, unwritten } = seenOf(facts, part);
+  const step = configured === 1 ? { now: 1 as const, why: notesOf(facts, part) } : stepOf(facts, part);
+  return {
+    ...{ part, configured, ...step },
+    ...(unwritten === undefined ? {} : { unwritten }),
+    ...(since === undefined ? {} : { since }),
+    ...{ bar, ...inLedger(facts, part), score: scoreLine(facts, barOf(facts, part).score) },
+    ...rowOfPart(facts, part),
+    overruled: unread === undefined ? overruledSince(facts, part) : [],
+  };
 }
 
 export const standingsOf = (facts: Facts): Standings =>

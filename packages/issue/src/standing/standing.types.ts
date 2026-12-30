@@ -1,8 +1,9 @@
 import type { BarConfig, PartStep, ScoreName, TriageConfig } from '../config/config.types.ts';
 import type { OwnMove, Settled } from '../evidence/move.types.ts';
-import type { Records } from '../record/decision.types.ts';
+import type { Records, Unreadable } from '../record/decision.types.ts';
 import type { PartVerdict, Verdict, Version } from '../record/verdict.types.ts';
 import type { TicketReader } from '../ticket/reader.types.ts';
+import type { Fallen, Ledger, LedgerEntry } from './ledger.types.ts';
 
 export interface ScoreOfVersion {
   readonly score: ScoreName;
@@ -11,6 +12,7 @@ export interface ScoreOfVersion {
   readonly at: string;
   readonly met: boolean;
   readonly progress: string;
+  readonly notAsToday?: string;
 }
 
 export interface MeasuredRead {
@@ -19,19 +21,40 @@ export interface MeasuredRead {
   readonly problems: readonly string[];
 }
 
-export interface Facts extends MeasuredRead {
-  readonly config: TriageConfig;
-  readonly records: Records;
-  readonly version: Version;
+export interface Counting {
+  readonly tickets: readonly string[];
+  readonly from: number;
+}
+
+export interface Row {
+  readonly tickets: readonly string[];
+  readonly from?: string;
+  readonly unread?: string;
+  readonly isCutOff?: true;
+}
+
+export interface PartSeen {
   readonly verdicts: readonly PartVerdict[];
   readonly settled: readonly Settled[];
   readonly unread?: string;
+  readonly row?: Row;
+  readonly unwritten?: string;
+}
+
+export interface Facts extends MeasuredRead {
+  readonly config: TriageConfig;
+  readonly version: Version;
+  readonly bars: Readonly<Record<string, string>>;
+  readonly unreadable: readonly Unreadable[];
+  readonly entries: readonly LedgerEntry[];
+  readonly brokenEntries: readonly Unreadable[];
+  readonly seen: Readonly<Record<string, PartSeen>>;
 }
 
 export interface Counted {
   readonly ticket: string;
   readonly position: number;
-  readonly verdict: Verdict | 'unread';
+  readonly verdict: Verdict;
   readonly fields: Readonly<Record<string, Verdict>>;
 }
 
@@ -49,9 +72,13 @@ export interface Standing {
   readonly why: readonly string[];
   readonly since?: string;
   readonly bar: BarConfig | null;
+  readonly earned: string | null;
+  readonly fallen: Pick<Fallen, 'at' | 'why'> | null;
   readonly score: string | null;
   readonly confirmed: number | 'unknown' | null;
+  readonly confirmedNote?: string;
   readonly overruled: readonly Overruled[];
+  readonly unwritten?: string;
 }
 
 export type Standings = Readonly<Record<string, Standing>>;
@@ -59,18 +86,27 @@ export type Standings = Readonly<Record<string, Standing>>;
 export interface Skills {
   readonly triage: string;
   readonly sent: string;
+  readonly message: string;
 }
 
-export interface PartsAsked extends MeasuredRead {
+export interface OnThisMachine extends MeasuredRead {
+  readonly bars: Readonly<Record<string, string>>;
+  readonly ledger: Ledger;
+  readonly now: () => string;
+}
+
+export interface PartsAsked extends OnThisMachine {
   readonly config: TriageConfig;
   readonly records: Records;
   readonly version: Version;
   readonly reader?: TicketReader;
   readonly alsoSettle?: readonly OwnMove[];
-  readonly everyPart?: boolean;
+  readonly withProgress?: boolean;
 }
 
 export interface Judged {
   readonly standings: Standings;
   readonly settled: readonly Settled[];
+  readonly written: readonly LedgerEntry[];
+  readonly brokenEntries: readonly Unreadable[];
 }

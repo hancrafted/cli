@@ -10,12 +10,7 @@ export interface Asked {
   readonly records: Records;
   readonly reader: TicketReader;
   readonly version: Version;
-  readonly parts: readonly string[];
-}
-
-export interface VerdictsRead {
-  readonly verdicts: readonly PartVerdict[];
-  readonly unread?: string;
+  readonly fell?: number;
 }
 
 export interface JudgedDecision {
@@ -26,14 +21,18 @@ export interface JudgedDecision {
   readonly move?: MoveMade;
 }
 
-export interface Candidate {
+export interface Known {
   readonly ticket: string;
-  readonly decidedAt: number;
-  readonly isLive: boolean;
-  readonly isLiveMove: boolean;
+  readonly state: TicketState;
 }
 
-export interface Known extends Candidate {
-  readonly state?: TicketState;
-  readonly problem?: string;
+export interface VerdictsRead {
+  readonly verdicts: readonly PartVerdict[];
+  readonly unread?: string;
+}
+
+export interface RowAsked {
+  readonly part: string;
+  readonly needed: number;
+  readonly fell: number;
 }

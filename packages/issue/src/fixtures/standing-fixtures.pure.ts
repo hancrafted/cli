@@ -1,5 +1,8 @@
-import { fieldsText } from '../triage/message.pure.ts';
-import type { ScoreSeed } from './standing-fixtures.types.ts';
+import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
+import type { BarConfig, PartConfig } from '../config/config.types.ts';
+import { barText } from '../standing/in-ledger.pure.ts';
+import type { Earned } from '../standing/ledger.types.ts';
+import type { EarnedSeed, ScoreSeed } from './standing-fixtures.types.ts';
 
 export const MODEL = 'm1';
 
@@ -43,7 +46,7 @@ export function scoreText({
       set: hash.sha256(SET_TEXT),
       config: hash.sha256(fieldsText(fields)),
       skill: hash.sha256(skill),
-      message: 'm',
+      message: hash.sha256(messageWithoutTicket(skill, fields)),
     },
     agent: 'copilot',
     standIn: false,
@@ -53,5 +56,28 @@ export function scoreText({
     selected: ['1'],
     complete: true,
     results: { '1': { agent: { kind: 'proposed', proposal: { fields: { type: [choice] } } } } },
+  });
+}
+
+const isMetByScore = (part: PartConfig): part is PartConfig & { readonly bar: BarConfig } =>
+  part.bar?.score === 'labels' && part.bar.confirmed === undefined;
+
+export function earnedEntries({
+  hash,
+  parts,
+  fields,
+  skill,
+  at = '2026-11-02T00:00:00Z',
+  model = MODEL,
+  effort,
+}: EarnedSeed) {
+  const version = {
+    ...{ agent: 'copilot', model, effort: effort ?? null },
+    ...{ skillHash: hash.sha256(skill), fieldsHash: hash.sha256(fieldsText(fields)) },
+  };
+  return Object.entries(parts).flatMap(([part, config]): Earned[] => {
+    if (!isMetByScore(config)) return [];
+    const bar = hash.sha256(barText(config.bar));
+    return [{ kind: 'earned', part, at, version, bar, setHash: hash.sha256(SET_TEXT), proof: { from: at } }];
   });
 }

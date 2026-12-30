@@ -8,7 +8,7 @@ import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
 import type { Reading } from '../triage/reading.types.ts';
 import type { LabelPlan, Written } from '../triage/write.types.ts';
-import type { MeasuredRead } from '../standing/standing.types.ts';
+import type { OnThisMachine } from '../standing/standing.types.ts';
 import type { Tracked } from './issue-command.types.ts';
 
 export interface Write extends Tracked {
@@ -21,7 +21,7 @@ export interface Write extends Tracked {
   readonly model: string | null;
   readonly names: MachineNames;
   readonly version: Version;
-  readonly measured: () => MeasuredRead;
+  readonly onThisMachine: () => OnThisMachine;
   now(): number;
   spent(): number;
   wait(milliseconds: number): Promise<void>;

@@ -4,7 +4,6 @@ import type { MoveTarget, Offered } from '../evidence/move.types.ts';
 import type { Records, Unreadable } from '../record/decision.types.ts';
 import { fallenBack, withStepsNow } from '../standing/standing-of.pure.ts';
 import { judgeParts } from '../standing/standings.impure.ts';
-import { ticketReader } from '../ticket/ticket-reader.impure.ts';
 import { historyOf, judgedOf } from '../record/history.pure.ts';
 import { changesSince } from '../triage/changes.pure.ts';
 import { planLabels } from '../triage/label-plan.pure.ts';
@@ -61,11 +60,13 @@ async function send(write: Write, ready: Ready): Promise<Writes> {
 }
 
 async function asItStands(write: Write, records: Records) {
-  const { config, version, tracker } = write;
+  const { config, version } = write;
   if (Object.values(config.parts).every(({ step }) => step === 1)) return { write, heldBack: [] };
-  const given = { config, records, version, reader: ticketReader(tracker), ...write.measured() };
+  const given = { config, records, version, reader: write.readerNow(), ...write.onThisMachine() };
   const { standings } = await judgeParts(given);
-  return { write: { ...write, config: withStepsNow(config, standings) }, heldBack: fallenBack(standings) };
+  const heldBack = fallenBack(standings);
+  if (records.unreadable.length > 0) return { write, heldBack };
+  return { write: { ...write, config: withStepsNow(config, standings) }, heldBack };
 }
 
 async function checkedAndSent(write: Write, records: Records): Promise<Writes> {

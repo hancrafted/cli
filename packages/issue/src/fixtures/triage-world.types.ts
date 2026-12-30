@@ -54,6 +54,7 @@ export type Spend = (milliseconds: number) => Promise<void>;
 export interface WorldChanges {
   readonly model?: false;
   readonly measured?: false | { readonly model?: string; readonly effort?: string };
+  readonly ledger?: false;
   readonly labelsSince?: string;
   readonly moving?: { readonly step?: 1 | 2; readonly since?: string };
   readonly evidence?: EvidenceWorld;

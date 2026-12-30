@@ -35,7 +35,7 @@ const target = { to: filledText, when: oneOf(...CONCLUSIONS), at: dateTime };
 
 const whereFrom = { since: dateTime, seenAt: dateTime, by: filledText };
 
-const version = objectOf({
+export const versionShape = objectOf({
   required: { agent: filledText, model: textOrNull, effort: textOrNull, skillHash: anyText },
   optional: { fieldsHash: anyText },
 });
@@ -47,7 +47,9 @@ const madeMove: Check = (value, path) =>
 
 const intentShape = objectOf({
   required: { ...made, labels: texts },
-  optional: { move: objectOf({ required: { ...target, version }, optional: { ...whereFrom, begun: onlyTrue } }) },
+  optional: {
+    move: objectOf({ required: { ...target, version: versionShape }, optional: { ...whereFrom, begun: onlyTrue } }),
+  },
 });
 
 const decisionShape = objectOf({
@@ -87,7 +89,7 @@ const decisionShape = objectOf({
   },
 });
 
-function documentFrom(text: string, shape: Check): unknown {
+export function documentFrom(text: string, shape: Check): unknown {
   let document: unknown;
   try {
     document = JSON.parse(text);

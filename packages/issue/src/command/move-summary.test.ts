@@ -130,7 +130,7 @@ describe('success cases', () => {
     const actual = await subject.run('summary');
     // ASSERT
     expect(actual.out).toContain('  overruled: triage moved it to done, and it was reopened\n');
-    expect(actual.out).toContain('closing behaves as on step 1, because ticket 12');
+    expect(actual.out).toMatch(/closing behaves as on step 1, because it fell back on \S+: ticket 12/);
     expect(actual.out).toContain('  evidence: check solved with exit code 10, proposes done\n');
   });
 

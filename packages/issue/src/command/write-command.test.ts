@@ -575,7 +575,7 @@ describe('edge cases', () => {
     // ARRANGE
     const usage = { inputTokens: 1, cachedInputTokens: 0, outputTokens: 2, costDollars: 0.25, premiumRequests: 3 };
     const given = { usage, refusedConnections: ['CONNECT example.com:443'], ending: { modelAnswered: true } };
-    const subject = world({ labelsStep: 2, measured: { model: 'opus', effort: 'high' }, ...given });
+    const subject = world({ labelsStep: 2, measured: { model: 'opus-5', effort: 'high' }, ...given });
     const ticket = subject.github.tickets.get(12) ?? subject.github.add(12);
     for (const [author, text] of [
       ['maintainer', '<!-- hancrafted issue triage -->\none'],
@@ -584,11 +584,11 @@ describe('edge cases', () => {
     ] as const)
       subject.github.say(ticket, author, text);
     // ACT
-    await subject.run('triage', '12', '--write', '--model', 'opus', '--effort', 'high');
+    await subject.run('triage', '12', '--write', '--model', 'opus-5', '--effort', 'high');
     const { out } = await subject.run('summary', '--json');
     // ASSERT
     expect(subject.records()[0]).toMatchObject({
-      ...{ model: 'opus', effort: 'high', leftOutComments: 1, usage, modelAnswered: true },
+      ...{ model: 'opus-5', effort: 'high', leftOutComments: 1, usage, modelAnswered: true },
       refusedConnections: ['CONNECT example.com:443'],
       written: { comment: 'updated', ownComments: 2, labels: ['bug', 'domain:markdown'] },
     });

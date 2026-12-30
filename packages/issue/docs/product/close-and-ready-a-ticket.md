@@ -60,7 +60,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
 - A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
-- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`, also when you closed the ticket again or gave the label back. The output and `summary` say which ticket it was. The part is held too when GitHub does not show such a ticket, or cannot tell whether a move that triage had begun is its own.
+- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you [lift it](read-and-overrule-decisions.md#lift-a-part-again). The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
 
 To find what you took back, triage lists the tickets once and reads the events only of its own tickets that changed after its last write. With 40 own moves of which 3 changed, these are 4 calls. A part with a `confirmed` bar also reads the older tickets that somebody touched, newest first, until the row is long enough or ends. `summary` reads each ticket with a record and its events.
 
@@ -101,12 +101,12 @@ Such a text can still hold everything else that a script prints: other paths, na
 All of this has to be true first. Code checks point 2 through the [`bar` of the part](read-and-overrule-decisions.md#where-each-part-stands), point 5, that `writes.comment` is on and that `since` is not in the future. The other points are yours:
 
 1. You decided that a ticket may move on the result of a check without you. [The decision record](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) says that the Maintainer confirms every such decision, so step 2 needs a new decision there.
-2. `hancrafted issue summary --model <name>` shows the bar of the part as met: 20 tickets confirmed in a row for closing and 10 for ready, in this repository. You read their scripts.
-3. `since` is the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it.
+2. `hancrafted issue summary --model <name>` shows `met: written down on <time>` for the part: 20 tickets confirmed in a row for closing and 10 for ready, in this repository. You read their scripts.
+3. `since` is the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it, and later than that time.
 4. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
 5. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.
-6. One person starts the runs, on one machine, one at a time, from an up-to-date copy of the default branch. The records of another machine are not known here.
+6. One person starts the runs, on one machine, one at a time, from an up-to-date copy of the default branch. The records of another machine are not known here, and neither is what its parts have earned.
 
-After the switch, look at each ticket that triage closes, and at every fifth ready ticket that `summary` marks. One move that you take back holds the part.
+After the switch, look at each ticket that triage closes, and at every fifth ready ticket that `summary` marks. One move that you take back makes the part fall back, and then it needs new proof and a new `since`.
 
-After a run that stopped or failed, wait 10 minutes before you act on its ticket by hand. Its move can still land in that time. An act of yours that looks like that move is then `unknown`: it counts neither for nor against the part, and it holds the part until you set a new `since`.
+After a run that stopped or failed, wait 10 minutes before you act on its ticket by hand. Its move can still land in that time. An act that looks like that move, by the user that triage uses, is then `unknown`: it counts neither for nor against the part, and it holds the part until you set a new `since`. An act by another login counts as that person's.

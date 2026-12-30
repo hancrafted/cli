@@ -349,34 +349,25 @@ const WITH_WRITES = ['--write', '--config', 'writes.config.yaml', '--model', 'm'
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
-function earnedScore({ run, stored }: ReturnType<typeof world>): string {
-  const set = { codeAt: 'abc1234', bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] };
-  const text = JSON.stringify(set);
-  put(join(project, 'evals/issue/labels/set.json'), text);
+function earnedEntry({ run, stored }: ReturnType<typeof world>): string {
+  const set = JSON.stringify({ codeAt: 'abc1234', bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] });
+  put(join(project, 'evals/issue/labels/set.json'), set);
   put(join(project, 'evals/issue/labels/corrections.json'), '[]');
   run('triage', '12', '--config', 'writes.config.yaml', '--model', 'm');
   const [first = ''] = stored('decisions');
-  const record = JSON.parse(readFileSync(first, 'utf8')) as { skillHash: string; fieldsHash: string };
-  const proposal = { fields: { type: [choice('bug', 'it accepts one')] } };
+  const { skillHash, fieldsHash } = JSON.parse(readFileSync(first, 'utf8')) as Record<string, string>;
+  const at = '2026-11-01T00:00:00Z';
   return JSON.stringify({
-    at: '2026-11-01T00:00:00Z',
-    hancrafted: '0.0.0',
-    hashes: { set: sha256(text), config: record.fieldsHash, skill: record.skillHash, message: 'm' },
-    agent: 'copilot',
-    standIn: false,
-    model: 'm',
-    effort: null,
-    codeAt: set.codeAt,
-    selected: ['case-01'],
-    complete: true,
-    results: { 'case-01': { agent: { kind: 'proposed', proposal } } },
+    ...{ kind: 'earned', part: 'labels', at, proof: { from: at } },
+    version: { agent: 'copilot', model: 'm', effort: null, skillHash, fieldsHash },
+    ...{ bar: sha256(JSON.stringify(['labels', null, null])), setHash: sha256(set) },
   });
 }
 
-function measuredWorld() {
-  const earned = earnedScore(world());
+function earnedWorld() {
+  const earned = earnedEntry(world());
   const made = world();
-  put(join(made.data, 'issue/octocat--tools/scores/earned.json'), earned);
+  put(join(made.data, 'issue/octocat--tools/standings/earned.json'), earned);
   return made;
 }
 
@@ -479,7 +470,7 @@ describe('failure cases', () => {
 
   it.runIf(onMac)('begins no other write after a stop, and does not know later whether the label was set', async () => {
     // ARRANGE
-    const { write, stopped, stored, calls, run } = measuredWorld();
+    const { write, stopped, stored, calls, run } = earnedWorld();
     // ACT
     const actual = await stopped(write, 'triage', '12', ...WITH_WRITES);
     const [callsUntilTheStop, decisions, notes] = [calls(), stored('decisions'), stored('intents')];
@@ -498,7 +489,7 @@ describe('failure cases', () => {
     'records no decision and no failed comment when the comment after the labels was stopped',
     async () => {
       // ARRANGE
-      const { write, stopped, stored, calls } = measuredWorld();
+      const { write, stopped, stored, calls } = earnedWorld();
       // ACT
       const actual = await stopped(write, 'triage', '19', ...WITH_WRITES);
       // ASSERT

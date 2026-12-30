@@ -4,6 +4,7 @@ import { stringify } from 'yaml';
 import { scoreSet } from '../../fixtures/score-fixtures.pure.ts';
 import { configDocument } from '../../fixtures/triage-fixtures.pure.ts';
 import { createIssueCommand } from '../../index.ts';
+import type { LedgerEntry } from '../../standing/ledger.types.ts';
 import type { Asked, Picks, Question, ScoredWorld, World } from './score-world.types.ts';
 
 export const cwd = '/project' as AbsolutePath;
@@ -11,6 +12,7 @@ const CONFIG_FILE = '/project/issue-triage.config.yaml';
 export const SET_FILE = '/project/evals/issue/labels/set.json';
 export const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
 export const SCORES = '/data/issue/octocat--tools/scores';
+export const STANDINGS = '/data/issue/octocat--tools/standings';
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 export const KEY = 'sk-made-up-key';
 
@@ -83,6 +85,13 @@ function portsOf(world: World) {
   return { ...ports, fs: { ...ports.fs, write } };
 }
 
+function standingsIn(fs: Fs): readonly LedgerEntry[] {
+  return (fs.list(STANDINGS as AbsolutePath) ?? []).map(({ name }) => {
+    const read = fs.read(`${STANDINGS}/${name}` as AbsolutePath);
+    return JSON.parse(read.kind === 'text' ? read.text : '{}') as LedgerEntry;
+  });
+}
+
 export async function score(world: World = {}) {
   const paths: string[] = [];
   const ports = portsOf({ ...world, beforeWrite: (path) => (paths.push(path), world.beforeWrite?.(path)) });
@@ -108,7 +117,8 @@ export async function score(world: World = {}) {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
     return read.kind === 'text' ? read.text : '';
   };
-  return { code, ...told, tasks: agentHarness.tasks(), stored, textOf, ran: ports.ran(), written: paths };
+  const standings = standingsIn(ports.fs);
+  return { code, ...told, tasks: agentHarness.tasks(), stored, standings, textOf, ran: ports.ran(), written: paths };
 }
 
 const unused = (): AgentHarness => memoryAgentHarness({ run: () => Promise.reject(new Error('the wrong harness')) });

@@ -4,6 +4,7 @@ import { loadConfig } from '../config/load-config.impure.ts';
 import { decisionStore } from '../record/decision-store.impure.ts';
 import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import { githubTracker } from '../ticket/github-tracker.impure.ts';
+import { ticketReaders } from '../ticket/ticket-reader.impure.ts';
 import { listTickets } from './list-tickets.impure.ts';
 import { compare } from './compare.impure.ts';
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
@@ -51,10 +52,11 @@ function refused(io: Io, problems: readonly string[]): ExitCode {
 const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs | AllArgs | ListArgs): boolean =>
   effort !== undefined && !ports.agentHarness.traits(agent).efforts.includes(effort);
 
-function trackedBy({ ports, cwd }: Run, { tracker }: TriageConfig): Tracked | undefined {
-  if (tracker === undefined) return undefined;
-  const { repository } = tracker;
-  return { tracker: githubTracker(ports, { repository, cwd }), store: decisionStore(ports, repository) };
+function trackedBy({ ports, cwd }: Run, config: TriageConfig): Tracked | undefined {
+  if (config.tracker === undefined) return undefined;
+  const { repository } = config.tracker;
+  const tracker = githubTracker(ports, { repository, cwd });
+  return { tracker, store: decisionStore(ports, repository), readerNow: ticketReaders(tracker) };
 }
 
 async function withConfig(

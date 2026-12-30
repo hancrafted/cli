@@ -13,7 +13,7 @@ export interface ScoreRequest<Args extends ScoreArgs = ScoreArgs> {
   readonly io: Io;
 }
 
-export interface Basis {
+export interface ScoreBasis {
   readonly config: TriageConfig;
   readonly folder: AbsolutePath;
   readonly hashes: Hashes;
@@ -24,7 +24,7 @@ export interface Basis {
   readonly keyFile: string;
 }
 
-export interface Plan extends Basis {
+export interface Plan extends ScoreBasis {
   readonly result: ScoreResult;
   readonly file: AbsolutePath;
 }

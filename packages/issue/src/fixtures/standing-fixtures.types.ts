@@ -1,5 +1,5 @@
 import type { Hash } from '@hancrafted/kernel';
-import type { FieldConfig } from '../config/config.types.ts';
+import type { FieldConfig, PartConfig } from '../config/config.types.ts';
 
 export interface ScoreSeed {
   readonly hash: Hash;
@@ -9,4 +9,8 @@ export interface ScoreSeed {
   readonly model?: string;
   readonly right?: boolean;
   readonly effort?: string;
+}
+
+export interface EarnedSeed extends Omit<ScoreSeed, 'right'> {
+  readonly parts: Readonly<Record<string, PartConfig>>;
 }

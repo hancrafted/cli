@@ -1,138 +1,124 @@
 import { describe, expect, it } from 'vitest';
 import type { BarConfig, TriageConfig } from '../config/config.types.ts';
-import { evidenceDocument } from '../fixtures/evidence-fixtures.pure.ts';
-import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
-import type { PartVerdict, Verdict, Version } from '../record/verdict.types.ts';
-import { standingOf } from './standing-of.pure.ts';
-import type { Facts, ScoreOfVersion } from './standing.types.ts';
+import {
+  day,
+  earnedAt,
+  factsOf,
+  fallenAt,
+  NOW,
+  scoreAt,
+  SINCE,
+  verdict,
+  VERSION,
+} from '../fixtures/ledger-fixtures.pure.ts';
+import { dueEntry } from './due-entry.pure.ts';
+import type { LedgerEntry } from './ledger.types.ts';
+import { fallenBack, standingOf, standingsOf, withStepsNow } from './standing-of.pure.ts';
+import type { Facts } from './standing.types.ts';
 
-const SINCE = '2026-12-10T00:00:00Z';
-
-const BEFORE = '2026-12-01T00:00:00Z';
-
-const AFTER = '2026-12-20T00:00:00Z';
-
-const VERSION: Version = { agent: 'copilot', model: 'm1', effort: null, skillHash: 's', fieldsHash: 'f' };
-
-const KEEPS = { of: 40, least: 38 };
+const ROW: BarConfig = { confirmed: 3 };
 
 const BARS = {
   none: undefined,
   score: { score: 'labels' },
-  confirmed: { confirmed: 3 },
-  both: { score: 'checks', confirmed: 3 },
-  kept: { score: 'labels', keeps: KEEPS },
+  row: ROW,
+  both: { score: 'labels', confirmed: 3 },
+  kept: { score: 'labels', keeps: { of: 3, least: 2 } },
 } as const satisfies Record<string, BarConfig | undefined>;
 
-const SCORES = [
-  'met before since',
-  'missed before since',
-  'met only after since',
-  'met by another model',
-  'met on another set',
-  'not measured',
-] as const;
+const LEDGERS: Readonly<Record<string, (bar: BarConfig) => readonly LedgerEntry[]>> = {
+  empty: () => [],
+  'earned before since': (bar) => [earnedAt(day(5), bar)],
+  'earned after since': (bar) => [earnedAt(day(12), bar)],
+  'earned at since': (bar) => [earnedAt(SINCE, bar)],
+  'fell after it was earned': (bar) => [earnedAt(day(5), bar), fallenAt(day(6))],
+  'earned again after a fall': (bar) => [fallenAt(day(3)), earnedAt(day(5), bar)],
+  'earned after a fall by older proof': (bar) => [fallenAt(day(3)), earnedAt(day(5), bar, { proof: { from: day(2) } })],
+  'earned by proof of the moment of the fall': (bar) => [
+    fallenAt(day(3)),
+    earnedAt(day(5), bar, { proof: { from: day(3) } }),
+  ],
+  'fell, read in another order': (bar) => [
+    fallenAt(day(6)),
+    fallenAt(day(3)),
+    earnedAt(day(5), bar, { proof: { from: day(4) } }),
+  ],
+  'earned by another model': (bar) => [earnedAt(day(5), bar, { version: { ...VERSION, model: 'm2' } })],
+  'earned with another bar': (bar) => [earnedAt(day(5), bar, { bar: 'another' })],
+  'earned on another set': (bar) => [earnedAt(day(5), bar, { setHash: 'another' })],
+  'earned by another part': (bar) => [earnedAt(day(5), bar, { part: 'ready' })],
+  'another model fell': (bar) => [earnedAt(day(5), bar), fallenAt(day(6), { version: { ...VERSION, model: 'm2' } })],
+  'another part fell': (bar) => [earnedAt(day(5), bar), fallenAt(day(6), { part: 'ready' })],
+};
+
+const ON_STEP_TWO = ['earned before since', 'earned again after a fall', 'another model fell', 'another part fell'];
 
 interface Situation {
   readonly step: 1 | 2;
   readonly model: string | null;
   readonly bar: keyof typeof BARS;
-  readonly score: (typeof SCORES)[number];
-  readonly confirmedBefore: number;
-  readonly overruledSince: number;
-  readonly isHeld: boolean;
-  readonly isUnread: boolean;
-  readonly isLower: boolean;
+  readonly ledger: string;
+  readonly overruled: number;
+  readonly newestScore: 'none' | 'met' | 'missed';
+  readonly trouble: 'none' | 'unread' | 'record' | 'entry' | 'score' | 'unwritten' | 'lower' | 'reopened' | 'doubt';
 }
 
-const measuredAs = (
-  score: 'labels' | 'checks',
-  state: Situation['score'],
-  version: Version,
-): readonly ScoreOfVersion[] => {
-  if (state === 'not measured') return [];
-  const earned: ScoreOfVersion = { score, version, setHash: 'set', at: BEFORE, met: true, progress: 'all' };
-  const changes: Readonly<Record<Situation['score'], Partial<ScoreOfVersion>>> = {
-    'met before since': {},
-    'missed before since': { met: false },
-    'met only after since': { at: AFTER },
-    'met by another model': { version: { ...version, model: 'other' } },
-    'met on another set': { setHash: 'another' },
-    'not measured': {},
-  };
-  return [{ ...earned, ...changes[state] }];
+const MOVE = { id: 'move', ticket: '900', to: 'done', when: 'solved' as const, at: day(15), made: true as const };
+
+const BROKEN = { file: '/data/x.json', problem: 'is not valid JSON' };
+
+const TROUBLES: Readonly<
+  Record<Situation['trouble'], { facts?: Partial<Facts>; seen?: Partial<Facts['seen'][string]> }>
+> = {
+  none: {},
+  unread: { seen: { unread: 'ticket 7 cannot be read' } },
+  record: { facts: { unreadable: [BROKEN] } },
+  entry: { facts: { brokenEntries: [BROKEN] } },
+  score: { facts: { problems: ['a label score cannot be read'] } },
+  unwritten: { seen: { unwritten: 'it no longer holds, which cannot be written down' } },
+  lower: {},
+  reopened: {
+    seen: { settled: [{ move: MOVE, landed: Date.parse(day(15)), reversal: { at: 0, what: 'was reopened' } }] },
+  },
+  doubt: { seen: { settled: [{ move: MOVE, problem: 'saw an act of which nobody can tell' }] } },
 };
 
-const verdict = (ticket: number, found: Verdict, changes: Partial<PartVerdict> = {}): PartVerdict => ({
-  ...{ decision: `${ticket}`, ticket: String(ticket), part: 'closing', version: VERSION },
-  ...{ time: AFTER, verdict: found },
-  ...changes,
-});
+const LOWER = { part: { after: ['labels'] }, parts: { labels: { fields: ['type'], step: 1 as const } } };
 
-const many = (found: Verdict, { count, first, time = AFTER }: { count: number; first: number; time?: string }) =>
-  Array.from({ length: count }, (_, index) => verdict(first + index, found, { time }));
+const entriesOf = ({ ledger, bar }: Situation) => LEDGERS[ledger]?.(BARS[bar] ?? ROW);
 
-const MOVE = { id: 'move', ticket: '900', to: 'done', when: 'solved' as const, at: AFTER, made: true as const };
+const scoresOf = ({ newestScore }: Situation) =>
+  newestScore === 'none' ? [] : [scoreAt(day(4), { met: newestScore === 'met' })];
 
-const partsOf = ({ bar: name, step, isLower }: Situation) => {
-  const bar = BARS[name];
-  return {
-    labels: { fields: ['type'], step: 1 },
-    closing: {
-      ...{ moves: ['done'], step },
-      ...(step === 2 ? { since: SINCE } : {}),
-      ...(bar === undefined ? {} : { bar }),
-      ...(isLower ? { after: ['labels'] } : {}),
-    },
-  };
-};
-
-const measuredIn = ({ bar: name, score }: Situation): Facts['measured'] => {
-  const bar = BARS[name];
-  return bar !== undefined && 'score' in bar ? measuredAs(bar.score, score, { ...VERSION, model: 'm1' }) : [];
-};
-
-const RECORDS = {
-  intents: [],
-  unreadable: [],
-  decisions: [{ id: 'move', ticket: '900', written: { labels: [], move: MOVE } }],
-} as unknown as Facts['records'];
-
-const HELD = [{ move: MOVE, landed: Date.parse(AFTER), reversal: { at: 0, what: 'was reopened' } }];
-
-function factsOf(given: Situation): Facts {
+function seedOf(given: Situation): Facts {
+  const { facts, seen } = TROUBLES[given.trouble];
+  const { part, parts } = given.trouble === 'lower' ? LOWER : { part: {}, parts: {} };
   const version = { ...VERSION, model: given.model };
-  const config = { ...evidenceDocument(configDocument()), parts: partsOf(given) } as unknown as TriageConfig;
-  const own = (found: PartVerdict) => ({ ...found, version });
-  return {
-    ...{ config, version, records: RECORDS, measured: measuredIn(given) },
-    setHashes: { labels: 'set', checks: 'set' },
-    problems: [],
-    verdicts: [
-      ...many('confirmed', { count: given.confirmedBefore, first: 1, time: BEFORE }).map(own),
-      ...many('overruled', { count: given.overruledSince, first: 100 }).map(own),
-    ],
-    settled: given.isHeld ? HELD : [],
-    ...(given.isUnread ? { unread: 'gh did not answer' } : {}),
-  };
+  const verdicts = Array.from({ length: given.overruled }, (_, index) => verdict(index + 1, 'overruled', { version }));
+  return factsOf({
+    ...{ bar: BARS[given.bar], part: { step: given.step, ...part }, parts },
+    seen: { verdicts, ...seen },
+    facts: { version, entries: entriesOf(given), measured: scoresOf(given), ...facts },
+  });
 }
 
-const HAS_SCORE: readonly string[] = ['score', 'both', 'kept'];
+function judged(facts: Facts) {
+  const entry = dueEntry(facts, 'closing', NOW);
+  const entries = entry === undefined ? facts.entries : [...facts.entries, entry];
+  return { entry, ...standingOf('closing', { ...facts, entries }) };
+}
 
-const HAS_ROW: readonly string[] = ['confirmed', 'both'];
-
-const isEarned = ({ bar, score, confirmedBefore }: Situation): boolean => {
-  const isEarnedByScore = !HAS_SCORE.includes(bar) || score === 'met before since';
-  return isEarnedByScore && (!HAS_ROW.includes(bar) || confirmedBefore >= 3);
+const holds = ({ bar, overruled, newestScore, trouble }: Situation): boolean => {
+  const isFine = overruled <= (bar === 'kept' ? 1 : 0);
+  const isScoreFine = bar === 'row' ? trouble === 'score' : newestScore !== 'missed';
+  return isFine && (trouble === 'none' ? bar === 'row' || isScoreFine : bar === 'row' && isScoreFine);
 };
 
-const isStanding = ({ bar, overruledSince, isHeld, isUnread, isLower }: Situation): boolean => {
-  const tolerated = bar === 'kept' ? 2 : 0;
-  return overruledSince <= tolerated && ![isHeld, isUnread, isLower].includes(true);
+const actsByItself = (given: Situation): boolean => {
+  const { step, model, bar, ledger } = given;
+  const isEarned = ON_STEP_TWO.includes(ledger);
+  return step === 2 && model === 'm1' && bar !== 'none' && isEarned && holds(given);
 };
-
-const actsByItself = (given: Situation): boolean =>
-  [given.step === 2, given.model === 'm1', given.bar !== 'none', isEarned(given), isStanding(given)].every(Boolean);
 
 type Choices = { readonly [Key in keyof Situation]: readonly Situation[Key][] };
 
@@ -140,12 +126,10 @@ const CHOICES: Choices = {
   step: [1, 2],
   model: ['m1', 'auto', null],
   bar: Object.keys(BARS) as (keyof typeof BARS)[],
-  score: SCORES,
-  confirmedBefore: [2, 3],
-  overruledSince: [0, 1, 3],
-  isHeld: [false, true],
-  isUnread: [false, true],
-  isLower: [false, true],
+  ledger: Object.keys(LEDGERS),
+  overruled: [0, 1, 2],
+  newestScore: ['none', 'met', 'missed'],
+  trouble: Object.keys(TROUBLES) as Situation['trouble'][],
 };
 
 const everySituation = (): readonly Situation[] =>
@@ -155,52 +139,78 @@ const everySituation = (): readonly Situation[] =>
     [{}],
   ) as readonly Situation[];
 
-const EARNED: Situation = {
-  ...{ step: 2, model: 'm1', bar: 'both', score: 'met before since', confirmedBefore: 3 },
-  ...{ overruledSince: 0, isHeld: false, isUnread: false, isLower: false },
+const GOOD: Situation = {
+  ...{ step: 2, model: 'm1', bar: 'both', ledger: 'earned before since' },
+  ...{ overruled: 0, newestScore: 'met', trouble: 'none' },
 };
 
-const whyOf = (changes: Partial<Situation>) => standingOf('closing', factsOf({ ...EARNED, ...changes })).why;
+const whyOf = (changes: Partial<Situation>) => judged(seedOf({ ...GOOD, ...changes })).why;
 
 describe('success cases', () => {
   it('gives step 2 in exactly the situations of the second formulation of the rule', () => {
     // ARRANGE
     const situations = everySituation();
     // ACT
-    const differing = situations.filter(
-      (each) => (standingOf('closing', factsOf(each)).now === 2) !== actsByItself(each),
-    );
+    const differing = situations.filter((each) => (judged(seedOf(each)).now === 2) !== actsByItself(each));
     // ASSERT
-    expect([situations.length, differing]).toEqual([8640, []]);
+    expect([situations.length, differing]).toEqual([36_450, []]);
   });
 
-  it('says a reason whenever the step that counts is lower than the configured one', () => {
+  it('says one reason whenever the step that counts is lower than the configured one', () => {
     // ARRANGE
     const situations = everySituation().filter(({ step }) => step === 2);
     // ACT
     const silent = situations.filter((each) => {
-      const { now, why } = standingOf('closing', factsOf(each));
-      return (now === 1) !== why.length > 0;
+      const { now, why } = judged(seedOf(each));
+      return why.length !== (now === 1 ? 1 : 0);
     });
     // ASSERT
     expect(silent).toEqual([]);
   });
+
+  it('writes a fall down for a part that is switched on, and for no other', () => {
+    // ARRANGE
+    const situations = everySituation();
+    // ACT
+    const wrong = situations.filter((each) => {
+      const { entry } = judged(seedOf(each));
+      return entry?.kind === 'fallen' && !actsByItself({ ...each, overruled: 0, newestScore: 'none', trouble: 'none' });
+    });
+    // ASSERT
+    expect(wrong).toEqual([]);
+  });
 });
 
 describe('failure cases', () => {
+  const fell = (why: string) =>
+    `it fell back on ${NOW}: ${why}. It needs a label score that starts after that and meets its bar and 3 tickets confirmed in a row after that, and then a new since`;
+
   it.each<[Partial<Situation>, string]>([
-    [{ model: 'auto' }, 'the model is not known; a run with --model names it'],
+    [{ model: 'auto' }, 'the model is not known; a run with --model names it by its full name'],
     [{ bar: 'none' }, 'the config names no bar for it'],
-    [{ score: 'met by another model' }, 'the check score that met its bar had another model than now'],
-    [{ score: 'met on another set' }, "the check score that met its bar was measured on another set than today's"],
-    [{ score: 'met only after since' }, `this version met the check score only after ${SINCE}, so set a new since`],
-    [{ score: 'missed before since' }, `the newest check score of this version before ${SINCE} missed its bar: all`],
-    [{ score: 'not measured' }, "no check score of this version on today's set is measured"],
-    [{ confirmedBefore: 2 }, `2 of 3 tickets of this version were confirmed in a row before ${SINCE}`],
-    [{ overruledSince: 1 }, `a decision on ticket 100 was overruled since ${SINCE}`],
-    [{ isHeld: true }, 'ticket 900, which triage moved to done, was reopened'],
-    [{ isUnread: true }, 'the verdicts cannot be read: gh did not answer'],
-    [{ isLower: true }, 'it comes after labels, which counts as step 1'],
+    [{ trouble: 'record' }, '/data/x.json is not valid JSON; repair or remove it'],
+    [{ trouble: 'entry' }, '/data/x.json is not valid JSON; repair or remove it'],
+    [{ trouble: 'score' }, 'a label score cannot be read'],
+    [{ trouble: 'unread' }, 'ticket 7 cannot be read'],
+    [{ trouble: 'unwritten' }, 'it no longer holds, which cannot be written down'],
+    [{ trouble: 'lower' }, 'it comes after labels, which counts as step 1'],
+    [{ trouble: 'reopened' }, fell('ticket 900, which triage moved to done, was reopened')],
+    [{ trouble: 'doubt' }, 'ticket 900, which triage moved to done, saw an act of which nobody can tell'],
+    [{ overruled: 1 }, fell(`a decision on ticket 1 was overruled since ${SINCE}`)],
+    [{ newestScore: 'missed' }, fell(`the newest label score of this version, of ${day(4)}, missed its bar: all`)],
+    [{ ledger: 'empty', newestScore: 'none' }, "no label score of this version on today's set is measured"],
+    [
+      { ledger: 'empty', newestScore: 'missed' },
+      `the newest label score of this version, of ${day(4)}, missed its bar: all`,
+    ],
+    [
+      { ledger: 'empty' },
+      'no row of 3 confirmed tickets of this version is written down on this machine; the summary counts it and writes it down once it is full',
+    ],
+    [
+      { ledger: 'earned after since' },
+      `its bar was seen as met only on ${day(12)}, which is not before ${SINCE}, so set a new since`,
+    ],
   ])('says why with %o', (changes, reason) => {
     // ARRANGE
     const situation = changes;
@@ -210,241 +220,126 @@ describe('failure cases', () => {
     expect(actual).toEqual([reason]);
   });
 
-  it('says that nobody knows whether a part fell back that tolerates overrulings', () => {
+  it.each([
+    [{ version: { ...VERSION, model: 'm2' } }, 'the label score that met its bar had another model than now'],
+    [{ setHash: 'old' }, "the label score that met its bar was measured on another set than today's"],
+    [{ notAsToday: 'message' }, 'the label score that met its bar had another message than now'],
+  ])('says why a score that met its bar earns nothing: %o', (changes, reason) => {
     // ARRANGE
-    const situation = { bar: 'kept', isUnread: true } as const;
+    const facts = factsOf({ bar: BARS.score, facts: { measured: [scoreAt(day(4), changes)] } });
     // ACT
-    const actual = whyOf(situation);
+    const actual = judged(facts);
     // ASSERT
-    expect(actual).toEqual(['the verdicts cannot be read: gh did not answer, so it is unknown whether it fell back']);
-  });
-
-  it('shows the confirmations as unknown without the verdicts, and never as 0', () => {
-    // ARRANGE
-    const facts = factsOf({ ...EARNED, isUnread: true });
-    // ACT
-    const actual = standingOf('closing', facts).confirmed;
-    // ASSERT
-    expect(actual).toBe('unknown');
+    expect([actual.entry, actual.why]).toEqual([undefined, [reason]]);
   });
 });
 
 describe('edge cases', () => {
-  const keptWith = (verdicts: readonly PartVerdict[], fields: readonly string[] = []) => {
-    const facts = factsOf({ ...EARNED, bar: 'kept' });
-    const closing = { ...facts.config.parts.closing, moves: undefined, fields };
-    const config = { ...facts.config, parts: { closing } } as unknown as TriageConfig;
-    return standingOf('closing', { ...facts, config, verdicts });
-  };
-
-  const byField = (first: number, type: Verdict, domain: Verdict) =>
-    [first, first + 1].map((ticket) =>
-      verdict(ticket, type === 'overruled' ? type : domain, { fields: { type, domain } }),
-    );
-
-  it('counts the overrulings of each field on its own', () => {
+  it('ends for two parts that come after each other', () => {
     // ARRANGE
-    const verdicts = [...byField(1, 'overruled', 'confirmed'), ...byField(3, 'confirmed', 'overruled')];
-    // ACT
-    const actual = keptWith(verdicts, ['type', 'domain']);
-    // ASSERT
-    expect([actual.now, actual.overruled.map(({ overruled, of }) => [overruled, of])]).toEqual([
-      2,
-      [
-        [2, 4],
-        [2, 4],
-      ],
-    ]);
-  });
-
-  it('keeps a field of a ticket overruled when a later decision on it is confirmed', () => {
-    // ARRANGE
-    const verdicts = [
-      verdict(1, 'overruled', { time: AFTER, fields: { type: 'overruled' } }),
-      verdict(1, 'confirmed', { time: '2026-12-21T00:00:00Z', fields: { type: 'confirmed' } }),
-    ];
-    // ACT
-    const actual = keptWith(verdicts, ['type']);
-    // ASSERT
-    expect(actual.overruled).toEqual([{ field: 'type', overruled: 1, of: 1, allowed: 2 }]);
-  });
-
-  it('counts only the newest 40 decided tickets', () => {
-    // ARRANGE
-    const verdicts = [
-      ...many('overruled', { count: 3, first: 1 }),
-      ...many('confirmed', { count: 40, first: 10, time: '2026-12-21T00:00:00Z' }),
-    ];
-    // ACT
-    const actual = keptWith(verdicts);
-    // ASSERT
-    expect([actual.now, actual.overruled]).toEqual([2, [{ overruled: 0, of: 40, allowed: 2 }]]);
-  });
-
-  it('counts a ticket once, as overruled when any of its decisions since since is', () => {
-    // ARRANGE
-    const verdicts = [1, 2, 3].flatMap(() => [verdict(1, 'overruled'), verdict(1, 'confirmed')]);
-    // ACT
-    const actual = keptWith(verdicts);
-    // ASSERT
-    expect(actual.overruled).toEqual([{ overruled: 1, of: 1, allowed: 2 }]);
-  });
-
-  const rowOf = (verdicts: readonly PartVerdict[]) => standingOf('closing', { ...factsOf(EARNED), verdicts }).confirmed;
-
-  it('leaves out open and unknown tickets, and counts four runs on one ticket as one', () => {
-    // ARRANGE
-    const verdicts = [
-      ...many('confirmed', { count: 4, first: 1, time: BEFORE }).map((each) => ({ ...each, ticket: '1' })),
-      verdict(2, 'open', { time: BEFORE }),
-      verdict(3, 'unknown', { time: BEFORE }),
-      verdict(4, 'confirmed', { time: BEFORE }),
-    ];
-    // ACT
-    const actual = rowOf(verdicts);
-    // ASSERT
-    expect(actual).toBe(2);
-  });
-
-  it('orders a row by the act of the Maintainer, not by the decision', () => {
-    // ARRANGE
-    const late = verdict(1, 'overruled', { time: BEFORE, actedAt: Date.parse('2026-12-09T00:00:00Z') });
-    const verdicts = [late, ...many('confirmed', { count: 3, first: 2, time: '2026-12-05T00:00:00Z' })];
-    // ACT
-    const actual = rowOf(verdicts);
-    // ASSERT
-    expect(actual).toBe(0);
-  });
-
-  it('keeps what was earned when an old decision is overruled after since', () => {
-    // ARRANGE
-    const facts = factsOf(EARNED);
-    const late = verdict(50, 'overruled', { time: BEFORE, actedAt: Date.parse(AFTER) });
-    // ACT
-    const actual = standingOf('closing', { ...facts, verdicts: [...facts.verdicts, late] });
-    // ASSERT
-    expect(actual.now).toBe(2);
-  });
-
-  it.each([
-    ['set no label itself, so the old overruling does not count again', false, 2],
-    ['set a label itself, which was removed', true, 1],
-  ])('judges a ticket that was triaged again after since and %s', (_name, setLabels, now) => {
-    // ARRANGE
-    const facts = factsOf(EARNED);
-    const again = [verdict(50, 'overruled', { time: BEFORE }), verdict(50, 'overruled', { setLabels, fields: {} })];
-    // ACT
-    const actual = standingOf('closing', { ...facts, verdicts: [...facts.verdicts, ...again] });
-    // ASSERT
-    expect(actual.now).toBe(now);
-  });
-
-  it('ends a row at a ticket that cannot be read', () => {
-    // ARRANGE
-    const unread = verdict(9, 'unknown', { time: '2026-12-05T00:00:00Z', unread: true });
-    // ACT
-    const actual = rowOf([...many('confirmed', { count: 3, first: 1, time: BEFORE }), unread]);
-    // ASSERT
-    expect(actual).toBe(0);
-  });
-
-  it('falls for a field part although a move on the same ticket holds another part', () => {
-    // ARRANGE
-    const facts = factsOf({ ...EARNED, isHeld: true });
-    const concern = { fields: ['concern'], step: 2, since: SINCE, bar: { confirmed: 3 } } as const;
-    const config = { ...facts.config, parts: { ...facts.config.parts, concern } };
-    const rows = [...facts.verdicts, verdict(900, 'overruled')].map((each) => ({ ...each, part: 'concern' }));
-    // ACT
-    const actual = standingOf('concern', { ...facts, config, verdicts: rows });
-    // ASSERT
-    expect(actual.why).toContain(`a decision on ticket 900 was overruled since ${SINCE}`);
-  });
-
-  const withMeasured = (measured: Facts['measured']) =>
-    standingOf('closing', { ...factsOf({ ...EARNED, bar: 'score' }), measured });
-
-  it('takes no result of another score', () => {
-    // ARRANGE
-    const measured = measuredAs('checks', 'met before since', VERSION);
-    // ACT
-    const actual = withMeasured(measured);
-    // ASSERT
-    expect(actual.now).toBe(1);
-  });
-
-  it('goes by the newest result before since', () => {
-    // ARRANGE
-    const measured = measuredAs('labels', 'met before since', VERSION);
-    const missed = measured.map((each) => ({ ...each, met: false, at: '2026-12-05T00:00:00Z' }));
-    // ACT
-    const actual = withMeasured([...missed, ...measured]);
-    // ASSERT
-    expect(actual.now).toBe(1);
-  });
-
-  it('does not count an overruling of before since against a part that tolerates some', () => {
-    // ARRANGE
-    const verdicts = many('overruled', { count: 5, first: 1, time: BEFORE });
-    // ACT
-    const actual = keptWith(verdicts);
-    // ASSERT
-    expect(actual.overruled).toEqual([{ overruled: 0, of: 0, allowed: 2 }]);
-  });
-
-  it('says a held ticket once', () => {
-    // ARRANGE
-    const facts = factsOf({ ...EARNED, isHeld: true });
-    // ACT
-    const actual = standingOf('closing', { ...facts, verdicts: [...facts.verdicts, verdict(900, 'overruled')] });
-    // ASSERT
-    expect(actual.why).toEqual(['ticket 900, which triage moved to done, was reopened']);
-  });
-
-  it('judges neither the row nor a fall from verdicts that could not all be read', () => {
-    // ARRANGE
-    const situation = { confirmedBefore: 2, overruledSince: 1, isUnread: true } as const;
-    // ACT
-    const actual = whyOf(situation);
-    // ASSERT
-    expect(actual).toEqual(['the verdicts cannot be read: gh did not answer']);
-  });
-
-  it('holds no part without a score bar back for a label score that cannot be read', () => {
-    // ARRANGE
-    const facts = factsOf({ ...EARNED, bar: 'confirmed' });
-    // ACT
-    const actual = standingOf('closing', { ...facts, problems: ['the label scores cannot be read'] });
-    // ASSERT
-    expect(actual.now).toBe(2);
-  });
-
-  it('says nothing about a part on step 1 that could be switched on', () => {
-    // ARRANGE
-    const facts = factsOf({ ...EARNED, step: 1, confirmedBefore: 2 });
+    const part = { step: 2 as const, since: SINCE, bar: BARS.score };
+    const facts = factsOf({
+      ...{ bar: BARS.score, part: { after: ['ready'] } },
+      parts: { ready: { ...part, moves: ['ready-for-agent'], after: ['closing'] } },
+      facts: { entries: ['closing', 'ready'].map((name) => earnedAt(day(5), BARS.score, { part: name })) },
+    });
     // ACT
     const actual = standingOf('closing', facts);
     // ASSERT
-    expect([actual.now, actual.why]).toEqual([1, []]);
-  });
-
-  it('takes no confirmation for one of before since when its decision is from after it', () => {
-    // ARRANGE
-    const skewed = many('confirmed', { count: 3, first: 1 }).map((each) => ({ ...each, actedAt: Date.parse(BEFORE) }));
-    // ACT
-    const actual = standingOf('closing', { ...factsOf(EARNED), verdicts: skewed });
-    // ASSERT
-    expect(actual.now).toBe(1);
-  });
-
-  it('ends for two parts that come after each other', () => {
-    // ARRANGE
-    const facts = factsOf(EARNED);
-    const part = { ...facts.config.parts.closing, bar: { score: 'labels' }, moves: [] };
-    const parts = { closing: { ...part, after: ['ready'] }, ready: { ...part, after: ['closing'] } };
-    const measured = measuredAs('labels', 'met before since', VERSION);
-    // ACT
-    const actual = standingOf('closing', { ...facts, measured, config: { ...facts.config, parts } as TriageConfig });
-    // ASSERT
     expect(actual.now).toBe(2);
+  });
+
+  it('names a file that cannot be read also for a part on step 1, and only when its bar is that score', () => {
+    // ARRANGE
+    const facts = { problems: ['a label score cannot be read'] };
+    const seeds = [BARS.score, ROW].map((bar) => factsOf({ bar, part: { step: 1, since: undefined }, facts }));
+    // ACT
+    const actual = seeds.map((seed) => standingOf('closing', seed).why);
+    // ASSERT
+    expect(actual).toEqual([['a label score cannot be read'], []]);
+  });
+
+  it('says for a part on step 1 that the row which met its bar was broken since', () => {
+    // ARRANGE
+    const row = { tickets: ['1'] };
+    const facts = factsOf({
+      ...{ bar: ROW, part: { step: 1, since: undefined }, seen: { row } },
+      facts: { entries: [earnedAt(day(5), ROW)] },
+    });
+    // ACT
+    const actual = standingOf('closing', facts);
+    // ASSERT
+    expect(actual.why).toEqual([`the row that met its bar on ${day(5)} was broken since, so do not switch it on now`]);
+  });
+
+  it.each([
+    ['is not known beyond the newest tickets', { tickets: ['1'], isCutOff: true as const }],
+    ['cannot be read', { tickets: [], unread: 'ticket 7 cannot be read' }],
+    ['is still full', { tickets: ['1', '2', '3'] }],
+  ])('says nothing for a part on step 1 whose row %s', (_name, row) => {
+    // ARRANGE
+    const facts = factsOf({
+      ...{ bar: ROW, part: { step: 1, since: undefined }, seen: { row } },
+      facts: { entries: [earnedAt(day(5), ROW)] },
+    });
+    // ACT
+    const actual = standingOf('closing', facts);
+    // ASSERT
+    expect(actual.why).toEqual([]);
+  });
+
+  it('shows how many were overruled, and nothing when a ticket cannot be read', () => {
+    // ARRANGE
+    const verdicts = [verdict(1, 'overruled')];
+    const seeds = [{ verdicts }, { verdicts, unread: 'ticket 7 cannot be read' }];
+    // ACT
+    const actual = seeds.map((seen) => standingOf('closing', factsOf({ bar: BARS.kept, seen })).overruled);
+    // ASSERT
+    expect(actual).toEqual([[{ overruled: 1, of: 1, allowed: 1 }], []]);
+  });
+
+  it('takes no other score for a label score', () => {
+    // ARRANGE
+    const checks = scoreAt(day(4), { score: 'checks' });
+    // ACT
+    const actual = judged(factsOf({ bar: BARS.score, facts: { measured: [checks] } }));
+    // ASSERT
+    expect(actual.why).toEqual(["no label score of this version on today's set is measured"]);
+  });
+
+  it.each([
+    [undefined, { confirmed: 'unknown' }],
+    [{ tickets: [], unread: 'ticket 7 cannot be read' }, { confirmed: 'unknown' }],
+    [{ tickets: ['1', '2'] }, { confirmed: 2 }],
+    [
+      { tickets: ['1'], isCutOff: true as const },
+      { confirmed: 1, confirmedNote: 'not known beyond the newest 100' },
+    ],
+  ])('shows the row %o as %o', (row, shown) => {
+    // ARRANGE
+    const facts = factsOf({ bar: ROW, seen: row === undefined ? {} : { row } });
+    // ACT
+    const actual = standingOf('closing', facts);
+    // ASSERT
+    expect(actual).toMatchObject(shown);
+  });
+
+  it('gives a config with the steps that count now, and the parts that are lower than configured', () => {
+    // ARRANGE
+    const facts = factsOf({ bar: ROW, facts: { entries: [earnedAt(day(5), ROW), fallenAt(day(6))] } });
+    const standings = standingsOf(facts);
+    // ACT
+    const actual = [withStepsNow(facts.config, standings).parts.closing?.step, fallenBack(standings)];
+    // ASSERT
+    expect(actual).toEqual([1, [expect.stringContaining('closing behaves as on step 1, because it fell back')]]);
+  });
+
+  it('counts a part that no standing knows as step 1', () => {
+    // ARRANGE
+    const config = { parts: { closing: { moves: ['done'], step: 2 } } } as unknown as TriageConfig;
+    // ACT
+    const actual = withStepsNow(config, {});
+    // ASSERT
+    expect(actual.parts.closing?.step).toBe(1);
   });
 });

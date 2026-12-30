@@ -81,4 +81,5 @@ export interface Settled {
   readonly landed?: number;
   readonly reversal?: Reversal;
   readonly problem?: string;
+  readonly isUnread?: true;
 }

@@ -1,47 +1,88 @@
-import { movesThatCount } from '../evidence/held-parts.pure.ts';
-import { settledMoves } from '../evidence/settled-moves.impure.ts';
 import { reasonOf } from '../command/reason-of.pure.ts';
-import type { Settled } from '../evidence/move.types.ts';
-import type { TicketReader } from '../ticket/reader.types.ts';
-import { readVerdicts } from './read-verdicts.impure.ts';
-import { isKnownModel, standingsOf } from './standing-of.pure.ts';
-import type { Judged, PartsAsked } from './standing.types.ts';
+import { movesThatCount } from '../evidence/held-parts.pure.ts';
+import type { OwnMove, Settled } from '../evidence/move.types.ts';
+import { settledMoves } from '../evidence/settled-moves.impure.ts';
+import { isUnknownModel } from '../score/unknown-model.pure.ts';
+import { dueEntry } from './due-entry.pure.ts';
+import { isSwitchedOn, lastFall } from './in-ledger.pure.ts';
+import type { LedgerEntry } from './ledger.types.ts';
+import { barOf, NOTHING_SEEN, partOf, seenOf, sinceOf } from './part-of.pure.ts';
+import { readRow, readSince } from './read-tickets.impure.ts';
+import type { Asked } from './read-tickets.types.ts';
+import { standingsOf } from './standing-of.pure.ts';
+import type { Facts, Judged, PartSeen, PartsAsked } from './standing.types.ts';
 
 const NOT_READ = 'the tracker was not read';
 
-const unreadIn = (settled: readonly Settled[]): string | undefined => {
-  const found = settled.find(({ problem = '' }) => problem.startsWith('cannot be read'));
-  return found === undefined ? undefined : `ticket ${found.move.ticket} ${found.problem}`;
-};
-
-function partsToRead({ config, everyPart }: PartsAsked): readonly string[] {
-  return Object.keys(config.parts).filter(
-    (name) => everyPart === true || (config.parts[name]?.step === 2 && config.parts[name]?.bar !== undefined),
-  );
+function factsBefore(given: PartsAsked): Facts {
+  const { config, version, bars, measured, setHashes, problems, records } = given;
+  const { entries, unreadable: brokenEntries } = given.ledger.read();
+  const read = { unreadable: records.unreadable, entries, brokenEntries };
+  return { config, version, bars, measured, setHashes, problems, ...read, seen: {} };
 }
 
-async function read(given: PartsAsked, reader: TicketReader) {
-  const { config, records, version, alsoSettle = [] } = given;
-  const counting = Object.keys(config.parts).flatMap((part) => movesThatCount(config, records, part));
-  const moves = [...new Map([...counting, ...alsoSettle].map((move) => [move.id, move])).values()];
-  const settled = await settledMoves({ config, reader, records }, moves);
-  if (!isKnownModel(version.model)) return { settled, verdicts: [], unread: unreadIn(settled) };
-  const found = await readVerdicts({ config, records, reader, version, parts: partsToRead(given) });
-  return { settled, verdicts: found.verdicts, unread: unreadIn(settled) ?? found.unread };
+const isWatched = ({ withProgress }: PartsAsked, facts: Facts, part: string): boolean =>
+  isSwitchedOn(facts, part) || (withProgress === true && partOf(facts, part).step === 2);
+
+const unreadPart = (isSeen: boolean, needed: number | undefined): PartSeen => ({
+  ...NOTHING_SEEN,
+  ...(isSeen ? { unread: NOT_READ } : {}),
+  ...(needed === undefined ? {} : { row: { tickets: [], unread: NOT_READ } }),
+});
+
+async function readLive(asked: Asked, part: string): Promise<PartSeen> {
+  const { config, records } = asked;
+  const live = await readSince(asked, part, sinceOf(asked, part));
+  return { ...live, settled: await settledMoves(asked, movesThatCount(config, records, part)) };
 }
 
-async function readOrNot(given: PartsAsked) {
-  const { reader } = given;
-  if (reader === undefined) return { settled: [], verdicts: [], unread: NOT_READ };
-  try {
-    return await read(given, reader);
-  } catch (error) {
-    return { settled: [], verdicts: [], unread: reasonOf(error) };
+async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<PartSeen> {
+  const { reader, config, records, version } = given;
+  const needed = given.withProgress === true ? barOf(facts, part).confirmed : undefined;
+  const isSeen = isWatched(given, facts, part);
+  if (reader === undefined) return unreadPart(isSeen, needed);
+  const asked = { config, records, reader, version };
+  const live = isSeen ? await readLive(asked, part) : NOTHING_SEEN;
+  if (needed === undefined) return live;
+  return { ...live, row: await readRow(asked, { part, needed, fell: lastFall(facts, part) }) };
+}
+
+async function readParts(given: PartsAsked, facts: Facts): Promise<Facts['seen']> {
+  if (isUnknownModel(facts.version.model)) return {};
+  const parts = Object.keys(facts.config.parts);
+  const read = await Promise.all(parts.map(async (part) => [part, await readPart(given, facts, part)] as const));
+  return Object.fromEntries(read);
+}
+
+const whatEntrySays = (entry: LedgerEntry): string =>
+  entry.kind === 'earned' ? 'its bar is met' : `it no longer holds (${entry.why})`;
+
+function writtenDown({ ledger, now }: PartsAsked, facts: Facts): Facts & Pick<Judged, 'written'> {
+  const written: LedgerEntry[] = [];
+  const seen = { ...facts.seen };
+  for (const part of Object.keys(facts.config.parts)) {
+    const entry = dueEntry(facts, part, now());
+    if (entry === undefined) continue;
+    try {
+      ledger.write(entry);
+      written.push(entry);
+    } catch (error) {
+      const unwritten = `${whatEntrySays(entry)}, which cannot be written down: ${reasonOf(error)}`;
+      seen[part] = { ...seenOf(facts, part), unwritten };
+    }
   }
+  return { ...facts, entries: [...facts.entries, ...written], seen, written };
+}
+
+async function settledToo({ config, records, reader, alsoSettle = [] }: PartsAsked): Promise<readonly Settled[]> {
+  const moves: readonly OwnMove[] = alsoSettle;
+  return reader === undefined ? [] : settledMoves({ config, reader, records }, moves);
 }
 
 export async function judgeParts(given: PartsAsked): Promise<Judged> {
-  const { config, records, version, measured, setHashes, problems } = given;
-  const facts = { config, records, version, measured, setHashes, problems, ...(await readOrNot(given)) };
-  return { standings: standingsOf(facts), settled: facts.settled };
+  const before = factsBefore(given);
+  const seen = await readParts(given, before);
+  const { written, ...facts } = writtenDown(given, { ...before, seen });
+  const settled = [...Object.values(seen).flatMap((each) => each.settled), ...(await settledToo(given))];
+  return { standings: standingsOf(facts), settled, written, brokenEntries: before.brokenEntries };
 }

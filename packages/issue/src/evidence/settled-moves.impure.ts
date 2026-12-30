@@ -29,7 +29,7 @@ async function settled({ config, records, reader }: Asked, move: OwnMove): Promi
     const problem = since.some(({ doneBy }) => doneBy === 'unclear') ? NOBODY_KNOWS : undefined;
     return { move, landed: landing?.at, reversal, problem };
   } catch (error) {
-    return { move, problem: `cannot be read: ${reasonOf(error)}` };
+    return { move, isUnread: true, problem: `cannot be read: ${reasonOf(error)}` };
   }
 }
 

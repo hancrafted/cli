@@ -3,6 +3,7 @@ import type { TriageConfig } from '../config/config.types.ts';
 import type { MovePlan } from '../evidence/move.types.ts';
 import type { DecisionKind, DecisionStore } from '../record/decision.types.ts';
 import type { JevAccess } from '../score/classifier.types.ts';
+import type { TicketReader } from '../ticket/reader.types.ts';
 import type { Tracker } from '../ticket/tracker.types.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Reading } from '../triage/reading.types.ts';
@@ -23,6 +24,7 @@ export interface IssueSettings {
 export interface Tracked {
   readonly tracker: Tracker;
   readonly store: DecisionStore;
+  readonly readerNow: () => TicketReader;
 }
 
 export interface Triage {
