@@ -23,18 +23,23 @@ const SET_BY_TRIAGE = event(7, 'labeled', 'bug');
 
 const REMOVED = event(5, 'unlabeled', 'bug');
 
-const overruled = (...names: readonly string[]) =>
-  verdict(1, 'overruled', { part: 'labels', fields: Object.fromEntries(names.map((name) => [name, 'overruled'])) });
+const overruled = (names: readonly string[], time = day(6)) =>
+  verdict(1, 'overruled', {
+    ...{ part: 'labels', time },
+    fields: Object.fromEntries(names.map((name) => [name, 'overruled'])),
+  });
 
 interface Overruled {
   readonly events: readonly TicketEvent[];
   readonly whileWaiting: readonly string[];
+  readonly fields?: readonly string[];
+  readonly time?: string;
 }
 
-const overruledOn = ({ events, whileWaiting }: Overruled) =>
-  withLabelActs(config, [overruled('type')], {
+const overruledOn = ({ events, whileWaiting, fields = ['type'], time }: Overruled) =>
+  withLabelActs(config, [overruled(fields, time)], {
     ...{ events, own: new Set([SET_BY_TRIAGE]) },
-    whileWaiting: whileWaiting.length === 0 ? [] : [overruled(...whileWaiting)],
+    whileWaiting: whileWaiting.length === 0 ? [] : [overruled(whileWaiting)],
   })[0]?.actedAt;
 
 describe('success cases', () => {
@@ -81,11 +86,13 @@ describe('failure cases', () => {
   });
 
   it.each([
-    ['only because the ticket left', [REMOVED, SET_BY_TRIAGE], []],
-    ['by labels of which triage set all', [SET_BY_TRIAGE], ['type']],
-  ])('keeps the time of the label of triage for a decision that was overruled %s', (_how, events, whileWaiting) => {
+    ['only because the ticket left', { whileWaiting: [] }],
+    ['in one field by labels and in another because the ticket left', { fields: ['type', 'domain'] }],
+    ['by labels of which triage set all', { events: [SET_BY_TRIAGE] }],
+    ['by a label from before it, when it set the label itself', { time: day(8) }],
+  ])('keeps the time of the label of triage for a decision that was overruled %s', (_how, changes) => {
     // ARRANGE
-    const given = { events, whileWaiting };
+    const given = { events: [REMOVED, SET_BY_TRIAGE], whileWaiting: ['type'], ...changes };
     // ACT
     const actual = overruledOn(given);
     // ASSERT

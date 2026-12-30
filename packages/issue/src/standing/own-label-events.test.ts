@@ -52,12 +52,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('takes only the first event in the time of the run, and none before or after it', () => {
+  it.each([
+    ['only the first event in the time of the run', [11, 13], [11]],
+    ['no event from before the run', [9], []],
+    ['an event that GitHub dates 2 seconds after the run', [22], [22]],
+    ['no event from later than that', [23], []],
+  ])('takes %s', (_what, seconds, own) => {
     // ARRANGE
-    const events = [9, 11, 13, 23].map((second) => event(second, 'labeled', 'bug'));
+    const labeled = (second: number) => event(second, 'labeled', 'bug');
     // ACT
-    const actual = found(written(['bug']), events);
+    const actual = found(written(['bug']), seconds.map(labeled));
     // ASSERT
-    expect(actual).toEqual([events[1]]);
+    expect(actual).toEqual(own.map(labeled));
   });
 });
