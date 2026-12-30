@@ -13,6 +13,17 @@ const SLEEPS = 'setInterval(() => undefined, 1000)';
 
 const IGNORES_TERM = `process.on('SIGTERM', () => undefined); ${SLEEPS}`;
 
+const TELLS_OF_TERM = `process.on('SIGTERM', () => require('node:fs').writeFileSync('ending', 'x')); ${SLEEPS}`;
+
+const STARTS_ANOTHER_WHILE_ENDING = `
+const later = setInterval(() => {
+  if (fs.read(folder + '/ending').kind !== 'text') return;
+  clearInterval(later);
+  const another = { command: process.execPath, args: ['-e', "console.log('went on')"], cwd: folder };
+  void proc.run({ ...another, environment: machine.baseEnvironment(), output: 'inherit' });
+}, 20);
+`;
+
 const agentThat = (behaviour: string): string => `
 const { mkdirSync, chmodSync, writeFileSync } = require('node:fs');
 const { spawn } = require('node:child_process');
@@ -133,6 +144,15 @@ describe.skipIf(process.platform === 'win32')('failure cases', () => {
     const actual = await stopped(script, 'SIGINT');
     // ASSERT
     expect(actual).toMatchObject({ code: 130, left: NOTHING });
+  });
+
+  it('starts no other program while the command is ending', async () => {
+    // ARRANGE
+    const script = callerOf(agentThat(TELLS_OF_TERM), { owner: STARTS_ANOTHER_WHILE_ENDING });
+    // ACT
+    const actual = await stopped(script, 'SIGTERM');
+    // ASSERT
+    expect(actual).toEqual({ code: 143, left: NOTHING, wentOn: false });
   });
 
   it('does not wait for a group after a second signal', async () => {

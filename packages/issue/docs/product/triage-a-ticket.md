@@ -73,6 +73,8 @@ A ticket has 10 minutes for all steps together. The command begins to write only
 
 While a record of this repository cannot be read, the command sets no label on any ticket, because it does not know which labels it set. It names the file and still writes the comment. The run fails only when a label was to be written.
 
+When you stop the command with Ctrl-C or TERM, it ends the agent or the write that is going on and begins nothing else: no other write, also not the comment after the labels, and no further ticket of `--all`. It records no decision for that ticket. When it was stopped after step 4, the note before the write is there, so a later run does not know whether the labels were set and does not set them again.
+
 Nothing stops two runs at once, also on two machines. When both triage the same ticket, both can set labels of one field and both can create a comment, and each of them can take the labels of the other for the word of the Maintainer. Start one run at a time.
 
 ## All waiting tickets
@@ -146,6 +148,7 @@ A ticket can be too long. The message with the skill, the fields and the ticket 
 | 0 | Nothing failed. A dropped or skipped ticket is not a failure. |
 | 1 | Refused or failed. With `--write`, also a repository that lacks a label. |
 | 2 | Wrong usage, a config that cannot be used, or `REQUESTY_API_KEY` in the environment. |
+| 130, 143, 129 | Stopped by INT, TERM or HUP. |
 
 ## What leaves the machine
 

@@ -90,7 +90,7 @@ The answer also holds `failure` when the agent reported an error itself, such as
 
 ## Stop a run
 
-On INT (Ctrl-C), TERM and HUP, `hancrafted` ends the process group of each agent it started, removes their copies and its other temporary folders, and ends with 130, 143 or 129. An agent that ignores TERM is killed after 5 seconds. A second signal does not wait for that. This holds for every command that starts an agent or another program with a time limit, not only for isolated runs.
+On INT (Ctrl-C), TERM and HUP, `hancrafted` ends the process group of each agent it started, removes their copies and its other temporary folders, and ends with 130, 143 or 129. An agent that ignores TERM is killed after 5 seconds. A second signal does not wait for that. While it ends, it starts no other program and goes on with no step that waited for one, so a run that was stopped is not recorded as a failed one. This holds for every command that starts an agent or another program with a time limit, not only for isolated runs.
 
 `hancrafted init`, `hancrafted update` and the runner of `hancrafted eval` handle INT and TERM themselves. There only the process groups are ended here, and the command does the rest.
 

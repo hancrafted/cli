@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -83,6 +83,8 @@ parts:
 writes: { comment: true, labels: true, close: true, description: false }
 `;
 
+const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-30T10:00:00Z');
+
 const ticket = (number: number, body: string) => ({
   number,
   title: 'The check accepts a broken link',
@@ -92,6 +94,7 @@ const ticket = (number: number, body: string) => ({
   author: { login: 'octocat' },
   updatedAt: '2026-12-01T00:00:00Z',
   comments: [],
+  url: `https://github.com/octocat/tools/issues/${number}`,
 });
 
 const TICKETS = [
@@ -102,14 +105,30 @@ const TICKETS = [
   ticket(16, 'x'.repeat(890_000)),
   ticket(17, 'x'.repeat(1_100_000)),
   ticket(18, 'ASK-TO-WAIT'),
+  ticket(19, 'plain'),
 ];
 
-const scoreCase = (number: number) => ({
+const GH_STAND_IN = `#!/bin/bash
+here="\${0%/*}"
+echo "$1 $2 $3" >> "$here/calls"
+case "$1 $2 $3" in
+'issue edit 12'|'issue comment 19') echo $$ > "$here/writing"
+  sleep 60 ;;
+esac
+case "$1 $2" in
+'label list') echo '[{"name":"bug"}]' ;;
+'issue list') echo '[{"number":18,"createdAt":"2026-12-01T00:00:00Z"},{"number":12,"createdAt":"2026-12-02T00:00:00Z"}]' ;;
+'issue view') cat "$here/$3.json" ;;
+'api repos/'*) echo '{"permission":"write","role_name":"write"}' ;;
+esac
+`;
+
+const scoreCase = (number: number, body = 'plain') => ({
   id: `case-0${number}`,
   ticket: {
     id: String(number),
     title: 'The check accepts a broken link',
-    body: 'plain',
+    body,
     labels: ['needs-triage'],
     open: true,
     author: 'maintainer',
@@ -127,7 +146,9 @@ let project = '';
 let home = '';
 
 const environment = (): NodeJS.ProcessEnv => ({
-  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|EVALS_|GH_|GITHUB_)/.test(name))),
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^(GIT_|EVALS_|GH_|GITHUB_|HANCRAFTED_|REQUESTY_)/.test(name)),
+  ),
   HOME: home,
   XDG_CONFIG_HOME: join(home, '.config'),
   GIT_CONFIG_GLOBAL: '/dev/null',
@@ -145,6 +166,11 @@ const git = (...args: string[]): string => execFileSync('git', args, { cwd: proj
 function put(file: string, text: string): void {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);
+}
+
+function putProgram(file: string, script: string): void {
+  put(file, script);
+  chmodSync(file, 0o755);
 }
 
 function fakeKeychain(): void {
@@ -186,17 +212,19 @@ function buildProject(): void {
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   project = join(root, 'project');
   home = join(root, 'home');
-  for (const [name, script] of Object.entries({ 'stand-in.sh': STAND_IN, 'stand-in-claude.sh': CLAUDE_STAND_IN })) {
-    put(join(project, name), script);
-    chmodSync(join(project, name), 0o755);
-  }
+  putProgram(join(project, 'stand-in.sh'), STAND_IN);
+  putProgram(join(project, 'stand-in-claude.sh'), CLAUDE_STAND_IN);
   put(join(project, 'issue-triage.config.yaml'), CONFIG);
   put(join(project, 'tickets.json'), JSON.stringify(TICKETS));
+  put(join(project, 'writes.config.yaml'), WRITES_CONFIG);
   git('init', '--quiet');
   const codeAt = commitAll('first');
   const set = { codeAt, bars: { type: 2 }, keywords: {}, cases: [scoreCase(1), scoreCase(2)] };
   put(join(root, 'labels/set.json'), JSON.stringify(set));
   put(join(root, 'labels/corrections.json'), '[]');
+  const waiting = { ...set, cases: [scoreCase(1, 'ASK-TO-WAIT'), scoreCase(2)] };
+  put(join(root, 'waiting/set.json'), JSON.stringify(waiting));
+  put(join(root, 'waiting/corrections.json'), '[]');
   putKeyIntoTheProject(root);
   fakeKeychain();
 }
@@ -214,6 +242,54 @@ const score = (cwd: string, ...args: string[]) =>
     env: environment(),
     encoding: 'utf8',
   });
+
+function world() {
+  const folder = realpathSync(mkdtempSync(join(home, 'world-')));
+  const [temporary, bin, data] = ['temporary', 'bin', 'data'].map((name) => join(folder, name)) as [
+    string,
+    string,
+    string,
+  ];
+  mkdirSync(temporary);
+  putProgram(join(bin, 'gh'), GH_STAND_IN);
+  for (const each of TICKETS) put(join(bin, `${each.number}.json`), JSON.stringify(each));
+  const env = {
+    ...environment(),
+    TMPDIR: temporary,
+    HANCRAFTED_DATA_DIRECTORY: data,
+    PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
+  };
+  const pidIn = (file: string | undefined) =>
+    file !== undefined && existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
+  const stored = (name: string) => {
+    const at = join(data, 'issue/octocat--tools', name);
+    return existsSync(at) ? readdirSync(at).map((file) => join(at, file)) : [];
+  };
+  return {
+    temporary,
+    stored,
+    agent: () =>
+      pidIn(
+        readdirSync(temporary)
+          .map((name) => join(temporary, name, 'copy/waiting'))
+          .find((each) => existsSync(each)),
+      ),
+    write: () => pidIn(join(bin, 'writing')),
+    calls: () => readFileSync(join(bin, 'calls'), 'utf8').trim().split('\n'),
+    run: (...args: string[]) =>
+      spawnSync(process.execPath, [entry, 'issue', ...args], { cwd: project, env, encoding: 'utf8' }),
+    stopped: async (started: () => number, ...args: string[]) => {
+      const child = spawn(process.execPath, [entry, 'issue', ...args], { cwd: project, env, stdio: 'ignore' });
+      const ended = new Promise((resolve) => child.on('close', resolve));
+      const pid = await vi.waitUntil(started, { timeout: 60_000, interval: 50 });
+      child.kill('SIGTERM');
+      const code = await ended;
+      return { code, isAlive: nodePorts().proc.isAlive(pid) };
+    },
+  };
+}
+
+const WITH_WRITES = ['--write', '--config', 'writes.config.yaml'];
 
 const resultOf = (run: ReturnType<typeof triage>) => [run.status, JSON.parse(run.stdout) as unknown];
 
@@ -305,24 +381,65 @@ describe('failure cases', () => {
 
   it.runIf(onMac)('ends the agent and removes its copy when the command is stopped', async () => {
     // ARRANGE
-    const temporary = join(home, 'temporary');
-    mkdirSync(temporary, { recursive: true });
-    const argv = [entry, 'issue', 'triage', '18', '--tickets', 'tickets.json'];
-    const env = { ...environment(), TMPDIR: temporary };
-    const agentIn = () => {
-      const files = readdirSync(temporary).map((name) => join(temporary, name, 'copy/waiting'));
-      const file = files.find((each) => existsSync(each));
-      return file === undefined ? 0 : Number(readFileSync(file, 'utf8'));
-    };
+    const { temporary, agent, stopped } = world();
     // ACT
-    const child = spawn(process.execPath, argv, { cwd: project, env, stdio: 'ignore' });
-    const ended = new Promise((resolve) => child.on('close', resolve));
-    const agent = await vi.waitUntil(agentIn, { timeout: 60_000, interval: 50 });
-    child.kill('SIGTERM');
-    const code = await ended;
-    const isAlive = nodePorts().proc.isAlive(agent);
+    const actual = await stopped(agent, 'triage', '18', '--tickets', 'tickets.json');
     // ASSERT
-    expect([code, isAlive, readdirSync(temporary)]).toEqual([143, false, []]);
+    expect([actual, readdirSync(temporary)]).toEqual([{ code: 143, isAlive: false }, []]);
+  });
+
+  it.runIf(onMac)('begins no other write after a stop, and does not know later whether the label was set', async () => {
+    // ARRANGE
+    const { write, stopped, stored, calls, run } = world();
+    // ACT
+    const actual = await stopped(write, 'triage', '12', ...WITH_WRITES);
+    const [callsUntilTheStop, decisions, notes] = [calls(), stored('decisions'), stored('intents')];
+    const later = run('triage', '12', ...WITH_WRITES);
+    const summary = run('summary', '--json', '--config', 'writes.config.yaml');
+    // ASSERT
+    expect([actual, callsUntilTheStop.at(-1), decisions]).toEqual([{ code: 143, isAlive: false }, 'issue edit 12', []]);
+    expect(notes).toHaveLength(1);
+    expect([later.status, calls().filter((call) => call.startsWith('issue edit'))]).toEqual([0, ['issue edit 12']]);
+    expect(JSON.parse(summary.stdout)).toMatchObject({
+      tickets: [{ ticket: '12', unknownLabels: ['bug'], decisions: [{ verdicts: { labels: 'unknown' } }] }],
+    });
+  });
+
+  it.runIf(onMac)(
+    'records no decision and no failed comment when the comment after the labels was stopped',
+    async () => {
+      // ARRANGE
+      const { write, stopped, stored, calls } = world();
+      // ACT
+      const actual = await stopped(write, 'triage', '19', ...WITH_WRITES);
+      // ASSERT
+      expect([actual, stored('decisions')]).toEqual([{ code: 143, isAlive: false }, []]);
+      expect(stored('intents')).toHaveLength(1);
+      expect(calls().slice(-2)).toEqual(['issue edit 19', 'issue comment 19']);
+    },
+  );
+
+  it.runIf(onMac)('takes no further ticket after a stop and records no failure of the agent', async () => {
+    // ARRANGE
+    const { agent, stopped, stored, calls } = world();
+    // ACT
+    const actual = await stopped(agent, 'triage', '--all', ...WITH_WRITES);
+    // ASSERT
+    expect(actual).toEqual({ code: 143, isAlive: false });
+    expect([stored('decisions'), stored('intents')]).toEqual([[], []]);
+    expect(calls().filter((call) => call.startsWith('issue'))).toEqual(['issue list --repo', 'issue view 18']);
+  });
+
+  it.runIf(onMac)('stores no failure for a case whose agent was stopped, and starts no further case', async () => {
+    // ARRANGE
+    const { agent, stopped, stored } = world();
+    const options = ['--set', '../waiting', '--model', 'm', '--parallel', '1'];
+    // ACT
+    const actual = await stopped(agent, 'score', 'labels', ...options);
+    // ASSERT
+    const results = stored('scores').map((file) => JSON.parse(readFileSync(file, 'utf8')) as unknown);
+    expect(actual).toEqual({ code: 143, isAlive: false });
+    expect(results).toMatchObject([{ complete: false, selected: ['case-01', 'case-02'], results: {} }]);
   });
 
   it.runIf(onMac)('exits 1 for a proposal with a quote that the ticket does not hold', () => {
