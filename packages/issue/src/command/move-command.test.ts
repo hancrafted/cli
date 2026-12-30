@@ -1,7 +1,8 @@
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { CHECK_SCRIPT, evidenceAnswer, GONE_SCRIPT } from '../fixtures/evidence-fixtures.pure.ts';
-import { triageWorld } from '../fixtures/triage-world.impure.ts';
+import { RECORDS, triageWorld } from '../fixtures/triage-world.impure.ts';
 import type { EvidenceWorld, Github, WorldChanges } from '../fixtures/triage-world.types.ts';
 
 const WRITE = ['triage', '12', '--write'];
@@ -133,6 +134,42 @@ describe('failure cases', () => {
     await planted.run(...WRITE);
     // ASSERT
     expect(planted.github.writes).toEqual(plain.github.writes);
+  });
+
+  it('shows the reason of the runner for a check that it cannot use', async () => {
+    // ARRANGE
+    const refusals = ['network-outbound hancrafted.invalid by curl'];
+    const subject = moving({ evidence: { run: () => ({ exitCode: 10, refusals }) } });
+    // ACT
+    await subject.run(...WRITE);
+    // ASSERT
+    expect(commentOf(subject.github)).toContain('hancrafted.invalid');
+    expect(ticketOf(subject.github).open).toBe(true);
+  });
+
+  it('does not move while a record of an earlier run cannot be read', async () => {
+    // ARRANGE
+    const subject = moving({ evidence: SOLVED });
+    subject.ports.fs.makeDirectory(RECORDS, false);
+    subject.ports.fs.write(`${RECORDS}/broken.json` as AbsolutePath, '{');
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect(ticketOf(subject.github).open).toBe(true);
+    expect(actual.out).toContain('a record of the earlier runs cannot be read');
+  });
+
+  it('holds a part back while a ticket that it moved before cannot be read', async () => {
+    // ARRANGE
+    const subject = moving({ evidence: SOLVED });
+    await subject.run(...WRITE);
+    subject.github.add(13);
+    subject.github.failures.add('issue view 12');
+    // ACT
+    const actual = await subject.run('triage', '13', '--write');
+    // ASSERT
+    expect(subject.github.tickets.get(13)?.open).toBe(true);
+    expect(actual.out).toContain('closing behaves as on step 1');
   });
 
   it('records a move whose end nobody knows as unknown', async () => {
