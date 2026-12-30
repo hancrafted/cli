@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs } from '@hancrafted/kernel';
+import { forgetFolder, trackFolder } from './end-on-signal.impure.ts';
 import { linkTypeOf } from './link-type.pure.ts';
 
 function fileMode(path: string): number | undefined {
@@ -71,6 +72,14 @@ export function renameThrough(rename: Rename): Fs['rename'] {
   };
 }
 
+function realPathOf(path: AbsolutePath): AbsolutePath | undefined {
+  try {
+    return realpathSync(path) as AbsolutePath;
+  } catch {
+    return undefined;
+  }
+}
+
 export const nodeFs = {
   read(path) {
     try {
@@ -104,13 +113,7 @@ export const nodeFs = {
       return undefined;
     }
   },
-  realPath(path) {
-    try {
-      return realpathSync(path) as AbsolutePath;
-    } catch {
-      return undefined;
-    }
-  },
+  realPath: realPathOf,
   readLink(path) {
     try {
       return readlinkSync(path);
@@ -149,10 +152,14 @@ export const nodeFs = {
     }
   },
   makeTemporaryDirectory(prefix) {
-    return mkdtempSync(join(tmpdir(), prefix)) as AbsolutePath;
+    const made = mkdtempSync(join(tmpdir(), prefix));
+    trackFolder(realpathSync(made));
+    return made as AbsolutePath;
   },
   remove(path) {
+    const folder = realPathOf(path);
     rmSync(path, { recursive: true, force: true });
+    if (folder !== undefined) forgetFolder(folder);
   },
   rename: renameThrough(renameSync),
 } satisfies Fs;

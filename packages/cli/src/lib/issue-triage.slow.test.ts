@@ -1,6 +1,7 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -11,8 +12,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { sourceTreeRoot } from '@hancrafted/host';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const SECURITY = '/usr/bin/security';
 
@@ -45,6 +46,8 @@ const STAND_IN = `#!/bin/bash
 case "$2" in
 *ASK-FOR-ANOTHER-CODE*) ${events(answer('r'))}
   exit 2 ;;
+*ASK-TO-WAIT*) echo $$ > "$TMPDIR/../waiting"
+  sleep 60 ;;
 *ASK-FOR-A-FALSE-QUOTE*) ${events(answer('r', 'it crashes'))} ;;
 *"# Triage"*)
   if [ "$COPILOT_GITHUB_TOKEN" = "${TOKEN}" ]; then
@@ -96,6 +99,7 @@ const TICKETS = [
   ticket(15, 'ASK-FOR-AN-ERROR'),
   ticket(16, 'x'.repeat(890_000)),
   ticket(17, 'x'.repeat(1_100_000)),
+  ticket(18, 'ASK-TO-WAIT'),
 ];
 
 const scoreCase = (number: number) => ({
@@ -295,6 +299,28 @@ describe('failure cases', () => {
     const run = triage('17');
     // ASSERT
     expect(resultOf(run)).toMatchObject([1, { problems: [expect.stringMatching(problem)] }]);
+  });
+
+  it.runIf(onMac)('ends the agent and removes its copy when the command is stopped', async () => {
+    // ARRANGE
+    const temporary = join(home, 'temporary');
+    mkdirSync(temporary, { recursive: true });
+    const argv = [entry, 'issue', 'triage', '18', '--tickets', 'tickets.json'];
+    const env = { ...environment(), TMPDIR: temporary };
+    const agentIn = () => {
+      const files = readdirSync(temporary).map((name) => join(temporary, name, 'copy/waiting'));
+      const file = files.find((each) => existsSync(each));
+      return file === undefined ? 0 : Number(readFileSync(file, 'utf8'));
+    };
+    // ACT
+    const child = spawn(process.execPath, argv, { cwd: project, env, stdio: 'ignore' });
+    const ended = new Promise((resolve) => child.on('close', resolve));
+    const agent = await vi.waitUntil(agentIn, { timeout: 60_000, interval: 50 });
+    child.kill('SIGTERM');
+    const code = await ended;
+    const isAlive = nodePorts().proc.isAlive(agent);
+    // ASSERT
+    expect([code, isAlive, readdirSync(temporary)]).toEqual([143, false, []]);
   });
 
   it.runIf(onMac)('exits 1 for a proposal with a quote that the ticket does not hold', () => {

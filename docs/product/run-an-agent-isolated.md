@@ -88,6 +88,14 @@ The answer of an isolated run lists the refused connections in `refusedConnectio
 
 The answer also holds `failure` when the agent reported an error itself, such as a used-up quota. A CLI can end with code 0 after such an error, so check both. A message that starts with `-` or has more than 900,000 bytes is refused before anything starts, because it goes to the CLI as an argument.
 
+## Stop a run
+
+On INT (Ctrl-C), TERM and HUP, `hancrafted` ends the process group of each agent it started, removes their copies and its other temporary folders, and ends with 130, 143 or 129. An agent that ignores TERM is killed after 5 seconds. A second signal does not wait for that. This holds for every command that starts an agent or another program with a time limit, not only for isolated runs.
+
+`hancrafted init`, `hancrafted update` and the runner of `hancrafted eval` handle INT and TERM themselves. There only the process groups are ended here, and the command does the rest.
+
+KILL cannot be handled. It leaves the agents running without their time limit, and their copies in the temporary folder as `iso-*`.
+
 ## What it does not protect
 
 - A process inside can read the environment of other processes of the same user, `hancrafted` itself included. No sandbox rule closes this: rules on `sysctl-read` and `process-info*` were tried. Do not export a token in a shell while an isolated agent runs.
