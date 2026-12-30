@@ -39,6 +39,7 @@ export interface CliSpec extends Pick<AgentTraits, 'efforts' | 'contextWindows' 
   args(context: ArgsContext): string[];
   readonly usageReportName?: string;
   parse(stdout: string, usageReport?: string): ParsedRun;
+  modelAnswered?(stdout: string): boolean;
   readonly isolated?: IsolatedLaunch;
 }
 

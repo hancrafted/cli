@@ -67,4 +67,47 @@ describe('edge cases', () => {
     // ASSERT
     expect(launched(ports)).toEqual(expected);
   });
+
+  it.each([
+    { agent: 'claude', after: 'nothing', stdout: '', answered: false },
+    { agent: 'claude', after: 'a start alone', stdout: '{"type":"system","subtype":"init"}', answered: false },
+    {
+      agent: 'claude',
+      after: 'a message of the model',
+      stdout: '{"type":"assistant","message":{"content":[]}}',
+      answered: true,
+    },
+    { agent: 'copilot', after: 'nothing', stdout: '', answered: false },
+    { agent: 'copilot', after: 'an error alone', stdout: '{"type":"session.error","data":{}}', answered: false },
+    {
+      agent: 'copilot',
+      after: 'a message of the model',
+      stdout: '{"type":"assistant.message","data":{}}',
+      answered: true,
+    },
+  ] as const)(
+    'says for $agent that timed out after $after whether the model answered',
+    async ({ agent, stdout, answered }) => {
+      // ARRANGE
+      const stopped = { code: null, stdout, stderr: '', milliseconds: 1, timedOut: true };
+      const ports = memoryPorts({ respond: () => stopped });
+
+      // ACT
+      const answer = await hostAgentHarness(ports).run({ ...TASK, agent });
+
+      // ASSERT
+      expect(answer.modelAnswered).toBe(answered);
+    },
+  );
+
+  it('says nothing about the model for a run that ended by itself', async () => {
+    // ARRANGE
+    const ports = memoryPorts();
+
+    // ACT
+    const answer = await hostAgentHarness(ports).run(TASK);
+
+    // ASSERT
+    expect(answer).not.toHaveProperty('modelAnswered');
+  });
 });

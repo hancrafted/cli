@@ -37,6 +37,9 @@ function copilotUsage(events: readonly JsonRecord[], usageReport = ''): { readon
   });
 }
 
+export const copilotModelAnswered = (stdout: string): boolean =>
+  jsonLines(stdout).some((event) => textAt(event, 'type').startsWith('assistant.'));
+
 export function parseCopilotStream(stdout: string, usageReport?: string): ParsedRun {
   const events = jsonLines(stdout);
   return { output: outputOf(events), toolCalls: toolCallsOf(events), ...copilotUsage(events, usageReport) };

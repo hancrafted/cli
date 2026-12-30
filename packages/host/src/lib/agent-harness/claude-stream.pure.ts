@@ -65,10 +65,16 @@ function claudeUsage(events: readonly StreamEvent[]): { readonly usage?: AgentUs
   });
 }
 
-export function parseClaudeStream(stdout: string): ParsedRun {
-  const events = stdout
+const eventsOf = (stdout: string): readonly StreamEvent[] =>
+  stdout
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
+
+export const claudeModelAnswered = (stdout: string): boolean =>
+  eventsOf(stdout).some((event) => event.type === 'assistant');
+
+export function parseClaudeStream(stdout: string): ParsedRun {
+  const events = eventsOf(stdout);
   return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf), ...claudeUsage(events) };
 }
