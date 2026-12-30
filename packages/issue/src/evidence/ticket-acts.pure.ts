@@ -51,8 +51,8 @@ const withUncertainLanding =
   (acts: readonly Act[], move: OwnMove): readonly Act[] => {
     const index = acts.findIndex((act) => mayBe(config, move, act) && sameLogin(act.actor, move.by) !== false);
     if (index === -1) return acts;
-    const doneBy = sameLogin(acts[index]?.actor, move.by) === true ? 'triage' : 'unclear';
-    return claimed(acts, index, { doneBy, move: move.id });
+    const isHalf = move.made === 'half' && sameLogin(acts[index]?.actor, move.by) === true;
+    return claimed(acts, index, { doneBy: isHalf ? 'triage' : 'unclear', move: move.id });
   };
 
 function actThatGithubHides({ open, closedAs }: TicketState, last: Act | undefined) {

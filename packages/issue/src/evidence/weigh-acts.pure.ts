@@ -4,7 +4,7 @@ import { stateLabel } from './landing.pure.ts';
 import type { Act, Weighed } from './move.types.ts';
 import type { Found, Question, Rules, Turn } from './weigh-acts.types.ts';
 
-const NOBODY_KNOWN: Found = { weight: 'doubts', what: 'GitHub does not say who moved it' };
+const NOBODY_KNOWN: Found = { weight: 'doubts', what: 'nobody can tell whether triage made the move' };
 
 const wasMovedAgain = ({ before, move }: Turn): boolean =>
   before.some((earlier) => earlier.move !== undefined && earlier.move !== move);

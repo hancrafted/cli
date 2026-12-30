@@ -20,7 +20,7 @@ interface Read {
   events(id: string): Promise<readonly TicketEvent[]>;
 }
 
-const NOBODY_KNOWS = 'got a move of which GitHub does not say who made it';
+const NOBODY_KNOWS = 'saw an act of which nobody can tell whether triage made it';
 
 function readOnce(tracker: Tracker, states: readonly TicketState[]): Read {
   const listed = new Map(states.map((state) => [state.id, state]));
@@ -40,10 +40,12 @@ async function settled({ config, records }: Asked, read: Read, move: OwnMove): P
     const ticket = await read.state(move.ticket);
     if (standsAsLeft({ config, move, ticket })) return { move, landed: timeOfMove(move) };
     const events = await read.events(move.ticket);
-    const moved = { config, move, acts: ticketActs({ config, ticket, events, moves: ownMoves(records) }) };
+    const acts = ticketActs({ config, ticket, events, moves: ownMoves(records) });
+    const moved = { config, move, acts };
     const landing = landingOf(moved);
     const reversal = reversalOf(moved);
-    const problem = landing?.doneBy === 'unclear' ? NOBODY_KNOWS : undefined;
+    const since = landing === undefined ? [] : acts.slice(acts.indexOf(landing));
+    const problem = since.some(({ doneBy }) => doneBy === 'unclear') ? NOBODY_KNOWS : undefined;
     return { move, landed: landing?.at, reversal, problem };
   } catch (error) {
     return { move, problem: `cannot be read: ${reasonOf(error)}` };

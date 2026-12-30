@@ -160,14 +160,24 @@ describe('failure cases', () => {
     [
       'when GitHub does not say who made the move of unknown end',
       { move: DONE, events: [closed(1, 'completed', { actor: undefined })] },
-      'GitHub does not say who moved it',
+      'nobody can tell whether triage made the move',
     ],
     [
       'when the record does not say who triage was',
       { move: { ...DONE, by: undefined }, events: [closed(1)] },
-      'GitHub does not say who moved it',
+      'nobody can tell whether triage made the move',
     ],
     ['of a move that GitHub does not show', { move: DONE, events: [] }, 'GitHub shows no end of the move'],
+    [
+      'of a closing after an own move of unknown end',
+      { move: DONE, events: [closed(9)] },
+      'nobody can tell whether triage made the move',
+    ],
+    [
+      'of a ready ticket that was closed after a closing of unknown end',
+      { move: landed(READY, 1), events: [labeled(1), closed(5)], later: DONE },
+      'nobody can tell whether triage made the move',
+    ],
     [
       'of a move that is made by half',
       { move: { ...READY, made: 'half' }, events: [labeled(1)] },
@@ -192,16 +202,11 @@ describe('edge cases', () => {
       { move: landed(DONE, 1), events: [closed(1), labeled(2, 'needs-refinement')] },
     ],
     ['a proposed closing of a ticket that waits again', { events: [labeled(1, 'needs-triage')] }],
-    ['an own closing of unknown end', { move: DONE, events: [closed(9)] }],
     ['an own ready ticket that stands', { move: landed(READY, 1), events: [unlabeled(1, 'needs-triage'), labeled(1)] }],
     ['a proposed closing that triage made later', { events: [closed(20)], later: landed(DONE, 20) }],
     [
       'a proposed ready that triage gave later and that was built',
       { to: 'ready-for-agent', events: [labeled(20), closed(30)], later: landed(READY, 20) },
-    ],
-    [
-      'an own ready ticket that a late own closing closed',
-      { move: landed(READY, 1), events: [labeled(1), closed(5)], later: DONE },
     ],
     [
       'an own ready ticket that was built and reopened',

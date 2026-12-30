@@ -49,9 +49,9 @@ const changedReason = async (): Promise<Subject> => {
 };
 
 describe('success cases', () => {
-  it('leaves the part on when the closing of a run without a record stands', async () => {
+  it('leaves the part on when the closing of a run with its record stands', async () => {
     // ARRANGE
-    const subject = withoutFirstRecord();
+    const subject = world();
     await triage(subject, 12);
     // ACT
     await triage(subject, 13);
@@ -61,6 +61,16 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('holds the part when the closing of a run without a record stands, because nobody knows whose it is', async () => {
+    // ARRANGE
+    const subject = withoutFirstRecord();
+    await triage(subject, 12);
+    // ACT
+    await triage(subject, 13);
+    // ASSERT
+    expect([12, 13].map((number) => subject.github.tickets.get(number)?.open)).toEqual([false, true]);
+  });
+
   it('holds the part when the closing of a run without a record was taken back', async () => {
     // ARRANGE
     const subject = withoutFirstRecord();

@@ -60,7 +60,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
 - A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
-- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`, also when you closed the ticket again or gave the label back. The output and `summary` say which ticket it was. The part is held too when GitHub does not show such a ticket, or does not say who made a move that triage had begun.
+- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`, also when you closed the ticket again or gave the label back. The output and `summary` say which ticket it was. The part is held too when GitHub does not show such a ticket, or cannot tell whether a move that triage had begun is its own.
 
 To find what you took back, triage lists the tickets once and reads the events only of its own tickets that changed after its last write. With 40 own moves of which 3 changed, these are 4 calls.
 
@@ -109,4 +109,4 @@ All of this has to be true first. Code checks only point 5, that `writes.comment
 
 After the switch, look at each ticket that triage closes, and at every fifth ready ticket that `summary` marks. One move that you take back holds the part.
 
-After a run that stopped or failed, wait 10 minutes before you act on its ticket by hand. Its move can still land in that time, and triage cannot tell your act from its own when both use the same GitHub user.
+After a run that stopped or failed, wait 10 minutes before you act on its ticket by hand. Its move can still land in that time. An act of yours that looks like that move is then `unknown`: it counts neither for nor against the part, and it holds the part until you set a new `since`.

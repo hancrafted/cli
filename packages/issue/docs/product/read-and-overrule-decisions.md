@@ -76,14 +76,14 @@ The closing and ready parts have their own lines:
 | Own ready move | Closed the ticket as completed. The label may go afterwards. | `confirmed` until you reopen it |
 | Own ready move | Closed it as not planned, or removed the label or gave another state before it was closed | `overruled` |
 | Any | Closed the ticket as a duplicate, or without a reason that GitHub tells | `unknown` |
-| Own move | Triage moved the ticket only by half, or does not know whether the move landed and GitHub shows none, or does not say who made it | `unknown` |
+| Own move | Triage moved the ticket only by half, or does not know whether the move landed and GitHub shows none, or a run ended before it knew whether it made the move | `unknown` |
 | Any | None of these | `open` |
 
 - `overruled` stays. One act of yours that overrules a decision counts whatever comes later: a move of triage, or your own closing as proposed. `unknown` counts for nothing.
 - The order of the acts counts, as GitHub gives it. A closing before the ready label of triage confirms nothing.
 - A move of triage never confirms or overrules a decision. After a later move of triage, what you do can still overrule an earlier decision, but no longer confirm it.
 - A pull request that GitHub does not link to the ticket is not found. When you close a ticket by hand after such a merge, the closing counts as `confirmed`.
-- Triage and you often use the same GitHub user. Triage knows its own moves by its records and by the times of GitHub, not by the user. An act within 10 minutes after a move of unknown end counts as the move of triage when triage had begun to send it, the user is the same, and the reason or the label is the one that triage would have written. So wait 10 minutes before you act on such a ticket.
+- Triage and you often use the same GitHub user. Triage knows its own moves by its records and by the times of GitHub, not by the user. When a run died or GitHub gave no answer, a move can still land in the next 10 minutes. An act in that time that looks like the move is `unknown`, also with your own user, because nobody can tell whose it is. It confirms and overrules nothing, and it holds the part until you set a new `since`. So wait 10 minutes before you act on such a ticket.
 - The clock of your machine and the clock of GitHub can differ. Triage therefore takes the times of GitHub wherever it has them, and with a clock that is minutes off, those 10 minutes and `since` are off by the same time.
 
 To overrule triage, remove or replace the label, or reopen the ticket. A later run does not set the label again and never closes that ticket again.

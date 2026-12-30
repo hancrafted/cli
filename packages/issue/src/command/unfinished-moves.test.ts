@@ -103,8 +103,20 @@ describe('failure cases', () => {
     expect(actual).toBe(true);
     expect((await summaryOf(subject)).held).toEqual([
       expect.stringContaining(
-        'ticket 12, which triage moved to done, got a move of which GitHub does not say who made it',
+        'ticket 12, which triage moved to done, saw an act of which nobody can tell whether triage made it',
       ),
+    ]);
+  });
+
+  it('holds the part after a move of unknown end, also when GitHub names the login of triage', async () => {
+    // ARRANGE
+    const subject = await diesAt(CLOSE, 'GitHub');
+    // ACT
+    const actual = await triageAnother(subject);
+    // ASSERT
+    expect(actual).toBe(true);
+    expect((await summaryOf(subject)).tickets[0]?.unfinishedMoves).toMatchObject([
+      { verdicts: { closing: 'unknown' } },
     ]);
   });
 

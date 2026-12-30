@@ -190,7 +190,7 @@ describe('edge cases', () => {
     const subject = world(READY);
     for (const number of [21, 22, 23, 24, 25]) {
       subject.github.add(number);
-      if (number === 23) subject.github.before.set('issue view 23', () => cutOffAfterTheMove(subject, 23));
+      if (number === 25) subject.github.before.set('issue view 25', () => cutOffAfterTheMove(subject, 25));
       await subject.run('triage', String(number), '--write');
       subject.github.failures.clear();
       await subject.spend(60_000);

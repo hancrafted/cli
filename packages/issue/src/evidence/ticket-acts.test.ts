@@ -65,11 +65,20 @@ describe('success cases', () => {
     // ACT
     const actual = actsOf(moves, [closed(120)]);
     // ASSERT
-    expect(actual).toEqual([['closed', 'triage', 'second']]);
+    expect(actual).toEqual([['closed', 'unclear', 'second']]);
   });
 });
 
 describe('failure cases', () => {
+  it('does not know whose closing came after a move of unknown end, also with the same login', () => {
+    // ARRANGE
+    const moves = [unknownEnd('one', 0)];
+    // ACT
+    const actual = actsOf(moves, [closed(1)]);
+    // ASSERT
+    expect(actual).toEqual([['closed', 'unclear', 'one']]);
+  });
+
   it.each([
     ['from before the move', closed(-1), '12'],
     ['from 10 minutes and a second after the move', closed(TEN_MINUTES + 1), '12'],
