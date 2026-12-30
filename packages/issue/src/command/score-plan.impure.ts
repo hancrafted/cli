@@ -10,7 +10,7 @@ import { columnsOf, readingText, rulesOf, ticketHashesOf, ticketsReadAnew } from
 import { differencesFrom, hashesThatDiffer } from '../score/differences.pure.ts';
 import { ANSWERS_FILE } from '../score/answers.pure.ts';
 import { loadAnswers, loadResult, loadSet } from '../score/files.impure.ts';
-import { exposedKeyProblem, requestyKey } from '../score/requesty-key.pure.ts';
+import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
 import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
 import { headCommit } from '../triage/commit.impure.ts';
@@ -171,9 +171,6 @@ async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan>
 function refuseJev({ ports }: ScoreRequest): void {
   if (ports.jev?.live !== true) {
     throw new Error('--jev calls requesty.ai, which costs money; set EVALS_LIVE=1 to opt in');
-  }
-  if (requestyKey(ports.machine.variables) === undefined) {
-    throw new Error('--jev needs a key of requesty.ai in REQUESTY_API_KEY');
   }
 }
 

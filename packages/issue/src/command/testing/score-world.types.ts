@@ -18,6 +18,8 @@ export interface World {
   readonly seed?: MemorySeed;
   readonly live?: boolean;
   readonly apiKey?: string;
+  readonly keychain?: Readonly<Record<string, string>>;
+  readonly keychainAsked?: (service: string) => void;
   readonly fetch?: typeof fetch;
   readonly files?: Readonly<Record<string, string>>;
   readonly beforeWrite?: (path: string) => void;

@@ -5,7 +5,7 @@ import type { TicketText } from '../ticket/ticket.types.ts';
 import type { Classification } from './classifier.types.ts';
 import type { JevQuestion, Questions } from './jev.types.ts';
 
-export const JEV_MODEL = 'typesafe/jev-1.14.0';
+export const JEV_MODEL = 'typesafe/jev-1.16.0';
 
 const NAMED_FROM = 0.5;
 

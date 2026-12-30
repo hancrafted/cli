@@ -90,25 +90,21 @@ When the result cannot be written, the command says so at once, starts no furthe
 
 ## Ask Jev
 
-Jev is a classifier that answers typed questions and writes no text. `--jev` sends title and body of each case to `typesafe/jev-1.14.0` through requesty.ai. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answers go only into the result and the report. The result is written after each case. After 3 failed requests in a row, no further case is asked. A second `--jev` asks only the cases that have no answer yet. A refusal of Jev or an answer without a valid choice is an answer: it stays wrong. With another config or another model of Jev, all cases are asked again and the older answers are dropped.
+Jev is a classifier that answers typed questions and writes no text. `--jev` sends title and body of each case to `typesafe/jev-1.16.0` through requesty.ai. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answers go only into the result and the report. The result is written after each case. After 3 failed requests in a row, no further case is asked. A second `--jev` asks only the cases that have no answer yet. A refusal of Jev or an answer without a valid choice is an answer: it stays wrong. With another config or another model of Jev, all cases are asked again and the older answers are dropped.
 
-This is a step of its own because [an isolated agent can read the environment of other processes](../../../../docs/product/run-an-agent-isolated.md#what-it-does-not-protect) of the same user. Every agent run of `hancrafted issue` refuses to start while `REQUESTY_API_KEY` is in its environment. That does not see a key in another shell, so do this:
+The command reads the key from your login keychain, once and only when a case is left to ask. The key then stays in the memory of the command and goes only to requesty.ai. Store it once:
 
-1. Wait until no agent runs on this machine, in any window.
-2. Read the key into a variable of the shell that is not exported. `read -rs` shows nothing, and the key does not get into the history:
+```sh
+security add-generic-password -U -a "$USER" -s hancrafted-requesty -T "" -w
+```
 
-   ```sh
-   read -rs requesty_key
-   ```
+`-w` must be the last option and have no value: `security` then asks for the key, so it does not get into the history of your shell. `-T ""` trusts no program, so macOS asks you before the key is read. Choose "Allow". After "Always Allow", or without `-T ""`, every program of your user can read the key without a question. Answer within a minute, else the command stops without a request. Give the key a low spending limit at requesty.ai, and allow it `typesafe/jev-1.16.0`.
 
-3. Give it to this one command, then remove it:
+```sh
+EVALS_LIVE=1 hancrafted issue score labels --jev <result.json>
+```
 
-   ```sh
-   EVALS_LIVE=1 REQUESTY_API_KEY="$requesty_key" hancrafted issue score labels --jev <result.json>
-   unset requesty_key
-   ```
-
-Do not use `export`, and do not type the key into the command line.
+A key in `REQUESTY_API_KEY` is used instead of the one in the keychain. That is the only way on a system other than macOS. [An isolated agent can read the environment of other processes](../../../../docs/product/run-an-agent-isolated.md#what-it-does-not-protect) of the same user, so do this only where no agent runs, and do not use `export`. Every agent run of `hancrafted issue` refuses to start while `REQUESTY_API_KEY` is in its environment.
 
 On status 429 the command waits as `Retry-After` says, at most three times and never longer than 10 minutes. After one status of 500 or above, or one request without an answer for 60 seconds, it tries once more. The wait does not count as duration. An answer that cannot be read is reported by a fixed sentence and never quoted.
 

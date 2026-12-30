@@ -92,6 +92,16 @@ function standingsIn(fs: Fs): readonly LedgerEntry[] {
   });
 }
 
+const jevAccessOf = ({ live = true, fetch: send = offline, keychain = {}, keychainAsked }: World) => ({
+  live,
+  fetch: send,
+  savedPassword: async ({ service }: { readonly service: string }) => {
+    keychainAsked?.(service);
+    return keychain[service];
+  },
+  stopAfter: () => new AbortController().signal,
+});
+
 export async function score(world: World = {}) {
   const paths: string[] = [];
   const ports = portsOf({ ...world, beforeWrite: (path) => (paths.push(path), world.beforeWrite?.(path)) });
@@ -102,11 +112,7 @@ export async function score(world: World = {}) {
     err: (text) => void (told.err += text),
     readStdin: async () => '',
   };
-  const jev = {
-    live: world.live ?? true,
-    fetch: world.fetch ?? offline,
-    stopAfter: () => new AbortController().signal,
-  };
+  const jev = jevAccessOf(world);
   const command = createIssueCommand(
     { ...ports, agentHarness: unused(), checkWorkshop: memoryCheckWorkshop(), scoreHarness: agentHarness, jev },
     { version: world.version ?? '1.2.3' },

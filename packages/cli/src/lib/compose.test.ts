@@ -254,15 +254,9 @@ describe('failure cases', () => {
         problem: '--jev calls requesty.ai, which costs money; set EVALS_LIVE=1 to opt in',
       },
       {
-        what: 'calls no classifier without a key',
+        what: 'takes the opt-in for the classifier from the environment',
         argv: ['--jev', 'x.json'],
         variables: { EVALS_LIVE: '1' },
-        problem: '--jev needs a key of requesty.ai in REQUESTY_API_KEY',
-      },
-      {
-        what: 'takes the opt-in and the key for the classifier from the environment',
-        argv: ['--jev', 'x.json'],
-        variables: { EVALS_LIVE: '1', REQUESTY_API_KEY: 'made-up' },
         problem: 'there is no file /project/x.json',
       },
     ])('$what', async ({ argv, variables, problem }) => {

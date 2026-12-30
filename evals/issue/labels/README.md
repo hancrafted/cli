@@ -12,10 +12,10 @@ An installed `hancrafted` can be older than the config, so run the command from 
 EVALS_LIVE=1 node packages/cli/src/main.ts issue score labels --model <name>
 EVALS_LIVE=1 node packages/cli/src/main.ts issue score labels --continue <result.json>
 node packages/cli/src/main.ts issue score labels --rescore <result.json>
-EVALS_LIVE=1 REQUESTY_API_KEY="$requesty_key" node packages/cli/src/main.ts issue score labels --jev <result.json>
+EVALS_LIVE=1 node packages/cli/src/main.ts issue score labels --jev <result.json>
 ```
 
-Read [how to pass the key](../../../packages/issue/docs/product/score-the-labels.md#ask-jev) before the last one.
+Read [how to store the key](../../../packages/issue/docs/product/score-the-labels.md#ask-jev) before the last one.
 
 ## Build the set again
 
