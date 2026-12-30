@@ -1,5 +1,5 @@
-import { spawn } from 'node:child_process';
-import { chmodSync, existsSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
 import { constants } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -23,19 +23,28 @@ chmodSync('closed', 0);
 setTimeout(() => writeFileSync('pids', process.pid + ' ' + child.pid), 300);
 `;
 
-const callerOf = (agent: string, owner = ''): string => `
+const KEEPS_WRITING = `
+const { mkdirSync, writeFileSync } = require('node:fs');
+const folder = process.cwd();
+let count = 0;
+process.on('uncaughtException', () => undefined);
+setInterval(() => mkdirSync(folder + '/copy/' + (count += 1), { recursive: true }), 1);
+setTimeout(() => writeFileSync('pids', process.pid + ' ' + process.pid), 300);
+`;
+
+const callerOf = (agent: string, { owner = '', limit = 'timeoutMilliseconds: 60_000' } = {}): string => `
 import { nodePorts } from ${JSON.stringify(PORTS)};
 const { fs, proc, machine } = nodePorts();
 ${owner}
 const folder = fs.makeTemporaryDirectory('signal-test-');
 const args = ['-e', ${JSON.stringify(agent)}];
 const request = { command: process.execPath, args, cwd: folder, environment: machine.baseEnvironment() };
-void proc.run({ ...request, output: 'capture', timeoutMilliseconds: 60_000 }).then(() => console.log('went on'));
+void proc.run({ ...request, output: 'capture', ${limit} }).then(() => console.log('went on'));
 const wait = setInterval(() => {
   const read = fs.read(folder + '/pids');
   if (read.kind !== 'text' || !/^\\d+ \\d+$/.test(read.text)) return;
   clearInterval(wait);
-  console.log(JSON.stringify({ folder, pids: read.text.split(' ').map(Number) }));
+  console.log(JSON.stringify({ folder, pids: [...new Set(read.text.split(' ').map(Number))] }));
 }, 20);
 `;
 
@@ -62,9 +71,10 @@ async function stopped(script: string, ...signals: readonly NodeJS.Signals[]) {
   }
   const code = await ended;
   const left = { alive: started.pids.filter((pid) => proc.isAlive(pid)), folder: existsSync(started.folder) };
+  for (const pid of left.alive) process.kill(pid, 'SIGKILL');
   if (left.folder) {
-    chmodSync(`${started.folder}/closed`, 0o700);
-    rmSync(started.folder, { recursive: true });
+    spawnSync('chmod', ['-R', 'u+rwX', started.folder]);
+    rmSync(started.folder, { recursive: true, maxRetries: 3 });
   }
   return { code, left, wentOn: out.includes('went on') };
 }
@@ -83,6 +93,15 @@ describe.skipIf(process.platform === 'win32')('failure cases', () => {
       expect(actual).toMatchObject({ code: 128 + constants.signals[signal], left: NOTHING, wentOn: false });
     },
   );
+
+  it('ends a child without a time limit too, so that it writes nothing into a removed folder', async () => {
+    // ARRANGE
+    const script = callerOf(KEEPS_WRITING, { limit: '' });
+    // ACT
+    const actual = await stopped(script, 'SIGTERM');
+    // ASSERT
+    expect(actual).toMatchObject({ code: 143, left: NOTHING, wentOn: false });
+  });
 
   it('kills a group that ignores SIGTERM after a while', async () => {
     // ARRANGE
@@ -110,7 +129,7 @@ describe.skipIf(process.platform === 'win32')('failure cases', () => {
     // ARRANGE
     const owner = 'machine.onInterrupt(() => setTimeout(() => process.exit(7), 1000));';
     // ACT
-    const actual = await stopped(callerOf(agentThat(SLEEPS), owner), 'SIGTERM');
+    const actual = await stopped(callerOf(agentThat(SLEEPS), { owner }), 'SIGTERM');
     // ASSERT
     expect(actual).toMatchObject({ code: 7, left: { alive: [], folder: true }, wentOn: true });
   });

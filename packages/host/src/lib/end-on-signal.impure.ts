@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type ChildProcess } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { constants } from 'node:os';
 import { signalGroup } from './process-group.impure.ts';
@@ -14,6 +14,8 @@ const POLL_MILLISECONDS = 50;
 const SIGNAL_EXIT_CODE_BASE = 128;
 
 const groups = new Set<number>();
+
+const childrenWithoutGroup = new Set<ChildProcess>();
 
 const folders = new Set<string>();
 
@@ -32,6 +34,7 @@ function removeFolder(folder: string): void {
 
 function end(signal: EndSignal): void {
   for (const group of groups) signalGroup(group, 'SIGKILL');
+  for (const child of childrenWithoutGroup) child.kill('SIGKILL');
   for (const folder of folders) removeFolder(folder);
   process.exit(SIGNAL_EXIT_CODE_BASE + constants.signals[signal]);
 }
@@ -41,9 +44,10 @@ function onSignal(signal: EndSignal): void {
   ending = process.listenerCount(signal) === 1;
   for (const group of groups) signalGroup(group, 'SIGTERM');
   if (!ending) return;
+  for (const child of childrenWithoutGroup) child.kill('SIGTERM');
   const started = Date.now();
   setInterval(() => {
-    const alive = [...groups].some((group) => signalGroup(group, 0));
+    const alive = childrenWithoutGroup.size > 0 || [...groups].some((group) => signalGroup(group, 0));
     if (!alive || Date.now() - started >= GRACE_MILLISECONDS) end(signal);
   }, POLL_MILLISECONDS);
 }
@@ -62,6 +66,11 @@ export function trackGroup(pid: number): void {
 export function forgetGroup(pid: number): void {
   groups.delete(pid);
   listenWhileNeeded();
+}
+
+export function trackChildWithoutGroup(child: ChildProcess): void {
+  childrenWithoutGroup.add(child);
+  child.once('close', () => childrenWithoutGroup.delete(child));
 }
 
 export function trackFolder(realFolder: string): void {

@@ -2,7 +2,7 @@ import { spawn, spawnSync, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import { forgetGroup, isEnding, trackGroup } from './end-on-signal.impure.ts';
+import { forgetGroup, isEnding, trackChildWithoutGroup, trackGroup } from './end-on-signal.impure.ts';
 import { armDeadline, signalGroup } from './process-group.impure.ts';
 import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 
@@ -24,7 +24,11 @@ function launch(request: ProcessRequest, platform: string) {
 function launchTracked(request: ProcessRequest, platform: string) {
   const child = launch(request, platform);
   const { pid } = child;
-  if (pid === undefined || !isDetached(request, platform)) return { child, endGroup: () => undefined };
+  if (pid === undefined) return { child, endGroup: () => undefined };
+  if (!isDetached(request, platform)) {
+    trackChildWithoutGroup(child);
+    return { child, endGroup: () => undefined };
+  }
   trackGroup(pid);
   const endGroup = (): void => {
     signalGroup(pid, 'SIGKILL');
