@@ -164,6 +164,7 @@ You work on GitHub as usual. `summary` reads the labels and the state and derive
 | Only labels that triage set, in any run | `open` while the ticket waits; then `confirmed` when they are the proposed ones, else `overruled` |
 | A label that you chose | `confirmed` when the labels of the field are exactly the proposed ones, else `overruled` |
 
+- Triage sets a label of a field only while the ticket carries none of the field. So when a later run set a label again, somebody had removed it, and it counts as gone for the decisions from before, also while the ticket carries it.
 - Triage never overrules itself: when a later run proposes something else and nobody touched the label, the label stays and the verdict stays `open`.
 - When you remove or replace a label of triage, the decision that set it is `overruled`. A later decision that proposes what you chose is `confirmed`. When you left the field without a label, a later `none` is judged as a proposed `none`, and a later empty list gets no verdict.
 - Such a later decision agrees with you. From then on, a label that is gone counts only against a decision that proposes it again.

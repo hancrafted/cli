@@ -28,10 +28,10 @@ function goneLabels(history: History, named: Named): Pick<FieldEvidence, 'gone' 
   const from = agreedAt(history, named);
   const before = set.filter(({ at }) => at <= current.at);
   const inQuestion = [...proposed, ...before.filter(({ at }) => at >= from).flatMap(({ labels }) => labels)];
+  const setLater = set.filter(({ at }) => at > current.at).flatMap(({ labels }) => labels);
+  const wasRemoved = (label: string): boolean => !hasLabel(ticket.labels, label) || hasLabel(setLater, label);
   const gone = (labels: readonly string[]): readonly string[] =>
-    labelsOfField(named.field, labels).filter(
-      (label) => !hasLabel(ticket.labels, label) && hasLabel(inQuestion, label),
-    );
+    labelsOfField(named.field, labels).filter((label) => wasRemoved(label) && hasLabel(inQuestion, label));
   const { set: surely, perhapsSet } = labelsBefore(before);
   return { gone: gone(surely), perhapsGone: gone(perhapsSet) };
 }

@@ -43,6 +43,20 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('counts a label as gone that a later run set again, although the ticket carries it', () => {
+    // ARRANGE
+    const set = [
+      { at: 3, labels: ['security'], certain: true },
+      { at: 4, labels: ['security'], certain: true },
+    ];
+    const current = { at: 3, proposal: proposing('security') };
+    const ticket = waitingTicket({ labels: ['needs-triage', 'security'] });
+    // ACT
+    const actual = goneOf({ set, current, ticket });
+    // ASSERT
+    expect(actual).toEqual(['security']);
+  });
+
   it('takes an earlier decision that does not know the field for no agreement', () => {
     // ARRANGE
     const changes = { earlier: [{ at: 2, proposal: { fields: {} } }] };
