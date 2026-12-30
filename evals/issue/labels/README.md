@@ -55,6 +55,12 @@ The folders below `evals/` in the history of `skills` up to the pinned commit ar
 
 A change of the config or of the skill that rests on the misses of a set makes that set seen: its next score is higher than the score on tickets that nobody read. Measure such a change on tickets that were not used. 19 are left in the population, so the next set needs newly closed tickets.
 
+## What this set showed
+
+On 2026-12-30 GitHub Copilot with `claude-sonnet-5.5` reached 30 of 40 for the type and 33 of 40 for the domain, so it met neither bar. Two answers were refused because the skill showed an empty list where a domain needs `none`. The skill was corrected after that run, and nothing was changed because of what a ticket of this set says.
+
+The type of a ticket comes from the prefix of its commits, which is a weak key: the two blind readers, who saw the change itself, agree with it in 33 and 34 of 40, and with each other in 38. The domain is a sound key: they agree with it in 40 and 39.
+
 ## Labels that were read blind
 
 Before the first run on this set, two agents labelled all 40 tickets by the config alone. They saw the ticket and its commits, and neither the labels of the history nor the answers of the other. Where both were sure and gave the same label, and the history gave another one, `corrections.json` holds their label.
