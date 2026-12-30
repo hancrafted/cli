@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { AbsolutePath, Fs, Ports } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { parseSet } from './set.pure.ts';
@@ -35,26 +35,13 @@ export function loadResult(fs: Fs, file: AbsolutePath): ScoreResult {
   return resultFrom(jsonOf(textOf(fs, file), file));
 }
 
-interface Copied {
-  readonly cwd: AbsolutePath;
-  readonly folder: AbsolutePath;
-  readonly commit: string;
-}
-
-function insideOf(cwd: AbsolutePath, folder: AbsolutePath): string | undefined {
-  const inside = relative(cwd, folder);
-  if (inside.startsWith('..') || isAbsolute(inside)) return undefined;
-  return inside || '.';
-}
-
-export async function refuseAnswerKey(ports: Pick<Ports, 'proc' | 'machine'>, { cwd, folder, commit }: Copied) {
-  const path = insideOf(cwd, folder);
-  const environment = ports.machine.baseEnvironment({}, (name) => name.startsWith('GIT_'));
-  const args = ['ls-tree', '-r', '--name-only', commit, '--', path ?? '.'];
-  const listed = await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
-  if (listed.code !== 0) throw new Error(`cannot read the commit ${commit} of the set: ${listed.stderr.trim()}`);
-  if (path !== undefined && listed.stdout.trim() !== '') {
-    throw new Error(`the commit ${commit} holds the answer key in ${path}, so the agent could read it`);
+export function writeResult(fs: Fs, file: AbsolutePath, result: ScoreResult): void {
+  try {
+    fs.makeDirectory(dirname(file) as AbsolutePath, false);
+    fs.write(file, `${JSON.stringify(result, undefined, 2)}\n`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`cannot write the result ${file}: ${reason}`, { cause: error });
   }
 }
 

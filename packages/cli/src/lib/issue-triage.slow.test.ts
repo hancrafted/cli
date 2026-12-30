@@ -133,6 +133,27 @@ function fakeKeychain(): void {
   security('add-generic-password', '-a', 'someone', '-s', 'hancrafted-isolated-copilot', '-w', TOKEN, file);
 }
 
+function commitAll(message: string): string {
+  git('add', '--all');
+  git('commit', '--quiet', '--message', message);
+  return git('rev-parse', 'HEAD').trim();
+}
+
+function putSet(folder: string, codeAt: string): void {
+  const set = { codeAt, bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] };
+  put(join(folder, 'set.json'), JSON.stringify(set));
+  put(join(folder, 'corrections.json'), '[]');
+}
+
+function putKeyIntoTheProject(root: string): void {
+  const inside = join(project, 'nested/evals/issue/labels');
+  putSet(inside, 'abc1234');
+  const withKey = commitAll('an older key');
+  putSet(inside, withKey);
+  putSet(join(root, 'copy'), withKey);
+  commitAll('the key');
+}
+
 function buildProject(): void {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'issue-triage-')));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
@@ -143,12 +164,11 @@ function buildProject(): void {
   put(join(project, 'issue-triage.config.yaml'), CONFIG);
   put(join(project, 'tickets.json'), JSON.stringify(TICKETS));
   git('init', '--quiet');
-  git('add', '--all');
-  git('commit', '--quiet', '--message', 'first');
-  const codeAt = git('rev-parse', 'HEAD').trim();
+  const codeAt = commitAll('first');
   const set = { codeAt, bars: { type: 2 }, keywords: {}, cases: [scoreCase(1), scoreCase(2)] };
   put(join(root, 'labels/set.json'), JSON.stringify(set));
   put(join(root, 'labels/corrections.json'), '[]');
+  putKeyIntoTheProject(root);
   fakeKeychain();
 }
 
@@ -188,18 +208,41 @@ describe('success cases', () => {
     expect([git('status', '--porcelain'), readdirSync(project).sort()]).toEqual(['', files]);
   });
 
-  it.runIf(onMac)('scores the cases of a set with an agent that ran in a copy of the commit of the set', () => {
+  it.runIf(onMac)('scores the cases of a set with a stand-in that ran in a copy of the commit of the set', () => {
     // ARRANGE
-    const expected = '| type | agent | 2 of 2 | 2 of 2 | 2 of 2 | yes |';
+    const expected = '| type | agent | 2 of 2 | 2 of 2 | not judged | no |';
     // ACT
-    const run = score(project, '--set', '../labels');
+    const run = score(project, '--set', '../labels', '--model', 'm');
     // ASSERT
-    expect([run.status, run.stdout.split('\n')]).toEqual([0, expect.arrayContaining([expected])]);
+    expect([run.status, run.stdout.split('\n')]).toEqual([1, expect.arrayContaining([expected])]);
+    expect(run.stdout).toContain('Stand-in: a script answered in place of copilot.');
     expect(git('status', '--porcelain')).toBe('');
   });
 });
 
 describe('failure cases', () => {
+  it.runIf(onMac).each([
+    ['the working directory above the set', '.', 'nested/evals/issue/labels'],
+    ['a working directory below the root', 'nested', 'evals/issue/labels'],
+    ['a copy of the set outside', '.', '../copy'],
+  ])('starts no agent on a commit that holds the answer key, with %s', (_what, folder, set) => {
+    // ARRANGE
+    const expected = 'holds the answer key in nested/evals/issue/labels/';
+    // ACT
+    const run = score(
+      join(project, folder),
+      '--set',
+      set,
+      '--model',
+      'm',
+      '--config',
+      join(project, 'issue-triage.config.yaml'),
+    );
+    // ASSERT
+    expect([run.status, run.stdout]).toEqual([2, '']);
+    expect(run.stderr).toContain(expected);
+  });
+
   it.runIf(onMac)('exits 1 for a proposal with a quote that the ticket does not hold', () => {
     // ARRANGE
     const problem =
@@ -237,7 +280,7 @@ describe('edge cases', () => {
     // ARRANGE
     const expected = 'issue score: the set has no case "case-99"';
     // ACT
-    const run = score(sourceTreeRoot(), '--only', 'case-99');
+    const run = score(sourceTreeRoot(), '--model', 'm', '--only', 'case-99');
     // ASSERT
     expect([run.status, run.stderr.split('\n')[0]]).toEqual([2, expected]);
   });

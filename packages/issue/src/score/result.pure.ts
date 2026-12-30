@@ -1,8 +1,8 @@
-import { anyText, filledText, listOf, mapOf, objectOf, trueOrFalse } from '../config/shape.pure.ts';
+import { anyText, filledText, isRecord, listOf, mapOf, objectOf, oneOf, trueOrFalse } from '../config/shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { ScoreResult } from './score.types.ts';
 
-const optionalText: Check = (value, path) => (value === null ? [] : anyText(value, path));
+const effort: Check = (value, path) => (value === null ? [] : anyText(value, path));
 
 const texts = listOf(anyText);
 
@@ -12,27 +12,36 @@ const measured = { milliseconds: amount, usage: mapOf(amount) };
 
 const choice = objectOf({ required: { value: anyText, reason: anyText, quote: anyText } });
 
-const agentRun = objectOf({
-  required: {},
+const runShape = objectOf({
+  required: { kind: oneOf('proposed', 'refused', 'run-failed') },
   optional: { ...measured, problems: texts, proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }) },
 });
+
+const agentRun: Check = (value, path) => {
+  const problems = runShape(value, path);
+  if (problems.length > 0 || !isRecord(value)) return problems;
+  const needed = value.kind === 'proposed' ? 'proposal' : 'problems';
+  return Object.hasOwn(value, needed) ? [] : [`${path}: a run of the kind "${String(value.kind)}" needs "${needed}"`];
+};
 
 const jevRun = objectOf({ required: {}, optional: { ...measured, problems: texts, labels: mapOf(texts) } });
 
 const resultShape = objectOf({
   required: {
     at: filledText,
-    set: filledText,
-    config: filledText,
-    skill: filledText,
-    agent: filledText,
-    model: optionalText,
-    effort: optionalText,
+    hancrafted: filledText,
+    hashes: objectOf({ required: { set: filledText, config: filledText, skill: filledText, message: filledText } }),
+    agent: oneOf('copilot', 'claude'),
+    standIn: trueOrFalse,
+    model: filledText,
+    effort,
     codeAt: filledText,
-    jev: trueOrFalse,
     selected: texts,
     complete: trueOrFalse,
-    results: mapOf(objectOf({ required: { agent: agentRun }, optional: { jev: jevRun } })),
+    results: mapOf(objectOf({ required: { agent: agentRun }, optional: { earlier: listOf(agentRun) } })),
+  },
+  optional: {
+    jev: objectOf({ required: { at: filledText, model: filledText, config: filledText, answers: mapOf(jevRun) } }),
   },
 });
 

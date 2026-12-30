@@ -77,10 +77,15 @@ function caseProblems({ bars, cases }: ScoreSet, config: TriageConfig): readonly
   return [...twice, ...each];
 }
 
-function fieldProblems({ bars }: ScoreSet, { fields }: TriageConfig): readonly string[] {
-  return Object.keys(bars)
+function fieldProblems({ bars, cases }: ScoreSet, { fields }: TriageConfig): readonly string[] {
+  const unknown = Object.keys(bars)
     .filter((name) => !Object.hasOwn(fields, name))
     .map((name) => `set.bars.${name}: the config has no field ${JSON.stringify(name)}`);
+  const expected = new Set(cases.flatMap((each) => Object.keys(each.expected)));
+  const barless = [...expected]
+    .filter((name) => !Object.hasOwn(bars, name))
+    .map((name) => `set.bars: has no bar for the field ${JSON.stringify(name)} that a case expects`);
+  return [...unknown, ...barless];
 }
 
 function correctionProblems(correction: Correction, path: string, known: Known): readonly string[] {
@@ -116,8 +121,8 @@ export function parseSet(documents: { set: unknown; corrections: unknown }, conf
   if (shape.length > 0) return refused(shape);
   const set = documents.set as ScoreSet;
   const corrections = documents.corrections as readonly Correction[];
-  const unknownFields = fieldProblems(set, config);
-  if (unknownFields.length > 0) return refused(unknownFields);
+  const wrongFields = fieldProblems(set, config);
+  if (wrongFields.length > 0) return refused(wrongFields);
   const problems = [...caseProblems(set, config), ...allCorrectionProblems(corrections, { set, config })];
   return problems.length === 0 ? { kind: 'parsed', set, corrections } : refused(problems);
 }

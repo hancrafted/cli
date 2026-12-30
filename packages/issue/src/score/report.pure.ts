@@ -1,47 +1,34 @@
 import { printable } from '../command/printable.pure.ts';
+import { hasAnswer } from './agent-run.pure.ts';
+import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
-import type { Correction, Expectation, ScoreCase, Tally } from './score.types.ts';
-import { casesOf, isPartial, spendingOf, talliesOf, unprovenOf } from './tally.pure.ts';
+import { headLines } from './report-head.pure.ts';
+import type { AgentRun, Correction, Expectation, ScoreCase, Tally } from './score.types.ts';
+import { agentSpendingOf, casesOf, isJudged, jevSpendingOf, talliesOf, unprovenOf } from './tally.pure.ts';
 import type { Scored, Spending } from './tally.types.ts';
 
-type Cost = ReturnType<typeof spendingOf>;
+type Cost = ReturnType<typeof agentSpendingOf>;
 
 const section = (title: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : ['', `## ${title}`, '', ...lines];
 
-function headLines(scored: Scored): readonly string[] {
-  const { result, set } = scored;
-  const have = casesOf(scored).filter((each) => result.results[each.id] !== undefined).length;
-  const lines = [
-    '# Triage score',
-    '',
-    printable(
-      `Run of ${result.at}: agent ${result.agent}, model ${result.model ?? 'default'}, effort ${result.effort ?? 'default'}.`,
-    ),
-    printable(
-      `Code at ${result.codeAt}. Set ${result.set.slice(0, 12)}, config ${result.config.slice(0, 12)}, skill ${result.skill.slice(0, 12)}.`,
-    ),
-  ];
-  if (isPartial(scored)) {
-    lines.push('', `Partial run: --only ran ${result.selected.length} of ${set.cases.length} cases. No bar is judged.`);
-  }
-  if (have < result.selected.length) {
-    lines.push(
-      '',
-      `Incomplete: ${have} of ${result.selected.length} cases have a result. A case without one is wrong.`,
-    );
-  }
-  return lines;
-}
+const tallyLine = (judged: boolean, { field, scorer, before, after, outOf, bar, met }: Tally): string =>
+  `| ${printable(field)} | ${scorer} | ${before} of ${outOf} | ${after} of ${outOf} | ${judged ? `${bar} of ${outOf}` : 'not judged'} | ${met ? 'yes' : 'no'} |`;
 
-const tallyLine = (partial: boolean, { field, scorer, before, after, outOf, bar, met }: Tally): string =>
-  `| ${printable(field)} | ${scorer} | ${before} of ${outOf} | ${after} of ${outOf} | ${partial ? 'not judged' : `${bar} of ${outOf}`} | ${met ? 'yes' : 'no'} |`;
+function commonestLine({ set, config }: Scored): string {
+  const named = Object.entries(commonestLabels(set, config)).map(
+    ([field, values]) => `${values.join(', ') || 'nothing'} for ${field}`,
+  );
+  return printable(`Always the commonest names ${named.join(' and ')} in every case.`);
+}
 
 function scoreLines(scored: Scored): readonly string[] {
   return [
     '| field | scorer | before corrections | after corrections | bar | met |',
     '| --- | --- | --- | --- | --- | --- |',
-    ...talliesOf(scored).map((tally) => tallyLine(isPartial(scored), tally)),
+    ...talliesOf(scored).map((tally) => tallyLine(isJudged(scored), tally)),
+    '',
+    commonestLine(scored),
   ];
 }
 
@@ -58,10 +45,10 @@ function reportedCost({ dollars, premiumRequests, runs }: Cost): string {
   return parts.length === 0 ? 'not reported' : parts.join(', ');
 }
 
-const computedCost = ({ computedDollars }: Cost): string =>
+const computedCost = ({ computedDollars, runs }: Cost): string =>
   computedDollars === undefined
     ? 'not reported'
-    : `${computedDollars.toFixed(6)} dollars, computed from 0.042 dollars per million input tokens plus 5%`;
+    : `${computedDollars.sum.toFixed(6)} dollars for the ${computedDollars.runs} of ${runs} cases with a usage, computed from 0.042 dollars per million input tokens plus 5%`;
 
 function costLine(name: string, cost: Cost, dollars: string): string {
   const seconds =
@@ -71,13 +58,13 @@ function costLine(name: string, cost: Cost, dollars: string): string {
 }
 
 function costLines({ result }: Scored): readonly string[] {
-  const agent = spendingOf(result, 'agent');
-  const jev = spendingOf(result, 'jev');
+  const agent = agentSpendingOf(result);
+  const jev = result.jev === undefined ? undefined : jevSpendingOf(result.jev);
   return [
     '| scorer | input tokens | cached input tokens | output tokens | median duration | cost |',
     '| --- | --- | --- | --- | --- | --- |',
     costLine('agent', agent, reportedCost(agent)),
-    ...(result.jev ? [costLine('Jev', jev, computedCost(jev))] : []),
+    ...(jev === undefined ? [] : [costLine('Jev', jev, computedCost(jev))]),
   ];
 }
 
@@ -90,8 +77,9 @@ const expectedText = ({ must, may }: Expectation): string => {
 };
 
 function missLines(scored: Scored, each: ScoreCase): readonly string[] {
-  const proposal = scored.result.results[each.id]?.agent.proposal;
-  if (proposal === undefined) return [];
+  const run = scored.result.results[each.id]?.agent;
+  if (run?.kind !== 'proposed') return [];
+  const { proposal } = run;
   const labels = labelsOf(proposal);
   return Object.keys(scored.set.bars).flatMap((field) => {
     const expected = each.expected[field];
@@ -103,11 +91,26 @@ function missLines(scored: Scored, each: ScoreCase): readonly string[] {
   });
 }
 
-function failureLines(scored: Scored, of: 'agent' | 'jev', each: ScoreCase): readonly string[] {
-  const run = scored.result.results[each.id];
-  if (run === undefined) return of === 'agent' ? [`${linked(each)}: not run`] : [];
-  const problems = run[of]?.problems;
-  return problems === undefined ? [] : [`${linked(each)}: ${printable(problems.join('; '))}`];
+const problemLine = (each: ScoreCase, problems: readonly string[]): string =>
+  `${linked(each)}: ${printable(problems.join('; '))}`;
+
+const problemsOf = (run: AgentRun | undefined): readonly string[] =>
+  run === undefined ? ['not run'] : 'problems' in run ? run.problems : [];
+
+function agentLines({ result }: Scored, cases: readonly ScoreCase[], answered: boolean): readonly string[] {
+  return cases
+    .filter(({ id }) => hasAnswer(result.results[id]) === answered)
+    .map((each) => ({ each, problems: problemsOf(result.results[each.id]?.agent) }))
+    .filter(({ problems }) => problems.length > 0)
+    .map(({ each, problems }) => problemLine(each, problems));
+}
+
+function jevLines({ result: { jev } }: Scored, cases: readonly ScoreCase[]): readonly string[] {
+  if (jev === undefined) return [];
+  return cases.flatMap((each) => {
+    const problems = jev.answers[each.id]?.problems;
+    return problems === undefined ? [] : [problemLine(each, problems)];
+  });
 }
 
 const correctionLine = ({ case: id, field, expected, reason, by }: Correction): string =>
@@ -123,14 +126,9 @@ export function reportOf(scored: Scored): string {
       'Misses of the agent',
       cases.flatMap((each) => missLines(scored, each)),
     ),
-    ...section(
-      'Cases without an answer of the agent',
-      cases.flatMap((each) => failureLines(scored, 'agent', each)),
-    ),
-    ...section(
-      'Cases without an answer of Jev',
-      scored.result.jev ? cases.flatMap((each) => failureLines(scored, 'jev', each)) : [],
-    ),
+    ...section('Cases with a refused answer of the agent', agentLines(scored, cases, true)),
+    ...section('Cases without an answer of the agent', agentLines(scored, cases, false)),
+    ...section('Cases without an answer of Jev', jevLines(scored, cases)),
     ...section('Corrections', scored.corrections.map(correctionLine)),
     ...section(
       'Unproven, no case expects them',

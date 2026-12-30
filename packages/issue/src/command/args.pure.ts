@@ -23,8 +23,15 @@ Exit codes: 0 a valid proposal, 1 refused or failed, 2 usage or config error.
 
 ${SCORE_USAGE}
 
-Runs triage over the closed tickets of a set and scores the labels against what the history did. A real agent
-and --jev need EVALS_LIVE=1. Exit codes: 0 every bar is met, 1 not, 2 usage, config or set error.
+Runs triage over the closed tickets of a set, stores the result and scores the labels against what the history
+did. A real agent and --jev need EVALS_LIVE=1.
+
+  --continue <result>    Run the cases of a stored result that have no answer yet, with its agent and model.
+  --jev <result>         Ask the classifier Jev for the cases of a stored result. No agent starts. It needs a key
+                         in REQUESTY_API_KEY, and no agent starts while that is set.
+  --rescore <result>     Score a stored result again with the corrections of today. No agent starts.
+
+Exit codes: 0 every bar is met, 1 not, 2 usage, config, set or result error.
 `;
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
@@ -42,8 +49,8 @@ function ticketProblem(tickets: readonly string[]): string | undefined {
   return DIGITS.test(tickets[0] ?? '') ? undefined : `a ticket is a number, not ${JSON.stringify(tickets[0])}`;
 }
 
-function foreignOption({ options, jev }: Words): string | undefined {
-  const name = jev ? '--jev' : Object.keys(options).find((each) => !TRIAGE_OPTIONS.includes(each));
+function foreignOption({ options }: Words): string | undefined {
+  const name = Object.keys(options).find((each) => !TRIAGE_OPTIONS.includes(each));
   return name === undefined ? undefined : `unknown option ${name}`;
 }
 

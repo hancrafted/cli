@@ -18,6 +18,20 @@ const ticketAsData = ({ title, body, comments }: Ticket) => ({
   comments: comments.map((comment) => comment.text),
 });
 
+const NO_TICKET: Ticket = {
+  id: '',
+  title: '',
+  body: '',
+  labels: [],
+  open: true,
+  author: '',
+  updatedAt: '',
+  comments: [],
+};
+
+export const messageWithoutTicket = (skill: string, fields: Parts['fields']): string =>
+  triageMessage({ skill, fields, ticket: NO_TICKET });
+
 export function triageMessage({ skill, fields, ticket }: Parts): string {
   return [
     skill,

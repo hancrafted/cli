@@ -8,7 +8,7 @@ type: index
 
 <!-- indexes:start -->
 
-- [Score the labels](score-the-labels.md) - How to run `hancrafted issue score labels`, which scores the labels of triage against closed tickets, what the report and the stored result hold and what leaves the machine.
+- [Score the labels](score-the-labels.md) - How to run `hancrafted issue score labels`, which scores the labels of triage against closed tickets, how to continue a stopped run, how to ask the classifier Jev without showing its key to an agent, and what the report shows. Read it before a paid run.
 - [Triage a ticket](triage-a-ticket.md) - How to run `hancrafted issue triage`, what each key of its config means, which proposals it refuses and what of a ticket leaves the machine.
 
 <!-- indexes:end -->

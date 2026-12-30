@@ -9,6 +9,10 @@ export type IssuePorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets' | 'clo
   readonly jev?: JevAccess;
 };
 
+export interface IssueSettings {
+  readonly version: string;
+}
+
 export interface TriageRequest {
   readonly ports: IssuePorts;
   readonly args: TriageArgs;

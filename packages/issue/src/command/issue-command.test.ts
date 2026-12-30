@@ -44,7 +44,11 @@ async function triage(world: World = {}) {
     err: (text) => void (written.err += text),
     readStdin: async () => '',
   };
-  const code = await createIssueCommand({ ...ports, agentHarness }).run(world.argv ?? FROM_FILE, io, cwd);
+  const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(
+    world.argv ?? FROM_FILE,
+    io,
+    cwd,
+  );
   const calls = ports.ran().map(({ command, args }) => [command, ...args.slice(0, 2)].join(' '));
   return { code, ...written, calls, tasks: agentHarness.tasks() };
 }
@@ -334,6 +338,18 @@ describe('failure cases', () => {
     expect(actual.err).toContain(reason);
   });
 
+  it('starts no agent while the key of requesty.ai is in the environment', async () => {
+    // ARRANGE
+    const seed = { variables: { REQUESTY_API_KEY: 'made-up' } };
+    const expected = 'issue triage: REQUESTY_API_KEY is in the environment';
+    // ACT
+    const actual = await triage({ seed });
+    // ASSERT
+    expect([actual.code, actual.tasks, actual.calls]).toEqual([2, [], []]);
+    expect(actual.err).toContain(expected);
+    expect(actual.err).not.toContain('made-up');
+  });
+
   it('names a failed isolation as a failure of the run', async () => {
     // ARRANGE
     const argv = FROM_FILE;
@@ -346,7 +362,7 @@ describe('failure cases', () => {
     let err = '';
     const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
     // ACT
-    const code = await createIssueCommand({ ...ports, agentHarness }).run(argv, io, cwd);
+    const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(argv, io, cwd);
     // ASSERT
     expect([code, err]).toEqual([1, `issue triage: run the agent: ${reason}\n`]);
   });

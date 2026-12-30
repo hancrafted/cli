@@ -1,8 +1,19 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import { hasAnswer } from './agent-run.pure.ts';
+import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
 import { keywordLabels } from './keyword.pure.ts';
-import type { Correction, Labels, ScoreCase, ScoreResult, ScoreSet, Tally } from './score.types.ts';
+import type {
+  Correction,
+  JevAnswers,
+  Labels,
+  Measured,
+  ScoreCase,
+  ScoreResult,
+  ScoreSet,
+  Tally,
+} from './score.types.ts';
 import type { Scored, Spending } from './tally.types.ts';
 
 const DOLLARS_PER_INPUT_TOKEN = (0.042 / 1_000_000) * 1.05;
@@ -15,18 +26,27 @@ export function casesOf({ set, result }: Pick<Scored, 'set' | 'result'>): readon
 export const isPartial = ({ set, result }: Pick<Scored, 'set' | 'result'>): boolean =>
   result.selected.length < set.cases.length;
 
+export const isJudged = (scored: Pick<Scored, 'set' | 'result'>): boolean =>
+  !isPartial(scored) && !scored.result.standIn;
+
 function agentLabels({ result }: Scored, { id }: ScoreCase): Labels | undefined {
-  const proposal = result.results[id]?.agent.proposal;
-  return proposal === undefined ? undefined : labelsOf(proposal);
+  const run = result.results[id]?.agent;
+  return run?.kind === 'proposed' ? labelsOf(run.proposal) : undefined;
 }
 
-type Scorer = readonly [Tally['scorer'], (scored: Scored, each: ScoreCase) => Labels | undefined];
+type Scorer = readonly [Tally['scorer'], (each: ScoreCase) => Labels | undefined];
 
-const scorersOf = ({ result }: Scored): readonly Scorer[] => [
-  ['agent', agentLabels],
-  ['keyword rule', ({ set, config }, { ticket }) => keywordLabels(ticket, config.fields, set.keywords)],
-  ...(result.jev ? [['Jev', (given, { id }) => given.result.results[id]?.jev?.labels] satisfies Scorer] : []),
-];
+function scorersOf(scored: Scored): readonly Scorer[] {
+  const { result, set, config } = scored;
+  const { jev } = result;
+  const commonest = commonestLabels(set, config);
+  return [
+    ['agent', (each) => agentLabels(scored, each)],
+    ['keyword rule', ({ ticket }) => keywordLabels(ticket, config.fields, set.keywords)],
+    ['always the commonest', () => commonest],
+    ...(jev === undefined ? [] : [['Jev', ({ id }) => jev.answers[id]?.labels] satisfies Scorer]),
+  ];
+}
 
 const rightIn = (field: string, cases: readonly ScoreCase[], named: (each: ScoreCase) => Labels | undefined): number =>
   cases.filter((each) => {
@@ -39,10 +59,9 @@ export function talliesOf(scored: Scored): readonly Tally[] {
   const before = casesOf(scored);
   const after = corrected(before, scored.corrections);
   return Object.entries(scored.set.bars).flatMap(([field, bar]) =>
-    scorersOf(scored).map(([scorer, labels]) => {
-      const named = (each: ScoreCase) => labels(scored, each);
+    scorersOf(scored).map(([scorer, named]) => {
       const right = rightIn(field, after, named);
-      const met = !isPartial(scored) && right >= bar;
+      const met = isJudged(scored) && right >= bar;
       return { field, scorer, bar, met, before: rightIn(field, before, named), after: right, outOf: before.length };
     }),
   );
@@ -76,8 +95,7 @@ function totalOf(usages: readonly (AgentUsage | undefined)[], key: keyof AgentUs
   return { sum: reported.reduce((sum, value) => sum + value, 0), runs: reported.length };
 }
 
-export function spendingOf({ results }: ScoreResult, of: 'agent' | 'jev') {
-  const runs = Object.values(results).flatMap((each) => (each[of] === undefined ? [] : [each[of]]));
+function spendingOf(runs: readonly Measured[], timed: readonly Measured[]) {
   const usages = runs.map((run) => run.usage);
   const input = totalOf(usages, 'inputTokens');
   return {
@@ -87,7 +105,20 @@ export function spendingOf({ results }: ScoreResult, of: 'agent' | 'jev') {
     output: totalOf(usages, 'outputTokens'),
     dollars: totalOf(usages, 'costDollars'),
     premiumRequests: totalOf(usages, 'premiumRequests'),
-    computedDollars: input === undefined ? undefined : input.sum * DOLLARS_PER_INPUT_TOKEN,
-    medianMilliseconds: medianOf(runs.flatMap((run) => (run.milliseconds === undefined ? [] : [run.milliseconds]))),
+    computedDollars: input === undefined ? undefined : { ...input, sum: input.sum * DOLLARS_PER_INPUT_TOKEN },
+    medianMilliseconds: medianOf(timed.flatMap((run) => (run.milliseconds === undefined ? [] : [run.milliseconds]))),
   };
+}
+
+export function agentSpendingOf({ results }: ScoreResult) {
+  const cases = Object.values(results);
+  return spendingOf(
+    cases.flatMap(({ agent, earlier = [] }) => [...earlier, agent]),
+    cases.filter(hasAnswer).map(({ agent }) => agent),
+  );
+}
+
+export function jevSpendingOf({ answers }: JevAnswers) {
+  const runs = Object.values(answers);
+  return spendingOf(runs, runs);
 }

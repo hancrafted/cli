@@ -6,6 +6,7 @@ export interface Scored {
   readonly corrections: readonly Correction[];
   readonly config: TriageConfig;
   readonly result: ScoreResult;
+  readonly differs: readonly string[];
 }
 
 export interface Spending {

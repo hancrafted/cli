@@ -13,7 +13,7 @@ hancrafted issue triage 87
 hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --effort high --json
 ```
 
-It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain.
+It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, because [an agent could read it](score-the-labels.md#ask-jev).
 
 | Option | What it does |
 | --- | --- |
@@ -72,7 +72,7 @@ A run also fails when the agent does not end within 10 minutes or ends with anot
 | --- | --- |
 | 0 | A valid proposal. |
 | 1 | Refused or failed. |
-| 2 | Wrong usage or a config that cannot be used. |
+| 2 | Wrong usage, a config that cannot be used, or `REQUESTY_API_KEY` in the environment. |
 
 ## What leaves the machine
 

@@ -5,7 +5,7 @@ import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Classification } from './classifier.types.ts';
 import type { Question, Questions } from './jev.types.ts';
 
-const JEV_MODEL = 'typesafe/jev-1.14.0';
+export const JEV_MODEL = 'typesafe/jev-1.14.0';
 
 const NAMED_FROM = 0.5;
 
@@ -36,7 +36,7 @@ export function requestBody(ticket: Ticket, questions: Questions): string {
 
 function namedByProbability({ value = '' }: Question, answer: unknown): readonly string[] | string {
   const probability = valueAt(answer, 'noul');
-  if (typeof probability !== 'number') return 'Jev gave no probability';
+  if (typeof probability !== 'number' || probability < 0 || probability > 1) return 'Jev gave no probability';
   return probability >= NAMED_FROM ? [value] : [];
 }
 

@@ -17,15 +17,13 @@ function valuesFor(text: string, { field, words }: Rule): readonly string[] {
     const hits = (words[value] ?? []).reduce((sum, word) => sum + occurrences(text, word), 0);
     return { value, hits };
   });
-  if (field.choose === 'one') {
-    const most = Math.max(...counted.map(({ hits }) => hits));
-    return counted
-      .filter(({ hits }) => hits === most)
-      .slice(0, 1)
-      .map(({ value }) => value);
-  }
-  const hit = counted.filter(({ hits }) => hits > 0).map(({ value }) => value);
-  return hit.length === 0 && field.choose === 'some-or-none' ? ['none'] : hit;
+  if (field.choose === 'where-it-applies') return counted.filter(({ hits }) => hits > 0).map(({ value }) => value);
+  const most = Math.max(...counted.map(({ hits }) => hits));
+  if (most === 0 && field.choose === 'some-or-none') return ['none'];
+  return counted
+    .filter(({ hits }) => hits === most)
+    .slice(0, 1)
+    .map(({ value }) => value);
 }
 
 export function keywordLabels(

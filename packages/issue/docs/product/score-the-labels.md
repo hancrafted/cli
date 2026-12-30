@@ -1,6 +1,6 @@
 ---
 title: Score the labels
-description: How to run `hancrafted issue score labels`, which scores the labels of triage against closed tickets, what the report and the stored result hold and what leaves the machine.
+description: How to run `hancrafted issue score labels`, which scores the labels of triage against closed tickets, how to continue a stopped run, how to ask the classifier Jev without showing its key to an agent, and what the report shows. Read it before a paid run.
 type: product
 ---
 
@@ -9,25 +9,32 @@ type: product
 `hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It writes nothing to a tracker or to the repository.
 
 ```sh
-EVALS_LIVE=1 hancrafted issue score labels
-EVALS_LIVE=1 REQUESTY_API_KEY=... hancrafted issue score labels --jev
+EVALS_LIVE=1 hancrafted issue score labels --model <name>
+EVALS_LIVE=1 hancrafted issue score labels --continue <result.json>
 hancrafted issue score labels --rescore <result.json>
 ```
 
 A run against a real agent CLI spends one agent run for each case, so it needs `EVALS_LIVE=1`, as `hancrafted eval` does. The set of this repository has [40 cases](../../../../evals/issue/labels/README.md).
 
+| Command | What it does | Other options |
+| --- | --- | --- |
+| `--model <name>` | Starts a run and stores a new result. The model has no default, because a result has to name what it measured. | `--agent`, `--effort`, `--only`, `--parallel` |
+| `--continue <result>` | Runs the cases of a stored result that have no answer. | `--parallel` |
+| `--jev <result>` | Asks the classifier Jev for the cases of a stored result and adds its answers. No agent starts. | none |
+| `--rescore <result>` | Scores a stored result again with the corrections of today. No agent starts. | none |
+
 | Option | What it does |
 | --- | --- |
 | `--set <folder>` | The folder with `set.json` and `corrections.json`. Default: `evals/issue/labels`. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml`. It has to name a `tracker`. |
-| `--agent`, `--model`, `--effort` | As for [triage](triage-a-ticket.md). |
+| `--agent`, `--effort` | As for [triage](triage-a-ticket.md). With `--agent claude` the command first prints that `AGENTS.md` allows Claude only when the Maintainer asks for it. |
 | `--parallel <n>` | How many cases run at the same time. Default: 4. |
 | `--only <case,...>` | Runs only these cases. No bar is judged. |
-| `--jev` | Also asks the classifier Jev. |
-| `--rescore <result>` | Scores a stored result again with the corrections of today. No agent starts. |
 | `--json` | Prints the result and the scores as one object. |
 
-Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage`. The agent works on a copy of the commit that the set names, not of `HEAD`. The command refuses a commit that holds the set, because the agent could read the answers there.
+Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage`. The agent works on a copy of the commit that the set names, not of `HEAD`.
+
+Before any agent starts, the command searches the whole tree of that commit for the answer key: for a file with the content of `set.json`, and for any file below a folder whose path ends with `evals/issue/labels` or with the path of the `--set` folder. It refuses a commit that holds one, because the agent could read the answers there.
 
 ## Why not an eval suite
 
@@ -35,27 +42,78 @@ The score has to run the path of triage itself, and its result is data: a later 
 
 ## What counts as right
 
-A field is right when each label that must be there is named and no label is named that may not be there. A case whose run fails or whose proposal is refused is wrong for every field, and the report says why. It is never left out. Corrections change what is expected, and the report shows each score before and after them.
+A field is right when each label that must be there is named and no label is named that may not be there. Every case counts: one without a proposal is wrong for every field, and the report says why. Corrections change what is expected, and the report shows each score before and after them.
 
-Beside the agent stands a keyword rule: for a field with one value, the value whose words of the set occur most often in title and body, the first value on a tie or without any; for another field, each value with a word in the text, and `none` without one. It costs nothing and shows what the score of the agent is worth.
+A case without a proposal is one of two kinds:
 
-## Jev
+- **A refused answer.** The proposal is not valid, or the triage took longer than 10 minutes. This is a result of the agent. It stays wrong and never runs again.
+- **A failure of the run itself.** The CLI did not start, ended with another code than 0, reported an error such as a used-up quota or a missing sign-in, or timed out before the model said anything. This says nothing about the agent, so `--continue` runs the case again.
 
-Jev is a classifier that answers typed questions and writes no text. `--jev` sends each case to `typesafe/jev-1.14.0` through requesty.ai with the key in `REQUESTY_API_KEY`. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answer goes only into the report. On status 429 the command waits as `Retry-After` says, at most three times and never longer than 10 minutes.
+## What each line of the scores shows
 
-Jev reports tokens and no cost. The report computes the cost from the documented price of 0.042 dollars per million input tokens plus the 5% of requesty.ai, and says so.
+| Line | What it names | What it shows |
+| --- | --- | --- |
+| agent | the labels of the proposal | the score that the bar is for |
+| keyword rule | the value whose words of the set occur most often in title and body, the first value on a tie; without any word `none`, or the first value for a field with exactly one value | what counting words already gets right, for no cost |
+| always the commonest | for each field the one value that is right most often in this set | what an answer gets right that ignores the ticket. The value is picked with the answers of the set at hand, without the corrections, so before corrections no rule of one fixed value does better. |
+| Jev | the answers of the classifier | what a cheap model without the repository gets right |
+
+An agent whose score is close to one of the two rules has shown little, also when it meets the bar. The words of the keyword rule were written before the set was drawn and are not tuned to it.
+
+## After an outage
+
+After 3 failures of the run itself in a row, no further case starts. The cases that still run end first. The result is incomplete, and its missing cases count as wrong. `--continue <result>` runs only the cases without an answer, with the agent, the model and the effort of the result, and writes into the same file. A case with a refused answer is not run again.
+
+It refuses a result when the set, the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command left no trace, so it is not in that number.
+
+When the result cannot be written, the command says so at once, starts no further case and exits with 2. What the file held before stays.
+
+## Ask Jev
+
+Jev is a classifier that answers typed questions and writes no text. `--jev` sends title and body of each case to `typesafe/jev-1.14.0` through requesty.ai. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answers go only into the result and the report. A second `--jev` replaces the answers of the first.
+
+This is a step of its own because [an isolated agent can read the environment of other processes](../../../../docs/product/run-an-agent-isolated.md#what-it-does-not-protect) of the same user. Every agent run of `hancrafted issue` refuses to start while `REQUESTY_API_KEY` is in its environment. That does not see a key in another shell, so do this:
+
+1. Wait until no agent runs on this machine, in any window.
+2. Read the key into a variable of the shell that is not exported. `read -rs` shows nothing, and the key does not get into the history:
+
+   ```sh
+   read -rs requesty_key
+   ```
+
+3. Give it to this one command, then remove it:
+
+   ```sh
+   EVALS_LIVE=1 REQUESTY_API_KEY="$requesty_key" hancrafted issue score labels --jev <result.json>
+   unset requesty_key
+   ```
+
+Do not use `export`, and do not type the key into the command line.
+
+On status 429 the command waits as `Retry-After` says, at most three times and never longer than 10 minutes. After one status of 500 or above, or one request without an answer for 60 seconds, it tries once more. The wait does not count as duration. An answer that cannot be read is reported by a fixed sentence and never quoted.
+
+Jev reports tokens and no cost. The report computes the cost from the documented price of 0.042 dollars per million input tokens plus the 5% of requesty.ai, and says for how many cases the tokens are known.
 
 ## Result and report
 
-The result is a JSON file below `<state directory>/issue/<owner>/<repository>/scores/` of the tracker of the config. It holds the date, the hashes of set, config and skill, agent, model, effort and commit, and for each case the labels with reasons and quotes or the problems, the time and the usage. It is written after each case. A stopped run keeps what it has and cannot be continued: `--rescore` reports it as incomplete.
+The result is a JSON file below `<state directory>/issue/<owner>/<repository>/scores/` of the tracker of the config. It is written after each case and holds:
 
-The report is printed and written beside the result as Markdown. It holds each score against its bar, tokens, median duration and cost, each miss of the agent with a link and its reason, the cases without an answer, the corrections and the values that no case expects. Those are unproven.
+- the date, the version of `hancrafted`, the agent, the model, the effort and the commit
+- the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill
+- for each case the labels with reasons and quotes or the problems, the time, the usage, and each earlier run that failed by itself
+- the answers of Jev with their date, model and hash of the config
+
+A run with `EVALS_COPILOT_BIN` or `EVALS_CLAUDE_BIN` is stored and reported as a stand-in and never meets a bar.
+
+`--rescore` and `--jev` name each hash that differs from today's. They refuse a result of another set, because its cases can be other tickets.
+
+The report is printed and written beside the result as Markdown. It holds each score against its bar, tokens, median duration and cost, each miss of the agent with a link and its reason, the cases without a proposal, the corrections and the values that no case expects. Those are unproven. Tokens and cost include the runs that failed by themselves. The median duration leaves them out.
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The agent meets every bar. |
-| 1 | A bar is missed, or the run was partial. |
-| 2 | Wrong usage, or a config or set that cannot be used. |
+| 1 | A bar is missed, or none was judged because the run was partial or used a stand-in. |
+| 2 | Wrong usage, a config, set or result that cannot be used, or a result that cannot be written. |
 
 ## What leaves the machine
 

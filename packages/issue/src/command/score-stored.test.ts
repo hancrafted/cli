@@ -1,0 +1,227 @@
+import type { AgentTask } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
+import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
+import {
+  KEY,
+  titleIn,
+  score,
+  lines,
+  titlesOf,
+  resultOf,
+  fileOf,
+  after,
+  failing,
+  noQuota,
+  answersTo,
+  jevStandIn,
+  otherMeaning,
+  correct,
+  SET_BLOB,
+} from './testing/score-world.impure.ts';
+import type { World } from './testing/score-world.types.ts';
+
+describe('success cases', () => {
+  it('asks Jev in a step of its own that starts no agent, and adds the answers to the result', async () => {
+    // ARRANGE
+    const jev = jevStandIn();
+    const first = await score();
+    const expected = {
+      url: 'https://router.requesty.ai/v1/systemone',
+      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    };
+    const answers = { 'case-01': { labels: { type: ['bug'], domain: ['markdown'], concern: [] } } };
+    // ACT
+    const actual = await after(first, '--jev', { apiKey: `${KEY}\n`, fetch: jev.fetch });
+    // ASSERT
+    expect([actual.code, actual.tasks, jev.asked.length]).toEqual([0, [], 4]);
+    expect(jev.asked[0]).toMatchObject(expected);
+    expect(resultOf(actual)).toMatchObject({
+      ...(resultOf(first) as object),
+      jev: { at: '2026-12-30T10:00:00.000Z', model: 'typesafe/jev-1.14.0', answers },
+    });
+    expect(lines(actual.out)).toContain('| type | Jev | 2 of 4 | 2 of 4 | 3 of 4 | no |');
+  });
+
+  it('computes the cost of Jev from the input tokens and says for how many cases it knows them', async () => {
+    // ARRANGE
+    const jev = jevStandIn(({ body }, count) =>
+      Response.json({ answers: answersTo(body), ...(count === 1 ? {} : { usage: { input_tokens: 1_000_000 } }) }),
+    );
+    const expected =
+      '0.132300 dollars for the 3 of 4 cases with a usage, computed from 0.042 dollars per million input tokens plus 5%';
+    // ACT
+    const actual = await after(await score(), '--jev', { apiKey: KEY, fetch: jev.fetch });
+    // ASSERT
+    expect(actual.out).toContain(expected);
+  });
+
+  it('applies the corrections of today to a stored result without starting an agent', async () => {
+    // ARRANGE
+    const first = await score();
+    const corrections = [correct('case-01', 'domain', 'slots'), correct('case-04', 'domain', 'slots')];
+    // ACT
+    const actual = await after(first, '--rescore', { corrections, live: false, traits: { refusal: 'no' } });
+    // ASSERT
+    expect([actual.code, actual.tasks]).toEqual([1, []]);
+    expect(lines(actual.out)).toContain('| domain | agent | 4 of 4 | 2 of 4 | 3 of 4 | no |');
+  });
+
+  it('continues a result with only the cases that have no answer because the run itself failed', async () => {
+    // ARRANGE
+    const outage = failing(noQuota, 'Tidy the workflow');
+    const refused = () => ({ output: 'I cannot decide.' });
+    const answer = (task: AgentTask) => (titleIn(task.message) === 'Add an option' ? refused() : outage(task));
+    const first = await score({ argv: ['--model', 'opus', '--effort', 'high'], traits: { efforts: ['high'] }, answer });
+    const expected = 'Run again after a failure of the run itself: 1 case.';
+    // ACT
+    const actual = await after(first, '--continue');
+    // ASSERT
+    expect([titlesOf(actual), actual.code]).toEqual([['Tidy the workflow'], 0]);
+    expect(actual.tasks[0]).toMatchObject({ model: 'opus', effort: 'high' });
+    expect(lines(actual.out)).toContain(expected);
+    expect(resultOf(actual)).toMatchObject({
+      complete: true,
+      results: { 'case-03': { agent: { kind: 'proposed' }, earlier: [{ kind: 'run-failed' }] } },
+    });
+  });
+});
+
+describe('failure cases', () => {
+  it('counts a case that Jev refuses as wrong for Jev and lists it', async () => {
+    // ARRANGE
+    const jev = jevStandIn(() => Response.json({ answers: { q0: { type: 'refusal' } } }));
+    // ACT
+    const actual = await after(await score(), '--jev', { apiKey: KEY, fetch: jev.fetch });
+    // ASSERT
+    expect(actual.out).toContain('| type | Jev | 0 of 4 |');
+    expect(actual.out).toContain('Jev refused to answer');
+    expect(actual.code).toBe(0);
+  });
+
+  it.each([
+    ['the request fails', () => Promise.reject(new Error(`invalid header "Bearer ${KEY} ${KEY}"`))],
+    ['requesty.ai refuses the key', () => Promise.resolve(new Response(KEY, { status: 401 }))],
+  ])('prints and stores no key when %s', async (_when, fetched) => {
+    // ARRANGE
+    const first = await score();
+    // ACT
+    const actual = await after(first, '--jev', { apiKey: KEY, fetch: fetched });
+    const everything = `${actual.out}${actual.err}${actual.textOf('.json')}${actual.textOf('.md')}`;
+    // ASSERT
+    expect(everything).toContain('requesty.ai');
+    expect(everything).not.toContain(KEY);
+  });
+
+  it.each([
+    ['rescore', '--rescore', {}],
+    ['ask Jev for', '--jev', { apiKey: KEY }],
+  ] as const)('refuses to %s a result of another set', async (_what, option, world) => {
+    // ARRANGE
+    const first = await score();
+    const set = { ...scoreSet(), bars: { type: 1, domain: 1 } };
+    // ACT
+    const actual = await after(first, option, { ...world, set });
+    // ASSERT
+    expect(actual.code).toBe(2);
+    expect(actual.err).toContain('was measured on another set');
+  });
+
+  const CHANGES: readonly (readonly [string, World])[] = [
+    ['set', { set: { ...scoreSet(), bars: { type: 1, domain: 1 } } }],
+    ['config, message', { config: otherMeaning() }],
+    ['skill, message', { skill: '# Another skill' }],
+    ['version of hancrafted', { version: '1.2.4' }],
+    ['stand-in', { traits: { standIn: true } }],
+  ];
+
+  it.each(CHANGES)('refuses to continue a result with another %s', async (what, world) => {
+    // ARRANGE
+    const first = await score({ answer: failing(noQuota, 'Add an option') });
+    // ACT
+    const actual = await after(first, '--continue', world);
+    // ASSERT
+    expect([actual.code, actual.tasks]).toEqual([2, []]);
+    expect(actual.err).toContain(`cannot continue: not the same as in the result: ${what}\n`);
+  });
+
+  const GUARDS: readonly (readonly [string, World])[] = [
+    ['the key of requesty.ai in the environment', { apiKey: KEY }],
+    ['a real CLI without the opt-in', { traits: { refusal: 'opt in' } }],
+    ['a commit that holds the answer key', { tree: { a: SET_BLOB } }],
+  ];
+
+  it.each(GUARDS)('continues nothing with %s', async (_what, world) => {
+    // ARRANGE
+    const first = await score({ answer: failing(noQuota, 'Add an option') });
+    // ACT
+    const actual = await after(first, '--continue', world);
+    // ASSERT
+    expect([actual.code, actual.tasks]).toEqual([2, []]);
+  });
+
+  it('refuses to continue a result that has an answer for each case, a refused one included', async () => {
+    // ARRANGE
+    const first = await score({ answer: failing(() => ({ output: 'no' }), 'Add an option') });
+    // ACT
+    const actual = await after(first, '--continue');
+    // ASSERT
+    expect([actual.code, actual.tasks]).toEqual([2, []]);
+    expect(actual.err).toContain('has no case left to run');
+  });
+});
+
+describe('edge cases', () => {
+  it.each([
+    ['--rescore', {}],
+    ['--jev', { apiKey: KEY, fetch: jevStandIn().fetch }],
+  ] as const)('%s names each hash that differs from today', async (option, world) => {
+    // ARRANGE
+    const first = await score();
+    const expected = 'Not the same as today: skill, message. The result was measured with other ones.';
+    // ACT
+    const actual = await after(first, option, { ...world, skill: '# Another skill' });
+    // ASSERT
+    expect(lines(actual.out)).toContain(expected);
+  });
+
+  it('says when Jev was asked with another config than the agent', async () => {
+    // ARRANGE
+    const first = await score();
+    const config = { ...configDocument(), writes: { ...configDocument().writes, close: false } };
+    const expected = 'Jev was asked with another config than the agent.';
+    // ACT
+    const other = await after(first, '--jev', { apiKey: KEY, fetch: jevStandIn().fetch, config });
+    const same = await after(first, '--jev', { apiKey: KEY, fetch: jevStandIn().fetch });
+    // ASSERT
+    expect(lines(other.out)).toContain(expected);
+    expect(lines(same.out)).not.toContain(expected);
+  });
+
+  it('continues a stopped run with the cases that never ran, which were not run again', async () => {
+    // ARRANGE
+    const first = await score({ argv: ['--model', 'm', '--only', 'case-01,case-02,case-04'] });
+    const whole = resultOf(first) as { results: Record<string, unknown> };
+    const stopped = { ...whole, complete: false, results: { 'case-01': whole.results['case-01'] } };
+    const files = { [fileOf(first)]: JSON.stringify(stopped) };
+    // ACT
+    const report = await after(first, '--rescore', { files });
+    const actual = await after(first, '--continue', { files });
+    // ASSERT
+    expect(report.out).toContain('Incomplete: 1 of 3 cases have an answer.');
+    expect(titlesOf(actual)).toEqual(['Add a slot command', 'Add an option']);
+    expect(actual.out).not.toMatch(/Run again|Incomplete/);
+    expect(resultOf(actual)).toMatchObject({ complete: true });
+  });
+
+  it('counts the tokens of a failed run and leaves its time out of the median', async () => {
+    // ARRANGE
+    const spent = () => ({ ...noQuota(), usage: { inputTokens: 500 } });
+    const first = await score({ answer: failing(spent, 'Add an option') });
+    const expected = '| agent | 4500 | not reported | 200 (4 of 5 runs) | 2.0 s | not reported |';
+    // ACT
+    const actual = await after(first, '--continue');
+    // ASSERT
+    expect(lines(actual.out)).toContain(expected);
+  });
+});

@@ -35,15 +35,16 @@ export type ParsedSet =
   | { readonly kind: 'parsed'; readonly set: ScoreSet; readonly corrections: readonly Correction[] }
   | { readonly kind: 'refused'; readonly problems: readonly string[] };
 
-interface Measured {
+export interface Measured {
   readonly milliseconds?: number;
   readonly usage?: AgentUsage;
 }
 
-export interface AgentRun extends Measured {
-  readonly proposal?: Proposal;
-  readonly problems?: readonly string[];
-}
+export type AgentRun = Measured &
+  (
+    | { readonly kind: 'proposed'; readonly proposal: Proposal }
+    | { readonly kind: 'refused' | 'run-failed'; readonly problems: readonly string[] }
+  );
 
 export interface JevRun extends Measured {
   readonly labels?: Labels;
@@ -52,27 +53,47 @@ export interface JevRun extends Measured {
 
 export interface CaseRun {
   readonly agent: AgentRun;
-  readonly jev?: JevRun;
+  readonly earlier?: readonly AgentRun[];
+}
+
+export interface JevAnswers {
+  readonly at: string;
+  readonly model: string;
+  readonly config: string;
+  readonly answers: Readonly<Record<string, JevRun>>;
+}
+
+export interface Hashes {
+  readonly set: string;
+  readonly config: string;
+  readonly skill: string;
+  readonly message: string;
+}
+
+export interface Today {
+  readonly hashes: Hashes;
+  readonly hancrafted: string;
+  readonly standIn: boolean;
 }
 
 export interface ScoreResult {
   readonly at: string;
-  readonly set: string;
-  readonly config: string;
-  readonly skill: string;
-  readonly agent: string;
-  readonly model: string | null;
+  readonly hancrafted: string;
+  readonly hashes: Hashes;
+  readonly agent: 'copilot' | 'claude';
+  readonly standIn: boolean;
+  readonly model: string;
   readonly effort: string | null;
   readonly codeAt: string;
-  readonly jev: boolean;
   readonly selected: readonly string[];
   readonly complete: boolean;
   readonly results: Readonly<Record<string, CaseRun>>;
+  readonly jev?: JevAnswers;
 }
 
 export interface Tally {
   readonly field: string;
-  readonly scorer: 'agent' | 'keyword rule' | 'Jev';
+  readonly scorer: 'agent' | 'keyword rule' | 'always the commonest' | 'Jev';
   readonly before: number;
   readonly after: number;
   readonly outOf: number;

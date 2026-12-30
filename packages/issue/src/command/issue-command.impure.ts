@@ -1,9 +1,10 @@
 import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
 import { loadConfig } from '../config/load-config.impure.ts';
+import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
 import type { TriageArgs } from './args.types.ts';
-import type { IssuePorts } from './issue-command.types.ts';
+import type { IssuePorts, IssueSettings } from './issue-command.types.ts';
 import { propose, under } from './propose.impure.ts';
 import { jsonText, problemText, proposalText } from './report.pure.ts';
 import { score } from './score-command.impure.ts';
@@ -40,6 +41,8 @@ const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs): boolean =
 
 async function triage(run: Run, args: TriageArgs): Promise<ExitCode> {
   const { ports, io, cwd } = run;
+  const exposed = exposedKeyProblem(ports.machine.variables);
+  if (exposed !== undefined) return configError(io, [exposed]);
   if (unknownEffort(run, args)) return usageError(io, `${args.agent} has no effort ${JSON.stringify(args.effort)}`);
   const loaded = loadConfig(ports.fs, under(cwd, args.config ?? CONFIG_FILE));
   if (loaded.kind === 'refused') {
@@ -53,7 +56,7 @@ async function triage(run: Run, args: TriageArgs): Promise<ExitCode> {
   return report(io, args, await propose({ ports, args, config, cwd }));
 }
 
-export function createIssueCommand(ports: IssuePorts): Command {
+export function createIssueCommand(ports: IssuePorts, settings: IssueSettings): Command {
   return {
     name: 'issue',
     summary: 'Triage tickets and score the labels against closed ones',
@@ -64,7 +67,7 @@ export function createIssueCommand(ports: IssuePorts): Command {
         io.out(HELP);
         return 0;
       }
-      if (parsed.kind === 'score') return score({ ports, io, cwd, args: parsed.args });
+      if (parsed.kind === 'score') return score({ ports, settings, io, cwd, args: parsed.args });
       return triage({ ports, io, cwd }, parsed.args);
     },
   };

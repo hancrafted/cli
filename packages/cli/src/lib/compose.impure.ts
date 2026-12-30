@@ -34,12 +34,13 @@ function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
 function issueCommand(ports: Ports) {
   const settings = evalSettingsOf(ports.machine.variables);
   const standIns = agentLaunchSettingsOf({ ...settings, live: true });
-  return createIssueCommand({
+  const issuePorts = {
     ...ports,
     agentHarness: hostAgentHarness(ports, standIns),
     scoreHarness: hostAgentHarness(ports, agentLaunchSettingsOf(settings)),
-    jev: { live: settings.live, apiKey: ports.machine.variables.REQUESTY_API_KEY, fetch },
-  });
+    jev: { live: settings.live, fetch },
+  };
+  return createIssueCommand(issuePorts, { version: HANCRAFTED_VERSION });
 }
 
 const FACTORIES: Factories = {

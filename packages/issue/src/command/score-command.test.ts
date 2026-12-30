@@ -1,139 +1,27 @@
-import { memoryAgentHarness, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, AgentAnswer, AgentHarness, AgentTask, Io } from '@hancrafted/kernel';
+import type { AgentAnswer, AgentTask } from '@hancrafted/kernel';
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
-import { createIssueCommand } from '../index.ts';
-
-const cwd = '/project' as AbsolutePath;
-const CONFIG_FILE = '/project/issue-triage.config.yaml';
-const SET_FILE = '/project/evals/issue/labels/set.json';
-const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
-const SCORES = '/state/issue/octocat/tools/scores';
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
-const KEY = 'sk-made-up-key';
-
-type Picks = Readonly<Record<string, readonly [string, readonly string[]]>>;
-
-const RIGHT: Picks = {
-  'The markdown check is broken': ['bug', ['markdown']],
-  'Add a slot command': ['feature', ['slots', 'markdown']],
-  'Tidy the workflow': ['bug', ['none']],
-  'Add an option': ['feature', ['markdown']],
-};
-
-const titleIn = (message: string): string => Object.keys(RIGHT).find((title) => message.includes(title)) ?? '';
-
-function answerFor(picks: Picks, task: AgentTask): Partial<AgentAnswer> {
-  const title = titleIn(task.message);
-  const [type, domains] = picks[title] ?? ['bug', ['none']];
-  const choice = (value: string) => ({ value, reason: `because ${value}`, quote: title });
-  const fields = { type: [choice(type)], domain: domains.map(choice), concern: [] };
-  return {
-    output: JSON.stringify({ fields }),
-    milliseconds: 2_000,
-    usage: { inputTokens: 1_000, outputTokens: 50 },
-  };
-}
-
-interface World {
-  readonly argv?: readonly string[];
-  readonly set?: unknown;
-  readonly corrections?: unknown;
-  readonly config?: unknown;
-  readonly picks?: Picks;
-  readonly answer?: (task: AgentTask) => Partial<AgentAnswer> | Promise<Partial<AgentAnswer>>;
-  readonly refusal?: string;
-  readonly seed?: MemorySeed;
-  readonly live?: boolean;
-  readonly apiKey?: string;
-  readonly fetch?: typeof fetch;
-  readonly files?: Readonly<Record<string, string>>;
-}
-
-const committed =
-  (held: string): NonNullable<MemorySeed['respond']> =>
-  () => ({ code: 0, stdout: held, stderr: '', milliseconds: 1 });
-
-function filesOf({ set = scoreSet(), corrections = [], config = configDocument(), files = {} }: World) {
-  return {
-    [CONFIG_FILE]: stringify(config),
-    [SET_FILE]: JSON.stringify(set),
-    [CORRECTIONS_FILE]: JSON.stringify(corrections),
-    ...files,
-  };
-}
-
-const offline: typeof fetch = () => Promise.reject(new Error('no network in a test'));
-
-function harnessOf({ picks = RIGHT, answer, refusal }: World) {
-  const run = answer ?? ((task: AgentTask) => answerFor(picks, task));
-  return memoryAgentHarness({ run, traits: refusal === undefined ? {} : { refusal } });
-}
-
-async function score(world: World = {}) {
-  const ports = memoryPorts({
-    files: filesOf(world),
-    assets: { [SKILL_ASSET]: '# Triage' },
-    startedAt: Date.UTC(2026, 11, 30, 10),
-    ...world.seed,
-  });
-  const agentHarness = harnessOf(world);
-  const written = { out: '', err: '' };
-  const io: Io = {
-    out: (text) => void (written.out += text),
-    err: (text) => void (written.err += text),
-    readStdin: async () => '',
-  };
-  const jev = { live: world.live ?? true, apiKey: world.apiKey, fetch: world.fetch ?? offline };
-  const command = createIssueCommand({ ...ports, agentHarness: unused(), scoreHarness: agentHarness, jev });
-  const code = await command.run(['score', 'labels', ...(world.argv ?? [])], io, cwd);
-  const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
-  const textOf = (suffix: string): string => {
-    const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
-    return read.kind === 'text' ? read.text : '';
-  };
-  return { code, ...written, tasks: agentHarness.tasks(), stored, textOf, ran: ports.ran() };
-}
-
-const unused = (): AgentHarness => memoryAgentHarness({ run: () => Promise.reject(new Error('the wrong harness')) });
-
-const lines = (text: string): string[] => text.split('\n');
-
-const resultOf = (actual: Awaited<ReturnType<typeof score>>) => JSON.parse(actual.textOf('.json')) as never;
-
-interface Asked {
-  readonly url: string;
-  readonly headers: Record<string, string>;
-  readonly body: { model: string; state: string; questions: Record<string, Question> };
-}
-
-interface Question {
-  readonly type: 'choice' | 'noul';
-  readonly instructions: string;
-  readonly criteria?: Record<string, string>;
-}
-
-const answerOfQuestion = (question: Question) =>
-  question.type === 'choice'
-    ? { type: 'choice', choice: 'bug' }
-    : { type: 'noul', noul: question.instructions.includes('"markdown"') ? 0.5 : 0.49 };
-
-const answersTo = ({ questions }: Asked['body']) =>
-  Object.fromEntries(Object.entries(questions).map(([id, question]) => [id, answerOfQuestion(question)]));
-
-function jevStandIn(respond?: (asked: Asked, count: number) => Response) {
-  const asked: Asked[] = [];
-  const fetched: typeof fetch = async (input, init) => {
-    const body = JSON.parse(init?.body as string) as Asked['body'];
-    const request = { url: input as string, headers: init?.headers as Record<string, string>, body };
-    asked.push(request);
-    if (respond !== undefined) return respond(request, asked.length);
-    return Response.json({ answers: answersTo(body), usage: { input_tokens: 1_000_000, output_tokens: 0 } });
-  };
-  return { fetch: fetched, asked };
-}
+import {
+  cwd,
+  SCORES,
+  KEY,
+  RIGHT,
+  SET_FILE,
+  titleIn,
+  answerFor,
+  score,
+  lines,
+  resultOf,
+  fileOf,
+  noQuota,
+  correct,
+  SET_BLOB,
+  OTHER_BLOB,
+} from './testing/score-world.impure.ts';
+import type { Picks, World } from './testing/score-world.types.ts';
 
 describe('success cases', () => {
   it('runs every case isolated at the commit of the set, four at a time, through the message of triage', async () => {
@@ -158,19 +46,46 @@ describe('success cases', () => {
     expect(most).toBe(4);
   });
 
-  it('exits 0 and shows the agent beside the keyword rule when every bar is met', async () => {
+  it('exits 0 and shows the agent beside the two rules when every bar is met', async () => {
     // ARRANGE
     const expected = [
       '| type | agent | 4 of 4 | 4 of 4 | 3 of 4 | yes |',
       '| type | keyword rule | 4 of 4 | 4 of 4 | 3 of 4 | yes |',
-      '| domain | keyword rule | 3 of 4 | 3 of 4 | 3 of 4 | yes |',
+      '| type | always the commonest | 2 of 4 | 2 of 4 | 3 of 4 | no |',
       '| domain | agent | 4 of 4 | 4 of 4 | 3 of 4 | yes |',
+      '| domain | keyword rule | 3 of 4 | 3 of 4 | 3 of 4 | yes |',
+      '| domain | always the commonest | 2 of 4 | 2 of 4 | 3 of 4 | no |',
+      'Always the commonest names bug for type and markdown for domain in every case.',
     ];
     // ACT
     const actual = await score();
     // ASSERT
     expect([actual.code, lines(actual.out)]).toEqual([0, expect.arrayContaining(expected)]);
     expect(actual.textOf('.md')).toBe(actual.out);
+  });
+
+  it('gives the agent, the model and the effort to each run and stores them', async () => {
+    // ARRANGE
+    const given = { agent: 'claude', model: 'opus', effort: 'high' };
+    const argv = ['--agent', 'claude', '--model', 'opus', '--effort', 'high'];
+    // ACT
+    const actual = await score({ argv, traits: { efforts: ['high'] } });
+    // ASSERT
+    expect(actual.tasks).toEqual(Array.from({ length: 4 }, () => expect.objectContaining(given)));
+    expect(resultOf(actual)).toMatchObject(given);
+    expect(actual.out).toContain('agent claude, model opus, effort high, hancrafted 1.2.3.');
+  });
+
+  it('stores the version and the hashes of the set, the config, the skill and the message without a ticket', async () => {
+    // ARRANGE
+    const hashOf = (text: string) => memoryPorts().hash.sha256(text);
+    const { set, config, skill } = { set: scoreSet(), config: stringify(configDocument()), skill: '# Triage' };
+    const hash = expect.stringMatching(/^[0-9a-f]{64}$/);
+    const expected = { set: hashOf(JSON.stringify(set)), config: hashOf(config), skill: hashOf(skill), message: hash };
+    // ACT
+    const actual = await score();
+    // ASSERT
+    expect(resultOf(actual)).toMatchObject({ hancrafted: '1.2.3', standIn: false, hashes: expected });
   });
 
   it('stores the labels, reasons, quotes, time and usage of each case below the project of the tracker', async () => {
@@ -184,6 +99,7 @@ describe('success cases', () => {
       results: {
         'case-01': {
           agent: {
+            kind: 'proposed',
             proposal: { fields: { type: [{ value: 'bug', reason: 'because bug' }] } },
             milliseconds: 2_000,
             usage: { inputTokens: 1_000, outputTokens: 50 },
@@ -192,7 +108,7 @@ describe('success cases', () => {
       },
     };
     // ACT
-    const actual = await score({ argv: ['--model', 'm'] });
+    const actual = await score();
     // ASSERT
     expect(actual.stored).toEqual([expect.stringContaining(SCORES), expect.stringContaining(SCORES)]);
     expect(resultOf(actual)).toMatchObject(expected);
@@ -207,45 +123,32 @@ describe('success cases', () => {
     expect(lines(actual.out)).toContain(expected);
   });
 
-  it('asks Jev one choice for a field with one value and one yes or no for each other value', async () => {
+  it('reports the cost, the premium requests and the cached tokens, and how many runs told them', async () => {
     // ARRANGE
-    const jev = jevStandIn();
-    const expected = {
-      url: 'https://router.requesty.ai/v1/systemone',
-      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+    const times: Readonly<Record<string, number>> = { 'Tidy the workflow': 9_000, 'Add an option': 3_000 };
+    const answer = (task: AgentTask) => {
+      const title = titleIn(task.message);
+      const usage = title === 'Add an option' ? {} : { cachedInputTokens: 10, costDollars: 0.5, premiumRequests: 2 };
+      return { ...answerFor(RIGHT, task), milliseconds: times[title] ?? 1_000, usage };
     };
+    const expected =
+      '| agent | not reported | 30 (3 of 4 runs) | not reported | 2.0 s | 1.5 (3 of 4 runs) dollars, 6 (3 of 4 runs) premium requests |';
     // ACT
-    const actual = await score({ argv: ['--jev', '--parallel', '1'], apiKey: KEY, fetch: jev.fetch });
-    const questions = Object.values(jev.asked[0]?.body.questions ?? {});
+    const actual = await score({ answer });
     // ASSERT
-    expect(jev.asked[0]).toMatchObject(expected);
-    expect(jev.asked[0]?.body.model).toBe('typesafe/jev-1.14.0');
-    expect(jev.asked[0]?.body.state).toBe('The markdown check is broken\n\nBody of The markdown check is broken.');
-    expect(questions.map((question) => question.type)).toEqual(['choice', 'noul', 'noul', 'noul', 'noul']);
-    expect(questions[0]?.criteria).toEqual({ bug: 'a broken promise', feature: 'new behaviour' });
-    expect(resultOf(actual)).toMatchObject({
-      results: { 'case-01': { jev: { labels: { type: ['bug'], domain: ['markdown'], concern: [] } } } },
-    });
-    expect(lines(actual.out)).toContain('| type | Jev | 2 of 4 | 2 of 4 | 3 of 4 | no |');
-  });
-
-  it('computes the cost of Jev from the input tokens and says so', async () => {
-    // ARRANGE
-    const jev = jevStandIn();
-    const expected = '0.176400 dollars, computed from 0.042 dollars per million input tokens plus 5%';
-    // ACT
-    const actual = await score({ argv: ['--jev'], apiKey: KEY, fetch: jev.fetch });
-    // ASSERT
-    expect(actual.out).toContain(expected);
-    expect(actual.code).toBe(0);
+    expect(lines(actual.out)).toContain(expected);
   });
 
   it('names each miss with the case link, the named and the expected labels and the reason', async () => {
     // ARRANGE
-    const picks: Picks = { ...RIGHT, 'Add an option': ['bug', ['slots']] };
+    const picks: Picks = {
+      ...RIGHT,
+      'Add a slot command': ['feature', ['markdown']],
+      'Add an option': ['bug', ['markdown']],
+    };
     const expected = [
+      '- [case-02](https://github.com/octocat/tools/issues/20) domain: named markdown, expected slots (may also: markdown). Reason: because markdown',
       '- [case-04](https://github.com/octocat/tools/issues/40) type: named bug, expected feature. Reason: because bug',
-      '- [case-04](https://github.com/octocat/tools/issues/40) domain: named slots, expected markdown. Reason: because slots',
     ];
     // ACT
     const actual = await score({ picks });
@@ -255,18 +158,11 @@ describe('success cases', () => {
 
   it('scores before and after corrections and names each correction with its reason', async () => {
     // ARRANGE
-    const corrections = [
-      {
-        case: 'case-03',
-        field: 'type',
-        expected: { must: ['feature'], may: ['feature'] },
-        reason: 'it adds',
-        by: 'han',
-      },
-    ];
+    const corrections = [correct('case-03', 'type', 'feature')];
     const expected = [
       '| type | agent | 4 of 4 | 3 of 4 | 3 of 4 | yes |',
-      '- case-03 type: expected feature, by han: it adds',
+      '- [case-03](https://github.com/octocat/tools/issues/30) type: named bug, expected feature. Reason: because bug',
+      '- case-03 type: expected feature, by han: it moved',
     ];
     // ACT
     const actual = await score({ corrections });
@@ -274,114 +170,85 @@ describe('success cases', () => {
     expect(lines(actual.out)).toEqual(expect.arrayContaining(expected));
   });
 
-  it('marks a domain without any case as unproven', async () => {
+  it('marks a domain without any case as unproven, corrections included', async () => {
     // ARRANGE
-    const set = { ...scoreSet(), cases: scoreSet().cases.filter((each) => each.id !== 'case-02') };
+    const corrections = [correct('case-02', 'domain', 'markdown')];
     // ACT
-    const actual = await score({ set });
+    const actual = await score({ corrections });
     // ASSERT
     expect(lines(actual.out)).toContain('- domain: slots');
-  });
-
-  it('applies the corrections of today to a stored result without starting an agent', async () => {
-    // ARRANGE
-    const first = await score();
-    const stored = first.stored.find((file) => file.endsWith('.json')) ?? '';
-    const corrections = ['case-01', 'case-04'].map((id) => ({
-      case: id,
-      field: 'domain',
-      expected: { must: ['slots'], may: ['slots'] },
-      reason: 'moved',
-      by: 'han',
-    }));
-    const files = { [stored]: first.textOf('.json') };
-    // ACT
-    const actual = await score({ argv: ['--rescore', stored], corrections, files, live: false, refusal: 'no' });
-    // ASSERT
-    expect([actual.code, actual.tasks]).toEqual([1, []]);
-    expect(lines(actual.out)).toContain('| domain | agent | 4 of 4 | 2 of 4 | 3 of 4 | no |');
   });
 
   it('prints one object with --json', async () => {
     // ARRANGE
     const agent = expect.objectContaining({ field: 'type', scorer: 'agent', after: 4, met: true });
-    const expected = { complete: true, scores: expect.arrayContaining([agent]) };
+    const expected = { complete: true, differs: [], scores: expect.arrayContaining([agent]) };
     // ACT
-    const actual = await score({ argv: ['--json'] });
+    const actual = await score({ argv: ['--model', 'm', '--json'] });
     // ASSERT
     expect(JSON.parse(actual.out)).toMatchObject(expected);
   });
 
-  it('waits as Retry-After says when Jev answers 429, at most three times', async () => {
+  it('reads the set and the config that the options name', async () => {
     // ARRANGE
-    const later = () => new Response('', { status: 429, headers: { 'Retry-After': '7' } });
-    const jev = jevStandIn(later);
+    const files = {
+      '/other/set.json': JSON.stringify({ ...scoreSet(), bars: { type: 4, domain: 4 } }),
+      '/other/corrections.json': '[]',
+      '/project/other.yaml': stringify({ ...configDocument(), tracker: { kind: 'github', repository: 'a/b' } }),
+    };
+    const argv = ['--model', 'm', '--set', '../other', '--config', 'other.yaml'];
     // ACT
-    const actual = await score({ argv: ['--jev', '--only', 'case-01'], apiKey: KEY, fetch: jev.fetch });
+    const actual = await score({ argv, files });
     // ASSERT
-    expect(jev.asked).toHaveLength(4);
-    expect(resultOf(actual)).toMatchObject({
-      results: { 'case-01': { jev: { problems: ['requesty.ai answered 429'], milliseconds: 21_000 } } },
-    });
+    expect(lines(actual.out)).toContain('| type | agent | 4 of 4 | 4 of 4 | 4 of 4 | yes |');
+    expect(actual.err).toContain('/state/issue/a/b/scores/');
   });
 });
 
 describe('failure cases', () => {
-  it('counts a failed and a refused case as wrong and names why', async () => {
+  it('counts a failed and a refused case as wrong, names why and keeps the two apart', async () => {
     // ARRANGE
     const answer = (task: AgentTask) => {
       if (titleIn(task.message) === 'Add an option') return Promise.reject(new Error('cannot isolate'));
       if (titleIn(task.message) === 'Tidy the workflow') return { output: 'I cannot decide.' };
       return answerFor(RIGHT, task);
     };
-    const expected = [
-      '| type | agent | 2 of 4 | 2 of 4 | 3 of 4 | no |',
+    const refusedPart = [
+      '## Cases with a refused answer of the agent',
+      '',
       '- [case-03](https://github.com/octocat/tools/issues/30): read the answer: the answer holds no JSON object',
+      '',
+      '## Cases without an answer of the agent',
+      '',
       '- [case-04](https://github.com/octocat/tools/issues/40): run the agent: cannot isolate',
-    ];
+    ].join('\n');
     // ACT
     const actual = await score({ answer });
     // ASSERT
-    expect([actual.code, lines(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+    expect([actual.code, actual.out]).toEqual([1, expect.stringContaining(refusedPart)]);
+    expect(lines(actual.out)).toContain('| type | agent | 2 of 4 | 2 of 4 | 3 of 4 | no |');
+    expect(resultOf(actual)).toMatchObject({ complete: false });
   });
 
-  it('counts a case that Jev refuses as wrong for Jev and lists it', async () => {
-    // ARRANGE
-    const refuse = () => Response.json({ answers: { q0: { type: 'refusal' } } });
-    const jev = jevStandIn(refuse);
-    // ACT
-    const actual = await score({ argv: ['--jev'], apiKey: KEY, fetch: jev.fetch });
-    // ASSERT
-    expect(actual.out).toContain('| type | Jev | 0 of 4 |');
-    expect(actual.out).toContain('Jev refused to answer');
-    expect(actual.code).toBe(0);
-  });
+  const RUN = ['--model', 'm'];
 
-  it.each([
-    ['the request fails', () => Promise.reject(new Error(`invalid header "Bearer ${KEY}"`))],
-    ['requesty.ai refuses the key', () => Promise.resolve(new Response(KEY, { status: 401 }))],
-  ])('prints and stores no key when %s', async (_when, fetched) => {
-    // ARRANGE
-    const argv = ['--jev', '--only', 'case-01'];
-    // ACT
-    const actual = await score({ argv, apiKey: KEY, fetch: fetched });
-    const everything = `${actual.out}${actual.err}${actual.textOf('.json')}${actual.textOf('.md')}`;
-    // ASSERT
-    expect(everything).toContain('requesty.ai');
-    expect(everything).not.toContain(KEY);
-  });
-
-  it.each([
-    ['a real agent CLI without EVALS_LIVE=1', { refusal: 'set EVALS_LIVE=1 to opt in' }, 'set EVALS_LIVE=1 to opt in'],
-    ['--jev without EVALS_LIVE=1', { argv: ['--jev'], apiKey: KEY, live: false }, 'set EVALS_LIVE=1 to opt in'],
-    ['--jev without a key', { argv: ['--jev'] }, 'REQUESTY_API_KEY'],
-    ['a case that the set does not hold', { argv: ['--only', 'case-09'] }, 'the set has no case "case-09"'],
-    ['no tracker', { config: { ...configDocument(), tracker: undefined } }, 'the config names no tracker'],
+  const REFUSED: readonly (readonly [string, World, string])[] = [
     [
-      'a commit that holds the answer key',
-      { seed: { respond: committed('evals/issue/labels/set.json\n') } },
-      'holds the answer key',
+      'a real agent CLI without EVALS_LIVE=1',
+      { traits: { refusal: 'set EVALS_LIVE=1 to opt in' } },
+      'set EVALS_LIVE=1 to opt in',
     ],
+    ['a key of requesty.ai in the environment', { apiKey: KEY }, 'REQUESTY_API_KEY is in the environment'],
+    ['--jev without EVALS_LIVE=1', { argv: ['--jev', 'x'], apiKey: KEY, live: false }, 'set EVALS_LIVE=1 to opt in'],
+    ['--jev without a key', { argv: ['--jev', 'x'] }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],
+    ['--jev with a blank key', { argv: ['--jev', 'x'], apiKey: ' ' }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],
+    ['--jev without a result', { argv: ['--jev'], apiKey: KEY }, '--jev needs a value'],
+    ['a run without a model', { argv: [] }, 'a run needs --model'],
+    ['an effort that the agent does not have', { argv: [...RUN, '--effort', 'huge'] }, 'copilot has no effort "huge"'],
+    ['a case that the set does not hold', { argv: [...RUN, '--only', 'case-09'] }, 'the set has no case "case-09"'],
+    ['--only without a name', { argv: [...RUN, '--only', ','] }, '--only needs the names of cases'],
+    ['no tracker', { config: { ...configDocument(), tracker: undefined } }, 'the config names no tracker'],
+    ['no config', { argv: [...RUN, '--config', 'none.yaml'] }, 'none.yaml'],
     [
       'a commit that the repository does not have',
       { seed: { respond: () => ({ code: 128, stdout: '', stderr: 'bad object', milliseconds: 1 }) } },
@@ -389,9 +256,24 @@ describe('failure cases', () => {
     ],
     ['no set', { files: { [SET_FILE]: 'not JSON' } }, 'is not valid JSON'],
     ['an unknown subcommand', { argv: ['more'] }, 'score takes one word: labels'],
-    ['--parallel 0', { argv: ['--parallel', '0'] }, '--parallel'],
-    ['--rescore with --jev', { argv: ['--rescore', 'x.json', '--jev'] }, '--rescore starts no run'],
-  ])('exits 2 and starts no agent for %s', async (_what, world: World, reason) => {
+    ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'unknown option --tickets'],
+    ['an agent that cannot run isolated', { argv: [...RUN, '--agent', 'codex'] }, 'only copilot and claude'],
+    ['--parallel 0', { argv: [...RUN, '--parallel', '0'] }, '--parallel'],
+    ['--rescore with --jev', { argv: ['--rescore', 'x', '--jev', 'x'] }, '--rescore and --jev do not go together'],
+    ...['--agent', '--model', '--effort', '--parallel', '--only'].map(
+      (option) =>
+        [
+          `--rescore with ${option}`,
+          { argv: ['--rescore', 'x', option, '1'] },
+          `--rescore takes no ${option}`,
+        ] as const,
+    ),
+    ['--jev with --model', { argv: ['--jev', 'x', '--model', 'm'], apiKey: KEY }, '--jev takes no --model'],
+    ['--continue with --model', { argv: ['--continue', 'x', '--model', 'm'] }, '--continue takes no --model'],
+    ['--continue without its result', { argv: ['--continue', 'x.json'] }, 'there is no file /project/x.json'],
+  ];
+
+  it.each(REFUSED)('exits 2 and starts no agent for %s', async (_what, world, reason) => {
     // ARRANGE
     const given = world;
     // ACT
@@ -401,112 +283,209 @@ describe('failure cases', () => {
     expect(actual.err).toContain(reason);
   });
 
-  const correction = {
-    case: 'case-01',
-    field: 'type',
-    expected: { must: ['bug'], may: ['bug'] },
-    reason: 'r',
-    by: 'han',
-  };
+  const KEY_PLACES: readonly (readonly [string, World])[] = [
+    ['at its own path', { tree: { 'evals/issue/labels/set.json': OTHER_BLOB } }],
+    ['with another file of the folder alone', { tree: { 'evals/issue/labels/corrections.json': OTHER_BLOB } }],
+    ['at another path with the same content', { tree: { 'notes/key.txt': SET_BLOB } }],
+    ['below a copy of the folder', { tree: { 'old/evals/issue/labels/v1/set.json': OTHER_BLOB } }],
+    ['above the working directory', { top: '/', tree: { 'project/evals/issue/labels/set.json': OTHER_BLOB } }],
+  ];
 
-  it.each([
-    ['without a reason', { ...correction, reason: '' }, 'corrections[0].reason: must be a text that is not empty'],
-    ['for an unknown case', { ...correction, case: 'case-09' }, 'corrections[0].case: the set has no case "case-09"'],
-    [
-      'for an unknown field',
-      { ...correction, field: 'concern' },
-      'corrections[0].field: the set scores no field "concern"',
-    ],
-    [
-      'for an unknown value',
-      { ...correction, expected: { must: ['chore'], may: ['chore'] } },
-      'corrections[0].expected: the field has no value "chore"',
-    ],
-  ])('refuses a correction %s', async (_how, refused, problem) => {
+  it.each(KEY_PLACES)('refuses a commit that holds the answer key %s', async (_where, world) => {
     // ARRANGE
-    const corrections = [refused];
+    const expected = 'holds the answer key';
     // ACT
-    const actual = await score({ corrections });
+    const actual = await score(world);
     // ASSERT
-    expect([actual.code, actual.tasks]).toEqual([2, []]);
-    expect(lines(actual.err)).toContain(`issue score: ${problem}`);
+    expect([actual.code, actual.tasks, actual.stored]).toEqual([2, [], []]);
+    expect(actual.err).toContain(expected);
   });
 
-  it('refuses to rescore a result of another set', async () => {
+  const OUTSIDE_PLACES: readonly (readonly [string, Readonly<Record<string, string>>])[] = [
+    ['the default folder', { 'evals/issue/labels/set.json': OTHER_BLOB }],
+    ['the end of the path of the set', { 'keys/set.json': OTHER_BLOB }],
+  ];
+
+  it.each(OUTSIDE_PLACES)(
+    'refuses a commit that holds a set in %s when --set names a folder outside',
+    async (_where, tree) => {
+      // ARRANGE
+      const files = { '/copy/keys/set.json': JSON.stringify(scoreSet()), '/copy/keys/corrections.json': '[]' };
+      // ACT
+      const actual = await score({ argv: ['--model', 'm', '--set', '/copy/keys'], files, tree });
+      // ASSERT
+      expect([actual.code, actual.tasks]).toEqual([2, []]);
+      expect(actual.err).toContain('holds the answer key');
+    },
+  );
+
+  it('ends at once when a result cannot be written, and starts no further case', async () => {
     // ARRANGE
-    const first = await score();
-    const stored = first.stored.find((file) => file.endsWith('.json')) ?? '';
-    const files = { [stored]: first.textOf('.json') };
-    const set = { ...scoreSet(), bars: { type: 1, domain: 1 } };
+    let writes = 0;
+    const beforeWrite = () => {
+      writes += 1;
+      if (writes > 1) throw new Error('ENOSPC: no space left on device');
+    };
     // ACT
-    const actual = await score({ argv: ['--rescore', stored], files, set });
+    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], beforeWrite });
     // ASSERT
-    expect(actual.code).toBe(2);
-    expect(actual.err).toContain('was measured on another set');
+    expect([actual.code, actual.tasks.length, actual.out]).toEqual([2, 1, '']);
+    expect(actual.err).toContain('cannot write the result');
+    expect(actual.err).toContain('no space left on device');
+  });
+
+  it('starts no agent when the first write fails', async () => {
+    // ARRANGE
+    const beforeWrite = () => {
+      throw new Error('EACCES: permission denied');
+    };
+    // ACT
+    const actual = await score({ beforeWrite });
+    // ASSERT
+    expect([actual.code, actual.tasks]).toEqual([2, []]);
+    expect(actual.err).toContain('cannot write the result');
   });
 });
 
 describe('edge cases', () => {
   it('runs only the cases that --only names and judges no bar', async () => {
     // ARRANGE
-    const expected = 'Partial run: --only ran 2 of 4 cases. No bar is judged.';
+    const set = { ...scoreSet(), bars: { type: 2, domain: 2 } };
+    const expected = [
+      'Partial run: --only ran 2 of 4 cases. No bar is judged.',
+      '| type | agent | 2 of 2 | 2 of 2 | not judged | no |',
+    ];
     // ACT
-    const actual = await score({ argv: ['--only', 'case-01,case-02'] });
+    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01,case-02'], set });
     // ASSERT
     expect([actual.code, actual.tasks.length]).toEqual([1, 2]);
-    expect(lines(actual.out)).toContain(expected);
-    expect(lines(actual.out)).toContain('| type | agent | 2 of 2 | 2 of 2 | not judged | no |');
+    expect(lines(actual.out)).toEqual(expect.arrayContaining(expected));
   });
 
-  it('keeps each case as it ends, and a stopped run says that it is incomplete', async () => {
+  it('reports a stand-in as a stand-in, which never meets a bar', async () => {
     // ARRANGE
-    const first = await score({ argv: ['--parallel', '1'] });
-    const stored = first.stored.find((file) => file.endsWith('.json')) ?? '';
-    const whole = resultOf(first) as { results: Record<string, unknown> };
-    const stopped = { ...whole, complete: false, results: { 'case-01': whole.results['case-01'] } };
-    const files = { [stored]: JSON.stringify(stopped) };
+    const expected = [
+      'Stand-in: a script answered in place of copilot. This run measures no model, and no bar is judged.',
+      '| type | agent | 4 of 4 | 4 of 4 | not judged | no |',
+    ];
     // ACT
-    const actual = await score({ argv: ['--rescore', stored], files });
+    const actual = await score({ traits: { standIn: true } });
     // ASSERT
+    expect([actual.code, lines(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+    expect(resultOf(actual)).toMatchObject({ standIn: true });
+  });
+
+  it('says before it starts Claude that only the Maintainer may ask for it', async () => {
+    // ARRANGE
+    const expected = 'AGENTS.md allows a run on Claude only when the Maintainer asks for it';
+    // ACT
+    const claude = await score({ argv: ['--model', 'm', '--agent', 'claude'] });
+    const copilot = await score();
+    // ASSERT
+    expect(claude.err.split('\n')[0]).toContain(expected);
+    expect(copilot.err).not.toContain(expected);
+  });
+
+  it('starts no further case after 3 failures of the run itself in a row, and says that it is incomplete', async () => {
+    // ARRANGE
+    const expected = [
+      'Incomplete: 0 of 4 cases have an answer. A case without one is wrong, and --continue runs it.',
+      '- [case-04](https://github.com/octocat/tools/issues/40): not run',
+    ];
+    // ACT
+    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], answer: noQuota });
+    // ASSERT
+    expect([actual.code, actual.tasks.length]).toEqual([1, 3]);
+    expect(actual.err).toContain('3 runs failed in a row, so no further case starts');
+    expect(lines(actual.out)).toEqual(expect.arrayContaining(expected));
+    expect(resultOf(actual)).toMatchObject({ complete: false });
+  });
+
+  it('counts only failures in a row, and none for a refused answer', async () => {
+    // ARRANGE
+    const cases = Array.from({ length: 7 }, (_, index) => ({ ...scoreSet().cases[0], id: `case-1${index}` }));
+    let count = 0;
+    const answer = (): Partial<AgentAnswer> => {
+      count += 1;
+      return count % 3 === 0 ? { output: 'I cannot decide.' } : noQuota();
+    };
+    // ACT
+    const actual = await score({ argv: ['--model', 'm', '--parallel', '1'], set: { ...scoreSet(), cases }, answer });
+    // ASSERT
+    expect(actual.tasks).toHaveLength(7);
+  });
+
+  const ENDINGS: readonly (readonly [string, Partial<AgentAnswer>, string])[] = [
+    ['another exit code', noQuota(), 'run-failed'],
+    ['an error of the CLI', { output: 'error: You are signed out' }, 'run-failed'],
+    ['a timeout before the model said anything', { timedOut: true, modelAnswered: false }, 'run-failed'],
+    ['a triage of more than 10 minutes', { timedOut: true, modelAnswered: true }, 'refused'],
+    ['a timeout that tells nothing about the model', { timedOut: true }, 'refused'],
+    ['an answer that is no proposal', { output: '{"fields":{}}' }, 'refused'],
+  ];
+
+  it.each(ENDINGS)('stores %s as its own kind', async (_what, answer, kind) => {
+    // ARRANGE
+    const expected = { results: { 'case-01': { agent: { kind } } } };
+    // ACT
+    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01'], answer: () => answer });
+    // ASSERT
+    expect(resultOf(actual)).toMatchObject(expected);
+  });
+
+  it('gives a missed bar no pass because of the rules beside the agent', async () => {
+    // ARRANGE
+    const picks: Picks = {
+      ...RIGHT,
+      'Add an option': ['bug', ['markdown']],
+      'Tidy the workflow': ['feature', ['none']],
+    };
+    // ACT
+    const actual = await score({ picks });
+    // ASSERT
+    expect(lines(actual.out)).toContain('| type | keyword rule | 4 of 4 | 4 of 4 | 3 of 4 | yes |');
     expect(actual.code).toBe(1);
-    expect(lines(actual.out)).toContain('Incomplete: 1 of 4 cases have a result. A case without one is wrong.');
-    expect(lines(actual.out)).toContain('| type | agent | 1 of 4 | 1 of 4 | 3 of 4 | no |');
   });
 
   it('writes the result after each case', async () => {
     // ARRANGE
-    let seen: number | undefined;
-    const ports = memoryPorts({ files: filesOf({}), assets: { [SKILL_ASSET]: '# Triage' } });
-    const resultsNow = () => {
-      const [file] = ports.fs.list(SCORES as AbsolutePath) ?? [];
-      const read = ports.fs.read(`${SCORES}/${file?.name}` as AbsolutePath);
-      return read.kind === 'text' ? Object.keys((JSON.parse(read.text) as { results: object }).results).length : 0;
-    };
-    const run = (task: AgentTask) => {
-      if (titleIn(task.message) === 'Add an option') seen = resultsNow();
+    const written: string[] = [];
+    const seen: number[] = [];
+    const answer = (task: AgentTask) => {
+      seen.push(written.length);
       return answerFor(RIGHT, task);
     };
-    const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
-    const command = createIssueCommand({ ...ports, agentHarness: memoryAgentHarness({ run }) });
+    const beforeWrite = (path: string) => void written.push(path);
     // ACT
-    await command.run(['score', 'labels', '--parallel', '1'], io, cwd);
+    await score({ argv: ['--model', 'm', '--parallel', '1'], answer, beforeWrite });
     // ASSERT
-    expect(seen).toBe(3);
+    expect(seen).toEqual([1, 2, 3, 4]);
+  });
+
+  it('names a result by its time and by a part that no other result has', async () => {
+    // ARRANGE
+    const expected = `${SCORES}/2026-12-30T100000000Z-00000001.json`;
+    // ACT
+    const actual = await score();
+    // ASSERT
+    expect(fileOf(actual)).toBe(expected);
   });
 
   it('prints text from a ticket or an agent without control characters', async () => {
     // ARRANGE
     const escape = '\u001b]0;owned\u0007\u009b2J\u202e';
     const picks: Picks = { ...RIGHT, 'Add an option': ['bug', ['markdown']] };
-    const answer = (task: AgentTask) => ({
-      ...answerFor(picks, task),
-      output: String(answerFor(picks, task).output).replaceAll('because', `because${escape}`),
-    });
+    const answer = (task: AgentTask) => {
+      if (titleIn(task.message) === 'Tidy the workflow') return { exitCode: 1, stderr: `failed${escape}` };
+      const output = String(answerFor(picks, task).output).replaceAll('because', `because${escape}`);
+      return { ...answerFor(picks, task), output };
+    };
+    const corrections = [{ ...correct('case-01', 'type', 'feature'), reason: `why${escape}` }];
     // ACT
-    const plain = await score({ answer });
-    const json = await score({ answer, argv: ['--json'] });
+    const plain = await score({ answer, corrections });
+    const json = await score({ answer, corrections, argv: ['--model', 'm', '--json'] });
     // ASSERT
-    expect(`${plain.out}${json.out}`).not.toMatch(/[^\P{Cc}\n]|\p{Cf}/u);
+    expect(`${plain.out}${plain.err}${json.out}`).not.toMatch(/[^\P{Cc}\n]|\p{Cf}/u);
     expect(plain.out).toContain('case-04');
   });
 });

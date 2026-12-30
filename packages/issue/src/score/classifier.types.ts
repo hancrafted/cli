@@ -5,11 +5,11 @@ import type { JevRun } from './score.types.ts';
 export type Classification = Omit<JevRun, 'milliseconds'>;
 
 export interface LabelClassifier {
-  classify(ticket: Ticket, fields: Readonly<Record<string, FieldConfig>>): Promise<Classification>;
+  readonly model: string;
+  classify(ticket: Ticket, fields: Readonly<Record<string, FieldConfig>>): Promise<JevRun>;
 }
 
 export interface JevAccess {
   readonly live: boolean;
-  readonly apiKey: string | undefined;
   readonly fetch: typeof fetch;
 }

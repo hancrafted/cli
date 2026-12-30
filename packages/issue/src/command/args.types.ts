@@ -10,24 +10,38 @@ export interface TriageArgs {
   readonly effort?: string;
 }
 
-export interface ScoreArgs {
-  readonly agent: TriageAgent;
+interface ScoreFiles {
   readonly json: boolean;
-  readonly jev: boolean;
-  readonly parallel: number;
   readonly set?: string;
   readonly config?: string;
-  readonly model?: string;
+}
+
+export interface NewRunArgs extends ScoreFiles {
+  readonly mode: 'run';
+  readonly agent: TriageAgent;
+  readonly model: string;
   readonly effort?: string;
   readonly only?: readonly string[];
-  readonly rescore?: string;
+  readonly parallel: number;
 }
+
+export interface ContinueArgs extends ScoreFiles {
+  readonly mode: 'continue';
+  readonly result: string;
+  readonly parallel: number;
+}
+
+export interface StoredArgs extends ScoreFiles {
+  readonly mode: 'rescore' | 'jev';
+  readonly result: string;
+}
+
+export type ScoreArgs = NewRunArgs | ContinueArgs | StoredArgs;
 
 export interface Words {
   readonly positionals: readonly string[];
   readonly options: Readonly<Record<string, string>>;
   readonly json: boolean;
-  readonly jev: boolean;
 }
 
 export type IssueArgs =
