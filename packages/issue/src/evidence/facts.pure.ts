@@ -28,8 +28,13 @@ function isBug({ config, proposal, labels }: Given): boolean {
   return labelsOfField(field, labels).every((label) => hasLabel(proposed, label));
 }
 
-const isSecurity = ({ proposal, labels }: Given): boolean =>
-  hasLabel(labels, SECURITY) ||
+const securityLabels = ({ fields }: TriageConfig): readonly string[] => [
+  SECURITY,
+  ...Object.values(fields).map(({ labelPrefix = '' }) => `${labelPrefix}${SECURITY}`),
+];
+
+const isSecurity = ({ config, proposal, labels }: Given): boolean =>
+  securityLabels(config).some((label) => hasLabel(labels, label)) ||
   Object.values(proposal.fields).some((choices) => choices.some(({ value }) => value === SECURITY));
 
 export function factsOf(given: Given): Facts {

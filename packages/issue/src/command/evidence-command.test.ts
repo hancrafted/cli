@@ -160,6 +160,53 @@ describe('failure cases', () => {
     ]);
   });
 
+  it('does not make a ticket ready that says security under the prefix of its field, or in the proposal', async () => {
+    // ARRANGE
+    const tweak: WorldChanges['tweak'] = (document) => ({
+      ...document,
+      fields: { ...document.fields, concern: { ...document.fields.concern, labelPrefix: 'concern:' } },
+    });
+    const { fields } = evidenceAnswer();
+    const [concern] = fields.concern;
+    const proposing = { ...evidenceAnswer(), fields: { ...fields, concern: [{ ...concern, value: 'security' }] } };
+    const prefixed = world({}, { tweak });
+    const proposed = world({}, { answer: proposing });
+    prefixed.github.add(12, { labels: ['needs-triage', 'Concern:Security'] });
+    // ACT
+    const actual = [await triaged(prefixed), await triaged(proposed)];
+    // ASSERT
+    expect(actual.map(({ printed }) => printed.finding?.unmet)).toEqual([
+      ['the ticket or the proposal says security'],
+      ['the ticket or the proposal says security'],
+    ]);
+  });
+
+  it('sees another type of the Maintainer under the prefix of the field', async () => {
+    // ARRANGE
+    const tweak: WorldChanges['tweak'] = (document) => ({
+      ...document,
+      fields: { ...document.fields, type: { ...document.fields.type, labelPrefix: 'type:' } },
+    });
+    const subject = world({}, { tweak });
+    subject.github.add(12, { labels: ['needs-triage', 'type:feature'] });
+    // ACT
+    const { printed } = await triaged(subject);
+    // ASSERT
+    expect(printed.finding?.unmet).toEqual(['the ticket is not a bug']);
+  });
+
+  it('does not make a bug ready whose gone script broke', async () => {
+    // ARRANGE
+    const subject = world(codes(20, 1), { answer: evidenceAnswer({ gone }) });
+    // ACT
+    const { printed } = await triaged(subject);
+    // ASSERT
+    expect(printed.finding).toMatchObject({
+      conclusion: 'otherwise',
+      unmet: ['the script that looks whether the thing is gone is not usable'],
+    });
+  });
+
   it.each([
     ['an answer without evidence', {}, 'validate the proposal: answer.evidence: missing'],
     ['a state from the agent', { state: 'done' }, 'validate the proposal: answer: unknown key "state"'],

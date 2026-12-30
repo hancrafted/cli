@@ -1,13 +1,12 @@
 import { isRecord, valueAt } from '../config/shape.pure.ts';
+import { withSpacesForUnseen } from '../text/visible-text.pure.ts';
 
 export const TICKET_SOURCE = 'ticket';
-
-const UNSAFE = /[\p{Cc}\p{Bidi_Control}\\]/u;
 
 const LEFT_OR_HIDDEN: readonly string[] = ['', '.', '..'];
 
 export function isPathInside(path: unknown): path is string {
-  if (typeof path !== 'string' || UNSAFE.test(path)) return false;
+  if (typeof path !== 'string' || path.includes('\\') || withSpacesForUnseen(path) !== path) return false;
   const segments = path.split('/');
   return segments[0]?.toLowerCase() !== '.git' && !segments.some((segment) => LEFT_OR_HIDDEN.includes(segment));
 }

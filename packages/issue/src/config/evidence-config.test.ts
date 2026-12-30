@@ -24,6 +24,8 @@ const ALL = {
   'needs-refinement': 'otherwise',
 };
 
+const BUG = configDocument().fields.type.values.bug;
+
 const problemsOf = (document: object): readonly string[] => {
   const parsed = parseConfig(document);
   return parsed.kind === 'refused' ? parsed.problems : [];
@@ -55,6 +57,18 @@ describe('failure cases', () => {
     [{ done: 'solved' }, 'states: no state says when: gone'],
     [{ ...ALL, done: 'gone' }, 'states.no-longer-applicable.when: "gone" is already said by states.done'],
     [{ ...ALL, 'needs-triage': 'otherwise' }, 'states.needs-triage.when: the waiting state is no outcome'],
+    [
+      { ...ALL, done: 'otherwise', 'needs-refinement': 'solved' },
+      'states.needs-refinement.closes: a state with when: solved closes the ticket, so it needs closes',
+    ],
+    [
+      { ...ALL, 'no-longer-applicable': 'ready', 'ready-for-agent': 'gone' },
+      'states.ready-for-agent.closes: a state with when: gone closes the ticket, so it needs closes',
+    ],
+    [
+      { ...ALL, 'no-longer-applicable': 'ready', 'ready-for-agent': 'gone' },
+      'states.no-longer-applicable.closes: a state with when: ready closes no ticket',
+    ],
   ])('refuses %j', (when, expected) => {
     // ARRANGE
     const document = withWhen(when);
@@ -78,6 +92,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    ['no field type', { kind: configDocument().fields.type }],
+    ['a type without the value bug', { type: { ...configDocument().fields.type, values: { defect: BUG } } }],
+  ])('refuses a state for ready bugs with %s', (_name, fields) => {
+    // ARRANGE
+    const document = withWhen(ALL, { fields: { ...configDocument().fields, type: undefined, ...fields } });
+    // ACT
+    const problems = problemsOf(document);
+    // ASSERT
+    expect(problems).toContain('fields.type.values.bug: missing, and states.ready-for-agent.when: ready needs it');
+  });
+
   it('names each outcome that no state says, once one state says one', () => {
     // ARRANGE
     const document = withWhen({ done: 'solved', 'ready-for-agent': 'ready' });

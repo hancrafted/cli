@@ -1,3 +1,3 @@
-const UNPRINTABLE = /[\p{Cc}\p{Cf}]/gu;
+import { withSpacesForUnseen } from '../text/visible-text.pure.ts';
 
-export const printable = (text: string): string => text.replace(UNPRINTABLE, ' ');
+export const printable = withSpacesForUnseen;

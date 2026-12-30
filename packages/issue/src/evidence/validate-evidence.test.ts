@@ -95,6 +95,19 @@ describe('failure cases', () => {
     ],
     [{ ...good(), revert: { easy: 'yes', reason: 'r' } }, 'answer.evidence.revert.easy: must be true or false'],
     [undefined, 'answer.evidence: missing'],
+    [
+      { ...good(), check: { script: `# ${'x'.repeat(20_000)}`, covers: 'x' } },
+      'answer.evidence.check.script: has 20002 characters, and a script takes at most 20000',
+    ],
+    [{ ...good(), gone: { ...good().gone, state: 'gone' } }, 'answer.evidence.gone: unknown key "state"'],
+    [
+      { ...good(), gone: { quote: 'markdown', script: 'exit 10' }, wanted: { quote: 'link', source: 'ticket' } },
+      'answer.evidence.wanted.quote: must have at least 8 characters',
+    ],
+    [
+      { ...good(), contradiction: { path: 'docs/links.md', quote: 'Never fetch a link.', reason: ' ' } },
+      'answer.evidence.contradiction.reason: must be a text that is not empty',
+    ],
   ])('refuses %j', (evidence, expected) => {
     // ARRANGE
     const broken = evidence;
@@ -103,9 +116,56 @@ describe('failure cases', () => {
     // ASSERT
     expect(problems).toContain(expected);
   });
+
+  it.each([
+    ['a carriage return', '\r', 'U+000D'],
+    ['NUL', '\0', 'U+0000'],
+    ['an escape', '\u001b[2K', 'U+001B'],
+    ['a zero-width space', '\u200b', 'U+200B'],
+    ['a Hangul filler', '\u3164', 'U+3164'],
+    ['a blank braille pattern', '\u2800', 'U+2800'],
+    ['a blank note head', '\u{1d159}', 'U+1D159'],
+    ['a direction override', '\u202e', 'U+202E'],
+    ['a no-break space', '\u00a0', 'U+00A0'],
+    ['an ideographic space', '\u3000', 'U+3000'],
+    ['a line separator', '\u2028', 'U+2028'],
+    ['a lone surrogate', '\ud800', 'U+D800'],
+  ])('refuses a script with %s, and names the line', (_name, character, code) => {
+    // ARRANGE
+    const script = `test -e a\nexit 10 #${character}\nexit 20`;
+    const holds = `line 2 holds the character ${code}, which nobody sees`;
+    // ACT
+    const problems = problemsOf({ ...good(), check: { script, covers: 'x' }, gone: { ...good().gone, script } });
+    // ASSERT
+    expect(problems).toEqual([`answer.evidence.check.script: ${holds}`, `answer.evidence.gone.script: ${holds}`]);
+  });
 });
 
 describe('edge cases', () => {
+  it('accepts a script with tabs, accents and symbols that a person sees', () => {
+    // ARRANGE
+    const evidence = {
+      ...good(),
+      check: { script: '\tgrep -q "é ✓ 漢" a.txt || exit 20\n\n\texit 10\n', covers: 'x' },
+    };
+    // ACT
+    const problems = problemsOf(evidence);
+    // ASSERT
+    expect(problems).toEqual([]);
+  });
+
+  it.each(['docs\\links.md', 'docs/\u0007links.md', 'docs/\u200blinks.md', '.GIT/config', '.git/config'])(
+    'cites no file under the path %j',
+    (path) => {
+      // ARRANGE
+      const evidence = { contradiction: { path } };
+      // ACT
+      const actual = citedPaths(evidence);
+      // ASSERT
+      expect(actual).toEqual([]);
+    },
+  );
+
   it('cites only paths inside the repository, each once, and never the ticket', () => {
     // ARRANGE
     const evidence = {

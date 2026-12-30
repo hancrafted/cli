@@ -30,12 +30,13 @@ const EPIC_TABLE: readonly (readonly [string, (facts: Facts) => boolean])[] = [
     (facts) =>
       JSON.stringify([
         facts.check,
+        ['none', 'still there'].includes(facts.gone),
         facts.bug,
         facts.wanted,
         facts.contradiction,
         facts.easyToRevert,
         facts.security,
-      ]) === JSON.stringify(['not solved', true, true, false, true, false]),
+      ]) === JSON.stringify(['not solved', true, true, true, false, true, false]),
   ],
   ['otherwise', () => true],
 ];
@@ -76,6 +77,7 @@ describe('failure cases', () => {
   it.each([
     [{ check: 'none' }, 'there is no check'],
     [{ check: 'unusable' }, 'the check is not usable'],
+    [{ gone: 'unusable' }, 'the script that looks whether the thing is gone is not usable'],
     [{ bug: false }, 'the ticket is not a bug'],
     [{ wanted: false }, 'no document and no line of the ticket says the wanted behaviour'],
     [{ contradiction: true }, 'the wanted behaviour contradicts a decision'],

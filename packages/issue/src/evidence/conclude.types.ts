@@ -17,6 +17,7 @@ export interface Facts {
 export type Unmet =
   | 'there is no check'
   | 'the check is not usable'
+  | 'the script that looks whether the thing is gone is not usable'
   | 'the ticket is not a bug'
   | 'no document and no line of the ticket says the wanted behaviour'
   | 'the wanted behaviour contradicts a decision'

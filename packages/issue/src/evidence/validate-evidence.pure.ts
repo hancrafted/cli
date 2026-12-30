@@ -1,5 +1,5 @@
 import { isRecord } from '../config/shape.pure.ts';
-import { collapsed, visibleText } from '../text/visible-text.pure.ts';
+import { collapsed, unseenInCode, visibleText } from '../text/visible-text.pure.ts';
 import type { TicketText } from '../ticket/ticket.types.ts';
 import { filled, SHORTEST_QUOTE_CHARACTER_COUNT, unknownKeys } from '../triage/validate.pure.ts';
 import { isPathInside, TICKET_SOURCE } from './cited-paths.pure.ts';
@@ -26,7 +26,9 @@ const textProblems = (value: unknown, path: string): Problems =>
 function scriptProblems(script: unknown, path: string): Problems {
   if (!filled(script)) return textProblems(script, path);
   const lines = script.trimEnd().split('\n').length;
+  const unseen = unseenInCode(script);
   return [
+    ...(unseen === undefined ? [] : [`${path}: ${unseen}`]),
     ...(lines > MOST_LINES ? [`${path}: has ${lines} lines, and a script takes at most ${MOST_LINES}`] : []),
     ...(script.length > MOST_SCRIPT_CHARACTERS
       ? [`${path}: has ${script.length} characters, and a script takes at most ${MOST_SCRIPT_CHARACTERS}`]
