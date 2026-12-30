@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BarConfig, PartConfig, TriageConfig } from '../config/config.types.ts';
-import { day, earnedAt, factsOf, fallenAt, NOW, scoreAt, verdict } from '../fixtures/ledger-fixtures.pure.ts';
+import { day, earnedAt, partFactsOf, fallenAt, NOW, scoreAt, verdict } from '../fixtures/ledger-fixtures.pure.ts';
 import type { PartVerdict, Verdict } from '../record/verdict.types.ts';
 import { dueEntry } from './due-entry.pure.ts';
-import type { Facts } from './standing.types.ts';
+import type { PartFacts } from './standing.types.ts';
 
 const SCORE: BarConfig = { score: 'labels' };
 
@@ -15,14 +15,14 @@ const KEPT: BarConfig = { score: 'labels', keeps: { of: 3, least: 2 } };
 
 const FULL = { tickets: ['3', '2', '1'], from: day(4) };
 
-const due = (facts: Facts) => dueEntry(facts, 'closing', NOW);
+const due = (facts: PartFacts) => dueEntry(facts, 'closing', NOW);
 
-const measured = (...scores: Facts['measured'][number][]) => ({ measured: scores });
+const measured = (...scores: PartFacts['measured'][number][]) => ({ measured: scores });
 
 describe('success cases', () => {
   it('earns by a score that meets its bar', () => {
     // ARRANGE
-    const facts = factsOf({ bar: SCORE, facts: measured(scoreAt(day(4))) });
+    const facts = partFactsOf({ bar: SCORE, facts: measured(scoreAt(day(4))) });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -31,7 +31,7 @@ describe('success cases', () => {
 
   it('earns by a full row, and names the tickets that the bar needed', () => {
     // ARRANGE
-    const facts = factsOf({ bar: ROW, seen: { row: FULL } });
+    const facts = partFactsOf({ bar: ROW, seen: { row: FULL } });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -43,7 +43,7 @@ describe('success cases', () => {
     [6, 4],
   ])('earns by a score of day %d and a row of day 4, and the proof goes back to day %d', (scored, from) => {
     // ARRANGE
-    const facts = factsOf({ bar: BOTH, seen: { row: FULL }, facts: measured(scoreAt(day(scored))) });
+    const facts = partFactsOf({ bar: BOTH, seen: { row: FULL }, facts: measured(scoreAt(day(scored))) });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -52,7 +52,7 @@ describe('success cases', () => {
 
   it('writes down why a part fell', () => {
     // ARRANGE
-    const facts = factsOf({
+    const facts = partFactsOf({
       ...{ bar: ROW, seen: { verdicts: [verdict(7, 'overruled')] } },
       facts: { entries: [earnedAt(day(5), ROW)] },
     });
@@ -64,47 +64,47 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.each<[string, Facts]>([
-    ['a score that misses', factsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { met: false })) })],
+  it.each<[string, PartFacts]>([
+    ['a score that misses', partFactsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { met: false })) })],
     [
       'two scores of the same moment, of which one misses',
-      factsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { met: false }), scoreAt(day(4))) }),
+      partFactsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { met: false }), scoreAt(day(4))) }),
     ],
     [
       'an older score that met its bar and a newer one that misses',
-      factsOf({ bar: SCORE, facts: measured(scoreAt(day(4)), scoreAt(day(5), { met: false })) }),
+      partFactsOf({ bar: SCORE, facts: measured(scoreAt(day(4)), scoreAt(day(5), { met: false })) }),
     ],
-    ['another score', factsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { score: 'checks' })) })],
+    ['another score', partFactsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { score: 'checks' })) })],
     [
       'a score file that cannot be read',
-      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), problems: { labels: ['broken'] } } }),
+      partFactsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), problems: { labels: ['broken'] } } }),
     ],
     [
       'a ledger with a broken entry',
-      factsOf({
+      partFactsOf({
         bar: SCORE,
         facts: { ...measured(scoreAt(day(4))), brokenEntries: [{ file: 'f', problem: 'is broken' }] },
       }),
     ],
-    ['a row that is too short', factsOf({ bar: ROW, seen: { row: { ...FULL, tickets: ['1'] } } })],
-    ['a row that cannot be read', factsOf({ bar: ROW, seen: { row: { ...FULL, unread: 'ticket 7' } } })],
+    ['a row that is too short', partFactsOf({ bar: ROW, seen: { row: { ...FULL, tickets: ['1'] } } })],
+    ['a row that cannot be read', partFactsOf({ bar: ROW, seen: { row: { ...FULL, unread: 'ticket 7' } } })],
     [
       'a row with a record that cannot be read',
-      factsOf({ bar: ROW, seen: { row: FULL }, facts: { unreadable: [{ file: 'f', problem: 'is broken' }] } }),
+      partFactsOf({ bar: ROW, seen: { row: FULL }, facts: { unreadable: [{ file: 'f', problem: 'is broken' }] } }),
     ],
-    ['a full row without the score', factsOf({ bar: BOTH, seen: { row: FULL } })],
-    ['a score without the full row', factsOf({ bar: BOTH, facts: measured(scoreAt(day(4))) })],
+    ['a full row without the score', partFactsOf({ bar: BOTH, seen: { row: FULL } })],
+    ['a score without the full row', partFactsOf({ bar: BOTH, facts: measured(scoreAt(day(4))) })],
     [
       'a score that started before the last fall',
-      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), entries: [fallenAt(day(5))] } }),
+      partFactsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), entries: [fallenAt(day(5))] } }),
     ],
     [
       'a score that started in the moment of the last fall',
-      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(5))), entries: [fallenAt(day(5))] } }),
+      partFactsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(5))), entries: [fallenAt(day(5))] } }),
     ],
     [
       'a bar that is already written down as met',
-      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), entries: [earnedAt(day(12), SCORE)] } }),
+      partFactsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), entries: [earnedAt(day(12), SCORE)] } }),
     ],
   ])('writes nothing for %s', (_name, facts) => {
     // ARRANGE
@@ -115,12 +115,12 @@ describe('failure cases', () => {
     expect(actual).toBeUndefined();
   });
 
-  const switchedOn = (seen: Partial<Facts['seen'][string]>, facts: Partial<Facts> = {}) =>
-    factsOf({ bar: KEPT, seen, facts: { entries: [earnedAt(day(5), KEPT)], ...facts } });
+  const switchedOn = (seen: Partial<PartFacts['seen'][string]>, facts: Partial<PartFacts> = {}) =>
+    partFactsOf({ bar: KEPT, seen, facts: { entries: [earnedAt(day(5), KEPT)], ...facts } });
 
   const twice = [verdict(1, 'overruled'), verdict(2, 'overruled')];
 
-  it.each<[string, Facts]>([
+  it.each<[string, PartFacts]>([
     ['a ticket cannot be read', switchedOn({ verdicts: twice, unread: 'ticket 9' })],
     ['a record cannot be read', switchedOn({ verdicts: twice }, { unreadable: [{ file: 'f', problem: 'broken' }] })],
     [
@@ -147,12 +147,12 @@ const SECOND = 1000;
 
 const proven = Date.parse(day(8));
 
-const metBefore = (seen: Partial<Facts['seen'][string]>, bar: BarConfig, part: Partial<PartConfig> = {}) => {
+const metBefore = (seen: Partial<PartFacts['seen'][string]>, bar: BarConfig, part: Partial<PartConfig> = {}) => {
   const [other, today] = [
     earnedAt(day(2), bar, { bar: 'another' }),
     earnedAt(day(9), bar, { proof: { from: day(8) } }),
   ];
-  return factsOf({ bar, part, seen, facts: { entries: [other, today] } });
+  return partFactsOf({ bar, part, seen, facts: { entries: [other, today] } });
 };
 
 const overruledAt = (actedAt: number, numbers = [7]) =>
@@ -166,7 +166,7 @@ const reversedAt = (at: number) => [
   },
 ];
 
-const FALLS_AT: readonly (readonly [string, (at: number) => Facts])[] = [
+const FALLS_AT: readonly (readonly [string, (at: number) => PartFacts])[] = [
   ['one overruled decision', (at) => metBefore({ verdicts: overruledAt(at) }, ROW)],
   ['too many overruled decisions', (at) => metBefore({ verdicts: overruledAt(at, [7, 8]) }, KEPT)],
   ['a move that was taken back', (at) => metBefore({ settled: reversedAt(at) }, ROW)],
@@ -176,7 +176,7 @@ describe('edge cases', () => {
   const fieldPart = (type: Verdict, domain: Verdict) => {
     const verdicts = [1, 2].map((ticket) => verdict(ticket, 'overruled', { fields: { type, domain } }));
     const part = { moves: undefined, fields: ['type', 'domain'] } as Partial<TriageConfig['parts'][string]>;
-    return factsOf({ bar: KEPT, part, seen: { verdicts }, facts: { entries: [earnedAt(day(5), KEPT)] } });
+    return partFactsOf({ bar: KEPT, part, seen: { verdicts }, facts: { entries: [earnedAt(day(5), KEPT)] } });
   };
 
   it('counts the overrulings of each field on its own', () => {
@@ -191,7 +191,7 @@ describe('edge cases', () => {
 
   it('falls by an overruling that was read although another ticket cannot be read', () => {
     // ARRANGE
-    const facts = factsOf({
+    const facts = partFactsOf({
       ...{ bar: ROW, seen: { verdicts: [verdict(7, 'overruled')], unread: 'ticket 9' } },
       facts: { entries: [earnedAt(day(5), ROW)] },
     });
@@ -203,7 +203,7 @@ describe('edge cases', () => {
 
   it('falls by the newest score, also when it is older than since', () => {
     // ARRANGE
-    const facts = factsOf({
+    const facts = partFactsOf({
       bar: SCORE,
       facts: { ...measured(scoreAt(day(4)), scoreAt(day(6), { met: false })), entries: [earnedAt(day(5), SCORE)] },
     });
@@ -221,7 +221,7 @@ describe('edge cases', () => {
     // ARRANGE
     const scores = measured(scoreAt(at, { met: false }), scoreAt(day(4)), scoreAt(day(8)));
     const proof = { from: day(4), score: { at: day(4), progress: 'all' } };
-    const facts = factsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE, { proof })] } });
+    const facts = partFactsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE, { proof })] } });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -232,7 +232,7 @@ describe('edge cases', () => {
   it('does not fall by a score that missed before the score that met the bar', () => {
     // ARRANGE
     const scores = measured(scoreAt(day(3), { met: false }), scoreAt(day(4)));
-    const facts = factsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE)] } });
+    const facts = partFactsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE)] } });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -242,7 +242,7 @@ describe('edge cases', () => {
   it('earns again by proof from after the last fall', () => {
     // ARRANGE
     const entries = [earnedAt(day(2), SCORE), fallenAt(day(5))];
-    const facts = factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(6))), entries } });
+    const facts = partFactsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(6))), entries } });
     // ACT
     const actual = due(facts);
     // ASSERT
@@ -275,8 +275,8 @@ describe('edge cases', () => {
     const part = { step: 1 as const, since: undefined };
     const entries = [earnedAt(day(2), KEPT, { bar: 'another' })];
     const seen = { verdicts: overruledAt(proven, [7, 8]) };
-    const older = factsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(4))), entries } });
-    const newer = factsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(9))), entries } });
+    const older = partFactsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(4))), entries } });
+    const newer = partFactsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(9))), entries } });
     // ACT
     const actual = [due(older)?.kind, due(newer)?.kind];
     // ASSERT

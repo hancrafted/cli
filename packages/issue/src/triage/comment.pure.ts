@@ -1,6 +1,6 @@
 import type { MachineNames } from '@hancrafted/kernel';
 import { evidenceBlock } from '../evidence/evidence-comment.pure.ts';
-import type { Offered } from '../evidence/move.types.ts';
+import type { OfferedMove } from '../evidence/move.types.ts';
 import { markedComment } from '../ticket/triage-comment.pure.ts';
 import type { Comment, Longest } from './comment.types.ts';
 import { hasLabel } from './field-labels.pure.ts';
@@ -19,7 +19,7 @@ interface Given {
   readonly agent: string;
   readonly model: string | null;
   readonly names: MachineNames;
-  readonly offered?: Offered;
+  readonly offered?: OfferedMove;
   readonly ahead?: boolean;
 }
 

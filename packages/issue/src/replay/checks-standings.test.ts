@@ -1,8 +1,9 @@
+import { LEDGER } from '../fixtures/triage-world.impure.ts';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import type { LedgerEntry } from '../standing/ledger.types.ts';
 import { replayConfig } from './testing/replay-set.pure.ts';
-import { after, replay, STANDINGS } from './testing/replay-world.impure.ts';
+import { afterReplay, replay } from './testing/replay-world.impure.ts';
 import type { ReplayWorld } from './testing/replay-world.types.ts';
 
 const RUN = ['--clones', '/clones', '--model', 'm1'];
@@ -22,7 +23,7 @@ const { type } = replayConfig().fields;
 const otherFields = { ...replayConfig().fields, type: { ...type, meaning: 'another meaning' } };
 
 const asFile = (entry: LedgerEntry | undefined, at: string) => ({
-  [`${STANDINGS}/one.json` as AbsolutePath]: JSON.stringify({ ...entry, at }),
+  [`${LEDGER}/one.json` as AbsolutePath]: JSON.stringify({ ...entry, at }),
 });
 
 describe('success cases', () => {
@@ -73,7 +74,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay({ config: configWith({}, { score: 'checks', confirmed: 2 }) });
     // ACT
-    const actual = await after(first, '--rescore', { config: configWith(changes) });
+    const actual = await afterReplay(first, '--rescore', { config: configWith(changes) });
     // ASSERT
     expect([actual.stored.length, actual.standings]).toEqual([2, []]);
   });
@@ -84,7 +85,7 @@ describe('edge cases', () => {
     // ARRANGE
     const first = await replay({ config: configWith({}, { score: 'checks', confirmed: 2 }) });
     // ACT
-    const actual = await after(first, '--rescore', { config: configWith() });
+    const actual = await afterReplay(first, '--rescore', { config: configWith() });
     // ASSERT
     expect(actual.standings).toMatchObject([{ kind: 'earned', part: 'ready' }]);
   });

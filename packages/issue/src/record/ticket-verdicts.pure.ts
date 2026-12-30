@@ -6,7 +6,7 @@ import { ownMoves } from '../evidence/own-moves.pure.ts';
 import { ticketActs } from '../evidence/ticket-acts.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { fieldEvidence } from './field-evidence.pure.ts';
-import type { History, Judged } from './field-evidence.types.ts';
+import type { History, ProposedDecision } from './field-evidence.types.ts';
 import { historyOf, judgedOf, proposedAt } from './history.pure.ts';
 import type { TicketRead } from './summary.types.ts';
 import type { PartVerdict, Verdict } from './verdict.types.ts';
@@ -15,7 +15,7 @@ import { versionOf } from './version.pure.ts';
 
 const NOT_READ = 'the tracker was not read';
 
-const unknownVerdict = ({ fields = [] }: PartConfig, { proposal }: Judged): Verdict | undefined =>
+const unknownVerdict = ({ fields = [] }: PartConfig, { proposal }: ProposedDecision): Verdict | undefined =>
   fields.some((name) => (proposal.fields[name]?.length ?? 0) > 0) ? 'unknown' : undefined;
 
 type Judgement = Pick<PartVerdict, 'verdict' | 'fields'>;
@@ -43,7 +43,11 @@ function labelsVerdict({ config, records, ticket, id }: TicketRead, part: PartCo
 const setsOf = ({ labelPrefix = '', values }: FieldConfig, labels: readonly string[]): boolean =>
   labels.some((label) => Object.keys(values).some((value) => hasLabel([`${labelPrefix}${value}`], label)));
 
-function setAnyOf({ fields }: TriageConfig, { fields: names = [] }: PartConfig, { written }: Judged): boolean {
+function setAnyOf(
+  { fields }: TriageConfig,
+  { fields: names = [] }: PartConfig,
+  { written }: ProposedDecision,
+): boolean {
   if (written.labels === 'unknown') return true;
   const { labels } = written;
   return names.some((name) => fields[name] !== undefined && setsOf(fields[name], labels));

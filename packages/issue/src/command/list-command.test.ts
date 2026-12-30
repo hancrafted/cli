@@ -2,7 +2,7 @@ import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { projectConfig, projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
 import { ghTicket } from '../fixtures/triage-fixtures.pure.ts';
-import { byTheRules, COMMIT, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
+import { byTheRules, PROJECT_COMMIT, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
 
 const LIST = ['triage', '--all', '--tickets', 'tickets.json'];
 
@@ -94,7 +94,7 @@ describe('success cases', () => {
 
   it('runs each agent isolated on that commit', async () => {
     // ARRANGE
-    const place = { kind: 'isolated', repository: PROJECT, commit: COMMIT };
+    const place = { kind: 'isolated', repository: PROJECT, commit: PROJECT_COMMIT };
     // ACT
     const actual = await inProject();
     // ASSERT
@@ -105,7 +105,7 @@ describe('success cases', () => {
     // ARRANGE
     const expected = {
       source: '/shop/tickets.json',
-      codeAt: COMMIT,
+      codeAt: PROJECT_COMMIT,
       model: 'default',
       selected: ['REQ-1', 'REQ-2', 'REQ-3'],
       complete: true,

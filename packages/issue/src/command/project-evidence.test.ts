@@ -1,7 +1,7 @@
 import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { projectConfig, projectConfigWithEvidence, projectTicket } from '../fixtures/project-fixtures.pure.ts';
-import { byTheRules, COMMIT, inProject, PROJECT } from './testing/project-world.impure.ts';
+import { byTheRules, PROJECT_COMMIT, inProject, PROJECT } from './testing/project-world.impure.ts';
 
 const LIST = ['triage', '--all', '--tickets', 'tickets.json'];
 
@@ -31,7 +31,7 @@ const programsOf = ({ ran }: Awaited<ReturnType<typeof inProject>>) =>
 describe('success cases', () => {
   it('lists the tickets of a project with labels only, also when a state of its config says when', async () => {
     // ARRANGE
-    const place = { kind: 'isolated', repository: PROJECT, commit: COMMIT };
+    const place = { kind: 'isolated', repository: PROJECT, commit: PROJECT_COMMIT };
     // ACT
     const actual = await inProject({ ...world(), argv: LIST });
     // ASSERT
@@ -52,7 +52,7 @@ describe('success cases', () => {
 
   it('asks for evidence and runs the check for one ticket of the file, and moves nothing', async () => {
     // ARRANGE
-    const preparation = { place: { repository: PROJECT, commit: COMMIT }, commands: ['make'] };
+    const preparation = { place: { repository: PROJECT, commit: PROJECT_COMMIT }, commands: ['make'] };
     // ACT
     const actual = await inProject({ ...world(), argv: ONE, answer: withEvidence });
     // ASSERT

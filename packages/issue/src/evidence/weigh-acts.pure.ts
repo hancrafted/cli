@@ -2,7 +2,7 @@ import { closingRules } from './closing-rules.pure.ts';
 import { labelRules } from './label-rules.pure.ts';
 import { stateLabel } from './landing.pure.ts';
 import type { Act, Weighed } from './move.types.ts';
-import type { Found, Question, Rules, Turn } from './weigh-acts.types.ts';
+import type { Found, MoveQuestion, Rules, Turn } from './weigh-acts.types.ts';
 
 const NOBODY_KNOWN: Found = { weight: 'doubts', what: 'nobody can tell whether triage made the move' };
 
@@ -17,7 +17,7 @@ function foundIn(rules: Rules, turn: Turn): Found | undefined {
   return found?.weight !== 'overrules' && wasMovedAgain(turn) ? undefined : found;
 }
 
-export function weighActs(question: Question, acts: readonly Act[]): readonly Weighed[] {
+export function weighActs(question: MoveQuestion, acts: readonly Act[]): readonly Weighed[] {
   const { config, to } = question;
   const closes = config.states[to]?.closes;
   const rules = closes === undefined ? labelRules(stateLabel(config, to)) : closingRules(closes);

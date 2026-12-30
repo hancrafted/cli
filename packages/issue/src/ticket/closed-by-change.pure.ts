@@ -1,5 +1,5 @@
 import { filledText, isRecord, listOf, objectOf, ticketNumber } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { Change, TicketEvent } from './tracker.types.ts';
 
 export const CLOSINGS_QUERY = [
@@ -27,13 +27,14 @@ interface Answer {
 }
 
 const orNull =
-  (check: Check): Check =>
+  (check: ShapeCheck): ShapeCheck =>
   (value, path) =>
     value === null ? [] : check(value, path);
 
-const only = (key: string, value: Check): Check => objectOf({ required: { [key]: value }, othersAllowed: true });
+const only = (key: string, value: ShapeCheck): ShapeCheck =>
+  objectOf({ required: { [key]: value }, othersAllowed: true });
 
-const nodesOf = (item: Check): Check => only('nodes', listOf(item));
+const nodesOf = (item: ShapeCheck): ShapeCheck => only('nodes', listOf(item));
 
 const pullRequest = objectOf({
   required: { number: ticketNumber },

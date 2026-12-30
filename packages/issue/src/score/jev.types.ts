@@ -4,10 +4,10 @@ export interface QuestionBody {
   readonly criteria?: Readonly<Record<string, string>>;
 }
 
-export interface Question {
+export interface JevQuestion {
   readonly name: string;
   readonly value?: string;
   readonly body: QuestionBody;
 }
 
-export type Questions = ReadonlyMap<string, Question>;
+export type Questions = ReadonlyMap<string, JevQuestion>;

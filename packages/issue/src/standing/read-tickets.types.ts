@@ -5,7 +5,7 @@ import type { PartVerdict, Version } from '../record/verdict.types.ts';
 import type { TicketReader } from '../ticket/reader.types.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
 
-export interface Asked {
+export interface TicketsAsked {
   readonly config: TriageConfig;
   readonly records: Records;
   readonly reader: TicketReader;

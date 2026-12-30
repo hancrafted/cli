@@ -1,3 +1,4 @@
+import { LEDGER, SCORES, SET_FILE } from '../../fixtures/triage-world.impure.ts';
 import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, AgentAnswer, AgentHarness, AgentTask, Fs, Io } from '@hancrafted/kernel';
 import { stringify } from 'yaml';
@@ -5,14 +6,11 @@ import { scoreSet } from '../../fixtures/score-fixtures.pure.ts';
 import { configDocument } from '../../fixtures/triage-fixtures.pure.ts';
 import { createIssueCommand } from '../../index.ts';
 import type { LedgerEntry } from '../../standing/ledger.types.ts';
-import type { Asked, Picks, Question, ScoredWorld, World } from './score-world.types.ts';
+import type { AskedJev, Picks, SentQuestion, ScoredWorld, World } from './score-world.types.ts';
 
 export const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
-export const SET_FILE = '/project/evals/issue/labels/set.json';
 export const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
-export const SCORES = '/data/issue/octocat--tools/scores';
-export const STANDINGS = '/data/issue/octocat--tools/standings';
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 export const KEY = 'sk-made-up-key';
 
@@ -87,8 +85,8 @@ function portsOf(world: World) {
 }
 
 function standingsIn(fs: Fs): readonly LedgerEntry[] {
-  return (fs.list(STANDINGS as AbsolutePath) ?? []).map(({ name }) => {
-    const read = fs.read(`${STANDINGS}/${name}` as AbsolutePath);
+  return (fs.list(LEDGER) ?? []).map(({ name }) => {
+    const read = fs.read(`${LEDGER}/${name}` as AbsolutePath);
     return JSON.parse(read.kind === 'text' ? read.text : '{}') as LedgerEntry;
   });
 }
@@ -113,7 +111,7 @@ export async function score(world: World = {}) {
     { version: world.version ?? '1.2.3' },
   );
   const code = await command.run(['score', 'labels', ...(world.argv ?? ['--model', 'm1'])], io, cwd);
-  const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
+  const stored = (ports.fs.list(SCORES) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
   const textOf = (suffix: string): string => {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
     return read.kind === 'text' ? read.text : '';
@@ -149,18 +147,18 @@ export const failing =
 
 export const noQuota = () => ({ exitCode: 1, stderr: 'You have no quota left', milliseconds: 10 });
 
-const answerOfQuestion = (question: Question) =>
+const answerOfQuestion = (question: SentQuestion) =>
   question.type === 'choice'
     ? { type: 'choice', choice: 'bug' }
     : { type: 'noul', noul: question.instructions.includes('"markdown"') ? 0.5 : 0.49 };
 
-export const answersTo = ({ questions }: Asked['body']) =>
+export const answersTo = ({ questions }: AskedJev['body']) =>
   Object.fromEntries(Object.entries(questions).map(([id, question]) => [id, answerOfQuestion(question)]));
 
-export function jevStandIn(respond?: (asked: Asked, count: number) => Response) {
-  const asked: Asked[] = [];
+export function jevStandIn(respond?: (asked: AskedJev, count: number) => Response) {
+  const asked: AskedJev[] = [];
   const fetched: typeof fetch = async (input, init) => {
-    const body = JSON.parse(init?.body as string) as Asked['body'];
+    const body = JSON.parse(init?.body as string) as AskedJev['body'];
     const request = { url: input as string, headers: init?.headers as Record<string, string>, body };
     asked.push(request);
     if (respond !== undefined) return respond(request, asked.length);

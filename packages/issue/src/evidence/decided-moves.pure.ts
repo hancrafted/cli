@@ -1,4 +1,4 @@
-import type { Judged } from '../record/field-evidence.types.ts';
+import type { ProposedDecision } from '../record/field-evidence.types.ts';
 import type { Records } from '../record/decision.types.ts';
 import { judgedOf } from '../record/history.pure.ts';
 import { versionOf } from '../record/version.pure.ts';
@@ -6,7 +6,7 @@ import { firstTime, secondOf } from './landing.pure.ts';
 import type { Decided, MoveTarget } from './move.types.ts';
 import { newestNotes, notesWithoutDecision } from './own-moves.pure.ts';
 
-const startOf = ({ time, milliseconds }: Judged): number => secondOf(Date.parse(time) - milliseconds);
+const startOf = ({ time, milliseconds }: ProposedDecision): number => secondOf(Date.parse(time) - milliseconds);
 
 export function decidedMoves(records: Records, ticket: string): readonly Decided[] {
   const notes = new Map<string, MoveTarget>(newestNotes(records).map(({ id, move }) => [id, move]));

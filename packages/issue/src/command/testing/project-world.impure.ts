@@ -7,7 +7,7 @@ import type { ProjectWorld, SentTicket } from './project-world.types.ts';
 
 export const PROJECT = '/shop' as AbsolutePath;
 
-export const COMMIT = 'a'.repeat(40);
+export const PROJECT_COMMIT = 'a'.repeat(40);
 
 interface Field {
   readonly rules?: readonly string[];
@@ -47,7 +47,10 @@ const filesOf = ({ config = projectConfig(), tickets = projectTickets(), files =
 
 const BLOB = 'feedfacefeedfacefeedfacefeedfacefeedface';
 
-function gitAnswer(args: readonly string[], { commit = COMMIT, tracked = [], top = PROJECT }: ProjectWorld): string {
+function gitAnswer(
+  args: readonly string[],
+  { commit = PROJECT_COMMIT, tracked = [], top = PROJECT }: ProjectWorld,
+): string {
   if (args.includes('--show-toplevel')) return `${top}\n`;
   if (args[0] === 'hash-object') return `${BLOB}\n`;
   if (args[0] === 'ls-tree') return tracked.map((path) => `100644 blob ${'0'.repeat(40)}\t${path}\0`).join('');

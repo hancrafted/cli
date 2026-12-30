@@ -8,7 +8,7 @@ import {
   HOUR,
   isClosed,
   kindsIn,
-  ledgerOf,
+  ledgerIn,
   measure,
   newSince,
   summaryOf,
@@ -65,7 +65,7 @@ describe('success cases', () => {
     await triage(subject, 13);
     const { parts } = await summaryOf(subject);
     // ASSERT
-    const [entry, ...more] = ledgerOf(subject).filter(({ part }) => part === 'closing');
+    const [entry, ...more] = ledgerIn(subject).filter(({ part }) => part === 'closing');
     expect(more).toEqual([]);
     expect(entry).toMatchObject({
       ...{ kind: 'earned', at: parts.closing?.earned, version: { agent: 'copilot', model: 'm1', effort: null } },

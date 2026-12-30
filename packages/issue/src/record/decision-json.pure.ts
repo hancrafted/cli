@@ -14,16 +14,16 @@ import {
 } from '../config/shape.pure.ts';
 import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
 import { findingShape } from '../evidence/finding-shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
 
-const textOrNull: Check = (value, path) => (value === null ? [] : anyText(value, path));
+const textOrNull: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));
 
 const texts = listOf(anyText);
 
 const choice = objectOf({ required: { value: filledText, reason: anyText, quote: anyText } });
 
-const labelsOrUnknown: Check = (value, path) => (value === 'unknown' ? [] : texts(value, path));
+const labelsOrUnknown: ShapeCheck = (value, path) => (value === 'unknown' ? [] : texts(value, path));
 
 const made = {
   id: filledText,
@@ -40,9 +40,9 @@ export const versionShape = objectOf({
   optional: { fieldsHash: anyText },
 });
 
-const onlyTrue: Check = (value, path) => (value === true ? [] : [`${path}: must be true`]);
+const onlyTrue: ShapeCheck = (value, path) => (value === true ? [] : [`${path}: must be true`]);
 
-const madeMove: Check = (value, path) =>
+const madeMove: ShapeCheck = (value, path) =>
   [true, 'half', 'unknown'].includes(value as string) ? [] : [`${path}: must be true, "half" or "unknown"`];
 
 const intentShape = objectOf({
@@ -89,7 +89,7 @@ const decisionShape = objectOf({
   },
 });
 
-export function documentFrom(text: string, shape: Check): unknown {
+export function documentFrom(text: string, shape: ShapeCheck): unknown {
   let document: unknown;
   try {
     document = JSON.parse(text);

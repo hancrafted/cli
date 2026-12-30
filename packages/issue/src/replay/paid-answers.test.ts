@@ -2,7 +2,7 @@ import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import type { ReplayResult } from './replay-result.types.ts';
 import { answerWith, BUG_AFTER, BUG_BEFORE, evidenceOf, isAfter } from './testing/replay-set.pure.ts';
-import { after, replay } from './testing/replay-world.impure.ts';
+import { afterReplay, replay } from './testing/replay-world.impure.ts';
 import type { Moment, Replayed } from './testing/replay-world.types.ts';
 
 const ONE_AT_A_TIME = ['--clones', '/clones', '--model', 'm1', '--parallel', '1'];
@@ -88,7 +88,7 @@ describe('success cases', () => {
     const first = await replay({ argv: ONLY_THE_PLAIN, beforeCheck });
     const answered = (seen[0]?.result().selected ?? []).filter((id) => seen[0]?.result().results[id] !== undefined);
     // ACT
-    const actual = await after(stoppedAt(first, seen[0]), '--continue');
+    const actual = await afterReplay(stoppedAt(first, seen[0]), '--continue');
     // ASSERT
     expect(actual.tasks).toHaveLength(2 - answered.length);
     expect(actual.err.split('\n')[0]).toBe('issue score: 1 agent run and 1 grading to do');
@@ -102,7 +102,7 @@ describe('success cases', () => {
     const first = await replay({ blind });
     const traits = { refusal: 'set EVALS_LIVE=1' };
     // ACT
-    const actual = await after(first, '--continue', { traits });
+    const actual = await afterReplay(first, '--continue', { traits });
     // ASSERT
     expect([first.code, actual.code, actual.tasks]).toEqual([1, 0, []]);
     expect([resultOf(first).complete, resultOf(actual).complete]).toEqual([false, true]);
@@ -117,7 +117,7 @@ describe('success cases', () => {
     const failing = (task: AgentTask) => (isLast(task) ? { exitCode: 1, stderr: 'down' } : undefined);
     const first = await replay({ blind: () => true, evidence: () => evidenceOf(), failing });
     // ACT
-    await after(first, '--continue', {
+    await afterReplay(first, '--continue', {
       beforeCheck: () => void events.push('check'),
       evidence: () => (events.push('agent'), evidenceOf()),
     });
@@ -131,7 +131,7 @@ describe('success cases', () => {
     const world = { argv: ONLY_THE_PLAIN, seed };
     const first = await replay({ ...world, blind: () => true });
     // ACT
-    const actual = await after(first, '--continue', { seed });
+    const actual = await afterReplay(first, '--continue', { seed });
     // ASSERT
     expect(first.textOf('.json')).toContain('<user> -e fixed');
     expect(actual.textOf('.json')).toContain('<user> -e fixed');
@@ -214,7 +214,7 @@ describe('failure cases', () => {
     };
     // ACT
     const first = await replay({ beforeCheck, argv: ONE_AT_A_TIME });
-    const actual = await after(first, '--continue');
+    const actual = await afterReplay(first, '--continue');
     // ASSERT
     expect(runOf(first, 'case-01/old-1')).toMatchObject({
       kind: 'proposed',
@@ -229,7 +229,7 @@ describe('failure cases', () => {
     const world = { evidence, argv: ONLY_THE_PLAIN };
     // ACT
     const first = await replay({ ...world, gitDies: true });
-    const actual = await after(first, '--continue', { fileInCommit: 'a wanted line' });
+    const actual = await afterReplay(first, '--continue', { fileInCommit: 'a wanted line' });
     // ASSERT
     expect(runOf(first, 'case-02/old')?.kind).toBe('answered');
     expect(first.out).toContain('0 of 0 judged, 1 not graded');
@@ -297,7 +297,7 @@ describe('edge cases', () => {
     // ACT
     const live = await replay(world);
     const first = await replay({ ...world, blind: () => true });
-    const actual = await after(first, '--continue', { seed });
+    const actual = await afterReplay(first, '--continue', { seed });
     // ASSERT
     expect(new Set(live.asked.map((each) => each.script))).toEqual(new Set([script]));
     expect([actual.code, actual.asked]).toEqual([1, []]);

@@ -1,5 +1,5 @@
 import { anyText, dateTime, filledText, listOf, objectOf, oneOf, valueAt } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import { documentFrom, versionShape } from '../record/decision-json.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
 
@@ -14,6 +14,6 @@ const earned = objectOf({ required: { ...seen, bar: filledText, proof }, optiona
 
 const fallen = objectOf({ required: { ...seen, why: filledText } });
 
-const entry: Check = (value, path) => (valueAt(value, 'kind') === 'fallen' ? fallen : earned)(value, path);
+const entry: ShapeCheck = (value, path) => (valueAt(value, 'kind') === 'fallen' ? fallen : earned)(value, path);
 
 export const entryFrom = (text: string): LedgerEntry | string => documentFrom(text, entry) as LedgerEntry | string;

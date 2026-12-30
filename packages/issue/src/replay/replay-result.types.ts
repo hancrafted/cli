@@ -7,7 +7,7 @@ import type { Proposal } from '../triage/proposal.types.ts';
 
 export type Side = 'old' | 'new';
 
-export type Outcome = 'holds' | 'does not hold' | 'unusable' | 'not graded';
+export type Grade = 'holds' | 'does not hold' | 'unusable' | 'not graded';
 
 interface NotGraded {
   readonly result: 'not graded';
@@ -54,7 +54,13 @@ export interface ProposedRun extends Kept, Partial<Concluded> {
 
 export type ReplayRun = AnsweredRun | FailedRun | ProposedRun;
 
-export type Verdict = 'right' | 'red after the change' | 'green before the change' | 'unusable' | 'not graded' | 'none';
+export type CheckVerdict =
+  | 'right'
+  | 'red after the change'
+  | 'green before the change'
+  | 'unusable'
+  | 'not graded'
+  | 'none';
 
 export interface ReplayResult {
   readonly at: string;

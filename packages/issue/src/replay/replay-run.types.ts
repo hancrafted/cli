@@ -17,7 +17,7 @@ export interface Replaying {
   readonly note: (id: string, text: string) => void;
 }
 
-export interface Asked {
+export interface RunAsked {
   readonly planned: PlannedRun;
   readonly store: (run: ReplayRun) => void;
 }

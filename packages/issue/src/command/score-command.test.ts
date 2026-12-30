@@ -1,3 +1,4 @@
+import { SCORES, SET_FILE } from '../fixtures/triage-world.impure.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AgentAnswer, AgentTask } from '@hancrafted/kernel';
@@ -10,10 +11,8 @@ import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import {
   cwd,
   configThatWrites,
-  SCORES,
   KEY,
   RIGHT,
-  SET_FILE,
   titleIn,
   answerFor,
   score,

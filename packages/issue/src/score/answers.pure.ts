@@ -1,6 +1,6 @@
 import type { TriageConfig } from '../config/config.types.ts';
 import { anyText, filledText, listOf, mapOf, objectOf } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { FileEntry } from '../ticket/ticket-file.types.ts';
 import type { Answer, Answers, ParsedAnswers } from './answers.types.ts';
 import type { Expectation, ScoreCase, ScoreSet } from './score.types.ts';
@@ -10,7 +10,8 @@ export const ANSWERS_FILE = 'answers.json';
 
 const words = listOf(filledText);
 
-const expected: Check = (value, path) => (typeof value === 'string' ? filledText(value, path) : words(value, path));
+const expected: ShapeCheck = (value, path) =>
+  typeof value === 'string' ? filledText(value, path) : words(value, path);
 
 const answer = objectOf({ required: { by: filledText, expected: mapOf(expected, { filled: true }) } });
 

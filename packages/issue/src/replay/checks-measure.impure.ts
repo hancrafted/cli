@@ -103,7 +103,7 @@ async function askAgents(grading: Grading, runs: readonly PlannedRun[]): Promise
   }
 }
 
-export async function measuredChecks(request: Request, plan: ChecksPlan): Promise<ReplayResult> {
+export async function measureChecks(request: Request, plan: ChecksPlan): Promise<ReplayResult> {
   const board = checksBoard(request, plan);
   const grading = { request, plan, board, replaying: replayingOf(request, plan) };
   const planned = runsOf(plan.set.cases);

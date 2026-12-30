@@ -37,7 +37,7 @@ export interface Reversal {
   readonly what: string;
 }
 
-export interface Offered {
+export interface OfferedMove {
   readonly finding: Finding;
   readonly move: MovePlan;
   readonly publishable: boolean;

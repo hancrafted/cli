@@ -1,7 +1,7 @@
 import type { MachineNames } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Finding } from '../evidence/finding.types.ts';
-import type { Offered } from '../evidence/move.types.ts';
+import type { OfferedMove } from '../evidence/move.types.ts';
 import type { Unreadable } from '../record/decision.types.ts';
 import type { Version } from '../record/verdict.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
@@ -36,7 +36,7 @@ export interface Ready {
   readonly ticket: Ticket;
   readonly plan: LabelPlan;
   readonly unreadable: readonly Unreadable[];
-  readonly offered?: Offered;
+  readonly offered?: OfferedMove;
 }
 
 export interface Told extends Ready {
@@ -44,7 +44,7 @@ export interface Told extends Ready {
   readonly ahead: boolean;
 }
 
-export interface Outcome {
+export interface WriteOutcome {
   readonly written: Partial<Written>;
   readonly reasons: readonly string[];
 }

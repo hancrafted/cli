@@ -10,7 +10,7 @@ import { cloneOf } from './clones.impure.ts';
 import { closeCopy, commitOf, openCopy } from './copy.impure.ts';
 import { NOT_YET } from './grade.pure.ts';
 import type { AnsweredRun, ProposedRun, ReplayRun } from './replay-result.types.ts';
-import type { Asked, Opened, Replaying } from './replay-run.types.ts';
+import type { RunAsked, Opened, Replaying } from './replay-run.types.ts';
 import type { PlannedRun } from './runs.types.ts';
 import { waitingLabelOf } from './waiting-label.pure.ts';
 
@@ -54,7 +54,7 @@ const askingOf = ({ ports, harness, config, agent, model, effort }: Replaying, {
   spentMilliseconds: () => milliseconds,
 });
 
-async function answerIn(replaying: Replaying, { planned, store }: Asked, opened: Ready): Promise<ReplayRun> {
+async function answerIn(replaying: Replaying, { planned, store }: RunAsked, opened: Ready): Promise<ReplayRun> {
   const { note } = replaying;
   let early: ReplayRun | undefined;
   const ended = (answer: AgentAnswer): void => {
@@ -77,7 +77,7 @@ async function answerIn(replaying: Replaying, { planned, store }: Asked, opened:
   }
 }
 
-export async function askedRun(replaying: Replaying, asked: Asked): Promise<ReplayRun> {
+export async function askedRun(replaying: Replaying, asked: RunAsked): Promise<ReplayRun> {
   const { planned, store } = asked;
   const opened = await openCopy(replaying, planned, planned.side);
   if (opened.kind === 'trouble') {

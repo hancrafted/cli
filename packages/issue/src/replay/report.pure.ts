@@ -6,7 +6,7 @@ import { barsOf, bugRunsOf, holdingOnOld, storedRuns } from './bars.pure.ts';
 import type { Bar, Holding, ReplayScored, StoredRun } from './bars.types.ts';
 import { NOT_PREPARED } from './grade.pure.ts';
 import { linkOf, scriptLines } from './report-blocks.pure.ts';
-import { headLines } from './report-head.pure.ts';
+import { replayHeadLines } from './report-head.pure.ts';
 import { goneWithoutResult, newCodeLines, notGradedLines, wrongLines } from './report-scripts.pure.ts';
 import { wouldHave } from './would-have.pure.ts';
 
@@ -96,7 +96,7 @@ function withoutCheckLines(stored: StoredRun): readonly string[] {
 
 export function replayReport(scored: ReplayScored): string {
   return [
-    ...headLines(scored),
+    ...replayHeadLines(scored),
     ...section('Bars', barLines(scored)),
     ...section('Bugs', bugLines(scored)),
     ...section('What triage would have done', wouldHaveLines(scored)),

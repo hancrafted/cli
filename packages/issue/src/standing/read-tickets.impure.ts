@@ -5,14 +5,14 @@ import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import { ticketVerdicts } from '../record/ticket-verdicts.pure.ts';
 import { needsEvents, ticketsDecided } from './candidates.pure.ts';
 import { withLabelActs } from './label-acts.pure.ts';
-import type { Asked, Known, RowAsked, VerdictsRead } from './read-tickets.types.ts';
+import type { TicketsAsked, Known, RowAsked, VerdictsRead } from './read-tickets.types.ts';
 import { isRowDecided, MOST_TICKETS, rowOf } from './row.pure.ts';
 import { isSameVersion } from './same-version.pure.ts';
 import type { Counting, Row } from './standing.types.ts';
 
 const unreadTicket = (ticket: string, error: unknown): string => `ticket ${ticket} cannot be read: ${reasonOf(error)}`;
 
-async function stateOf({ reader }: Asked, ticket: string): Promise<Known | string> {
+async function stateOf({ reader }: TicketsAsked, ticket: string): Promise<Known | string> {
   try {
     return { ticket, state: await reader.state(ticket) };
   } catch (error) {
@@ -20,7 +20,7 @@ async function stateOf({ reader }: Asked, ticket: string): Promise<Known | strin
   }
 }
 
-async function verdictsOf(asked: Asked, part: string, { ticket, state }: Known): Promise<VerdictsRead> {
+async function verdictsOf(asked: TicketsAsked, part: string, { ticket, state }: Known): Promise<VerdictsRead> {
   const { config, records, reader, version } = asked;
   try {
     const readWith = (events: readonly TicketEvent[]): readonly PartVerdict[] => {
@@ -37,7 +37,7 @@ async function verdictsOf(asked: Asked, part: string, { ticket, state }: Known):
   }
 }
 
-async function statesOf(asked: Asked, tickets: readonly string[]) {
+async function statesOf(asked: TicketsAsked, tickets: readonly string[]) {
   const read = await Promise.all(tickets.map((ticket) => stateOf(asked, ticket)));
   return {
     known: read.filter((each) => typeof each !== 'string'),
@@ -45,7 +45,7 @@ async function statesOf(asked: Asked, tickets: readonly string[]) {
   };
 }
 
-export async function readSince(asked: Asked, part: string, since: string): Promise<VerdictsRead> {
+export async function readSince(asked: TicketsAsked, part: string, since: string): Promise<VerdictsRead> {
   const { known, unread } = await statesOf(asked, ticketsDecided(asked, part, since));
   const read = await Promise.all(known.map((each) => verdictsOf(asked, part, each)));
   const problem = unread ?? read.find((each) => each.unread !== undefined)?.unread;
@@ -64,7 +64,7 @@ const unknownRow = (unread: string): Row => ({ tickets: [], unread });
 const counted = ({ tickets, from }: Counting): Row =>
   tickets.length === 0 ? { tickets } : { tickets, from: new Date(from).toISOString() };
 
-export async function readRow(given: Asked, { part, ...wanted }: RowAsked): Promise<Row> {
+export async function readRow(given: TicketsAsked, { part, ...wanted }: RowAsked): Promise<Row> {
   const asked = { ...given, fell: wanted.fell };
   const { known, unread } = await statesOf(asked, ticketsDecided(asked, part));
   if (unread !== undefined) return unknownRow(unread);

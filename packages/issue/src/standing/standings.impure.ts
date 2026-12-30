@@ -8,20 +8,20 @@ import { isEarnedAnew, isEarnedOnlyBefore, isSwitchedOn, lastFall, watchedFrom }
 import type { LedgerEntry } from './ledger.types.ts';
 import { barOf, NOTHING_SEEN, partOf, seenOf } from './part-of.pure.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
-import type { Asked } from './read-tickets.types.ts';
+import type { TicketsAsked } from './read-tickets.types.ts';
 import { standingsOf } from './standing-of.pure.ts';
-import type { Facts, Judged, PartSeen, PartsAsked } from './standing.types.ts';
+import type { PartFacts, JudgedParts, PartSeen, PartsAsked } from './standing.types.ts';
 
 const NOT_READ = 'the tracker was not read';
 
-function factsBefore(given: PartsAsked): Facts {
+function factsBefore(given: PartsAsked): PartFacts {
   const { config, version, bars, measured, setHashes, problems, records } = given;
   const { entries, unreadable: brokenEntries } = given.ledger.read();
   const read = { unreadable: records.unreadable, entries, brokenEntries };
   return { config, version, bars, measured, setHashes, problems, ...read, seen: {} };
 }
 
-function isWatched({ withProgress = false }: PartsAsked, facts: Facts, part: string): boolean {
+function isWatched({ withProgress = false }: PartsAsked, facts: PartFacts, part: string): boolean {
   if (isEarnedOnlyBefore(facts, part)) return withProgress || proofOf(facts, part) !== undefined;
   return isSwitchedOn(facts, part) || (withProgress && partOf(facts, part).step === 2);
 }
@@ -32,12 +32,12 @@ const unreadPart = (isSeen: boolean, needed: number | undefined): PartSeen => ({
   ...(needed === undefined ? {} : { row: { tickets: [], unread: NOT_READ } }),
 });
 
-async function readLive(asked: Asked, part: string, from: string): Promise<PartSeen> {
+async function readLive(asked: TicketsAsked, part: string, from: string): Promise<PartSeen> {
   const live = await readSince(asked, part, from);
   return { ...live, settled: await settledMoves(asked, movesThatCount(asked, part, from)) };
 }
 
-async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<PartSeen> {
+async function readPart(given: PartsAsked, facts: PartFacts, part: string): Promise<PartSeen> {
   const { reader, config, records, version } = given;
   const needed = given.withProgress === true ? barOf(facts, part).confirmed : undefined;
   const isSeen = isWatched(given, facts, part);
@@ -48,7 +48,7 @@ async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<
   return { ...live, row: await readRow(asked, { part, needed, fell: lastFall(facts, part) }) };
 }
 
-async function readParts(given: PartsAsked, facts: Facts): Promise<Facts['seen']> {
+async function readParts(given: PartsAsked, facts: PartFacts): Promise<PartFacts['seen']> {
   if (isUnknownModel(facts.version.model)) return {};
   const parts = Object.keys(facts.config.parts);
   const read = await Promise.all(parts.map(async (part) => [part, await readPart(given, facts, part)] as const));
@@ -58,7 +58,7 @@ async function readParts(given: PartsAsked, facts: Facts): Promise<Facts['seen']
 const whatEntrySays = (entry: LedgerEntry): string =>
   entry.kind === 'earned' ? 'its bar is met' : `it no longer holds (${entry.why})`;
 
-function writtenDown({ ledger, now }: PartsAsked, facts: Facts): Facts & Pick<Judged, 'written'> {
+function writtenDown({ ledger, now }: PartsAsked, facts: PartFacts): PartFacts & Pick<JudgedParts, 'written'> {
   const written: LedgerEntry[] = [];
   const seen = { ...facts.seen };
   for (const part of Object.keys(facts.config.parts)) {
@@ -80,7 +80,7 @@ async function settledToo({ config, records, reader, alsoSettle = [] }: PartsAsk
   return reader === undefined ? [] : settledMoves({ config, reader, records }, moves);
 }
 
-export async function judgeParts(given: PartsAsked): Promise<Judged> {
+export async function judgeParts(given: PartsAsked): Promise<JudgedParts> {
   const before = factsBefore(given);
   const seen = await readParts(given, before);
   const leftOver = given.reader?.leftOver().length ?? 0;

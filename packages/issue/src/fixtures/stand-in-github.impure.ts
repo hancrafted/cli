@@ -1,7 +1,7 @@
 import type { ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import { happenedOn, maintainerOf, ME, relabelled, secondOf, shutAs } from './stand-in-changes.impure.ts';
+import { happenedOn, maintainerOf, ME, relabelled, isoSecondOf, shutAs } from './stand-in-changes.impure.ts';
 import { closings, NOT_FOUND, ok, refused, UNRESOLVED } from './stand-in-closings.pure.ts';
-import type { Change, StandInState, StandInTicket } from './stand-in-github.types.ts';
+import type { LabelChange, StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const REPOSITORY = 'octocat/tools';
 
@@ -84,7 +84,7 @@ const comment: Verb = (state, found, { words, input = '' }) => {
   return ok('');
 };
 
-function changeOf(words: readonly string[]): Change | undefined {
+function changeOf(words: readonly string[]): LabelChange | undefined {
   const flags = flagsOf(words, ['--repo', '--add-label', '--remove-label']);
   const add = flags?.['--add-label']?.split(',');
   return add === undefined ? undefined : { add, remove: flags?.['--remove-label']?.split(',') ?? [] };
@@ -207,7 +207,7 @@ function stateOf(): StandInState {
     happened: happenedOn,
     say(on, author, body) {
       lastComment += 1;
-      on.updatedAt = secondOf(this.clock());
+      on.updatedAt = isoSecondOf(this.clock());
       on.comments.push({ id: lastComment, author, body });
       return lastComment;
     },

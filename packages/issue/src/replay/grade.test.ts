@@ -1,16 +1,16 @@
 import type { CheckReport, CheckRun } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { blamesMachine, gradedOf, verdictOf } from './grade.pure.ts';
-import type { Graded, Outcome, Verdict } from './replay-result.types.ts';
+import { blamesMachine, gradedOf, checkVerdictOf } from './grade.pure.ts';
+import type { Graded, Grade, CheckVerdict } from './replay-result.types.ts';
 
-const graded = (result: Outcome): Graded =>
+const graded = (result: Grade): Graded =>
   result === 'unusable' || result === 'not graded'
     ? { result, reasons: [], publicReasons: [] }
     : { result, exitCode: result === 'holds' ? 10 : 20, output: '', reasons: [] };
 
-const check = (old: Outcome, changed: Outcome) => ({ old: graded(old), new: graded(changed) });
+const check = (old: Grade, changed: Grade) => ({ old: graded(old), new: graded(changed) });
 
-const TABLE: readonly (readonly [Outcome, Outcome, Verdict])[] = [
+const TABLE: readonly (readonly [Grade, Grade, CheckVerdict])[] = [
   ['does not hold', 'holds', 'right'],
   ['does not hold', 'does not hold', 'red after the change'],
   ['does not hold', 'unusable', 'unusable'],
@@ -50,7 +50,7 @@ describe('success cases', () => {
     // ARRANGE
     const offered = check(old, changed);
     // ACT
-    const actual = verdictOf(offered);
+    const actual = checkVerdictOf(offered);
     // ASSERT
     expect(actual).toBe(expected);
   });
@@ -116,7 +116,7 @@ describe('edge cases', () => {
     // ARRANGE
     const offered = undefined;
     // ACT
-    const actual = verdictOf(offered);
+    const actual = checkVerdictOf(offered);
     // ASSERT
     expect(actual).toBe('none');
   });

@@ -1,5 +1,5 @@
 import type { MachineNames } from '@hancrafted/kernel';
-import type { ReplayResult, ReplayRun, Verdict } from './replay-result.types.ts';
+import type { ReplayResult, ReplayRun, CheckVerdict } from './replay-result.types.ts';
 import type { AlreadySolved, ReplayCase, ReplaySet } from './replay-set.types.ts';
 import type { PlannedRun } from './runs.types.ts';
 
@@ -22,7 +22,7 @@ export interface StoredRun<Run extends ReplayRun = ReplayRun> {
 
 export interface BugRuns {
   readonly case: ReplayCase;
-  readonly verdicts: readonly { readonly turn: string; readonly verdict: Verdict | 'no answer' | 'refused' }[];
+  readonly verdicts: readonly { readonly turn: string; readonly verdict: CheckVerdict | 'no answer' | 'refused' }[];
   readonly right: boolean;
 }
 

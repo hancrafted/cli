@@ -60,7 +60,7 @@ export interface StandInState {
   say(on: StandInTicket, author: string, body: string): number;
 }
 
-export interface Change {
+export interface LabelChange {
   readonly add: readonly string[];
   readonly remove: readonly string[];
 }

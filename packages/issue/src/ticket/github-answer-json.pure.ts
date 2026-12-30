@@ -1,12 +1,12 @@
 import { filledText, listOf, objectOf, ticketNumber, valueAt } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { TicketEvent } from './tracker.types.ts';
 
 const WRITERS: readonly unknown[] = ['admin', 'write'];
 
 const LOGIN = /^[A-Za-z0-9_-]+(\[bot\])?$/;
 
-const listed = <Item>(document: unknown, item: Check): readonly Item[] => {
+const listed = <Item>(document: unknown, item: ShapeCheck): readonly Item[] => {
   const problems = listOf(item)(document, 'answer');
   if (problems.length > 0) throw new Error(`cannot read the answer of gh: ${problems.join('; ')}`);
   return document as readonly Item[];

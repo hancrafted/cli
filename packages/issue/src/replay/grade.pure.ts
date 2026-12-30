@@ -7,12 +7,12 @@ import { resultOfReport } from '../evidence/script-result.pure.ts';
 import type {
   Graded,
   GradedCheck,
-  Outcome,
+  Grade,
   ProposedRun,
   ReplayResult,
   ReplayRun,
   Side,
-  Verdict,
+  CheckVerdict,
 } from './replay-result.types.ts';
 
 const WORDS = { holds: 'holds', doesNotHold: 'does not hold' } as const;
@@ -55,7 +55,7 @@ export function gradedOf(report: CheckReport, before: Graded = NOT_YET): Graded 
   return isFirst ? { ...graded, result: 'not graded', unended: true } : graded;
 }
 
-export function verdictOf(check: GradedCheck | undefined): Verdict {
+export function checkVerdictOf(check: GradedCheck | undefined): CheckVerdict {
   if (check === undefined) return 'none';
   const { old, new: changed } = check;
   if (old.result === 'holds') return 'green before the change';
@@ -76,14 +76,14 @@ export const pendingIn = ({ selected, results }: Pick<ReplayResult, 'selected' |
     return run !== undefined && isPending(run);
   });
 
-const CHECKS: Readonly<Record<Outcome, CheckResult | undefined>> = {
+const CHECKS: Readonly<Record<Grade, CheckResult | undefined>> = {
   holds: 'solved',
   'does not hold': 'not solved',
   unusable: 'unusable',
   'not graded': undefined,
 };
 
-const GONES: Readonly<Record<Outcome, GoneResult | undefined>> = {
+const GONES: Readonly<Record<Grade, GoneResult | undefined>> = {
   holds: 'gone',
   'does not hold': 'still there',
   unusable: 'unusable',

@@ -2,7 +2,7 @@ import type { BarConfig, PartConfig, TriageConfig } from '../config/config.types
 import type { PartVerdict, Verdict, Version } from '../record/verdict.types.ts';
 import { barText } from '../standing/in-ledger.pure.ts';
 import type { Earned, Fallen } from '../standing/ledger.types.ts';
-import type { Facts, PartSeen, ScoreOfVersion } from '../standing/standing.types.ts';
+import type { PartFacts, PartSeen, ScoreOfVersion } from '../standing/standing.types.ts';
 import { evidenceDocument } from './evidence-fixtures.pure.ts';
 import { configDocument } from './triage-fixtures.pure.ts';
 
@@ -47,10 +47,10 @@ interface Seed {
   readonly part?: Partial<PartConfig>;
   readonly parts?: TriageConfig['parts'];
   readonly seen?: Partial<PartSeen>;
-  readonly facts?: Partial<Facts>;
+  readonly facts?: Partial<PartFacts>;
 }
 
-export function factsOf({ bar, part = {}, parts = {}, seen, facts = {} }: Seed): Facts {
+export function partFactsOf({ bar, part = {}, parts = {}, seen, facts = {} }: Seed): PartFacts {
   const all = { closing: closingPart(bar, part), ...parts };
   const config = { ...evidenceDocument(configDocument()), parts: all } as unknown as TriageConfig;
   const bars = Object.entries(config.parts).flatMap(([name, each]) =>

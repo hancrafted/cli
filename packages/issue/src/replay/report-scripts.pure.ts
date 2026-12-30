@@ -2,9 +2,9 @@ import type { MachineNames } from '@hancrafted/kernel';
 import { codeSpan } from '../triage/safe-text.pure.ts';
 import { storedRuns } from './bars.pure.ts';
 import type { ReplayScored, StoredRun } from './bars.types.ts';
-import { pendingIn, verdictOf } from './grade.pure.ts';
+import { pendingIn, checkVerdictOf } from './grade.pure.ts';
 import { linkOf, resultLines, scriptLines } from './report-blocks.pure.ts';
-import type { Graded, ProposedRun, Verdict } from './replay-result.types.ts';
+import type { Graded, ProposedRun, CheckVerdict } from './replay-result.types.ts';
 
 const proposedIn = (scored: ReplayScored): readonly StoredRun<ProposedRun>[] =>
   storedRuns(scored).flatMap(({ planned, run }) => (run.kind === 'proposed' ? [{ planned, run }] : []));
@@ -12,10 +12,10 @@ const proposedIn = (scored: ReplayScored): readonly StoredRun<ProposedRun>[] =>
 function checkLines(
   stored: StoredRun<ProposedRun>,
   names: MachineNames,
-  isShown: (verdict: Verdict) => boolean,
+  isShown: (verdict: CheckVerdict) => boolean,
 ): readonly string[] {
   const { check, evidence } = stored.run;
-  const verdict = verdictOf(check);
+  const verdict = checkVerdictOf(check);
   if (check === undefined || !('script' in evidence.check) || !isShown(verdict)) return [];
   const { script, covers } = evidence.check;
   return [
@@ -69,7 +69,7 @@ export function notGradedLines(scored: ReplayScored): readonly string[] {
 export function newCodeLines(scored: ReplayScored): readonly string[] {
   const written = proposedIn(scored)
     .filter(({ planned, run }) => planned.side === 'new' && run.check !== undefined)
-    .map(({ run }) => verdictOf(run.check));
+    .map(({ run }) => checkVerdictOf(run.check));
   const green = written.filter((verdict) => verdict === 'right').length;
   const open = written.filter((verdict) => verdict === 'not graded').length;
   const line = `Of ${written.length} checks written on the new code, ${green} are green there and red on the old code.`;

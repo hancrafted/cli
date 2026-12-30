@@ -8,7 +8,7 @@ import type { Decision, Records } from '../record/decision.types.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
-import type { Asked } from './read-tickets.types.ts';
+import type { TicketsAsked } from './read-tickets.types.ts';
 
 const config = evidenceDocument(configDocument()) as unknown as TriageConfig;
 
@@ -60,7 +60,7 @@ function given(tickets: Readonly<Record<string, Old>>, failing: readonly string[
   };
   const decisions = Object.entries(tickets).flatMap(([id, old]) => decisionsOf(id, old));
   const records: Records = { decisions, intents: [], unreadable: [] };
-  const subject: Asked = { config, records, reader, version: VERSION };
+  const subject: TicketsAsked = { config, records, reader, version: VERSION };
   return { subject, events: () => asked.filter((call) => call.startsWith('events')) };
 }
 

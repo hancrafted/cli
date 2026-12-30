@@ -1,18 +1,18 @@
 import { printable } from '../command/printable.pure.ts';
-import type { Change, Comparison, Coverage, RuleChange, Seen, Shift } from './compare.types.ts';
+import type { ChangedAnswer, Comparison, Coverage, RuleChange, Seen, Shift } from './compare.types.ts';
 
 const section = (title: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : ['', `## ${title}`, '', ...lines];
 
 const named = (values: readonly string[]): string => values.join(', ') || 'nothing';
 
-const NOTES: Readonly<Record<Change['text'], string>> = {
+const NOTES: Readonly<Record<ChangedAnswer['text'], string>> = {
   same: '',
   differs: ' (the agent read another text)',
   unknown: '',
 };
 
-const changeLines = ({ id, field, from, to, fromReason, toReason, text }: Change): readonly string[] => [
+const changeLines = ({ id, field, from, to, fromReason, toReason, text }: ChangedAnswer): readonly string[] => [
   `- ${id} ${field}: ${named(from)} -> ${named(to)}${NOTES[text]}`,
   `  before: ${fromReason}`,
   `  after: ${toReason}`,

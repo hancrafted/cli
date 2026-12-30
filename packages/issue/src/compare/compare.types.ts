@@ -1,4 +1,4 @@
-export type Basis =
+export type ComparedBasis =
   | 'config'
   | 'reading'
   | 'skill'
@@ -13,7 +13,7 @@ export type Basis =
 
 export type Sameness = 'same' | 'differs' | 'unknown';
 
-export interface Change {
+export interface ChangedAnswer {
   readonly id: string;
   readonly field: string;
   readonly from: readonly string[];
@@ -55,7 +55,7 @@ export interface Coverage {
 
 export interface TicketComparison {
   readonly otherText: readonly string[];
-  readonly changed: readonly Change[];
+  readonly changed: readonly ChangedAnswer[];
   readonly unchanged: number;
   readonly appeared: readonly Shift[];
   readonly disappeared: readonly Shift[];
@@ -67,7 +67,7 @@ export interface TicketComparison {
 }
 
 export interface Comparison extends TicketComparison {
-  readonly basis: Readonly<Record<Basis, Sameness>>;
+  readonly basis: Readonly<Record<ComparedBasis, Sameness>>;
   readonly coverage: { readonly first: Coverage; readonly second: Coverage };
   readonly variation: number;
   readonly rules: readonly RuleChange[] | 'not stored';

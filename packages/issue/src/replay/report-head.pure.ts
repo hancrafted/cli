@@ -66,7 +66,7 @@ const NOTES: readonly Note[] = [
   aboutTheCases,
 ];
 
-export function headLines(scored: ReplayScored): readonly string[] {
+export function replayHeadLines(scored: ReplayScored): readonly string[] {
   const notes = NOTES.flatMap((note) => note(scored) ?? []);
   return ['# Check score', '', ...measuredLines(scored), ...notes.flatMap((note) => ['', note])].map(printable);
 }

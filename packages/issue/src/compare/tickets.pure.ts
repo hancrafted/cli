@@ -1,7 +1,7 @@
 import { caseRunOf } from '../score/agent-run.pure.ts';
 import type { AgentRun, Column, ScoreResult } from '../score/score.types.ts';
 import type { Choice } from '../triage/proposal.types.ts';
-import type { Change, Sameness, Seen, Shift, TicketComparison } from './compare.types.ts';
+import type { ChangedAnswer, Sameness, Seen, Shift, TicketComparison } from './compare.types.ts';
 
 type Proposed = Extract<AgentRun, { kind: 'proposed' }>;
 
@@ -33,7 +33,7 @@ function fieldsOf(runs: readonly Proposed[], columns: readonly Column[]): readon
   return [...new Set([...first, ...named])];
 }
 
-function changesOf({ id, first, second, text }: Triaged, columns: readonly Column[]): readonly Change[] {
+function changesOf({ id, first, second, text }: Triaged, columns: readonly Column[]): readonly ChangedAnswer[] {
   return fieldsOf([first, second], columns).flatMap((field) => {
     const [before, after] = [choicesOf(first, field), choicesOf(second, field)];
     if (asSet(before) === asSet(after)) return [];

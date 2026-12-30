@@ -1,8 +1,9 @@
+import { SCORES } from '../fixtures/triage-world.impure.ts';
 import { describe, expect, it } from 'vitest';
 import type { ReplayResult } from './replay-result.types.ts';
 import type { Replayed } from './testing/replay-world.types.ts';
 import { answerWith, BUG_AFTER, BUG_BEFORE, evidenceOf, GONE, isAfter } from './testing/replay-set.pure.ts';
-import { after, replay, SCORES, SOLVED_FILE } from './testing/replay-world.impure.ts';
+import { afterReplay, replay, SOLVED_FILE } from './testing/replay-world.impure.ts';
 
 const resultOf = (actual: Replayed) => JSON.parse(actual.textOf('.json')) as ReplayResult;
 
@@ -65,7 +66,7 @@ describe('success cases', () => {
     const run = holdsOnOld(PLAIN_BEFORE);
     // ACT
     const first = await replay({ run });
-    const later = await after(first, '--rescore', solvedFile({ case: 'case-02', script: hashIn(first) }));
+    const later = await afterReplay(first, '--rescore', solvedFile({ case: 'case-02', script: hashIn(first) }));
     // ASSERT
     expect([first.code, later.code, later.tasks]).toEqual([1, 0, []]);
     expect(first.out).toContain('## Holds on the old code, not confirmed');
@@ -126,7 +127,7 @@ describe('success cases', () => {
           : { output: answerWith(evidenceOf()) },
     });
     // ACT
-    const actual = await after(first, '--continue');
+    const actual = await afterReplay(first, '--continue');
     // ASSERT
     expect([first.code, actual.code, actual.tasks.map(({ model }) => model)]).toEqual([1, 0, ['m1']]);
     expect(first.out).toContain('Incomplete: 1 of 6 agent runs have no answer');
@@ -217,7 +218,7 @@ describe('failure cases', () => {
     const first = await replay();
     const set = { prepare: { tools: ['make'] }, bars: { bugs: 1, unconfirmed: 0 }, cases: [] };
     // ACT
-    const actual = await after(first, '--rescore', { set });
+    const actual = await afterReplay(first, '--rescore', { set });
     // ASSERT
     expect([actual.code, actual.err]).toEqual([2, expect.stringContaining('was measured on another set')]);
   });
@@ -226,7 +227,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay({ answer: () => ({ exitCode: 1 }) });
     // ACT
-    const actual = await after(first, '--continue', { skill: '# Another' });
+    const actual = await afterReplay(first, '--continue', { skill: '# Another' });
     // ASSERT
     expect([actual.code, actual.tasks]).toEqual([2, []]);
     expect(actual.err).toContain('cannot continue: not the same as in the result: skill, message');

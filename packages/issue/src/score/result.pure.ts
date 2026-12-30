@@ -10,10 +10,10 @@ import {
   trueOrFalse,
   usageShape,
 } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { ScoreResult } from './score.types.ts';
 
-const effort: Check = (value, path) => (value === null ? [] : anyText(value, path));
+const effort: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));
 
 const texts = listOf(anyText);
 
@@ -28,7 +28,7 @@ const shapeOfRun = objectOf({
   optional: { ...measuredShape, problems: texts, proposal: proposalShape },
 });
 
-const agentRun: Check = (value, path) => {
+const agentRun: ShapeCheck = (value, path) => {
   const problems = shapeOfRun(value, path);
   if (problems.length > 0 || !isRecord(value)) return problems;
   const needed = value.kind === 'proposed' ? 'proposal' : 'problems';

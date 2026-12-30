@@ -1,14 +1,14 @@
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Act, Weighed } from './move.types.ts';
 
-export interface Question {
+export interface MoveQuestion {
   readonly config: TriageConfig;
   readonly to: string;
   readonly from: number;
   readonly move?: string;
 }
 
-export interface Turn extends Question {
+export interface Turn extends MoveQuestion {
   readonly act: Act;
   readonly before: readonly Act[];
 }

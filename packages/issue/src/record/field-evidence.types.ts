@@ -4,7 +4,7 @@ import type { Proposal } from '../triage/proposal.types.ts';
 import type { Decision } from './decision.types.ts';
 import type { SetLabels } from './set-labels.types.ts';
 
-export type Judged = Decision & { readonly proposal: Proposal };
+export type ProposedDecision = Decision & { readonly proposal: Proposal };
 
 export interface Proposed {
   readonly at: number;

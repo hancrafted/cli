@@ -3,7 +3,7 @@ import type { FieldConfig } from '../config/config.types.ts';
 import { isRecord, valueAt } from '../config/shape.pure.ts';
 import type { TicketText } from '../ticket/ticket.types.ts';
 import type { Classification } from './classifier.types.ts';
-import type { Question, Questions } from './jev.types.ts';
+import type { JevQuestion, Questions } from './jev.types.ts';
 
 export const JEV_MODEL = 'typesafe/jev-1.14.0';
 
@@ -12,7 +12,7 @@ const NAMED_FROM = 0.5;
 const stateOf = ({ title, body, comments }: TicketText): string =>
   [title, body, ...comments.map((comment) => comment.text)].join('\n\n');
 
-function questionsFor(name: string, { meaning, choose, values }: FieldConfig): readonly Question[] {
+function questionsFor(name: string, { meaning, choose, values }: FieldConfig): readonly JevQuestion[] {
   if (choose === 'one') {
     const criteria = Object.fromEntries(Object.entries(values).map(([value, each]) => [value, each.meaning]));
     return [{ name, body: { type: 'choice', instructions: meaning, criteria } }];
@@ -34,13 +34,13 @@ export function requestBody(ticket: TicketText, questions: Questions): string {
   return JSON.stringify({ model: JEV_MODEL, state: stateOf(ticket), questions: asked });
 }
 
-function namedByProbability({ value = '' }: Question, answer: unknown): readonly string[] | string {
+function namedByProbability({ value = '' }: JevQuestion, answer: unknown): readonly string[] | string {
   const probability = valueAt(answer, 'noul');
   if (typeof probability !== 'number' || probability < 0 || probability > 1) return 'Jev gave no probability';
   return probability >= NAMED_FROM ? [value] : [];
 }
 
-function valuesOf(question: Question, answer: unknown): readonly string[] | string {
+function valuesOf(question: JevQuestion, answer: unknown): readonly string[] | string {
   if (valueAt(answer, 'type') === 'refusal') return 'Jev refused to answer';
   if (question.body.type === 'noul') return namedByProbability(question, answer);
   const choice = valueAt(answer, 'choice');

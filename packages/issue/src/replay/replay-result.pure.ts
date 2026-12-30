@@ -9,16 +9,16 @@ import {
   oneOf,
   trueOrFalse,
 } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import { measuredShape, proposalShape } from '../score/result.pure.ts';
 import type { Graded, ReplayResult, ReplayRun } from './replay-result.types.ts';
 
 const orNull =
-  (check: Check): Check =>
+  (check: ShapeCheck): ShapeCheck =>
   (value, path) =>
     value === null ? [] : check(value, path);
 
-const anything: Check = () => [];
+const anything: ShapeCheck = () => [];
 
 const reasons = { reasons: listOf(anyText), publicReasons: listOf(anyText) };
 
@@ -26,7 +26,7 @@ const usable = objectOf({
   required: { result: oneOf('holds', 'does not hold'), exitCode: aNumber, output: anyText, reasons: listOf(anyText) },
 });
 
-const GRADES: Readonly<Record<Graded['result'], Check>> = {
+const GRADES: Readonly<Record<Graded['result'], ShapeCheck>> = {
   holds: usable,
   'does not hold': usable,
   unusable: objectOf({ required: { result: anyText, ...reasons } }),
@@ -34,7 +34,7 @@ const GRADES: Readonly<Record<Graded['result'], Check>> = {
 };
 
 const oneShapeOf =
-  (key: string, shapes: Readonly<Record<string, Check>>): Check =>
+  (key: string, shapes: Readonly<Record<string, ShapeCheck>>): ShapeCheck =>
   (value, path) => {
     const name = isRecord(value) ? value[key] : undefined;
     const shape = typeof name === 'string' && Object.hasOwn(shapes, name) ? shapes[name] : undefined;
@@ -44,10 +44,10 @@ const oneShapeOf =
 
 const graded = oneShapeOf('result', GRADES);
 
-const quoted = (...names: readonly string[]): Check =>
+const quoted = (...names: readonly string[]): ShapeCheck =>
   objectOf({ required: Object.fromEntries(names.map((name) => [name, anyText])) });
 
-const offeredCheck: Check = (value, path) =>
+const offeredCheck: ShapeCheck = (value, path) =>
   (isRecord(value) && Object.hasOwn(value, 'none') ? quoted('none') : quoted('script', 'covers'))(value, path);
 
 const evidence = objectOf({
@@ -71,7 +71,7 @@ const problems = listOf(anyText);
 const failedRun = (kind: ReplayRun['kind']) =>
   objectOf({ required: { kind: oneOf(kind), problems }, optional: { ...kept, answer } });
 
-const SHAPES: Readonly<Record<ReplayRun['kind'], Check>> = {
+const SHAPES: Readonly<Record<ReplayRun['kind'], ShapeCheck>> = {
   answered: objectOf({ required: { kind: anyText, answer }, optional: { ...kept, problems } }),
   refused: failedRun('refused'),
   'run-failed': failedRun('run-failed'),

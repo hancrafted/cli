@@ -5,7 +5,7 @@ import { shortCommit } from './short-commit.pure.ts';
 import { codeBlock } from './code-block.pure.ts';
 import { TICKET_SOURCE } from './cited-paths.pure.ts';
 import type { ScriptResult } from './finding.types.ts';
-import type { MovePlan, Offered } from './move.types.ts';
+import type { MovePlan, OfferedMove } from './move.types.ts';
 
 const HAND_BACK =
   'When you build this ticket and the check still fails after three attempts, hand the ticket back: a check can be wrong.';
@@ -14,7 +14,7 @@ const PRIVATE = "The scripts, their output and the texts of the agent are in the
 
 const TOO_LONG = 'too long to show, see the record';
 
-const commitLine = ({ finding: { commit }, repository }: Offered): string =>
+const commitLine = ({ finding: { commit }, repository }: OfferedMove): string =>
   `commit: [${shortCommit(commit)}](https://github.com/${repository}/commit/${commit})`;
 
 const moveLine = (move: MovePlan, { names }: Shown): string =>
@@ -44,7 +44,7 @@ const scriptLines = <Result>(script: string, of: ScriptResult<Result>, shown: Sh
   ...outputLines(of, shown),
 ];
 
-function checkLines(offered: Offered, shown: Shown): readonly string[] {
+function checkLines(offered: OfferedMove, shown: Shown): readonly string[] {
   const { finding, publishable } = offered;
   const { check } = finding.evidence;
   if ('none' in check) return ['check: none', ...(publishable ? [`- ${publicSpan(check.none, shown.names)}`] : [])];
@@ -57,7 +57,7 @@ function checkLines(offered: Offered, shown: Shown): readonly string[] {
   ];
 }
 
-function goneLines({ finding, publishable }: Offered, shown: Shown): readonly string[] {
+function goneLines({ finding, publishable }: OfferedMove, shown: Shown): readonly string[] {
   const { gone } = finding.evidence;
   if (gone === undefined) return [];
   return [
@@ -67,7 +67,7 @@ function goneLines({ finding, publishable }: Offered, shown: Shown): readonly st
   ];
 }
 
-function quoteLines({ finding, publishable }: Offered, { quote, names }: Shown): readonly string[] {
+function quoteLines({ finding, publishable }: OfferedMove, { quote, names }: Shown): readonly string[] {
   const { wanted, contradiction, revert } = finding.evidence;
   const cited = (name: string, text: string, source: string): readonly string[] => {
     if (source === TICKET_SOURCE) return [`${name}: ${publicSpan(text, names, quote)} (ticket)`];
@@ -82,7 +82,7 @@ function quoteLines({ finding, publishable }: Offered, { quote, names }: Shown):
   ];
 }
 
-export function evidenceBlock(offered: Offered, shown: Shown): string {
+export function evidenceBlock(offered: OfferedMove, shown: Shown): string {
   const { finding, move, publishable } = offered;
   const lines = [
     moveLine(move, shown),

@@ -1,11 +1,11 @@
 import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
 import { anyText, filledText, listOf, mapOf, objectOf, textMatching, trueOrFalse } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import type { Correction, Expectation, ParsedSet, ScoreSet } from './score.types.ts';
 
 const COMMIT = /^[0-9a-f]{7,64}$/;
 
-export const positive: Check = (value, path) =>
+export const positive: ShapeCheck = (value, path) =>
   Number.isSafeInteger(value) && (value as number) > 0 ? [] : [`${path}: must be a whole number above 0`];
 
 const words = listOf(filledText);

@@ -14,7 +14,7 @@ import { printable } from './printable.pure.ts';
 import { under } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { problemText } from './report.pure.ts';
-import { score } from './score-command.impure.ts';
+import { scoreLabels } from './score-command.impure.ts';
 import { summary } from './summary.impure.ts';
 import { trackedOn } from './tracked.impure.ts';
 import { triageAll } from './triage-all.impure.ts';
@@ -130,7 +130,7 @@ export function createIssueCommand(ports: IssuePorts, settings: IssueSettings): 
         return 0;
       }
       if (parsed.kind === 'compare') return compare({ fs: ports.fs, io, cwd, args: parsed.args });
-      if (parsed.kind === 'score') return score({ ports, settings, io, cwd, args: parsed.args });
+      if (parsed.kind === 'score') return scoreLabels({ ports, settings, io, cwd, args: parsed.args });
       if (parsed.kind === 'checks') return scoreChecks({ ports, settings, io, cwd, args: parsed.args });
       return worked({ ports, settings, io, cwd }, parsed).catch((error: unknown) => {
         io.err(`issue: ${printable(reasonOf(error))}\n`);

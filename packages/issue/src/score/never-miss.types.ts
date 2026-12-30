@@ -13,7 +13,7 @@ export interface Removed extends Wrong {
   readonly correction: Pick<Correction, 'reason' | 'by'>;
 }
 
-export interface Counted {
+export interface CountedMisses {
   readonly caught: number;
   readonly outOf: number;
   readonly missed: readonly Wrong[];
@@ -24,8 +24,8 @@ export interface Caught {
   readonly field: string;
   readonly value: string;
   readonly scorer: Tally['scorer'];
-  readonly before: Counted;
-  readonly after: Counted;
+  readonly before: CountedMisses;
+  readonly after: CountedMisses;
   readonly removed: readonly Removed[];
   readonly notRun: readonly string[];
   readonly met: boolean;

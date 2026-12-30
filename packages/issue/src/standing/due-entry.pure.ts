@@ -6,11 +6,11 @@ import { isEarnedOnlyBefore, isSwitchedOn, lastFall, standingEarned } from './in
 import type { Earned, LedgerEntry, Proof } from './ledger.types.ts';
 import { barOf, seenOf } from './part-of.pure.ts';
 import { newestScore, scoreProblem } from './scores.pure.ts';
-import type { Facts } from './standing.types.ts';
+import type { PartFacts } from './standing.types.ts';
 
 type ByScore = Required<Pick<Proof, 'from' | 'score'>>;
 
-function provenByScore(facts: Facts, part: string): ByScore | undefined {
+function provenByScore(facts: PartFacts, part: string): ByScore | undefined {
   const { score } = barOf(facts, part);
   const newest = newestScore(facts, score);
   if (scoreProblem(facts, score) !== undefined || newest?.met !== true) return undefined;
@@ -20,14 +20,14 @@ function provenByScore(facts: Facts, part: string): ByScore | undefined {
 
 type ByRow = Required<Pick<Proof, 'from' | 'tickets'>>;
 
-function provenByRow(facts: Facts, part: string, needed: number): ByRow | undefined {
+function provenByRow(facts: PartFacts, part: string, needed: number): ByRow | undefined {
   const row = seenOf(facts, part).row;
   if (facts.unreadable.length > 0 || row?.from === undefined || row.unread !== undefined) return undefined;
   if (row.tickets.length < needed) return undefined;
   return { from: row.from, tickets: row.tickets.slice(0, needed) };
 }
 
-function provenBy(facts: Facts, part: string): readonly (ByScore | ByRow | undefined)[] {
+function provenBy(facts: PartFacts, part: string): readonly (ByScore | ByRow | undefined)[] {
   const { score, confirmed } = barOf(facts, part);
   return [
     ...(score === undefined ? [] : [provenByScore(facts, part)]),
@@ -35,7 +35,7 @@ function provenBy(facts: Facts, part: string): readonly (ByScore | ByRow | undef
   ];
 }
 
-export function proofOf(facts: Facts, part: string): Proof | undefined {
+export function proofOf(facts: PartFacts, part: string): Proof | undefined {
   const needed = provenBy(facts, part);
   const proven = needed.filter((each) => each !== undefined);
   const [from] = proven.map((each) => each.from).toSorted((left, right) => Date.parse(left) - Date.parse(right));
@@ -48,24 +48,24 @@ interface Seen {
   readonly version: Version;
 }
 
-function fallenNow(facts: Facts, seen: Seen, provenFrom?: number): LedgerEntry | undefined {
+function fallenNow(facts: PartFacts, seen: Seen, provenFrom?: number): LedgerEntry | undefined {
   const why = facts.unreadable.length > 0 ? undefined : fallOf(facts, seen.part, provenFrom);
   return why === undefined ? undefined : { kind: 'fallen', ...seen, why };
 }
 
-function setHashOf(facts: Facts, part: string): Pick<Earned, 'setHash'> {
+function setHashOf(facts: PartFacts, part: string): Pick<Earned, 'setHash'> {
   const { score } = barOf(facts, part);
   const setHash = score === undefined ? undefined : facts.setHashes[score];
   return setHash === undefined ? {} : { setHash };
 }
 
-function fallenBefore(facts: Facts, seen: Seen): LedgerEntry | undefined {
+function fallenBefore(facts: PartFacts, seen: Seen): LedgerEntry | undefined {
   if (!isEarnedOnlyBefore(facts, seen.part)) return undefined;
   const proof = proofOf(facts, seen.part);
   return fallenNow(facts, seen, proof === undefined ? undefined : Date.parse(proof.from));
 }
 
-function earnedNow(facts: Facts, seen: Seen): Earned | undefined {
+function earnedNow(facts: PartFacts, seen: Seen): Earned | undefined {
   const { part } = seen;
   const bar = facts.bars[part];
   const proof = facts.brokenEntries.length > 0 ? undefined : proofOf(facts, part);
@@ -73,7 +73,7 @@ function earnedNow(facts: Facts, seen: Seen): Earned | undefined {
   return { kind: 'earned', ...seen, bar, ...setHashOf(facts, part), proof };
 }
 
-export function dueEntry(facts: Facts, part: string, now: string): LedgerEntry | undefined {
+export function dueEntry(facts: PartFacts, part: string, now: string): LedgerEntry | undefined {
   if (isUnknownModel(facts.version.model)) return undefined;
   const seen = { part, at: now, version: versionOf(facts.version) };
   if (isSwitchedOn(facts, part)) return fallenNow(facts, seen);

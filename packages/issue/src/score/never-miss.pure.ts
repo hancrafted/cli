@@ -2,7 +2,7 @@ import type { Choice } from '../triage/proposal.types.ts';
 import { caseRunOf, notRunIn } from './agent-run.pure.ts';
 import { corrected } from './expected.pure.ts';
 import { keywordLabels } from './keyword.pure.ts';
-import type { Caught, Counted, Removed, Wrong } from './never-miss.types.ts';
+import type { Caught, CountedMisses, Removed, Wrong } from './never-miss.types.ts';
 import type { ScoreCase } from './score.types.ts';
 import { casesOf, isJudged } from './tally.pure.ts';
 import type { Scored } from './tally.types.ts';
@@ -32,7 +32,7 @@ function agentSaid(scored: Scored, field: string, each: ScoreCase): Said {
   return choicesSaid(run.proposal.fields[field] ?? []);
 }
 
-function countedIn({ value }: Watched, said: readonly Wrong[]): Counted {
+function countedIn({ value }: Watched, said: readonly Wrong[]): CountedMisses {
   const wanted = said.filter(({ expected }) => expected.includes(value));
   const missed = wanted.filter(({ named }) => !named.includes(value));
   const falseAlarms = said.filter(({ expected, named }) => !expected.includes(value) && named.includes(value));
@@ -61,7 +61,7 @@ function notRunFor(scored: Scored, { field, value }: Watched): readonly string[]
 function caughtBy(scored: Scored, watched: Watched, scorer: Caught['scorer']): Caught {
   const { field } = watched;
   const saidBy = scorer === 'agent' ? agentSaid : keywordSaid;
-  const counted = (cases: readonly ScoreCase[]): Counted =>
+  const counted = (cases: readonly ScoreCase[]): CountedMisses =>
     countedIn(
       watched,
       cases.map((each) => ({

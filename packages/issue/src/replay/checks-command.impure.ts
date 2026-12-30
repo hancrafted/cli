@@ -4,7 +4,7 @@ import { writeStandings } from '../command/score-standings.impure.ts';
 import { fileToLock, underLock } from '../command/under-lock.impure.ts';
 import { barsOf } from './bars.pure.ts';
 import type { ChecksPlan, ChecksRequest } from './checks-command.types.ts';
-import { measuredChecks } from './checks-measure.impure.ts';
+import { measureChecks } from './checks-measure.impure.ts';
 import { checksPlan } from './checks-plan.impure.ts';
 import { publicValues, wholeText } from './public-run.pure.ts';
 import { CHECKS_USAGE } from './replay-args.pure.ts';
@@ -36,7 +36,7 @@ function report(request: ChecksRequest, plan: ChecksPlan, result: ReplayResult):
 
 const resultOf = async (request: ChecksRequest, plan: ChecksPlan): Promise<ReplayResult> => {
   const { args } = request;
-  return args.mode === 'rescore' ? plan.result : measuredChecks({ ...request, args }, plan);
+  return args.mode === 'rescore' ? plan.result : measureChecks({ ...request, args }, plan);
 };
 
 export function scoreChecks(request: ChecksRequest): Promise<ExitCode> {

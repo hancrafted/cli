@@ -8,7 +8,7 @@ import {
   trueOrFalse,
   valueAt,
 } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 import { PullRequestError } from './tracker-error.pure.ts';
 import { isTriageComment } from './triage-comment.pure.ts';
 import type { TrackerState, TrackerTicket } from './ticket-json.types.ts';
@@ -22,7 +22,7 @@ const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
 
 const COMMENT_ID = /#issuecomment-(\d+)$/;
 
-const author: Check = (value, path) =>
+const author: ShapeCheck = (value, path) =>
   value === null ? [] : objectOf({ required: { login: anyText }, othersAllowed: true })(value, path);
 
 const comment = objectOf({
@@ -48,7 +48,7 @@ function ownCommentsOf(comments: readonly TrackerComment[]): OwnComments {
   return { newest: id, count: own.length, ...(by?.login === undefined ? {} : { author: by.login }) };
 }
 
-const textOrNull: Check = (value, path) => (value === null ? [] : anyText(value, path));
+const textOrNull: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));
 
 const state = {
   required: {

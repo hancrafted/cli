@@ -35,7 +35,7 @@ async function resultOf(request: ScoreRequest, plan: Plan): Promise<ScoreResult>
   return args.mode === 'jev' ? askedJev(request, plan) : plan.result;
 }
 
-export function score(request: ScoreRequest): Promise<ExitCode> {
+export function scoreLabels(request: ScoreRequest): Promise<ExitCode> {
   const { args } = request;
   const changes = args.mode === 'continue' || args.mode === 'jev';
   return underLock(request, {

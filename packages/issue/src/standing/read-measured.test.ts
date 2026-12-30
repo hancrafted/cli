@@ -1,3 +1,4 @@
+import { SCORES } from '../fixtures/triage-world.impure.ts';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
@@ -6,8 +7,6 @@ import { scoreText, SET_TEXT } from '../fixtures/standing-fixtures.pure.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import { replaySet } from '../replay/testing/replay-set.pure.ts';
 import { readMeasured } from './read-measured.impure.ts';
-
-const SCORES = '/data/issue/octocat--tools/scores';
 
 const LABELS = '/project/evals/issue/labels';
 

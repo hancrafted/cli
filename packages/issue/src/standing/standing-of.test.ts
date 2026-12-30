@@ -3,7 +3,7 @@ import type { BarConfig, TriageConfig } from '../config/config.types.ts';
 import {
   day,
   earnedAt,
-  factsOf,
+  partFactsOf,
   fallenAt,
   NOW,
   scoreAt,
@@ -14,7 +14,7 @@ import {
 import { dueEntry } from './due-entry.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
 import { fallenBack, standingOf, standingsOf, withStepsNow } from './standing-of.pure.ts';
-import type { Facts } from './standing.types.ts';
+import type { PartFacts } from './standing.types.ts';
 
 const ROW: BarConfig = { confirmed: 3 };
 
@@ -70,7 +70,7 @@ const MOVE = { id: 'move', ticket: '900', to: 'done', when: 'solved' as const, a
 const BROKEN = { file: '/data/x.json', problem: 'is not valid JSON' };
 
 const TROUBLES: Readonly<
-  Record<Situation['trouble'], { facts?: Partial<Facts>; seen?: Partial<Facts['seen'][string]> }>
+  Record<Situation['trouble'], { facts?: Partial<PartFacts>; seen?: Partial<PartFacts['seen'][string]> }>
 > = {
   none: {},
   unread: { seen: { unread: 'ticket 7 cannot be read' } },
@@ -92,19 +92,19 @@ const entriesOf = ({ ledger, bar }: Situation) => LEDGERS[ledger]?.(BARS[bar] ??
 const scoresOf = ({ newestScore }: Situation) =>
   newestScore === 'none' ? [] : [scoreAt(day(4), { met: newestScore === 'met' })];
 
-function seedOf(given: Situation): Facts {
+function seedOf(given: Situation): PartFacts {
   const { facts, seen } = TROUBLES[given.trouble];
   const { part, parts } = given.trouble === 'lower' ? LOWER : { part: {}, parts: {} };
   const version = { ...VERSION, model: given.model };
   const verdicts = Array.from({ length: given.overruled }, (_, index) => verdict(index + 1, 'overruled', { version }));
-  return factsOf({
+  return partFactsOf({
     ...{ bar: BARS[given.bar], part: { step: given.step, ...part }, parts },
     seen: { verdicts, ...seen },
     facts: { version, entries: entriesOf(given), measured: scoresOf(given), ...facts },
   });
 }
 
-function judged(facts: Facts) {
+function judged(facts: PartFacts) {
   const entry = dueEntry(facts, 'closing', NOW);
   const entries = entry === undefined ? facts.entries : [...facts.entries, entry];
   return { entry, ...standingOf('closing', { ...facts, entries }) };
@@ -230,7 +230,7 @@ describe('failure cases', () => {
     [{ notAsToday: 'message' }, 'the label score that met its bar had another message than now'],
   ])('says why a score that met its bar earns nothing: %o', (changes, reason) => {
     // ARRANGE
-    const facts = factsOf({ bar: BARS.score, facts: { measured: [scoreAt(day(4), changes)] } });
+    const facts = partFactsOf({ bar: BARS.score, facts: { measured: [scoreAt(day(4), changes)] } });
     // ACT
     const actual = judged(facts);
     // ASSERT
@@ -241,7 +241,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   const UNREAD = 'ticket 7 cannot be read';
 
-  it.each<[Partial<Facts['seen'][string]>, number, readonly unknown[]]>([
+  it.each<[Partial<PartFacts['seen'][string]>, number, readonly unknown[]]>([
     [{ unread: UNREAD }, 0, [UNREAD]],
     [{ unread: UNREAD }, 1, [expect.stringMatching(/^1 changed ticket is still to be read: /)]],
     [
@@ -252,7 +252,7 @@ describe('edge cases', () => {
     [{}, 3, []],
   ])('says for a part with %o and %d tickets left over: %o', (seen, leftOver, why) => {
     // ARRANGE
-    const facts = factsOf({ bar: ROW, seen, facts: { entries: [earnedAt(day(5), ROW)], leftOver } });
+    const facts = partFactsOf({ bar: ROW, seen, facts: { entries: [earnedAt(day(5), ROW)], leftOver } });
     // ACT
     const actual = standingOf('closing', facts);
     // ASSERT
@@ -264,8 +264,8 @@ describe('edge cases', () => {
     [[], SINCE],
   ])('says from when on it counts what was overruled, with the ledger %o', (entries, from) => {
     // ARRANGE
-    const kept = factsOf({ bar: BARS.kept, facts: { entries } });
-    const row = factsOf({ bar: ROW, facts: { entries } });
+    const kept = partFactsOf({ bar: BARS.kept, facts: { entries } });
+    const row = partFactsOf({ bar: ROW, facts: { entries } });
     // ACT
     const actual = [kept, row].map((facts) => standingOf('closing', facts));
     // ASSERT
@@ -276,7 +276,7 @@ describe('edge cases', () => {
   it('ends for two parts that come after each other', () => {
     // ARRANGE
     const part = { step: 2 as const, since: SINCE, bar: BARS.score };
-    const facts = factsOf({
+    const facts = partFactsOf({
       ...{ bar: BARS.score, part: { after: ['ready'] } },
       parts: { ready: { ...part, moves: ['ready-for-agent'], after: ['closing'] } },
       facts: { entries: ['closing', 'ready'].map((name) => earnedAt(day(5), BARS.score, { part: name })) },
@@ -290,7 +290,7 @@ describe('edge cases', () => {
   it('names a file that cannot be read also for a part on step 1, and only when its bar is that score', () => {
     // ARRANGE
     const facts = { problems: { labels: ['a label score cannot be read'] } };
-    const seeds = [BARS.score, ROW].map((bar) => factsOf({ bar, part: { step: 1, since: undefined }, facts }));
+    const seeds = [BARS.score, ROW].map((bar) => partFactsOf({ bar, part: { step: 1, since: undefined }, facts }));
     // ACT
     const actual = seeds.map((seed) => standingOf('closing', seed).why);
     // ASSERT
@@ -300,7 +300,7 @@ describe('edge cases', () => {
   it('says for a part on step 1 that the row which met its bar was broken since', () => {
     // ARRANGE
     const row = { tickets: ['1'] };
-    const facts = factsOf({
+    const facts = partFactsOf({
       ...{ bar: ROW, part: { step: 1, since: undefined }, seen: { row } },
       facts: { entries: [earnedAt(day(5), ROW)] },
     });
@@ -316,7 +316,7 @@ describe('edge cases', () => {
     ['is still full', { tickets: ['1', '2', '3'] }],
   ])('says nothing for a part on step 1 whose row %s', (_name, row) => {
     // ARRANGE
-    const facts = factsOf({
+    const facts = partFactsOf({
       ...{ bar: ROW, part: { step: 1, since: undefined }, seen: { row } },
       facts: { entries: [earnedAt(day(5), ROW)] },
     });
@@ -331,7 +331,7 @@ describe('edge cases', () => {
     const verdicts = [verdict(1, 'overruled')];
     const seeds = [{ verdicts }, { verdicts, unread: 'ticket 7 cannot be read' }];
     // ACT
-    const actual = seeds.map((seen) => standingOf('closing', factsOf({ bar: BARS.kept, seen })).overruled);
+    const actual = seeds.map((seen) => standingOf('closing', partFactsOf({ bar: BARS.kept, seen })).overruled);
     // ASSERT
     expect(actual).toEqual([[{ overruled: 1, of: 1, allowed: 1 }], []]);
   });
@@ -340,7 +340,7 @@ describe('edge cases', () => {
     // ARRANGE
     const checks = scoreAt(day(4), { score: 'checks' });
     // ACT
-    const actual = judged(factsOf({ bar: BARS.score, facts: { measured: [checks] } }));
+    const actual = judged(partFactsOf({ bar: BARS.score, facts: { measured: [checks] } }));
     // ASSERT
     expect(actual.why).toEqual(["no label score of this version on today's set is measured"]);
   });
@@ -355,7 +355,7 @@ describe('edge cases', () => {
     ],
   ])('shows the row %o as %o', (row, shown) => {
     // ARRANGE
-    const facts = factsOf({ bar: ROW, seen: row === undefined ? {} : { row } });
+    const facts = partFactsOf({ bar: ROW, seen: row === undefined ? {} : { row } });
     // ACT
     const actual = standingOf('closing', facts);
     // ASSERT
@@ -364,7 +364,7 @@ describe('edge cases', () => {
 
   it('gives a config with the steps that count now, and the parts that are lower than configured', () => {
     // ARRANGE
-    const facts = factsOf({ bar: ROW, facts: { entries: [earnedAt(day(5), ROW), fallenAt(day(6))] } });
+    const facts = partFactsOf({ bar: ROW, facts: { entries: [earnedAt(day(5), ROW), fallenAt(day(6))] } });
     const standings = standingsOf(facts);
     // ACT
     const actual = [withStepsNow(facts.config, standings).parts.closing?.step, fallenBack(standings)];

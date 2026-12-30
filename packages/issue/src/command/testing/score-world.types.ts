@@ -24,13 +24,13 @@ export interface World {
   readonly locked?: (path: string) => void;
 }
 
-export interface Asked {
+export interface AskedJev {
   readonly url: string;
   readonly headers: Record<string, string>;
-  readonly body: { model: string; state: string; questions: Record<string, Question> };
+  readonly body: { model: string; state: string; questions: Record<string, SentQuestion> };
 }
 
-export interface Question {
+export interface SentQuestion {
   readonly type: 'choice' | 'noul';
   readonly instructions: string;
   readonly criteria?: Record<string, string>;

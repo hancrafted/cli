@@ -3,7 +3,7 @@ import { reversalOf } from '../evidence/reversal.pure.ts';
 import { ticketActs } from '../evidence/ticket-acts.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
-import type { Judged } from './field-evidence.types.ts';
+import type { ProposedDecision } from './field-evidence.types.ts';
 import { judgedOf } from './history.pure.ts';
 import { labelsBefore, setLabelsOf } from './set-labels.pure.ts';
 import type { DecisionSummary, NewestRun, TicketRead, TicketSummary } from './summary.types.ts';
@@ -18,7 +18,7 @@ interface Given extends Omit<TicketRead, 'id'> {
 const valuesOf = ({ fields }: Proposal): Readonly<Record<string, readonly string[]>> =>
   Object.fromEntries(Object.entries(fields).map(([name, choices]) => [name, choices.map(({ value }) => value)]));
 
-const evidenceOf = ({ finding }: Judged): DecisionSummary['evidence'] =>
+const evidenceOf = ({ finding }: ProposedDecision): DecisionSummary['evidence'] =>
   finding === undefined
     ? null
     : {

@@ -1,7 +1,7 @@
 import { caseRunOf, hasAnswer, leftIn } from '../score/agent-run.pure.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import type { Bar, BugRuns, Holding, OldScripts, ReplayJudged, StoredRun } from './bars.types.ts';
-import { pendingIn, verdictOf } from './grade.pure.ts';
+import { pendingIn, checkVerdictOf } from './grade.pure.ts';
 import type { Graded } from './replay-result.types.ts';
 import { runsOf } from './runs.pure.ts';
 import type { PlannedRun } from './runs.types.ts';
@@ -19,7 +19,7 @@ function verdictOfRun({ result }: ReplayJudged, { id }: PlannedRun): BugRuns['ve
   const stored = caseRunOf(result, id);
   if (stored === undefined || !hasAnswer(stored)) return 'no answer';
   const { agent } = stored;
-  if (agent.kind === 'proposed') return verdictOf(agent.check);
+  if (agent.kind === 'proposed') return checkVerdictOf(agent.check);
   return agent.kind === 'answered' ? 'not graded' : 'refused';
 }
 

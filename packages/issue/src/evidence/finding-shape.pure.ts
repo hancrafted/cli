@@ -1,19 +1,22 @@
 import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
 import { anyText, filledText, listOf, objectOf, oneOf, trueOrFalse } from '../config/shape.pure.ts';
-import type { Check } from '../config/shape.types.ts';
+import type { ShapeCheck } from '../config/shape.types.ts';
 
 const texts = listOf(anyText);
 
-const exitCode: Check = (value, path) =>
+const exitCode: ShapeCheck = (value, path) =>
   value === null || typeof value === 'number' ? [] : [`${path}: must be a number`];
 
-const resultOf = (...results: readonly string[]): Check =>
+const resultOf = (...results: readonly string[]): ShapeCheck =>
   objectOf({
     required: { result: oneOf(...results), reasons: texts },
     optional: { exitCode, output: anyText, publicReasons: texts },
   });
 
-const offeredCheck: Check = objectOf({ required: {}, optional: { script: anyText, covers: anyText, none: anyText } });
+const offeredCheck: ShapeCheck = objectOf({
+  required: {},
+  optional: { script: anyText, covers: anyText, none: anyText },
+});
 
 const evidence = objectOf({
   required: { check: offeredCheck, revert: objectOf({ required: { easy: trueOrFalse, reason: anyText } }) },

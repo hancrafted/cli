@@ -1,6 +1,6 @@
 import { shownOnly } from '../evidence/move-plan.pure.ts';
 import { partOfMove } from '../evidence/move-plan.pure.ts';
-import type { MoveTarget, Offered } from '../evidence/move.types.ts';
+import type { MoveTarget, OfferedMove } from '../evidence/move.types.ts';
 import type { Records, Unreadable } from '../record/decision.types.ts';
 import { fallenBack, withStepsNow } from '../standing/standing-of.pure.ts';
 import { judgeParts } from '../standing/standings.impure.ts';
@@ -15,13 +15,13 @@ import { moveWithEvidence } from './move-with-evidence.impure.ts';
 import { offerMove } from './offer-move.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { commentFor, sendComment, sendLabels } from './send-parts.impure.ts';
-import type { Outcome, Ready, Write } from './write-triage.types.ts';
+import type { WriteOutcome, Ready, Write } from './write-triage.types.ts';
 
 const NOTHING: Written = { labels: [] };
 
 const blockedReason = ({ file, problem }: Unreadable): string => `no label was set, because ${file} ${problem}`;
 
-function writesOf({ written, reasons }: Outcome, { plan, offered }: Ready): Writes {
+function writesOf({ written, reasons }: WriteOutcome, { plan, offered }: Ready): Writes {
   const move = offered === undefined ? {} : { move: offered.move };
   const kind = reasons.length === 0 ? 'triaged' : 'failed';
   return { kind, reasons, written: { labels: [], ...written }, plan, ...move };
@@ -38,7 +38,7 @@ async function labelsThenComment(write: Write, ready: Ready): Promise<Writes> {
   return writesOf({ written: { ...comment.written, ...labels.written }, reasons }, ready);
 }
 
-function targetOf(write: Write, { ticket }: Ready, { finding }: Offered): MoveTarget {
+function targetOf(write: Write, { ticket }: Ready, { finding }: OfferedMove): MoveTarget {
   const { config } = write;
   const { state: to, conclusion: when } = finding;
   const since = config.parts[partOfMove(config, to) ?? '']?.since;

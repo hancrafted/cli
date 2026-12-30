@@ -1,11 +1,11 @@
 import { leftIn } from '../score/agent-run.pure.ts';
 import { DEFAULT_MODEL } from '../score/basis-of-result.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
-import type { Basis, Compared, Comparison, Coverage, Sameness } from './compare.types.ts';
+import type { ComparedBasis, Compared, Comparison, Coverage, Sameness } from './compare.types.ts';
 import { rulesBetween } from './rules.pure.ts';
 import { ticketsBetween } from './tickets.pure.ts';
 
-const READ_BY: Readonly<Record<Basis, (result: ScoreResult) => string | boolean | null | undefined>> = {
+const READ_BY: Readonly<Record<ComparedBasis, (result: ScoreResult) => string | boolean | null | undefined>> = {
   config: ({ hashes }) => hashes.config,
   reading: ({ hashes }) => hashes.reading,
   skill: ({ hashes }) => hashes.skill,

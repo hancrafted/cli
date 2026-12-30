@@ -1,5 +1,5 @@
 import { shownOnly } from '../evidence/move-plan.pure.ts';
-import type { MovePlan, MoveTarget, Offered } from '../evidence/move.types.ts';
+import type { MovePlan, MoveTarget, OfferedMove } from '../evidence/move.types.ts';
 import { otherCode } from '../evidence/present-code.impure.ts';
 import { sendState } from '../evidence/send-state.impure.ts';
 import type { Written } from '../triage/write.types.ts';
@@ -7,18 +7,18 @@ import { changesSince } from '../triage/changes.pure.ts';
 import { noteWrites } from './note-writes.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { commentFor, sendComment, sendLabels } from './send-parts.impure.ts';
-import type { Outcome, Ready, Write } from './write-triage.types.ts';
+import type { WriteOutcome, Ready, Write } from './write-triage.types.ts';
 
 interface Moving extends Ready {
-  readonly offered: Offered;
+  readonly offered: OfferedMove;
   readonly target: MoveTarget;
 }
 
-interface Moved extends Outcome {
+interface Moved extends WriteOutcome {
   readonly move: MovePlan;
 }
 
-interface Stay extends Outcome {
+interface Stay extends WriteOutcome {
   readonly why: readonly string[];
 }
 

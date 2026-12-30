@@ -3,13 +3,13 @@ import { secondOf, standsAsLeft, wholeSecond } from '../evidence/landing.pure.ts
 import { judgedOf } from '../record/history.pure.ts';
 import { versionOf } from '../record/version.pure.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
-import type { Asked, JudgedDecision } from './read-tickets.types.ts';
+import type { TicketsAsked, JudgedDecision } from './read-tickets.types.ts';
 import { partOf } from './part-of.pure.ts';
 import { isSameVersion } from './same-version.pure.ts';
 
 const EVERY_TIME = Number.NEGATIVE_INFINITY;
 
-type Decided = Omit<Asked, 'reader'>;
+type Decided = Omit<TicketsAsked, 'reader'>;
 
 function decisionsOf({ config, records }: Decided, ticket: string, part: string): readonly JudgedDecision[] {
   const { moves, fields = [] } = partOf({ config }, part);

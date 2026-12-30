@@ -2,7 +2,7 @@ import { printable } from '../command/printable.pure.ts';
 import { BY_HAND } from './rows.pure.ts';
 import type { LeftOut } from '../score/score.types.ts';
 import { tableCell } from '../text/table-cell.pure.ts';
-import type { Printed, Row } from './list.types.ts';
+import type { Printed, ListRow } from './list.types.ts';
 
 const NOT_TRIAGED = 'not triaged';
 
@@ -10,7 +10,7 @@ const FORMULA = /^\s*[=+\-@＝＋－＠]|^\t/;
 
 const header = (list: readonly string[]): readonly string[] => ['id', 'title', ...list, 'reason', 'next action'];
 
-function cellsOf(row: Row, list: readonly string[]): readonly string[] {
+function cellsOf(row: ListRow, list: readonly string[]): readonly string[] {
   const { id, title } = row;
   if ('problem' in row) return [id, title, ...list.map(() => NOT_TRIAGED), row.problem, BY_HAND];
   return [id, title, ...list.map((name) => (row.values[name] ?? []).join(', ')), row.reason, row.next];

@@ -1,5 +1,6 @@
+import { LEDGER } from '../fixtures/triage-world.impure.ts';
 import { describe, expect, it } from 'vitest';
-import { configThatWrites, lines, score, STANDINGS } from './testing/score-world.impure.ts';
+import { configThatWrites, lines, score } from './testing/score-world.impure.ts';
 import type { World } from './testing/score-world.types.ts';
 
 const M1 = ['--model', 'm1'];
@@ -39,7 +40,7 @@ describe('failure cases', () => {
     // ARRANGE
     const bar = { score: 'labels' };
     const [earned] = (await scored(bar)).standings;
-    const files = { [`${STANDINGS}/one.json`]: JSON.stringify({ ...earned, at: '2026-12-29T00:00:00Z' }) };
+    const files = { [`${LEDGER}/one.json`]: JSON.stringify({ ...earned, at: '2026-12-29T00:00:00Z' }) };
     // ACT
     const actual = await scored(bar, { picks: {}, files });
     // ASSERT
@@ -52,7 +53,7 @@ describe('failure cases', () => {
   it('keeps its exit code when the standing cannot be written down, and says so', async () => {
     // ARRANGE
     const beforeWrite = (path: string) => {
-      if (path.startsWith(STANDINGS)) throw new Error('no space left');
+      if (path.startsWith(LEDGER)) throw new Error('no space left');
     };
     // ACT
     const actual = await scored({ score: 'labels' }, { beforeWrite });

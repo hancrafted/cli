@@ -41,7 +41,7 @@ export interface PartSeen {
   readonly unwritten?: string;
 }
 
-export interface Facts extends MeasuredRead {
+export interface PartFacts extends MeasuredRead {
   readonly config: TriageConfig;
   readonly version: Version;
   readonly bars: Readonly<Record<string, string>>;
@@ -107,7 +107,7 @@ export interface PartsAsked extends OnThisMachine {
   readonly withProgress?: boolean;
 }
 
-export interface Judged {
+export interface JudgedParts {
   readonly standings: Standings;
   readonly settled: readonly Settled[];
   readonly written: readonly LedgerEntry[];

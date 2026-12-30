@@ -74,7 +74,7 @@ export async function newSince(subject: Subject): Promise<string> {
   return since;
 }
 
-export function ledgerOf({ ports }: Subject): readonly LedgerEntry[] {
+export function ledgerIn({ ports }: Subject): readonly LedgerEntry[] {
   return (ports.fs.list(LEDGER) ?? []).map(({ name }) => {
     const read = ports.fs.read(`${LEDGER}/${name}` as AbsolutePath);
     return JSON.parse(read.kind === 'text' ? read.text : '{}') as LedgerEntry;
@@ -82,7 +82,7 @@ export function ledgerOf({ ports }: Subject): readonly LedgerEntry[] {
 }
 
 export const kindsIn = (subject: Subject, part: string): readonly string[] =>
-  ledgerOf(subject)
+  ledgerIn(subject)
     .filter((each) => each.part === part)
     .toSorted((left, right) => Date.parse(left.at) - Date.parse(right.at))
     .map(({ kind }) => kind);

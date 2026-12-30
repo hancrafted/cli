@@ -1,8 +1,9 @@
+import { SCORES } from '../fixtures/triage-world.impure.ts';
 import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import type { ReplayResult } from './replay-result.types.ts';
 import { answerWith, BUG_AFTER, BUG_BEFORE, CHECK, evidenceOf, isAfter, replaySet } from './testing/replay-set.pure.ts';
-import { after, replay, SCORES, SOLVED_FILE } from './testing/replay-world.impure.ts';
+import { afterReplay, replay, SOLVED_FILE } from './testing/replay-world.impure.ts';
 import type { Moment, Replayed, Script } from './testing/replay-world.types.ts';
 
 const RUN = ['--clones', '/clones', '--model', 'm1'];
@@ -91,7 +92,7 @@ describe('success cases', () => {
     const traits = { efforts: ['high'] };
     const first = await replay({ traits, argv: [...RUN, '--effort', 'high'], ...changes });
     // ACT
-    const all = 'failing' in changes ? await after(first, '--continue', { traits }) : first;
+    const all = 'failing' in changes ? await afterReplay(first, '--continue', { traits }) : first;
     // ASSERT
     expect(new Set([...first.tasks, ...all.tasks].map(({ effort }) => effort))).toEqual(new Set(['high']));
     expect(all.tasks.length).toBeGreaterThan(0);
@@ -137,7 +138,7 @@ describe('success cases', () => {
     const blind = () => true;
     // ACT
     const first = await replay({ blind, argv: [...RUN, '--agent', 'claude'] });
-    const actual = await after(first, '--continue');
+    const actual = await afterReplay(first, '--continue');
     // ASSERT
     expect(first.err.toLowerCase()).toContain('quota');
     expect(actual.err.toLowerCase()).not.toContain('quota');
@@ -174,9 +175,17 @@ describe('failure cases', () => {
       evidence: () => evidenceOf({ check: { script: OTHER_CHECK, covers: 'c' } }),
     });
     // ACT
-    const own = await after(first, '--rescore', entries({ case: 'case-02', script }));
-    const both = await after(first, '--rescore', entries({ case: 'case-02', script }, { case: 'case-01', script }));
-    const later = await after(other, '--rescore', entries({ case: 'case-02', script }, { case: 'case-01', script }));
+    const own = await afterReplay(first, '--rescore', entries({ case: 'case-02', script }));
+    const both = await afterReplay(
+      first,
+      '--rescore',
+      entries({ case: 'case-02', script }, { case: 'case-01', script }),
+    );
+    const later = await afterReplay(
+      other,
+      '--rescore',
+      entries({ case: 'case-02', script }, { case: 'case-01', script }),
+    );
     // ASSERT
     expect([first, own, both, later].map((each) => barLine(each, 'AC-23').split('|')[2]?.trim().slice(0, 6))).toEqual([
       '4 of 4',
@@ -227,7 +236,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay({ failing: failingOnce(BUG_AFTER) });
     // ACT
-    const actual = [await replay({ seed: EXPOSED }), await after(first, '--continue', { seed: EXPOSED })];
+    const actual = [await replay({ seed: EXPOSED }), await afterReplay(first, '--continue', { seed: EXPOSED })];
     // ASSERT
     expect(actual.map(({ code, tasks }) => [code, tasks])).toEqual([
       [2, []],
@@ -243,7 +252,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay({ failing: failingOnce(BUG_AFTER) });
     // ACT
-    const actual = await after(first, '--continue', world);
+    const actual = await afterReplay(first, '--continue', world);
     // ASSERT
     expect([actual.code, actual.tasks, actual.err]).toEqual([2, [], expect.stringContaining(expected)]);
   });
@@ -252,7 +261,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay({ blind: (commit) => commit === BUG_BEFORE });
     // ACT
-    const actual = await after(first, '--continue', { missing: [BUG_BEFORE] });
+    const actual = await afterReplay(first, '--continue', { missing: [BUG_BEFORE] });
     // ASSERT
     expect([actual.code, actual.err]).toEqual([2, expect.stringContaining(`has no commit ${BUG_BEFORE}`)]);
   });
@@ -261,7 +270,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay();
     // ACT
-    const actual = await after(first, '--continue');
+    const actual = await afterReplay(first, '--continue');
     // ASSERT
     expect([actual.code, actual.err]).toEqual([2, expect.stringContaining('has no run and no grading left')]);
   });
@@ -308,7 +317,7 @@ describe('failure cases', () => {
     // ARRANGE
     const first = await replay();
     // ACT
-    const actual = await after(first, '--rescore', { skill: '# Another' });
+    const actual = await afterReplay(first, '--rescore', { skill: '# Another' });
     // ASSERT
     expect(actual.out).toContain('Not the same as today: skill, message. The result was measured with other ones.');
   });
@@ -319,7 +328,7 @@ describe('failure cases', () => {
     const script = hashesIn(first)[0] ?? '';
     const seed = { names: { homes: ['/home/someone'], host: 'box.local', user: 'someone' } };
     // ACT
-    const actual = await after(first, '--rescore', {
+    const actual = await afterReplay(first, '--rescore', {
       ...entries({ case: 'case-02', script, by: 'someone' }),
       seed,
     });
@@ -339,7 +348,7 @@ describe('failure cases', () => {
       `"result":"unusable",${JSON.stringify(more).slice(1, -1)}`,
     );
     // ACT
-    const actual = await after(first, '--rescore', { files: { [first.stored[0] ?? '']: text } });
+    const actual = await afterReplay(first, '--rescore', { files: { [first.stored[0] ?? '']: text } });
     // ASSERT
     expect([actual.code, actual.err]).toEqual([2, expect.stringContaining(`unknown key "${Object.keys(more)[0]}"`)]);
   });
@@ -350,7 +359,7 @@ describe('failure cases', () => {
     const result = { ...resultOf(first), results: { 'case-01/new': { agent: { kind: 'proposed', check: 1 } } } };
     const file = first.stored[0] ?? '';
     // ACT
-    const actual = await after(first, '--rescore', { files: { [file]: JSON.stringify(result) } });
+    const actual = await afterReplay(first, '--rescore', { files: { [file]: JSON.stringify(result) } });
     // ASSERT
     expect([actual.code, actual.err]).toEqual([
       2,
@@ -397,8 +406,8 @@ describe('edge cases', () => {
     const run = () => ({ exitCode: null, timedOut: true });
     // ACT
     const first = await replay({ run });
-    const second = await after(first, '--continue', { run });
-    const other = await after(first, '--continue');
+    const second = await afterReplay(first, '--continue', { run });
+    const other = await afterReplay(first, '--continue');
     // ASSERT
     expect(first.out).toContain('not right (old-1 not graded, old-2 not graded, old-3 not graded)');
     expect(second.out).toContain('not right (old-1 unusable, old-2 unusable, old-3 unusable)');
@@ -426,7 +435,7 @@ describe('edge cases', () => {
     // ARRANGE
     const first = await replay({ problem: (commit) => (commit === BUG_AFTER ? 'down' : undefined) });
     // ACT
-    const actual = await after(first, '--continue');
+    const actual = await afterReplay(first, '--continue');
     // ASSERT
     expect(actual.tasks).toHaveLength(1);
     expect(actual.out).not.toContain('Runs that ran again');

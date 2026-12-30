@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { Offered } from './move.types.ts';
+import type { OfferedMove } from './move.types.ts';
 import { shownAsTheyRan } from './shown-scripts.pure.ts';
 
 const NAMES = { homes: ['/home/octo-user'], host: 'octo-host', user: 'octo-user' };
 
-const offeredWith = (check: string, gone?: string): Offered =>
+const offeredWith = (check: string, gone?: string): OfferedMove =>
   ({
     finding: { evidence: { check: { script: check }, ...(gone === undefined ? {} : { gone: { script: gone } }) } },
-  }) as unknown as Offered;
+  }) as unknown as OfferedMove;
 
 describe('success cases', () => {
   it('says that scripts without a name are shown as they ran', () => {

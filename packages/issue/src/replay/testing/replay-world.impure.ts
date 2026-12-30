@@ -1,3 +1,4 @@
+import { LEDGER, SCORES } from '../../fixtures/triage-world.impure.ts';
 import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type {
   AbsolutePath,
@@ -18,11 +19,7 @@ import type { Moment, Replayed, ReplayWorld, Script } from './replay-world.types
 
 const cwd = '/project' as AbsolutePath;
 
-export const SCORES = '/data/issue/octocat--tools/scores';
-
 export const SOLVED_FILE = '/project/evals/issue/checks/already-solved.json';
-
-export const STANDINGS = '/data/issue/octocat--tools/standings';
 
 const SET_FILE = '/project/evals/issue/checks/set.json';
 
@@ -43,8 +40,8 @@ function gitOf({ missing = [], fileInCommit, gitDies }: ReplayWorld) {
 }
 
 function standingsIn({ fs }: MemoryPorts): readonly LedgerEntry[] {
-  return (fs.list(STANDINGS as AbsolutePath) ?? []).map(({ name }) => {
-    const read = fs.read(`${STANDINGS}/${name}` as AbsolutePath);
+  return (fs.list(LEDGER) ?? []).map(({ name }) => {
+    const read = fs.read(`${LEDGER}/${name}` as AbsolutePath);
     return JSON.parse(read.kind === 'text' ? read.text : '{}') as LedgerEntry;
   });
 }
@@ -74,7 +71,7 @@ function portsOf(world: ReplayWorld) {
 type MemoryPorts = ReturnType<typeof portsOf>;
 
 function momentOf({ fs, clock }: MemoryPorts): Moment {
-  const names = (fs.list(SCORES as AbsolutePath) ?? []).map(({ name }) => name);
+  const names = (fs.list(SCORES) ?? []).map(({ name }) => name);
   const file = `${SCORES}/${names.find((name) => name.endsWith('.json')) ?? ''}`;
   const read = fs.read(file as AbsolutePath);
   const text = read.kind === 'text' ? read.text : '';
@@ -170,7 +167,7 @@ function harnessOf({ answer, failing, leftBehind, evidence = () => evidenceOf(),
 }
 
 function leftBy(ports: MemoryPorts): Pick<Replayed, 'stored' | 'standings' | 'textOf'> {
-  const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
+  const stored = (ports.fs.list(SCORES) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
   const textOf = (suffix: string): string => {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
     return read.kind === 'text' ? read.text : '';
@@ -200,7 +197,7 @@ export async function replay(world: ReplayWorld = {}): Promise<Replayed> {
 
 const fileOf = ({ stored }: Replayed): string => stored.find((file) => file.endsWith('.json')) ?? '';
 
-export function after(
+export function afterReplay(
   first: Replayed,
   option: '--rescore' | '--continue',
   { argv = [], files = {}, ...world }: ReplayWorld = {},
