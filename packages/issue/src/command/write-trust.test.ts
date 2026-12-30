@@ -1,10 +1,11 @@
-import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
 import { triageWorld } from '../fixtures/triage-world.impure.ts';
 import type { WorldChanges } from '../fixtures/triage-world.types.ts';
 
-const world = (changes: WorldChanges = {}) => triageWorld({ memoryPorts, memoryAgentHarness }, changes);
+const world = (changes: WorldChanges = {}) =>
+  triageWorld({ memoryPorts, memoryAgentHarness, memoryCheckWorkshop }, changes);
 
 type Subject = ReturnType<typeof world>;
 

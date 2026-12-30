@@ -1,16 +1,24 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
-import { lastJsonObject } from './answer.pure.ts';
+import type { Ticket, TicketText } from '../ticket/ticket.types.ts';
+import { readAnswer } from './answer.pure.ts';
 import type { Judged } from './outcome.types.ts';
 import { validateProposal } from './validate.pure.ts';
+
+const NO_OBJECT = 'read the answer: the answer holds no JSON object';
+
+const UNCLOSED = 'read the answer: a brace, or a quotation mark in braces, is never closed';
 
 interface Run {
   readonly answer: AgentAnswer;
   readonly limitMinutes: number;
 }
 
-const failed = (problem: string): Judged => ({ kind: 'failed', problems: [problem] });
+type Failed = Extract<Judged, { readonly kind: 'failed' }>;
+
+type AnswerObject = Failed | { readonly kind: 'read'; readonly object: unknown; readonly unclosed: boolean };
+
+const failed = (problem: string): Failed => ({ kind: 'failed', problems: [problem] });
 
 const withDetails = (problem: string, ...details: readonly (string | undefined)[]): string =>
   [problem, ...details.map((detail) => detail?.trim())].filter(Boolean).join(': ');
@@ -21,17 +29,28 @@ function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitM
   return failure === undefined ? undefined : withDetails('the agent failed', failure, stderr);
 }
 
-export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: Ticket): Judged {
+export const modelAnswered = (answer: AgentAnswer | undefined): boolean | undefined =>
+  answer === undefined ? false : answer.modelAnswered;
+
+export function answerObject({ answer, limitMinutes }: Run): AnswerObject {
   const problem = runProblem(answer, limitMinutes);
   if (problem !== undefined) return failed(`run the agent: ${problem}`);
-  const object = lastJsonObject(answer.output);
-  if (object === undefined) {
-    return failed(withDetails('read the answer: the answer holds no JSON object', answer.stderr));
-  }
-  const validation = validateProposal(object, config, ticket);
-  return validation.kind === 'accepted'
-    ? { kind: 'proposed', proposal: validation.proposal }
-    : { kind: 'failed', problems: validation.problems.map((problem) => `validate the proposal: ${problem}`) };
+  const { object, unclosed } = readAnswer(answer.output);
+  if (object === undefined) return failed(withDetails(unclosed ? UNCLOSED : NO_OBJECT, answer.stderr));
+  return { kind: 'read', object, unclosed };
+}
+
+export function refusedAnswer(problems: readonly string[], unclosed: boolean): Failed {
+  const named = problems.map((problem) => `validate the proposal: ${problem}`);
+  return { kind: 'failed', problems: unclosed ? [UNCLOSED, ...named] : named };
+}
+
+export function judgeRun(run: Run, config: TriageConfig, ticket: TicketText): Judged {
+  const read = answerObject(run);
+  if (read.kind === 'failed') return read;
+  const validation = validateProposal(read.object, config, ticket);
+  if (validation.kind === 'accepted') return { kind: 'proposed', proposal: validation.proposal };
+  return refusedAnswer(validation.problems, read.unclosed);
 }
 
 export function notWaiting({ id, open, labels }: Ticket, { waiting, states }: TriageConfig): string | undefined {

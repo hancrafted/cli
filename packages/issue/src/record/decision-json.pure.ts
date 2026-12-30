@@ -10,7 +10,10 @@ import {
   step,
   textMatching,
   trueOrFalse,
+  usageShape,
 } from '../config/shape.pure.ts';
+import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
+import { findingShape } from '../evidence/finding-shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
 
@@ -28,7 +31,24 @@ const made = {
   ticket: textMatching(/^[1-9][0-9]*$/, 'must be a number'),
 };
 
-const intentShape = objectOf({ required: { ...made, labels: texts } });
+const target = { to: filledText, when: oneOf(...CONCLUSIONS), at: dateTime };
+
+const whereFrom = { since: dateTime, seenAt: dateTime, by: filledText };
+
+const version = objectOf({
+  required: { agent: filledText, model: textOrNull, effort: textOrNull, skillHash: anyText },
+  optional: { fieldsHash: anyText },
+});
+
+const onlyTrue: Check = (value, path) => (value === true ? [] : [`${path}: must be true`]);
+
+const madeMove: Check = (value, path) =>
+  [true, 'half', 'unknown'].includes(value as string) ? [] : [`${path}: must be true, "half" or "unknown"`];
+
+const intentShape = objectOf({
+  required: { ...made, labels: texts },
+  optional: { move: objectOf({ required: { ...target, version }, optional: { ...whereFrom, begun: onlyTrue } }) },
+});
 
 const decisionShape = objectOf({
   required: {
@@ -47,13 +67,23 @@ const decisionShape = objectOf({
     leftOutComments: aNumber,
     written: objectOf({
       required: { labels: labelsOrUnknown },
-      optional: { comment: oneOf('created', 'updated'), ownComments: aNumber },
+      optional: {
+        comment: oneOf('created', 'updated'),
+        ownComments: aNumber,
+        move: objectOf({
+          required: { ...target, made: madeMove },
+          optional: { ...whereFrom, landedAt: dateTime, leftAt: dateTime },
+        }),
+      },
     }),
     milliseconds: aNumber,
   },
   optional: {
     proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
-    usage: mapOf(aNumber),
+    finding: findingShape,
+    modelAnswered: trueOrFalse,
+    usage: usageShape,
+    fieldsHash: anyText,
   },
 });
 

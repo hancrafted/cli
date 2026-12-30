@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import { dataFolder } from './data-folder.pure.ts';
 import { decisionFrom, intentFrom } from './decision-json.pure.ts';
 import type { DecisionStore, Intent, Unreadable } from './decision.types.ts';
 
@@ -8,6 +9,11 @@ const SUFFIX = '.json';
 type StorePorts = Pick<Ports, 'fs' | 'machine'>;
 
 type Made = Pick<Intent, 'id' | 'time' | 'ticket'>;
+
+interface Saved {
+  readonly item: Made;
+  readonly name?: string;
+}
 
 interface Folder<Item extends Made> {
   readonly path: AbsolutePath;
@@ -19,12 +25,8 @@ interface Read<Item> {
   readonly unreadable: readonly Unreadable[];
 }
 
-function folderOf({ machine }: StorePorts, repository: string, name: string): AbsolutePath {
-  return join(machine.dataDirectory, 'issue', repository.replace('/', '--'), name) as AbsolutePath;
-}
-
-function save({ fs }: StorePorts, folder: AbsolutePath, item: Made): void {
-  const file = join(folder, `${item.time.replaceAll(':', '-')}-${item.ticket}-${item.id}${SUFFIX}`) as AbsolutePath;
+function save({ fs }: StorePorts, folder: AbsolutePath, { item, name = item.id }: Saved): void {
+  const file = join(folder, `${item.time.replaceAll(':', '-')}-${item.ticket}-${name}${SUFFIX}`) as AbsolutePath;
   const temporary = `${file}.tmp` as AbsolutePath;
   fs.makeDirectory(folder, false);
   fs.write(temporary, `${JSON.stringify(item)}\n`);
@@ -53,11 +55,11 @@ function read<Item extends Made>(ports: StorePorts, { path, parse }: Folder<Item
 }
 
 export function decisionStore(ports: StorePorts, repository: string): DecisionStore {
-  const decisions = { path: folderOf(ports, repository, 'decisions'), parse: decisionFrom };
-  const intents = { path: folderOf(ports, repository, 'intents'), parse: intentFrom };
+  const decisions = { path: dataFolder(ports.machine, repository, 'decisions'), parse: decisionFrom };
+  const intents = { path: dataFolder(ports.machine, repository, 'intents'), parse: intentFrom };
   return {
-    intend: (intent) => save(ports, intents.path, intent),
-    save: (decision) => save(ports, decisions.path, decision),
+    intend: (item) => save(ports, intents.path, { item, name: item.move?.begun ? `${item.id}-begun` : item.id }),
+    save: (item) => save(ports, decisions.path, { item }),
     read() {
       const made = read(ports, decisions);
       const meant = read(ports, intents);

@@ -1,11 +1,12 @@
 import type { Decision, DecisionStore } from '../record/decision.types.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Written } from '../triage/write.types.ts';
-import { decisionOf } from './decision.impure.ts';
+import { versionOf } from '../record/version.pure.ts';
+import { basisFor, decisionOf } from './decision.impure.ts';
 import type { TicketStart, Triage, Triaged, Writes } from './issue-command.types.ts';
 import { propose } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { LIMIT_MILLISECONDS, tooLong } from './time-limit.pure.ts';
+import { tooLong } from '../triage/time-limit.pure.ts';
 import { writeTriage } from './write-triage.impure.ts';
 import { writtenText } from './written-text.pure.ts';
 
@@ -20,12 +21,16 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
   if (outcome.kind === 'failed') return failedWith(outcome.problems);
   const late = tooLong(spent());
   if (late !== undefined) return failedWith([late]);
-  const { reading, proposal } = outcome;
+  const { reading, proposal, finding } = outcome;
   if (!args.write || tracked === undefined || reading === undefined)
     return { kind: 'triaged', reasons: [], written: NOTHING } satisfies Writes;
   const { agent, model = null } = args;
   const now = () => ports.clock.now();
-  return writeTriage({ ...tracked, config, reading, proposal, id, agent, model, now, spent });
+  const names = ports.machine.names();
+  const wait = (milliseconds: number) => ports.clock.sleep(milliseconds);
+  const version = versionOf(basisFor(triage, args));
+  const decided = { config, reading, proposal, finding, id, agent, model, version };
+  return writeTriage({ ...tracked, ...decided, names, now, spent, wait });
 }
 
 function saved(store: DecisionStore, decision: Decision, triaged: Triaged): Triaged {
@@ -42,8 +47,8 @@ export async function triageTicket(triage: Triage, start: TicketStart): Promise<
   const { ports, tracked } = triage;
   const { args, startedAt } = start;
   const id = ports.machine.randomId();
-  const timeoutMilliseconds = () => Math.max(1, LIMIT_MILLISECONDS - (ports.clock.now() - startedAt));
-  const outcome = await propose({ ...triage, ...start, timeoutMilliseconds });
+  const spentMilliseconds = () => ports.clock.now() - startedAt;
+  const outcome = await propose({ ...triage, ...start, spentMilliseconds });
   const writes = await writesOf(triage, { ...start, id }, outcome);
   const triaged = { ...writes, outcome };
   const { reading } = outcome;

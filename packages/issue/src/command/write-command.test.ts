@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
@@ -8,7 +8,8 @@ import type { Github, WorldChanges } from '../fixtures/triage-world.types.ts';
 const WRITE = ['triage', '12', '--write'];
 const MARKER = '<!-- hancrafted issue triage -->';
 
-const world = (changes: WorldChanges = {}) => triageWorld({ memoryPorts, memoryAgentHarness }, changes);
+const world = (changes: WorldChanges = {}) =>
+  triageWorld({ memoryPorts, memoryAgentHarness, memoryCheckWorkshop }, changes);
 
 const labelsOf = (github: Github, number = 12) => github.tickets.get(number)?.labels;
 
@@ -330,6 +331,45 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each([
+    ['one ticket', WRITE],
+    ['all waiting tickets', ['triage', '--all', '--write']],
+  ])('reads, runs and writes nothing for %s while the key of requesty.ai is set', async (_what, argv) => {
+    // ARRANGE
+    const subject = world({ labelsStep: 2, variables: { REQUESTY_API_KEY: 'made-up' } });
+    // ACT
+    const actual = await subject.run(...argv, '--config', 'no-such-file.yaml');
+    // ASSERT
+    expect([actual.code, actual.out, subject.calls(), subject.tasks()]).toEqual([2, '', [], []]);
+    expect([subject.records(), subject.intents()]).toEqual([[], []]);
+    expect(actual.err).toMatch(/^issue triage: REQUESTY_API_KEY is in the environment/);
+  });
+
+  it.each([
+    ['the CLI reported an error before the model said anything', { modelAnswered: false, failure: 'no quota' }, false],
+    ['the CLI reported an error after the model answered', { modelAnswered: true, failure: 'no quota' }, true],
+  ])('records whether the model answered when %s', async (_what, ending, modelAnswered) => {
+    // ARRANGE
+    const subject = world({ ending, usage: { inputTokens: 7 } });
+    const reasons = ['run the agent: the agent failed: no quota'];
+    // ACT
+    await subject.run(...WRITE);
+    // ASSERT
+    expect(subject.records()).toMatchObject([{ kind: 'failed', reasons, modelAnswered, usage: { inputTokens: 7 } }]);
+  });
+
+  it('records that the model did not answer when the agent could not start', async () => {
+    // ARRANGE
+    const cannotStart = () => Promise.reject(new Error('cannot isolate'));
+    const subject = world({ during: cannotStart });
+    // ACT
+    await subject.run(...WRITE);
+    // ASSERT
+    expect(subject.records()).toMatchObject([
+      { kind: 'failed', reasons: ['run the agent: cannot isolate'], modelAnswered: false },
+    ]);
+  });
+
   const change = (apply: (ticket: NonNullable<ReturnType<Github['tickets']['get']>>) => void) => (github: Github) => {
     const ticket = github.tickets.get(12);
     if (ticket) apply(ticket);
@@ -495,8 +535,23 @@ describe('failure cases', () => {
   });
 
   it.each([
+    [{ usage: { inputTokens: '7' } }, 'usage.inputTokens: must be a number'],
+    [{ modelAnswered: 'no' }, 'modelAnswered: must be true or false'],
+  ])('names a record with %j as unreadable', async (changes, problem) => {
+    // ARRANGE
+    const subject = world();
+    await subject.run('triage', '12');
+    const broken = { ...subject.records()[0], ...changes };
+    subject.ports.fs.write(`${RECORDS}/broken.json` as AbsolutePath, JSON.stringify(broken));
+    // ACT
+    const actual = await subject.run('summary');
+    // ASSERT
+    expect(actual.out).toContain(`broken.json: ${problem}\n`);
+  });
+
+  it.each([
     [['triage', '12', '--write', '--tickets', 't.json'], 'a ticket file takes no writes'],
-    [['triage', '--all', '--tickets', 't.json'], 'triage --all does not take --tickets'],
+    [['triage', '--all', '--write', '--tickets', 't.json'], 'a ticket file takes no writes'],
     [['triage', '12', '--all'], 'triage --all names no ticket'],
     [['triage', '12', '--limit', '1'], 'triage of one ticket does not take --limit'],
     [['triage', '12', '--again'], 'triage of one ticket does not take --again'],
@@ -519,7 +574,8 @@ describe('edge cases', () => {
   it('can read a record that holds every optional field', async () => {
     // ARRANGE
     const usage = { inputTokens: 1, cachedInputTokens: 0, outputTokens: 2, costDollars: 0.25, premiumRequests: 3 };
-    const subject = world({ labelsStep: 2, usage, refusedConnections: ['CONNECT example.com:443'] });
+    const given = { usage, refusedConnections: ['CONNECT example.com:443'], ending: { modelAnswered: true } };
+    const subject = world({ labelsStep: 2, ...given });
     const ticket = subject.github.tickets.get(12) ?? subject.github.add(12);
     for (const [author, text] of [
       ['maintainer', '<!-- hancrafted issue triage -->\none'],
@@ -532,7 +588,7 @@ describe('edge cases', () => {
     const { out } = await subject.run('summary', '--json');
     // ASSERT
     expect(subject.records()[0]).toMatchObject({
-      ...{ model: 'opus', effort: 'high', leftOutComments: 1, usage },
+      ...{ model: 'opus', effort: 'high', leftOutComments: 1, usage, modelAnswered: true },
       refusedConnections: ['CONNECT example.com:443'],
       written: { comment: 'updated', ownComments: 2, labels: ['bug', 'domain:markdown'] },
     });

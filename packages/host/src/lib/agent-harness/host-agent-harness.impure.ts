@@ -59,6 +59,7 @@ function traitsOf(agent: AgentName, settings: AgentLaunchSettings): AgentTraits 
     files: spec.workspaceFiles ?? {},
     toolCallsObserved: spec.toolCallsObserved,
     ...(refusal === undefined ? {} : { refusal }),
+    ...(settings.binaries?.[agent] === undefined ? {} : { standIn: true }),
   };
 }
 
@@ -131,6 +132,7 @@ const launchOf = ({ spec, task }: Start): Pick<Launch, 'environment' | 'timeoutM
 const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult, reportText: string | undefined): AgentAnswer => ({
   ...spec.parse(stdout, reportText),
   ...ended,
+  ...(spec.modelAnswered === undefined ? {} : { modelAnswered: spec.modelAnswered(stdout) }),
 });
 
 function usageFolder(ports: AgentHarnessPorts, spec: CliSpec): AbsolutePath | undefined {
@@ -187,7 +189,7 @@ async function runInCopy(
 async function runIsolated(
   ports: AgentHarnessPorts,
   start: IsolatedStart,
-  { repository, commit }: IsolatedRepositoryPlace,
+  { repository, commit, preparedCopy }: IsolatedRepositoryPlace,
 ): Promise<AgentAnswer> {
   const { trace, agent } = start.task;
   refuseOtherPlatform(ports);
@@ -195,6 +197,7 @@ async function runIsolated(
   const copy = await openIsolation(ports, {
     repository,
     commit,
+    preparedCopy,
     access: start.isolated.access,
     loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
   });

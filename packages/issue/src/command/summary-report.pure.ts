@@ -1,12 +1,13 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { Unreadable } from '../record/decision.types.ts';
 import type { DecisionSummary, NewestRun, TicketSummary } from '../record/summary.types.ts';
-import { printable } from './report.pure.ts';
+import { printable } from './printable.pure.ts';
 
 interface Given {
   readonly tickets: readonly TicketSummary[];
   readonly unreadable: readonly Unreadable[];
   readonly offline: boolean;
+  readonly held: readonly string[];
 }
 
 const tokens = (usage: AgentUsage | null): string => {
@@ -19,8 +20,11 @@ const proposalLine = (proposal: DecisionSummary['proposal']): string =>
     .map(([field, values]) => `${field} ${values.length === 0 ? 'none applies' : values.join(' and ')}`)
     .join('; ');
 
-const verdictLine = (verdicts: DecisionSummary['verdicts']): string => {
-  const each = Object.entries(verdicts).map(([part, verdict]) => `${part} ${verdict}`);
+const verdictLine = ({ verdicts, why }: Pick<DecisionSummary, 'verdicts' | 'why'>): string => {
+  const each = Object.entries(verdicts).map(([part, verdict]) => {
+    const reason = why[part];
+    return reason === undefined ? `${part} ${verdict}` : `${part} ${verdict} (${reason})`;
+  });
   return each.length === 0 ? 'none' : each.join(', ');
 };
 
@@ -34,11 +38,19 @@ const costLines = ({ usage, milliseconds }: Pick<NewestRun, 'usage' | 'milliseco
   `  duration: ${milliseconds === null ? 'unknown' : `${(milliseconds / 1000).toFixed(1)} s`}`,
 ];
 
+function evidenceLine(evidence: DecisionSummary['evidence']): string {
+  if (evidence === null) return 'none';
+  const code = evidence.exitCode === null ? '' : ` with exit code ${evidence.exitCode}`;
+  const gone = evidence.gone === 'none' ? '' : `, gone script ${evidence.gone}`;
+  return `check ${evidence.check}${code}${gone}, proposes ${evidence.state}`;
+}
+
 const decisionLines = (decision: DecisionSummary): readonly string[] => [
   `  proposal: ${proposalLine(decision.proposal)}`,
-  '  evidence: none',
+  `  evidence: ${evidenceLine(decision.evidence)}`,
+  ...(decision.evidence?.unmet ?? []).map((unmet) => `  not ready: ${unmet}`),
   ...costLines(decision),
-  `  verdicts: ${verdictLine(decision.verdicts)}`,
+  `  verdicts: ${verdictLine(decision)}`,
 ];
 
 function newestDecisionLines(summary: TicketSummary): readonly string[] {
@@ -57,11 +69,18 @@ const ticketLines = (summary: TicketSummary): readonly string[] =>
       ? []
       : [`  unknown whether triage set it: ${summary.unknownLabels.join(', ')}`]),
     ...newestDecisionLines(summary),
+    ...summary.unfinishedMoves.map(
+      (move) => `  move to ${move.state} at ${move.time} without a decision: ${verdictLine(move)}`,
+    ),
+    ...summary.overruled.map((what) => `  overruled: ${what}`),
+    ...(summary.lookAt ? ['  look at this one: every fifth ticket that triage made ready by itself is named'] : []),
   ].map(printable);
 
-export function summaryText({ tickets, unreadable, offline }: Given): string {
+export function summaryText({ tickets, unreadable, offline, held }: Given): string {
   const lines = [
     ...(offline ? ['The tracker was not read, so verdicts are unknown.', ''] : []),
+    ...held.map(printable),
+    ...(held.length === 0 ? [] : ['']),
     ...tickets.flatMap((summary) => [...ticketLines(summary), '']),
     ...unreadable.map(({ file, problem }) => printable(`Unreadable record ${file}: ${problem}`)),
     ...(tickets.length === 0 ? ['No decision is recorded.'] : []),
@@ -72,5 +91,5 @@ export function summaryText({ tickets, unreadable, offline }: Given): string {
 const printableValue = (_key: string, value: unknown): unknown =>
   typeof value === 'string' ? printable(value) : value;
 
-export const summaryJson = ({ tickets, unreadable, offline }: Given): string =>
-  `${JSON.stringify({ offline, tickets, unreadable }, printableValue)}\n`;
+export const summaryJson = ({ tickets, unreadable, offline, held }: Given): string =>
+  `${JSON.stringify({ offline, held, tickets, unreadable }, printableValue)}\n`;

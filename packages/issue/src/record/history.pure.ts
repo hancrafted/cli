@@ -1,3 +1,4 @@
+import { standsMovedByTriage } from '../evidence/standing.pure.ts';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Decision, Records } from './decision.types.ts';
@@ -22,4 +23,11 @@ export const historyOf = (
   { config, records, ticket }: Given,
   earlier: readonly Judged[],
   current: Proposed,
-): History => ({ config, ticket, set: setLabelsOf(records, ticket.id), earlier: earlier.map(proposedAt), current });
+): History => ({
+  config,
+  ticket,
+  set: setLabelsOf(records, ticket.id),
+  earlier: earlier.map(proposedAt),
+  current,
+  movedByTriage: standsMovedByTriage({ config, records, ticket }),
+});

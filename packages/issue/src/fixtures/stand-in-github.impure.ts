@@ -1,23 +1,17 @@
 import type { ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import type { StandInState, StandInTicket } from './stand-in-github.types.ts';
-
-const ME = 'maintainer';
+import { happenedOn, maintainerOf, ME, relabelled, secondOf, shutAs } from './stand-in-changes.impure.ts';
+import { closings, NOT_FOUND, ok, refused, UNRESOLVED } from './stand-in-closings.pure.ts';
+import type { Change, StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const REPOSITORY = 'octocat/tools';
 
-const TICKET_JSON = 'number title body labels state author updatedAt createdAt comments url'.split(' ');
-
-const UNRESOLVED = 'GraphQL: Could not resolve to an issue or pull request with the number of';
-
-const NOT_FOUND = 'gh: Not Found (HTTP 404)';
+const TICKET_JSON = 'number title body labels state stateReason author updatedAt createdAt closedAt comments url'.split(
+  ' ',
+);
 
 const LIMIT_OF_GH = 30;
 
-const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 1 });
-
 const NO_ANSWER = { code: null, stdout: '', stderr: '', timedOut: true, milliseconds: 60_000 };
-
-const refused = (stderr: string): ProcessResult => ({ code: 1, stdout: '', stderr, milliseconds: 1 });
 
 const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTicket => ({
   number,
@@ -29,6 +23,9 @@ const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTi
   createdAt: `2026-11-01T00:00:${String(number).padStart(2, '0')}Z`,
   author: ME,
   comments: [],
+  updatedAt: '2026-12-01T00:00:00Z',
+  closedAt: null,
+  stateReason: '',
   ...changes,
 });
 
@@ -55,7 +52,9 @@ function jsonOf(each: StandInTicket, fields: string): Record<string, unknown> | 
     labels: each.labels.map((name) => ({ name })),
     state: each.open ? 'OPEN' : 'CLOSED',
     author: { login: each.author },
-    updatedAt: '2026-12-01T00:00:00Z',
+    stateReason: each.stateReason,
+    updatedAt: each.updatedAt,
+    closedAt: each.closedAt,
     createdAt: each.createdAt,
     comments: each.comments.map(commentJson(each.number)),
     url: `https://github.com/octocat/tools/${each.pullRequest ? 'pull' : 'issues'}/${each.number}`,
@@ -85,23 +84,40 @@ const comment: Verb = (state, found, { words, input = '' }) => {
   return ok('');
 };
 
+function changeOf(words: readonly string[]): Change | undefined {
+  const flags = flagsOf(words, ['--repo', '--add-label', '--remove-label']);
+  const add = flags?.['--add-label']?.split(',');
+  return add === undefined ? undefined : { add, remove: flags?.['--remove-label']?.split(',') ?? [] };
+}
+
 const edit: Verb = (state, found, { words }) => {
-  const added = flagsOf(words, ['--repo', '--add-label'])?.['--add-label']?.split(',');
-  if (added === undefined) return refused('unknown flag');
-  const unknown = added.find((name) => !state.labels.includes(name));
+  const change = changeOf(words);
+  if (change === undefined) return refused('unknown flag');
+  const unknown = [...change.add, ...change.remove].find((name) => !state.labels.includes(name));
   if (unknown !== undefined) return refused(`failed to update: '${unknown}' not found`);
-  state.writes.push(`label ${found.number} ${added.join(',')}`);
-  found.labels = [...new Set([...found.labels, ...added])];
+  const taken = change.remove.length === 0 ? '' : ` -${change.remove.join(',')}`;
+  state.writes.push(`label ${found.number} ${change.add.join(',')}${taken}`);
+  relabelled(state, found, change);
   return ok('');
 };
 
-const VERBS: Readonly<Record<string, Verb>> = { view, comment, edit };
+const close: Verb = (state, found, { words }) => {
+  const reason = flagsOf(words, ['--repo', '--reason'])?.['--reason'];
+  if (reason !== 'completed' && reason !== 'not planned') return refused('invalid argument for "-r, --reason" flag');
+  if (!found.open) return ok('');
+  state.writes.push(`close ${found.number} ${reason}`);
+  shutAs(state, found, { reason });
+  return ok('');
+};
+
+const VERBS: Readonly<Record<string, Verb>> = { view, comment, edit, close };
 
 function list(state: StandInState, words: readonly string[]): ProcessResult {
   const flags = flagsOf(words, ['--repo', '--state', '--label', '--limit', '--json']);
   if (flags === undefined) return refused('unknown flag');
   const asked = (each: StandInTicket): boolean => each.open || flags['--state'] === 'all';
-  const labelled = (each: StandInTicket): boolean => each.labels.includes(flags['--label'] ?? '');
+  const labelled = (each: StandInTicket): boolean =>
+    flags['--label'] === undefined || each.labels.includes(flags['--label']);
   const found = [...state.tickets.values()].filter((each) => asked(each) && labelled(each));
   const limited = found.reverse().slice(0, Number(flags['--limit'] ?? LIMIT_OF_GH));
   return ok(JSON.stringify(limited.map((each) => jsonOf(each, flags['--json'] ?? ''))));
@@ -144,8 +160,18 @@ function labelList(state: StandInState, [verb, ...words]: readonly string[]): Pr
   return ok(JSON.stringify(limited.map((name) => ({ name }))));
 }
 
-const api = (state: StandInState, words: readonly string[], input?: string): ProcessResult =>
-  words.length === 1 ? permission(state, words[0] ?? '') : patch(state, words, input);
+function events(state: StandInState, path: string): ProcessResult {
+  const number = Number(/^repos\/octocat\/tools\/issues\/(\d+)\/events$/.exec(path)?.[1]);
+  return state.tickets.has(number) ? ok(JSON.stringify([state.events.get(number) ?? []])) : refused(NOT_FOUND);
+}
+
+function api(state: StandInState, words: readonly string[], input?: string): ProcessResult {
+  const [path = '', ...flags] = words;
+  if (path === 'graphql') return closings(state, flags);
+  if (flags.join(' ') === '--paginate --slurp') return events(state, path);
+  if (path === 'repos/octocat/tools/commits?per_page=1') return ok(JSON.stringify([{ sha: state.tip }]));
+  return words.length === 1 ? permission(state, path) : patch(state, words, input);
+}
 
 const isAmong = (calls: ReadonlySet<string>, args: readonly string[]): boolean =>
   [...calls].some((each) => args.join(' ').startsWith(each));
@@ -164,14 +190,24 @@ function stateOf(): StandInState {
   return {
     tickets: new Map(),
     permissions: new Map([[ME, 'admin']]),
-    labels: ['needs-triage', 'bug', 'feature', 'domain:markdown', 'domain:slots', 'performance', 'security'],
+    labels: ['needs-triage', 'bug', 'feature', 'domain:markdown', 'domain:slots', 'performance', 'security'].concat([
+      'needs-refinement',
+      'ready-for-agent',
+    ]),
     writes: [],
     failures: new Set(),
     lost: new Set(),
     stalled: new Set(),
     before: new Map(),
+    events: new Map(),
+    closings: [],
+    links: [],
+    tip: 'c0ffee',
+    clock: () => Date.parse('2026-12-30T10:00:00Z'),
+    happened: happenedOn,
     say(on, author, body) {
       lastComment += 1;
+      on.updatedAt = secondOf(this.clock());
       on.comments.push({ id: lastComment, author, body });
       return lastComment;
     },
@@ -185,9 +221,14 @@ export function standInGithub() {
     state.tickets.set(number, added);
     return added;
   };
+  const found = (number: number): StandInTicket => state.tickets.get(number) ?? add(number);
   return {
     ...state,
+    say: (on: StandInTicket, author: string, body: string) => state.say(on, author, body),
+    push: (commit: string) => void (state.tip = commit),
+    ...maintainerOf(state, found),
     add,
+    useClock: (clock: () => number) => void (state.clock = clock),
     async beforeCall(call: string): Promise<void> {
       for (const [start, act] of state.before) if (call.startsWith(start)) await act();
     },

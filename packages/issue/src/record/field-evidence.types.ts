@@ -17,4 +17,5 @@ export interface History {
   readonly set: readonly SetLabels[];
   readonly earlier: readonly Proposed[];
   readonly current: Proposed;
+  readonly movedByTriage: boolean;
 }

@@ -1,14 +1,12 @@
+import { findingLines, printableFinding } from '../evidence/printable-finding.pure.ts';
 import type { Choice, Proposal } from '../triage/proposal.types.ts';
 import { leftOutText } from '../triage/reading.pure.ts';
 import type { FieldLabels, LabelState } from '../triage/write.types.ts';
 import type { TriageArgs } from './args.types.ts';
 import type { Triaged } from './issue-command.types.ts';
-
-const UNPRINTABLE = /[\p{Cc}\p{Cf}]/gu;
+import { printable } from './printable.pure.ts';
 
 const NOTHING_WRITTEN = 'Nothing was written.';
-
-export const printable = (text: string): string => text.replace(UNPRINTABLE, ' ');
 
 const hostsOf = (connections: readonly string[]): readonly string[] => [
   ...new Set(connections.map((connection) => printable(connection.replace(/^CONNECT /, '')))),
@@ -54,12 +52,26 @@ function labelsLine({ written, plan }: Triaged): string | undefined {
   return written.labels.length === 0 ? undefined : `Labels set: ${listed(written.labels)}.`;
 }
 
+const MADE: Readonly<Record<string, (to: string) => string>> = {
+  true: (to) => `Triage moved the ticket to ${to}.`,
+  half: (to) => `Triage moved the ticket only by half to ${to}.`,
+  unknown: (to) => `It is unknown whether triage moved the ticket to ${to}.`,
+};
+
+function movedLine({ written, move }: Triaged): string | undefined {
+  const made = written.move;
+  if (made !== undefined) return MADE[String(made.made)]?.(printable(made.to));
+  if (move?.kind !== 'shown') return undefined;
+  return `The state stays, ${printable(move.to)} is only proposed: ${printable(move.why.join(', '))}.`;
+}
+
 function writtenLines(triaged: Triaged): readonly string[] {
   const { comment, ownComments = 0 } = triaged.written;
   const lines = [
     comment === undefined ? undefined : `The triage comment was ${comment}.`,
     ownComments > 1 ? `The ticket has ${ownComments} triage comments of yours. The newest was updated.` : undefined,
     labelsLine(triaged),
+    movedLine(triaged),
   ].filter((line) => line !== undefined);
   const notes = fieldNotes(triaged).filter((line) => line !== undefined);
   return [...notes, ...(lines.length === 0 ? [NOTHING_WRITTEN] : lines)];
@@ -76,6 +88,7 @@ function proposalText(args: TriageArgs, triaged: Triaged, proposal: Proposal): s
     `Ticket ${args.ticket}: ${printable(outcome.title ?? '')}`,
     '',
     ...Object.entries(proposal.fields).flatMap(fieldLines),
+    ...(outcome.kind === 'proposed' && outcome.finding !== undefined ? findingLines(outcome.finding) : []),
     ...refusedLines(outcome.refusedConnections),
     ...leftOutLines(triaged),
     ...(args.write ? writtenLines(triaged) : [NOTHING_WRITTEN]),
@@ -116,14 +129,28 @@ const printableProposal = ({ fields }: Proposal): Proposal => ({
   fields: Object.fromEntries(Object.entries(fields).map(([name, choices]) => [name, choices.map(printableChoice)])),
 });
 
-function resultOf(args: TriageArgs, { outcome, kind, reasons, written }: Triaged): object {
-  const proposal =
-    outcome.kind === 'proposed' && (args.write || kind === 'triaged')
-      ? { proposal: printableProposal(outcome.proposal) }
-      : {};
+const offered = ({ proposal, finding }: Extract<Triaged['outcome'], { readonly kind: 'proposed' }>): object => ({
+  proposal: printableProposal(proposal),
+  ...(finding === undefined ? {} : { finding: printableFinding(finding) }),
+});
+
+const movedTo = ({ move, written }: Triaged): object =>
+  move === undefined
+    ? {}
+    : {
+        move: {
+          to: move.to,
+          made: written.move?.made ?? false,
+          ...(move.kind === 'shown' ? { reasons: move.why.map(printable) } : {}),
+        },
+      };
+
+function resultOf(args: TriageArgs, triaged: Triaged): object {
+  const { outcome, kind, reasons, written } = triaged;
+  const proposal = outcome.kind === 'proposed' && (args.write || kind === 'triaged') ? offered(outcome) : {};
   const problems = kind === 'failed' ? { problems: reasons.map(printable) } : {};
   const dropped = kind === 'dropped' ? { dropped: reasons } : {};
-  return { ...proposal, ...problems, ...dropped, ...(args.write ? { written } : {}) };
+  return { ...proposal, ...problems, ...dropped, ...movedTo(triaged), ...(args.write ? { written } : {}) };
 }
 
 function jsonText(args: TriageArgs, triaged: Triaged): string {

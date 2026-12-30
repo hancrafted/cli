@@ -4,22 +4,27 @@ export type Choose = 'one' | 'some-or-none' | 'where-it-applies';
 
 export type CloseReason = 'completed' | 'not planned';
 
+export type Conclusion = 'solved' | 'gone' | 'ready' | 'otherwise';
+
 export interface StateConfig {
   readonly label?: string;
   readonly meaning: string;
   readonly closes?: CloseReason;
+  readonly when?: Conclusion;
   readonly moves: Readonly<Record<string, MoveBy>>;
 }
 
 export interface ValueConfig {
   readonly meaning: string;
   readonly example: string;
+  readonly next?: string;
 }
 
 export interface FieldConfig {
   readonly meaning: string;
   readonly choose: Choose;
   readonly labelPrefix?: string;
+  readonly rules?: readonly string[];
   readonly values: Readonly<Record<string, ValueConfig>>;
 }
 
@@ -45,6 +50,14 @@ export interface PartConfig {
   readonly after?: readonly string[];
 }
 
+export interface TicketFileMapping {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly labels?: string;
+  readonly comments?: string;
+}
+
 export interface TriageConfig {
   readonly tracker?: TrackerConfig;
   readonly waiting: string;
@@ -52,6 +65,10 @@ export interface TriageConfig {
   readonly fields: Readonly<Record<string, FieldConfig>>;
   readonly parts: Readonly<Record<string, PartConfig>>;
   readonly writes: WriteRights;
+  readonly decisions?: readonly string[];
+  readonly prepare?: readonly string[];
+  readonly list?: readonly string[];
+  readonly ticketFile?: TicketFileMapping;
 }
 
 export type ParsedConfig =

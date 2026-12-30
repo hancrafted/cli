@@ -5,19 +5,29 @@ export interface TicketComment {
 }
 
 export interface OwnComments {
+  readonly author?: string;
   readonly newest?: string;
   readonly count: number;
 }
 
-export interface Ticket {
-  readonly id: string;
+export interface TicketText {
   readonly title: string;
   readonly body: string;
+  readonly comments: readonly TicketComment[];
+  readonly sentLabels?: readonly string[];
+}
+
+export interface TicketState {
+  readonly id: string;
   readonly labels: readonly string[];
   readonly open: boolean;
-  readonly author: string;
+  readonly closedAs?: string;
+  readonly closedAt?: number;
   readonly updatedAt: string;
-  readonly comments: readonly TicketComment[];
+}
+
+export interface Ticket extends TicketText, TicketState {
+  readonly author: string;
   readonly ownComments: OwnComments;
 }
 

@@ -1,20 +1,20 @@
 import { isAbsolute, join } from 'node:path';
-import type { AbsolutePath, AgentTask, AssetId } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { asksForEvidence } from '../evidence/asks-for-evidence.pure.ts';
+import { investigate } from '../evidence/investigate.impure.ts';
+import { notWaitingInFile } from '../list/left-out.pure.ts';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
-import { judgeRun, notWaiting } from '../triage/judge-run.pure.ts';
-import { triageMessage } from '../triage/message.pure.ts';
+import { modelAnswered, notWaiting } from '../triage/judge-run.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
-import type { IssuePorts, TriageRequest } from './issue-command.types.ts';
+import { runTriage } from '../triage/run-triage.impure.ts';
+import { severalStates } from '../triage/several-states.pure.ts';
+import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
+import type { TriageRequest } from './issue-command.types.ts';
 import { readingOf } from './read-permissions.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { LIMIT_MINUTES } from './time-limit.pure.ts';
-
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
-
-export const skillText = ({ assets }: IssuePorts): string => assets.text(SKILL_ASSET);
 
 export const under = (cwd: AbsolutePath, file: string): AbsolutePath =>
   (isAbsolute(file) ? file : join(cwd, file)) as AbsolutePath;
@@ -27,37 +27,43 @@ async function step<Result>(name: string, work: () => Result | Promise<Result>):
   }
 }
 
-const sourceOf = ({ ports, args, tracked, cwd }: TriageRequest): TicketSource =>
-  tracked?.tracker ?? fileTicketSource(ports, under(cwd, args.tickets ?? ''));
+const sourceOf = ({ ports, args, tracked, cwd, config }: TriageRequest): TicketSource =>
+  tracked?.tracker ?? fileTicketSource(ports, under(cwd, args.tickets ?? ''), config.ticketFile);
 
 async function waitingReading(request: TriageRequest): Promise<Reading> {
   const { args, config, tracked } = request;
   if (request.reading !== undefined) return request.reading;
   const ticket = await step('read the ticket', () => sourceOf(request).read(args.ticket));
   await step('check the ticket', () => {
-    const problem = notWaiting(ticket, config);
+    const problem =
+      tracked === undefined
+        ? notWaitingInFile(ticket, config)
+        : (notWaiting(ticket, config) ?? severalStates(ticket, config));
     if (problem !== undefined) throw new Error(problem);
   });
   if (tracked === undefined) return privateReading(ticket);
   return step('check who may write', () => readingOf(tracked.tracker, ticket));
 }
 
-function taskOf({ ports, args, config, cwd, timeoutMilliseconds }: TriageRequest, ticket: Ticket): AgentTask {
-  const skill = skillText(ports);
-  return {
-    agent: args.agent,
-    place: { kind: 'isolated', repository: cwd, commit: 'HEAD' },
-    message: triageMessage({ skill, fields: config.fields, ticket }),
-    timeoutMilliseconds: timeoutMilliseconds(),
-    ...(args.model === undefined ? {} : { model: args.model }),
-    ...(args.effort === undefined ? {} : { effort: args.effort }),
-  };
+const timeLeft = (spent: number): number => Math.max(1, LIMIT_MILLISECONDS - spent);
+
+async function judgedOf(request: TriageRequest, sent: Ticket) {
+  const { ports, args, config, cwd, spentMilliseconds } = request;
+  const { agentHarness, assets, checkWorkshop, proc } = ports;
+  const run = { ...args, agentHarness, assets, config, cwd };
+  if (!asksForEvidence(config))
+    return runTriage({ ...run, commit: 'HEAD', timeoutMilliseconds: timeLeft(spentMilliseconds()) }, sent);
+  return investigate({ ...run, checkWorkshop, proc, machine: ports.machine, spentMilliseconds }, sent);
 }
 
-async function proposed(request: TriageRequest, sent: Ticket): Promise<Outcome> {
-  const answer = await step('run the agent', () => request.ports.agentHarness.run(taskOf(request, sent)));
-  const judged = judgeRun({ answer, limitMinutes: LIMIT_MINUTES }, request.config, sent);
-  return { ...judged, refusedConnections: answer.refusedConnections ?? [], usage: answer.usage };
+async function proposed(request: TriageRequest, { sent, ticket }: Reading) {
+  const { judged, answer } = await judgedOf(request, { ...sent, labels: ticket.labels });
+  return {
+    ...judged,
+    refusedConnections: answer?.refusedConnections ?? [],
+    modelAnswered: modelAnswered(answer),
+    usage: answer?.usage,
+  };
 }
 
 const failed = (error: unknown): Outcome => ({ kind: 'failed', problems: [reasonOf(error)], refusedConnections: [] });
@@ -69,6 +75,5 @@ export async function propose(request: TriageRequest): Promise<Outcome> {
   } catch (error) {
     return failed(error);
   }
-  const outcome = await proposed(request, reading.sent).catch(failed);
-  return { ...outcome, reading, title: reading.ticket.title };
+  return { ...(await proposed(request, reading)), reading, title: reading.ticket.title };
 }

@@ -43,7 +43,7 @@ describe('success cases', () => {
       variables: { PATH: '/usr/bin', GIT_DIR: '/x', GIT_SSH_COMMAND: 'x' },
       respond: () => ({ code: 0, stdout: JSON.stringify(ghTicket()), stderr: '', milliseconds: 1 }),
     });
-    const fields = 'number,title,body,labels,state,author,updatedAt,comments,url';
+    const fields = 'number,labels,state,stateReason,closedAt,updatedAt,title,body,author,comments,url';
     const expected = {
       command: 'gh',
       args: ['issue', 'view', '12', '--repo', 'octocat/tools', '--json', fields],
@@ -91,6 +91,16 @@ describe('failure cases', () => {
   it.each([
     ['is missing', {}, `cannot read the ticket file ${file}`],
     ['is no JSON', { [file]: '[' }, `the ticket file ${file} is not valid JSON`],
+    [
+      'names a value of a ticket twice',
+      { [file]: '[{"number":1},{"number":2,"body":"a","body":"b"}]' },
+      `the ticket file ${file}[1]: the key "body" is there twice`,
+    ],
+    [
+      'names values of several tickets twice',
+      { [file]: '[{"id":1,"id":2,"a":[{"b":1,"b":1}]},{"id":1,"\\u0069d":2}]' },
+      `the ticket file ${file}[0]: the key "id" is there twice, and 2 more such keys`,
+    ],
     ['holds no list', { [file]: JSON.stringify(ghTicket()) }, `the ticket file ${file} must hold a JSON array`],
   ])('says so when the ticket file %s', async (_how, files, reason) => {
     // ARRANGE
@@ -163,7 +173,7 @@ describe('edge cases', () => {
       const ticket = await source.read('12');
       // ASSERT
       expect(ticket.comments.map((comment) => comment.text)).toEqual([marked, 'mine']);
-      expect(ticket.ownComments).toEqual({ newest: '7', count: 1 });
+      expect(ticket.ownComments).toEqual({ newest: '7', count: 1, author: 'hubot' });
     },
   );
 
@@ -182,7 +192,7 @@ describe('edge cases', () => {
     // ACT
     const ticket = await source.read('12');
     // ASSERT
-    expect(ticket.ownComments).toEqual({ newest: '9', count: 2 });
+    expect(ticket.ownComments).toEqual({ newest: '9', count: 2, author: 'hubot' });
   });
 
   it.each(SUBJECTS)('reads a closed ticket of $name with no body and a deleted author', async (subject) => {

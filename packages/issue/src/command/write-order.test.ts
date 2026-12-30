@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
@@ -6,7 +6,7 @@ import { INTENTS, RECORDS, triageWorld } from '../fixtures/triage-world.impure.t
 import type { Github, WorldChanges } from '../fixtures/triage-world.types.ts';
 
 const world = (changes: WorldChanges = {}) =>
-  triageWorld({ memoryPorts, memoryAgentHarness }, { labelsStep: 2, ...changes });
+  triageWorld({ memoryPorts, memoryAgentHarness, memoryCheckWorkshop }, { labelsStep: 2, ...changes });
 
 type Subject = ReturnType<typeof world>;
 

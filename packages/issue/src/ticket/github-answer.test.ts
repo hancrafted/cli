@@ -1,5 +1,6 @@
 import type { ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { eventsFrom } from './github-answer-json.pure.ts';
 import { isClearRefusal } from './github-answer.pure.ts';
 
 const ended = (stderr: string, changes: Partial<ProcessResult> = {}): ProcessResult => ({
@@ -23,6 +24,15 @@ describe('success cases', () => {
     const actual = isClearRefusal(result);
     // ASSERT
     expect(actual).toBe(true);
+  });
+
+  it('reads the events of every page', () => {
+    // ARRANGE
+    const happened = (event: string) => ({ event, created_at: '2026-12-30T10:00:00Z' });
+    // ACT
+    const actual = eventsFrom([[happened('closed')], [happened('reopened')]]);
+    // ASSERT
+    expect(actual.map(({ kind }) => kind)).toEqual(['closed', 'reopened']);
   });
 });
 

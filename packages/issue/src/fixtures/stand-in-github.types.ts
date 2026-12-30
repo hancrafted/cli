@@ -14,6 +14,32 @@ export interface StandInTicket {
   createdAt: string;
   author: string;
   comments: StandInComment[];
+  updatedAt: string;
+  closedAt: string | null;
+  stateReason: string;
+}
+
+export interface Happening {
+  readonly event: string;
+  readonly name?: string;
+  readonly reason?: string;
+  readonly actor?: string;
+}
+
+export type StandInCloser =
+  | { readonly __typename: 'PullRequest'; readonly number: number; readonly mergedAt: string }
+  | { readonly __typename: 'Commit'; readonly oid: string };
+
+interface StandInClosing {
+  readonly ticket: number;
+  readonly createdAt: string;
+  readonly closer: StandInCloser | null;
+}
+
+interface StandInLink {
+  readonly ticket: number;
+  readonly number: number;
+  readonly mergedAt: string;
 }
 
 export interface StandInState {
@@ -25,5 +51,16 @@ export interface StandInState {
   readonly lost: Set<string>;
   readonly stalled: Set<string>;
   readonly before: Map<string, () => unknown>;
+  readonly events: Map<number, readonly object[]>;
+  readonly closings: StandInClosing[];
+  readonly links: StandInLink[];
+  tip: string;
+  clock: () => number;
+  happened(on: StandInTicket, what: Happening): void;
   say(on: StandInTicket, author: string, body: string): number;
+}
+
+export interface Change {
+  readonly add: readonly string[];
+  readonly remove: readonly string[];
 }

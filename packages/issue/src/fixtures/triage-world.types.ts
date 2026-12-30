@@ -4,6 +4,8 @@ import type {
   AgentTask,
   AgentTraits,
   AgentUsage,
+  CheckRun,
+  CheckWorkshop,
   Ports,
   ProcessRequest,
   ProcessResult,
@@ -18,12 +20,21 @@ type ConfigDocument = ReturnType<typeof configDocument>;
 interface MemorySeed {
   files: Readonly<Record<string, string>>;
   assets: Readonly<Record<string, string>>;
+  variables: Readonly<Record<string, string>>;
   startedAt: number;
   respond(request: ProcessRequest): Promise<ProcessResult>;
 }
 
 export interface Memory {
   readonly memoryPorts: (seed: MemorySeed) => Ports;
+  readonly memoryCheckWorkshop: (seed: {
+    run(script: string, turn: 1 | 2): Partial<CheckRun>;
+    problem(): string | undefined;
+  }) => CheckWorkshop & {
+    scripts(): readonly string[];
+    openPreparations(): number;
+    preparations(): readonly unknown[];
+  };
   readonly memoryAgentHarness: (seed: {
     traits: Pick<AgentTraits, 'efforts'>;
     run(task: AgentTask): Promise<Partial<AgentAnswer>>;
@@ -32,9 +43,17 @@ export interface Memory {
   };
 }
 
+export interface EvidenceWorld {
+  readonly run?: (script: string, turn: 1 | 2) => Partial<CheckRun> | undefined;
+  readonly problem?: string;
+  readonly files?: Readonly<Record<string, string>>;
+}
+
 export type Spend = (milliseconds: number) => Promise<void>;
 
 export interface WorldChanges {
+  readonly moving?: { readonly step?: 1 | 2; readonly since?: string };
+  readonly evidence?: EvidenceWorld;
   readonly writes?: Partial<ConfigDocument['writes']>;
   readonly labelsStep?: 1 | 2;
   readonly concernStep?: 1 | 2;
@@ -42,6 +61,8 @@ export interface WorldChanges {
   readonly answer?: unknown;
   readonly during?: (github: Github, spend: Spend) => unknown;
   readonly usage?: AgentUsage;
+  readonly ending?: Partial<AgentAnswer>;
+  readonly variables?: Readonly<Record<string, string>>;
   readonly refusedConnections?: readonly string[];
   readonly fs?: (fs: Ports['fs']) => Partial<Ports['fs']>;
 }
