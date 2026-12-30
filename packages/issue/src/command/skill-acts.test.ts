@@ -101,6 +101,11 @@ const ACTS_OF_A_PERSON_BESIDE_THE_SKILL: readonly [string, Act, string][] = [
     { changes: ON_STEP_2, labels: [], text: mark([], ['bug']) },
     'overruled',
   ],
+  [
+    'overrules when a person took a proposed label away that the skill had set beside another',
+    { labels: ['bug', 'domain:slots'], text: mark([...PROPOSED, 'domain:slots']) },
+    'overruled',
+  ],
 ];
 
 describe('success cases', () => {

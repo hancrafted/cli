@@ -213,6 +213,6 @@ A field whose verdict rests on such a label is `unknown`: it confirms nothing an
   - a comment without a mark at its start that holds the words "Triage by the skill `triage-ticket`" anywhere, with or without the backticks
 - **You quote the skill in a comment of your own.** When your comment holds one of these two texts, also in the middle of a sentence, it takes the confirmations on that ticket away as well. That is the safe side: a confirmation is lost, and none is made up.
 - **You remove a label that the skill could not remove.** The skill writes its comment before it changes the labels. When the mark names a removal, the command for the labels then fails and you remove the label by hand, this overruling counts as `unknown`, because the mark says that it was the skill.
-- **A confirmation through the skill does not come back.** The marks of all comments add up. Your own later choice of the same label on that ticket stays `unknown`.
+- **An act that the skill did first stays the act of the skill.** The marks of all comments add up. When you later set a label that a mark names as set, or remove one that a mark names as removed, your act stays `unknown`: it neither confirms nor overrules. When you remove a proposed label that the skill had set, you overrule the decision.
 
 To overrule triage, remove or replace the label, or reopen the ticket. A later run does not set the label again and never closes that ticket again.

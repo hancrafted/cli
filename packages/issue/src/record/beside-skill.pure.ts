@@ -34,7 +34,8 @@ function isConfirmedBySkill({ field, evidence: { present }, types, skill: { said
 
 function isOverruledBySkill({ evidence, skill: { trusted } }: Judged): boolean {
   const { gone, present, proposed, ours } = evidence;
-  const takenByAPerson = without(gone, trusted.removed);
+  const setBySkillAndGone = without(proposed, present).filter((label) => hasLabel(trusted.set, label));
+  const takenByAPerson = without([...gone, ...setBySkillAndGone], trusted.removed);
   const chosenByAPerson = without(present, [...trusted.set, ...ours, ...proposed]);
   if (takenByAPerson.length > 0 || chosenByAPerson.length > 0) return false;
   return anyIn(trusted.removed, without([...gone, ...proposed], present)) || anyIn(trusted.set, present);
