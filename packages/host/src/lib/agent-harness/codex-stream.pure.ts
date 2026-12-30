@@ -44,8 +44,18 @@ function codexUsage(events: readonly JsonRecord[], items: readonly JsonRecord[])
   });
 }
 
+function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
+  const end = events.findLast((event) => event.type === 'turn.completed' || event.type === 'turn.failed');
+  return end?.type === 'turn.failed' ? { failure: textAt(recordAt(end, 'error'), 'message') || 'the turn failed' } : {};
+}
+
 export function parseCodexStream(stdout: string): ParsedRun {
   const events = jsonLines(stdout);
   const items = completedItems(events);
-  return { output: outputOf(events, items), toolCalls: toolCallsOf(items), ...codexUsage(events, items) };
+  return {
+    output: outputOf(events, items),
+    toolCalls: toolCallsOf(items),
+    ...codexUsage(events, items),
+    ...failureOf(events),
+  };
 }

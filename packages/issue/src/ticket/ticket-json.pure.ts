@@ -3,7 +3,9 @@ import type { Check } from '../config/shape.types.ts';
 import type { TrackerTicket } from './ticket-json.types.ts';
 import type { Ticket } from './ticket.types.ts';
 
-export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments';
+export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments,url';
+
+const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
 
 const author: Check = (value, path) =>
   value === null ? [] : objectOf({ required: { login: anyText }, othersAllowed: true })(value, path);
@@ -23,7 +25,7 @@ const ticketShape = objectOf({
     updatedAt: filledText,
     comments: listOf(comment),
   },
-  optional: { author },
+  optional: { author, url: anyText },
   othersAllowed: true,
 });
 
@@ -33,6 +35,7 @@ export function ticketFrom(document: unknown, id: string): Ticket {
   const problems = isRecord(document) ? ticketShape(document, '') : ['it is no object'];
   if (problems.length > 0) throw new Error(`cannot read ticket ${id}: ${problems.join('; ')}`);
   const read = document as TrackerTicket;
+  if (PULL_REQUEST_URL.test(read.url ?? '')) throw new Error(`ticket ${id} is a pull request`);
   return {
     id,
     title: read.title,

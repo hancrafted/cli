@@ -72,6 +72,7 @@ export interface AgentAnswer {
   readonly refusedConnections?: readonly string[];
   readonly milliseconds: number;
   readonly usage?: AgentUsage;
+  readonly failure?: string;
 }
 
 export interface AgentQuestion {
@@ -81,7 +82,7 @@ export interface AgentQuestion {
   readonly environment?: Readonly<Record<string, string>>;
 }
 
-export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'modelAnswered'>;
+export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'modelAnswered' | 'failure'>;
 
 export interface AgentLaunchSettings {
   readonly binaries?: Readonly<Partial<Record<AgentName, string>>>;

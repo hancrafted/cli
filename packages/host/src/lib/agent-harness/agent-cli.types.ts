@@ -1,7 +1,7 @@
 import type { AbsolutePath, AgentAnswer, AgentTraits, Ports } from '@hancrafted/kernel';
 import type { AccessDescription, IsolatedEnvironment, IsolationPorts } from '../isolation/isolation.types.ts';
 
-export type ParsedRun = Pick<AgentAnswer, 'output' | 'toolCalls' | 'usage'>;
+export type ParsedRun = Pick<AgentAnswer, 'output' | 'toolCalls' | 'usage' | 'failure'>;
 
 export interface ArgsContext {
   readonly skill: string | undefined;
