@@ -9,7 +9,7 @@
     "scripts/cleanup-on-merged.ts",
     "scripts/eval-strip/eval-strip.mjs",
     "scripts/fake-cli-baseline/rows.mjs",
-    "packages/init/acceptance/support/npm-install.ts",
+    "packages/{init/acceptance/support/npm-install,slots/acceptance/support/racing-process}.ts",
     "skills/*/scripts/*.ts",
     "skills/*/evals/*.ts",
     "skills/drive/scripts/harness/claude/adapter.ts",

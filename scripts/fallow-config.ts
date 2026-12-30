@@ -30,7 +30,7 @@ const SCRIPTS_RUN_BY_THE_SHELL = [
   'scripts/cleanup-on-merged.ts',
   'scripts/eval-strip/eval-strip.mjs',
   'scripts/fake-cli-baseline/rows.mjs',
-  'packages/init/acceptance/support/npm-install.ts',
+  'packages/{init/acceptance/support/npm-install,slots/acceptance/support/racing-process}.ts',
 ];
 const SKILL_ENTRY = [
   'skills/*/scripts/*.ts',
