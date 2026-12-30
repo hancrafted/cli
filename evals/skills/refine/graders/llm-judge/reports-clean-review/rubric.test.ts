@@ -14,9 +14,10 @@ interface Case {
 }
 
 const rubric = readFileSync(path.join(import.meta.dirname, 'rubric.md'), 'utf8');
-const casesUsingRubric = (JSON.parse(readFileSync(path.join(skill, 'cases/spec/spec.json'), 'utf8')) as Case[]).filter(
-  ({ vars }) => vars?.rubric === RUBRIC,
-);
+const SUITES = ['review', 'spec'];
+const casesUsingRubric = SUITES.flatMap(
+  (suite) => JSON.parse(readFileSync(path.join(skill, 'cases', suite, `${suite}.json`), 'utf8')) as Case[],
+).filter(({ vars }) => vars?.rubric === RUBRIC);
 
 describe('success cases', () => {
   describe('reports-clean-review', () => {
@@ -50,10 +51,10 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('reports-clean-review', () => {
-    it('fails when a case outside the spec suite names this rubric', () => {
+    it('fails when a case outside the review and spec suites names this rubric', () => {
       // ARRANGE
       const others = readdirSync(path.join(skill, 'cases'))
-        .filter((suite) => suite !== 'spec')
+        .filter((suite) => !SUITES.includes(suite))
         .map((suite) => path.join(suite, `${suite}.json`));
 
       // ACT

@@ -51,3 +51,31 @@ On 2026-12-29 the skill changed how a round ends and had `home.sh` name the save
 - **Codex is not verified on the final wording.** It hit its usage limit, and the operator chose to skip it. The nine runs that finished all ended with the reply hint. CAL01 passed 3 of 6 runs with the change and 12 of 13 before it, because Codex listed the saved answers in another format. Rerun Codex before you trust it on this skill.
 - **CAL05 on Antigravity is a false alarm.** The reply linked to its temporary folder `evals-...`, and the grader took `evals` for the domain note.
 - **CAL03 on Copilot** passed 7 of 9 runs with the change and 16 of 17 before it. The misses are English C1 headings.
+
+## Review
+
+Approved by the operator on 2026-12-30. Skill: `skills/refine` as of commit `21b688be`. Each case ran three times on `copilot-claude-sonnet-5.5-medium`, with `PSTACK_SESSION_HOOK=off` and `EVALS_JUDGE_AGENT=copilot`. No other CLI has run these cases on this version.
+
+| Case | Before the change, commit `5bea2791` | Approved |
+| --- | --- | --- |
+| REV01 | 3/3 | 3/3 |
+| REV02 | 3/3 | 3/3 |
+| REV03 | 0/3 | 3/3 |
+| REV04 | 3/3 | 3/3 |
+| REV05 | 1/3 | 3/3 |
+| REV06 | 1/3 | 3/3 |
+| REV07 | 3/3 | 3/3 |
+| REV08 | 3/3 | 3/3 |
+| REV09 | 1/3 | 3/3 |
+| REV10 | 0/3 | 3/3 |
+| SPC05 | 3/3 | 3/3 |
+| SPC06 | 3/3 | 3/3 |
+| SPC07 | 2/3 | 3/3 |
+| Total | 26/39 | 39/39 |
+
+The fixtures were corrected between the two columns, because the stronger Review found real mistakes in the specs that were meant to be sound. SPC07 passed 3/3 on the old skill once its Performance line gave a reason.
+
+### Known problems these scores do not show
+
+- **The Review sometimes asks for too much from a proof.** Rubric question 8 can ask for an exact count or a boundary value. REV08 did not show it in the approved runs, but one REV01 run did.
+- **Specs that the change was not tuned on score lower.** Three such specs ran three times each. On the two specs with two defects each, the old skill passed 0 of 6 runs and the new one 5 of 6. On the sound spec, the old skill passed 3 of 3 and the new one 2 of 3, because of question 8. These specs are not in the repository.

@@ -41,8 +41,8 @@ Say what the user sees and does, not how it is built. Source: the intent and Exp
 <!-- Must-have. Qualities the solution must meet, with numbers where there are any: availability, compatibility, data migration, accessibility, other.
 Security and Performance are always answered; write "None identified." when nothing applies, never leave one blank. -->
 
-- **Security:** The Refiner requires CSV to leave access to input files and counts unchanged.
-- **Performance:** The Refiner set no new latency or load requirement for CSV.
+- **Security:** None identified, because the option prints only counts of files the user names, to the user's own stdout.
+- **Performance:** None identified, because a CSV row costs the same counting as a plain text line.
 
 ## Implementation Decisions
 

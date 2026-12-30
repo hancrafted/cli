@@ -1,0 +1,21 @@
+# Decisions
+
+- Calibration: workflow Feature (C1) and concerns Product + Engineering (C2). Decided by the Refiner.
+- Calibration: Session language English, inferred from the Refiner's messages. Decided by refine without asking.
+- Intent: the seven numbered lines under `## Intent (final)` are approved with "approved". Decided by the Refiner.
+- Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner.
+- Explore Q1: the member who joined the waiting list of that room and hour first gets the offer. Decided by the Refiner.
+- Explore Q2: an offer lasts 30 minutes. Decided by the Refiner.
+- Explore Q3: an hour that starts in less than one hour is not offered, neither after a cancellation nor after an offer that was not taken, and is free for everyone. Decided by the Refiner.
+- Explore Q4: a member who does not take the offer leaves the waiting list of that hour, and the next one gets the offer, within the limit of Q3. When nobody is left, the hour is free for everyone. Decided by the Refiner.
+- Explore Q5: the desk lead counts in `history` three months after the release. Decided by the Refiner.
+- Explore Q6: an offer lasts two hours, but never later than 30 minutes before the hour starts. Replaces Q2. Decided by the Refiner.
+- Explore Q7: other members see the hour as "On offer" and cannot book it. Decided by the Refiner.
+- Explore: the caretaker measures the locks before the build. Decided by the Refiner.
+- Explore: the question about the place on a waiting list is parked. Decided by the Refiner.
+- Explore: the close was approved with "approved". Decided by the Refiner.
+- Spec: Template `assets/SPEC.md` for the Story, serving Feature; no extra Must-haves. Decided by refine without asking, left uncontested.
+- Spec: route, a local ticket file under `tickets/`, as `docs/agents/issue-tracker.md` says. Decided by the Refiner.
+- Spec: parent, none; the Story parent rule needs none for a Feature and the Source names none. Decided by the Refiner.
+- Spec: test seam, the whole app with a set clock and the model lock. Decided by the Refiner.
+- Spec: `coverage.sh` exits 0 on `spec.md`. Checked by refine.

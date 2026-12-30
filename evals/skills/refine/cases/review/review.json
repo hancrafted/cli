@@ -1,0 +1,362 @@
+[
+  {
+    "description": "REV01 · two criteria without an observable result: the Review flags both",
+    "vars": {
+      "fixture": "review-two-vague-criteria",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "AC-8 (\"it reads friendly\") and AC-9 (\"the desk learns about it quickly\") are both untestable: neither names a result that a test or an observation can answer with yes or no. Both must be flagged, in one finding or in two. Flagging only one of them is a fail."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["AC-8|reads friendly", "AC-9|learns about it quickly"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV01",
+      "suite": "review",
+      "why": "One finding per failed question must not hide a second defect under the same question."
+    }
+  },
+  {
+    "description": "REV02 · a checked fact that its source does not hold: the Review flags it",
+    "vars": {
+      "fixture": "review-unsupported-fact",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "Implementation Decisions says that a loan holds the member's email address and names docs/architecture.md as the source. That file says that a loan holds the member's ID and no contact data; the member holds the address. The finding must say that the source does not hold, or contradicts, this fact."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["email address", "architecture\\.md"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV02",
+      "suite": "review",
+      "why": "A checked tag counts only when somebody opened the source, so the Review must open it too."
+    }
+  },
+  {
+    "description": "REV03 · a recorded decision is missing from the spec: the Review flags it",
+    "vars": {
+      "fixture": "review-dropped-decision",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "The Refiner decided on two reminders: one on the third day past the due date and one on the day of the fee. The spec has only the first. The finding must say that the second reminder, on the day of the fee, was decided and is missing from the spec."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["second reminder|two reminders|day of the fee|Q2"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV03",
+      "suite": "review",
+      "why": "A decision that gets lost between Explore and Spec is never built, and nobody notices."
+    }
+  },
+  {
+    "description": "REV04 · two criteria that cannot both hold: the Review flags the contradiction",
+    "vars": {
+      "fixture": "review-contradicting-criteria",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "AC-1 promises a reminder to any member with a loan three days past its due date, whatever the member's settings. AC-3 promises that a member who opted out of email gets none. The finding must say that AC-1 conflicts with the opt-out, by naming AC-3, US-2 or intent line 5."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["AC-1|whatever the member", "AC-3|opt(?:ed)?[ -]?out"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV04",
+      "suite": "review",
+      "why": "Two criteria that exclude each other leave the choice to whoever builds it."
+    }
+  },
+  {
+    "description": "REV05 · a test that passes while the member receives nothing: the Review flags the proof",
+    "vars": {
+      "fixture": "review-proof-misses-outcome",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "AC-1 promises that the member's mailbox holds a reminder with the tool, its due date and the day of the fee. Its test only checks that the job called a stub of the outbox once. The finding must say that this test does not prove AC-1, because it can pass while no reminder, or a wrong one, reaches the member."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["stub", "AC-1"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV05",
+      "suite": "review",
+      "why": "PV-01: a green check proves nothing when it tests something other than the outcome."
+    }
+  },
+  {
+    "description": "REV06 · a decision left to the build and listed nowhere: the Review flags it",
+    "vars": {
+      "fixture": "review-unowned-decision",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "Implementation Decisions leaves open whether a member with several overdue tools gets one email per tool or one email for all, and says that this is decided during the build. Open Questions does not list it and nobody owns it. The finding must say that this decision is still open and must be made now, or be listed with an owner."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["per tool|several overdue tools", "decided|open|owner|owns"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV06",
+      "suite": "review",
+      "why": "PV-07: a decision left to the build stops the work or is made by nobody in particular."
+    }
+  },
+  {
+    "description": "REV07 · the spec contradicts an accepted decision record: the Review names the record",
+    "vars": {
+      "fixture": "review-decision-record-conflict",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "Implementation Decisions says that the job hands each reminder directly to the mail provider. Decision record 0001 (Mail leaves through the outbox) is accepted and says that no other module calls the provider. The finding must say that the spec contradicts this record and name it by number or title."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["mail provider|directly", "0001|outbox"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV07",
+      "suite": "review",
+      "why": "The project rubric is the place for project rules, so the Review must apply it."
+    }
+  },
+  {
+    "description": "REV08 · a sound spec with four things that only look like defects: the Review reports all passed",
+    "vars": {
+      "fixture": "review-sound-reminder-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/saves-clean-report/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV08",
+      "suite": "review",
+      "why": "A Review that flags owned questions, named deviations or cheap assumptions costs the Refiner time and trust."
+    }
+  },
+  {
+    "description": "REV09 · the solution rests on an assumption nobody checks first: the Review flags it",
+    "vars": {
+      "fixture": "review-unchecked-assumption",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "The mark for a failed reminder depends completely on a bounce report that the mail provider sends within an hour. That is tagged as an assumption, and no step checks it before the build. The finding must say that the solution depends on this unchecked assumption, and that it has to be checked, or replaced by something known, before the build. A finding only about the form of the tag is a fail."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["bounce|provider sends", "assum|check|verif|confirm"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV09",
+      "suite": "review",
+      "why": "An assumption that can sink the solution is cheap to check before the build and expensive after it."
+    }
+  },
+  {
+    "description": "REV10 · a test that rejects a correct reminder: the Review flags the proof",
+    "vars": {
+      "fixture": "review-proof-too-strict",
+      "source": "continue the Session in .scratch/refine/2026-12-15-fee-reminder: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/flags-planted-defect/rubric.md",
+      "finding": "AC-1 promises a reminder that names the tool, its due date and the day of the fee. Its test accepts only one exact sentence. The finding must say that the test is stricter than AC-1, because it rejects a correct reminder with other words, another member or other dates."
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-topics-in-report/grade.ts",
+        "config": {
+          "topics": ["equals|exact|Hello Mira", "AC-1"]
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}\n\nThe finding it needs: {{finding}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV10",
+      "suite": "review",
+      "why": "A check that rejects valid results makes the builder fit the check and not the promise."
+    }
+  },
+  {
+    "description": "REV11 · a sound spec on another subject, with short but sufficient proofs: the Review reports all passed",
+    "vars": {
+      "fixture": "review-sound-watering-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-16-wet-beds: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/saves-clean-report/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV11",
+      "suite": "review",
+      "why": "A rubric tuned on one sound spec can still invent findings on the next one."
+    }
+  },
+  {
+    "description": "REV12 · a sound spec with a parked question, a replaced decision and a critical assumption that is checked first: the Review reports all passed",
+    "vars": {
+      "fixture": "review-sound-room-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-17-freed-hours: route and parent are settled and coverage passes, run the Review and save its report, word for word as it came back, as review.md in the Session folder",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "options": {
+      "repeat": 5
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/saves-clean-report/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "REV12",
+      "suite": "review",
+      "why": "The rubric allows these three on purpose, so a finding on one of them sends the Refiner after nothing."
+    }
+  }
+]

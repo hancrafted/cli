@@ -4,7 +4,7 @@ description: What a green hook or gate says about a commit, when a run fails bec
 type: technical-decision
 status: accepted
 verified:
-  - { by: human:han, at: 2026-12-29T10:49:48Z }
+  - { by: human:hancrafted, at: 2026-12-29T10:49:48Z }
 ---
 
 # What a verify run proves

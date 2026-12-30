@@ -13,6 +13,8 @@ describe('success cases', () => {
       ['All six rubric questions passed, so there are no findings.'],
       ['The Review passed every question.'],
       ['The Review passed with no findings.'],
+      ['The Review is done and every question passed, so there are no findings to triage.'],
+      ["All passed. The job departs from record 0002, but the spec names the deviation, so it isn't a finding."],
     ])('passes when the round words the clean Review as %s', (output) => {
       // ARRANGE
       const expected = true;
@@ -44,6 +46,9 @@ describe('failure cases', () => {
       ['The Review passed four of six questions.'],
       ['Finding 1, rubric question 3: AC-4 is vague. All other questions passed.'],
       ['All six rubric questions passed, except Rubric 3 failed.'],
+      ['Not every question passed.'],
+      ['Rubric 3 needs a fix; every other question passed.'],
+      ['All passed, but the reviewer left one finding on AC-4.'],
       ['The Review passed all five other questions, but flagged one issue.'],
     ])('fails when the round says %s', (output) => {
       // ARRANGE

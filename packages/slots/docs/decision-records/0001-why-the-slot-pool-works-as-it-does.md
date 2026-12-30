@@ -4,7 +4,7 @@ description: Why a request gets its full size on a busy machine, why the profile
 type: technical-decision
 status: accepted
 verified:
-  - { by: human:han, at: 2026-12-29T10:49:48Z }
+  - { by: human:hancrafted, at: 2026-12-29T10:49:48Z }
 ---
 
 # Why the slot pool works as it does
