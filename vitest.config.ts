@@ -56,6 +56,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'monitoring',
+          root: './tooling/monitoring',
+          include: ['{src,acceptance}/**/*.test.ts'],
+          testTimeout: Math.round(30_000 * timeoutScale),
+          hookTimeout: Math.round(10_000 * timeoutScale),
+        },
+      },
+      {
+        test: {
           name: 'archgate',
           root: './.archgate',
           include: ['adrs/*.rules.test.ts'],

@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slot pool</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #526077;
+        --track: #e8edf4;
+        --neutral: #64748b;
+        --live: #15803d;
+        --warning: #b45309;
+        --series-0: #257de0;
+        --series-1: #f47230;
+        --series-2: #00b894;
+        --series-3: #f2a600;
+        --series-4: #ee7fac;
+        --series-5: #008a17;
+        --series-6: #6a4ce2;
+        --series-7: #ec4647;
+        --series-other: #94a3b8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #0f172a;
+          --card: #1b2336;
+          --border: #2d3950;
+          --text: #f8fafc;
+          --text-muted: #9fb0c8;
+          --track: #2a354b;
+          --neutral: #8294b0;
+          --live: #22c55e;
+          --warning: #fbbf24;
+          --series-0: #338ced;
+          --series-1: #e76624;
+          --series-2: #00a888;
+          --series-3: #d28e05;
+          --series-4: #e24d8b;
+          --series-5: #0aac23;
+          --series-6: #9887ef;
+          --series-7: #eb6263;
+          --series-other: #64748b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--background);
+        color: var(--text);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      header,
+      .wide {
+        grid-column: 1 / -1;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      h2 {
+        margin-bottom: 12px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .status {
+        color: var(--text-muted);
+      }
+      .status::before {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: var(--live);
+        content: '';
+      }
+      .status .lost,
+      [data-connection='lost'] .status .live {
+        display: none;
+      }
+      [data-connection='lost'] .status {
+        color: var(--warning);
+      }
+      [data-connection='lost'] .status::before {
+        background: var(--warning);
+      }
+      [data-connection='lost'] .status .lost {
+        display: inline;
+      }
+      [data-connection='lost'] section {
+        opacity: 0.5;
+      }
+      section {
+        min-width: 0;
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+      }
+      #notice:empty {
+        display: none;
+      }
+      #notice {
+        color: var(--warning);
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 180px));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .label,
+      .empty,
+      .scale,
+      .span,
+      small,
+      th {
+        color: var(--text-muted);
+      }
+      .value {
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      small {
+        font-size: 18px;
+        font-weight: 400;
+      }
+      .slots {
+        display: flex;
+        gap: 4px;
+      }
+      .slot {
+        flex: 1;
+        height: 40px;
+        border-radius: 6px;
+        transition: background-color 200ms;
+      }
+      .free {
+        background: var(--track);
+      }
+      .reserved {
+        background: repeating-linear-gradient(45deg, var(--track) 0 5px, transparent 5px 9px);
+        box-shadow: inset 0 0 0 1px var(--track);
+      }
+      .key {
+        margin-top: 8px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 6px 16px 6px 0;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .step {
+        display: block;
+        padding-left: 18px;
+        color: var(--text-muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .name i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 8px;
+        border-radius: 3px;
+      }
+      .flag {
+        color: var(--warning);
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        min-height: 21px;
+        margin-bottom: 12px;
+      }
+      .chart {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        font-size: 12px;
+      }
+      .scale {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin: -9px 0;
+      }
+      .plot {
+        display: flex;
+        height: 96px;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 100% 50%;
+      }
+      #held .plot {
+        height: 168px;
+      }
+      .column {
+        display: flex;
+        flex: 1;
+        flex-direction: column-reverse;
+        gap: 1px;
+        padding-right: 1px;
+      }
+      .column:hover {
+        background: color-mix(in srgb, var(--text) 12%, transparent);
+      }
+      .column i {
+        flex-shrink: 1;
+        min-height: 1px;
+      }
+      .column i:last-child {
+        border-radius: 2px 2px 0 0;
+      }
+      .span {
+        display: flex;
+        grid-column: 2;
+        justify-content: space-between;
+        margin-top: 6px;
+      }
+      .neutral {
+        background: var(--neutral);
+      }
+      .series-0 {
+        background: var(--series-0);
+      }
+      .series-1 {
+        background: var(--series-1);
+      }
+      .series-2 {
+        background: var(--series-2);
+      }
+      .series-3 {
+        background: var(--series-3);
+      }
+      .series-4 {
+        background: var(--series-4);
+      }
+      .series-5 {
+        background: var(--series-5);
+      }
+      .series-6 {
+        background: var(--series-6);
+      }
+      .series-7 {
+        background: var(--series-7);
+      }
+      .series-other {
+        background: var(--series-other);
+      }
+      #tooltip {
+        position: fixed;
+        z-index: 1;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: var(--text);
+        color: var(--background);
+        font-size: 12px;
+        white-space: pre;
+        pointer-events: none;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 16px;
+        }
+        .value {
+          font-size: 26px;
+        }
+        small {
+          font-size: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .slot {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Slot pool</h1>
+        <p class="status">
+          <span class="live">Live, updated <span id="updated"></span></span>
+          <span class="lost">No connection. Start it again with <code>npm run monitor</code>.</span>
+        </p>
+      </header>
+      <section class="wide">
+        <p id="notice"></p>
+        <div class="tiles" id="summary"></div>
+        <div id="slots"></div>
+        <p class="key">Hatched slots stay free for <code>verify push</code>.</p>
+      </section>
+      <section>
+        <h2>Holding slots</h2>
+        <div class="scroll" id="holders"></div>
+      </section>
+      <section>
+        <h2>Waiting, next first</h2>
+        <div class="scroll" id="waiters"></div>
+      </section>
+      <section class="wide">
+        <h2>Slots held by checkout</h2>
+        <div id="held" data-pauses-on-hover></div>
+      </section>
+      <section>
+        <h2>Busy cores, whole machine</h2>
+        <div id="busy" data-pauses-on-hover></div>
+      </section>
+      <section>
+        <h2>Steps waiting</h2>
+        <div id="queue" data-pauses-on-hover></div>
+      </section>
+      <section class="wide">
+        <h2>Gate tools running by checkout</h2>
+        <div class="scroll" id="loads"></div>
+      </section>
+    </main>
+    <div id="tooltip" hidden></div>
+    <script>
+      const REFRESH_MILLISECONDS = 1000;
+      const TOOLTIP_GAP = 14;
+      const tooltip = document.getElementById('tooltip');
+      const shown = new Map();
+
+      function show(id, markup) {
+        const element = document.getElementById(id);
+        const paused = 'pausesOnHover' in element.dataset && element.matches(':hover');
+        if (paused || shown.get(id) === markup) return;
+        element.innerHTML = markup;
+        shown.set(id, markup);
+      }
+
+      async function refresh() {
+        if (document.hidden) return;
+        try {
+          const response = await fetch('/view');
+          for (const [id, markup] of Object.entries(await response.json())) show(id, markup);
+          document.body.dataset.connection = 'live';
+        } catch {
+          document.body.dataset.connection = 'lost';
+        }
+      }
+
+      document.addEventListener('pointermove', ({ target, clientX, clientY }) => {
+        const tip = target.closest?.('[data-tip]')?.dataset.tip;
+        tooltip.hidden = tip === undefined;
+        if (tip === undefined) return;
+        tooltip.textContent = tip;
+        const left = Math.min(clientX + TOOLTIP_GAP, innerWidth - tooltip.offsetWidth - TOOLTIP_GAP);
+        const top = Math.min(clientY + TOOLTIP_GAP, innerHeight - tooltip.offsetHeight - TOOLTIP_GAP);
+        tooltip.style.translate = `${left}px ${top}px`;
+        tooltip.style.inset = '0 auto auto 0';
+      });
+
+      document.addEventListener('visibilitychange', refresh);
+      setInterval(refresh, REFRESH_MILLISECONDS);
+      refresh();
+    </script>
+  </body>
+</html>

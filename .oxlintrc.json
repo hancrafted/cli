@@ -120,6 +120,7 @@
     {
       "files": [
         "packages/host/**",
+        "tooling/monitoring/src/lib/page-server.impure.ts",
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "**/*.test.ts",
         "scripts/**",

@@ -16,6 +16,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .husky || true",
     "gate": "node packages/cli/src/main.ts verify all",
+    "monitor": "node tooling/monitoring/src/main.ts",
     "lint": "oxlint --type-aware",
     "format:check": "oxfmt --check",
     "knip": "knip",

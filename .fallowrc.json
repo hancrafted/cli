@@ -274,6 +274,18 @@
         "patterns": ["packages/cli/src/**"]
       },
       {
+        "name": "tooling:monitoring:test",
+        "patterns": ["tooling/monitoring/acceptance/**", "tooling/monitoring/src/**/*.test.ts"]
+      },
+      {
+        "name": "tooling:monitoring:pure",
+        "patterns": ["tooling/monitoring/src/**/*.pure.ts"]
+      },
+      {
+        "name": "tooling:monitoring",
+        "patterns": ["tooling/monitoring/src/**", "tooling/monitoring/assets/**"]
+      },
+      {
         "name": "tooling",
         "patterns": [
           "scripts/**",
@@ -606,6 +618,18 @@
         ]
       },
       {
+        "from": "tooling:monitoring:test",
+        "allow": ["kernel", "host", "host:pure", "slots", "slots:pure", "tooling:monitoring", "tooling:monitoring:pure"]
+      },
+      {
+        "from": "tooling:monitoring:pure",
+        "allow": ["kernel", "host", "host:pure", "tooling:monitoring"]
+      },
+      {
+        "from": "tooling:monitoring",
+        "allow": ["kernel", "host", "host:pure", "tooling:monitoring:pure"]
+      },
+      {
         "from": "tooling",
         "allow": []
       }
@@ -717,6 +741,10 @@
         },
         {
           "from": "cli:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "tooling:monitoring:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         }
       ]
