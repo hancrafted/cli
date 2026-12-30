@@ -1,5 +1,6 @@
-import type { AbsolutePath, AgentTask, Io, Ports, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentTask, Io, Ports, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { stringify } from 'yaml';
+import { DECISION_LINE, DECISION_FILE, evidenceAnswer, evidenceDocument } from './evidence-fixtures.pure.ts';
 import { createIssueCommand, type IssuePorts } from '../index.ts';
 import { standInGithub } from './stand-in-github.impure.ts';
 import { configDocument, goodAnswer } from './triage-fixtures.pure.ts';
@@ -13,14 +14,20 @@ const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 
 const SINCE = '2026-12-01T00:00:00Z';
 
+export const COMMIT = 'c0ffee';
+
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
+
 export const RECORDS = '/data/issue/octocat--tools/decisions' as AbsolutePath;
 
 export const INTENTS = '/data/issue/octocat--tools/intents' as AbsolutePath;
 
 const onStep = (fields: readonly string[], step: 1 | 2) => ({ fields, step, ...(step === 2 ? { since: SINCE } : {}) });
 
-function configText({ writes = {}, labelsStep = 1, concernStep = 1, tweak = (same) => same }: WorldChanges): string {
-  const document = configDocument();
+function configText(changes: WorldChanges): string {
+  const { writes = {}, labelsStep = 1, concernStep = 1, tweak = (same) => same, evidence } = changes;
+  const plain = configDocument();
+  const document = evidence === undefined ? plain : evidenceDocument(plain);
   return stringify(
     tweak({
       ...document,
@@ -47,19 +54,28 @@ const jsonFilesIn =
       return JSON.parse(read.kind === 'text' ? read.text : '{}') as Record<string, unknown>;
     });
 
+function gitAnswer({ args }: ProcessRequest, { evidence }: WorldChanges): ProcessResult {
+  const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 1 });
+  if (args[0] === 'rev-parse') return ok(`${COMMIT}\n`);
+  const files: Readonly<Record<string, string>> = { [DECISION_FILE]: DECISION_LINE, ...evidence?.files };
+  const [, path = ''] = (args[2] ?? '').split(`${COMMIT}:`);
+  const text = files[path];
+  return text === undefined ? { code: 128, stdout: '', stderr: 'no such path', milliseconds: 1 } : ok(text);
+}
+
 function portsOf({ memoryPorts }: Memory, changes: WorldChanges) {
   const github = standInGithub();
   github.add(12);
   const sent: ProcessRequest[] = [];
   const ports = memoryPorts({
     files: { [CONFIG_FILE]: configText(changes) },
-    assets: { [SKILL_ASSET]: '# Triage' },
+    assets: { [SKILL_ASSET]: '# Triage', [EVIDENCE_SKILL_ASSET]: '# Evidence' },
     variables: changes.variables ?? {},
     startedAt: Date.parse('2026-12-30T10:00:00Z'),
     respond: async (request) => {
       sent.push(request);
       await github.beforeCall(request.args.join(' '));
-      return github.respond(request);
+      return request.command === 'git' ? gitAnswer(request, changes) : github.respond(request);
     },
   });
   return { github, sent, ports: { ...ports, fs: { ...ports.fs, ...changes.fs?.(ports.fs) } } };
@@ -82,7 +98,11 @@ const runnerOf =
 export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
   const { github, sent, ports } = portsOf(memory, changes);
   const spend = (milliseconds: number) => ports.clock.sleep(milliseconds);
-  let { answer = goodAnswer() } = changes;
+  let { answer = changes.evidence === undefined ? goodAnswer() : evidenceAnswer() } = changes;
+  const checkWorkshop = memory.memoryCheckWorkshop({
+    run: (script, turn) => changes.evidence?.run?.(script, turn) ?? { exitCode: 20 },
+    problem: () => changes.evidence?.problem,
+  });
   const agentHarness = memory.memoryAgentHarness({
     traits: { efforts: ['high'] },
     run: async (task) => {
@@ -91,9 +111,9 @@ export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
       return { output: outputOf(answerTo(answer, task)), usage, refusedConnections, ...changes.ending };
     },
   });
-  const run = runnerOf({ ...ports, agentHarness });
+  const run = runnerOf({ ...ports, agentHarness, checkWorkshop });
   return {
-    ...{ github, ports, sent, spend, run },
+    ...{ github, ports, sent, spend, run, checkWorkshop },
     answerWith: (next: unknown) => void (answer = next),
     calls: () => sent.map(({ args }) => args.join(' ')),
     records: jsonFilesIn(ports, RECORDS),

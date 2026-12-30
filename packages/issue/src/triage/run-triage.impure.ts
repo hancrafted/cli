@@ -7,7 +7,11 @@ import { LIMIT_MINUTES } from './time-limit.pure.ts';
 
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
 
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md' as AssetId;
+
 export const skillText = (assets: Assets): string => assets.text(SKILL_ASSET);
+
+export const evidenceSkillText = (assets: Assets): string => assets.text(EVIDENCE_SKILL_ASSET);
 
 function taskOf(run: TriageRun, ticket: TicketText): AgentTask {
   const { assets, config, cwd, commit, agent, model, effort } = run;

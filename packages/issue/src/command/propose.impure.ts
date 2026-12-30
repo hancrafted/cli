@@ -1,5 +1,7 @@
 import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { asksForEvidence } from '../evidence/asks-for-evidence.pure.ts';
+import { investigate } from '../evidence/investigate.impure.ts';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
 import { modelAnswered, notWaiting } from '../triage/judge-run.pure.ts';
@@ -7,6 +9,7 @@ import type { Outcome } from '../triage/outcome.types.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
 import { runTriage } from '../triage/run-triage.impure.ts';
+import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { TriageRequest } from './issue-command.types.ts';
 import { readingOf } from './read-permissions.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
@@ -37,10 +40,19 @@ async function waitingReading(request: TriageRequest): Promise<Reading> {
   return step('check who may write', () => readingOf(tracked.tracker, ticket));
 }
 
-async function proposed({ ports, args, config, cwd, timeoutMilliseconds }: TriageRequest, sent: Ticket) {
-  const { agentHarness, assets } = ports;
-  const place = { cwd, commit: 'HEAD', timeoutMilliseconds: timeoutMilliseconds() };
-  const { judged, answer } = await runTriage({ ...args, ...place, agentHarness, assets, config }, sent);
+const timeLeft = (spent: number): number => Math.max(1, LIMIT_MILLISECONDS - spent);
+
+async function judgedOf(request: TriageRequest, sent: Ticket) {
+  const { ports, args, config, cwd, spentMilliseconds } = request;
+  const { agentHarness, assets, checkWorkshop, proc } = ports;
+  const run = { ...args, agentHarness, assets, config, cwd };
+  if (!asksForEvidence(config))
+    return runTriage({ ...run, commit: 'HEAD', timeoutMilliseconds: timeLeft(spentMilliseconds()) }, sent);
+  return investigate({ ...run, checkWorkshop, proc, machine: ports.machine, spentMilliseconds }, sent);
+}
+
+async function proposed(request: TriageRequest, { sent, ticket }: Reading) {
+  const { judged, answer } = await judgedOf(request, { ...sent, labels: ticket.labels });
   return {
     ...judged,
     refusedConnections: answer?.refusedConnections ?? [],
@@ -58,5 +70,5 @@ export async function propose(request: TriageRequest): Promise<Outcome> {
   } catch (error) {
     return failed(error);
   }
-  return { ...(await proposed(request, reading.sent)), reading, title: reading.ticket.title };
+  return { ...(await proposed(request, reading)), reading, title: reading.ticket.title };
 }

@@ -1,6 +1,6 @@
 import { createAdrCommand } from '@hancrafted/adr';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
-import { hostAgentHarness } from '@hancrafted/host';
+import { hostAgentHarness, hostCheckWorkshop } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import { createIssueCommand } from '@hancrafted/issue';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
@@ -37,6 +37,7 @@ function issueCommand(ports: Ports) {
   const issuePorts = {
     ...ports,
     agentHarness: hostAgentHarness(ports, standIns),
+    checkWorkshop: hostCheckWorkshop(ports),
     scoreHarness: hostAgentHarness(ports, agentLaunchSettingsOf(settings)),
     jev: { live: settings.live, fetch, stopAfter: (milliseconds: number) => AbortSignal.timeout(milliseconds) },
   };

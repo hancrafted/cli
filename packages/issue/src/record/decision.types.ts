@@ -1,5 +1,6 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { PartStep } from '../config/config.types.ts';
+import type { Finding } from '../evidence/finding.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
 import type { Written } from '../triage/write.types.ts';
 
@@ -22,6 +23,7 @@ export interface Decision extends Basis {
   readonly write: boolean;
   readonly steps: Readonly<Record<string, PartStep>>;
   readonly proposal?: Proposal;
+  readonly finding?: Finding;
   readonly reasons: readonly string[];
   readonly refusedConnections: readonly string[];
   readonly leftOutComments: number;

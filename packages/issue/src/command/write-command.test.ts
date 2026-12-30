@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
@@ -8,7 +8,8 @@ import type { Github, WorldChanges } from '../fixtures/triage-world.types.ts';
 const WRITE = ['triage', '12', '--write'];
 const MARKER = '<!-- hancrafted issue triage -->';
 
-const world = (changes: WorldChanges = {}) => triageWorld({ memoryPorts, memoryAgentHarness }, changes);
+const world = (changes: WorldChanges = {}) =>
+  triageWorld({ memoryPorts, memoryAgentHarness, memoryCheckWorkshop }, changes);
 
 const labelsOf = (github: Github, number = 12) => github.tickets.get(number)?.labels;
 

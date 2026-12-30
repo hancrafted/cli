@@ -4,6 +4,8 @@ import type {
   AgentTask,
   AgentTraits,
   AgentUsage,
+  CheckRun,
+  CheckWorkshop,
   Ports,
   ProcessRequest,
   ProcessResult,
@@ -25,6 +27,14 @@ interface MemorySeed {
 
 export interface Memory {
   readonly memoryPorts: (seed: MemorySeed) => Ports;
+  readonly memoryCheckWorkshop: (seed: {
+    run(script: string, turn: 1 | 2): Partial<CheckRun>;
+    problem(): string | undefined;
+  }) => CheckWorkshop & {
+    scripts(): readonly string[];
+    openPreparations(): number;
+    preparations(): readonly unknown[];
+  };
   readonly memoryAgentHarness: (seed: {
     traits: Pick<AgentTraits, 'efforts'>;
     run(task: AgentTask): Promise<Partial<AgentAnswer>>;
@@ -33,9 +43,16 @@ export interface Memory {
   };
 }
 
+export interface EvidenceWorld {
+  readonly run?: (script: string, turn: 1 | 2) => Partial<CheckRun> | undefined;
+  readonly problem?: string;
+  readonly files?: Readonly<Record<string, string>>;
+}
+
 export type Spend = (milliseconds: number) => Promise<void>;
 
 export interface WorldChanges {
+  readonly evidence?: EvidenceWorld;
   readonly writes?: Partial<ConfigDocument['writes']>;
   readonly labelsStep?: 1 | 2;
   readonly concernStep?: 1 | 2;

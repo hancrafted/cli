@@ -5,7 +5,7 @@ import { decisionOf } from './decision.impure.ts';
 import type { TicketStart, Triage, Triaged, Writes } from './issue-command.types.ts';
 import { propose } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { LIMIT_MILLISECONDS, tooLong } from '../triage/time-limit.pure.ts';
+import { tooLong } from '../triage/time-limit.pure.ts';
 import { writeTriage } from './write-triage.impure.ts';
 import { writtenText } from './written-text.pure.ts';
 
@@ -42,8 +42,8 @@ export async function triageTicket(triage: Triage, start: TicketStart): Promise<
   const { ports, tracked } = triage;
   const { args, startedAt } = start;
   const id = ports.machine.randomId();
-  const timeoutMilliseconds = () => Math.max(1, LIMIT_MILLISECONDS - (ports.clock.now() - startedAt));
-  const outcome = await propose({ ...triage, ...start, timeoutMilliseconds });
+  const spentMilliseconds = () => ports.clock.now() - startedAt;
+  const outcome = await propose({ ...triage, ...start, spentMilliseconds });
   const writes = await writesOf(triage, { ...start, id }, outcome);
   const triaged = { ...writes, outcome };
   const { reading } = outcome;

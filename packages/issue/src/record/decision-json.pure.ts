@@ -12,6 +12,7 @@ import {
   trueOrFalse,
   usageShape,
 } from '../config/shape.pure.ts';
+import { findingShape } from '../evidence/finding-shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
 
@@ -54,6 +55,7 @@ const decisionShape = objectOf({
   },
   optional: {
     proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
+    finding: findingShape,
     modelAnswered: trueOrFalse,
     usage: usageShape,
   },

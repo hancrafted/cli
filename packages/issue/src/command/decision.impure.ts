@@ -2,7 +2,7 @@ import { basisOf } from '../record/basis.pure.ts';
 import type { Decision } from '../record/decision.types.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Reading } from '../triage/reading.types.ts';
-import { skillText } from '../triage/run-triage.impure.ts';
+import { skillsSent } from '../evidence/skills-text.impure.ts';
 import type { AgentArgs } from './args.types.ts';
 import type { Triage, Writes } from './issue-command.types.ts';
 
@@ -18,8 +18,11 @@ interface Made {
 
 const UNDECIDED: Outcome = { kind: 'failed', problems: [], refusedConnections: [] };
 
-const answerOf = (outcome: Outcome): Pick<Decision, 'proposal' | 'refusedConnections' | 'modelAnswered' | 'usage'> => ({
+const answerOf = (
+  outcome: Outcome,
+): Pick<Decision, 'proposal' | 'finding' | 'refusedConnections' | 'modelAnswered' | 'usage'> => ({
   ...(outcome.kind === 'proposed' ? { proposal: outcome.proposal } : {}),
+  ...(outcome.kind === 'proposed' && outcome.finding !== undefined ? { finding: outcome.finding } : {}),
   refusedConnections: outcome.refusedConnections,
   ...(outcome.modelAnswered === undefined ? {} : { modelAnswered: outcome.modelAnswered }),
   ...(outcome.usage === undefined ? {} : { usage: outcome.usage }),
@@ -30,7 +33,7 @@ export function decisionOf({ ports, config }: Triage, made: Made): Decision {
   const { kind, reasons, written } = writes;
   const now = ports.clock.now();
   return {
-    ...basisOf({ ...args, hash: ports.hash, config, skill: skillText(ports.assets) }, reading?.sent),
+    ...basisOf({ ...args, hash: ports.hash, config, skill: skillsSent(ports.assets, config) }, reading?.sent),
     ...{ id, ticket, kind, reasons, written },
     time: new Date(now).toISOString(),
     write: args.write,

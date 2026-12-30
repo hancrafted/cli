@@ -1,3 +1,4 @@
+import { findingLines, printableFinding } from '../evidence/printable-finding.pure.ts';
 import type { Choice, Proposal } from '../triage/proposal.types.ts';
 import { leftOutText } from '../triage/reading.pure.ts';
 import type { FieldLabels, LabelState } from '../triage/write.types.ts';
@@ -73,6 +74,7 @@ function proposalText(args: TriageArgs, triaged: Triaged, proposal: Proposal): s
     `Ticket ${args.ticket}: ${printable(outcome.title ?? '')}`,
     '',
     ...Object.entries(proposal.fields).flatMap(fieldLines),
+    ...(outcome.kind === 'proposed' && outcome.finding !== undefined ? findingLines(outcome.finding) : []),
     ...refusedLines(outcome.refusedConnections),
     ...leftOutLines(triaged),
     ...(args.write ? writtenLines(triaged) : [NOTHING_WRITTEN]),
@@ -113,11 +115,13 @@ const printableProposal = ({ fields }: Proposal): Proposal => ({
   fields: Object.fromEntries(Object.entries(fields).map(([name, choices]) => [name, choices.map(printableChoice)])),
 });
 
+const offered = ({ proposal, finding }: Extract<Triaged['outcome'], { readonly kind: 'proposed' }>): object => ({
+  proposal: printableProposal(proposal),
+  ...(finding === undefined ? {} : { finding: printableFinding(finding) }),
+});
+
 function resultOf(args: TriageArgs, { outcome, kind, reasons, written }: Triaged): object {
-  const proposal =
-    outcome.kind === 'proposed' && (args.write || kind === 'triaged')
-      ? { proposal: printableProposal(outcome.proposal) }
-      : {};
+  const proposal = outcome.kind === 'proposed' && (args.write || kind === 'triaged') ? offered(outcome) : {};
   const problems = kind === 'failed' ? { problems: reasons.map(printable) } : {};
   const dropped = kind === 'dropped' ? { dropped: reasons } : {};
   return { ...proposal, ...problems, ...dropped, ...(args.write ? { written } : {}) };

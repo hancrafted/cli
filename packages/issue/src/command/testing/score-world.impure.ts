@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, AgentAnswer, AgentHarness, AgentTask, Fs, Io } from '@hancrafted/kernel';
 import { stringify } from 'yaml';
 import { scoreSet } from '../../fixtures/score-fixtures.pure.ts';
@@ -99,7 +99,7 @@ export async function score(world: World = {}) {
     stopAfter: () => new AbortController().signal,
   };
   const command = createIssueCommand(
-    { ...ports, agentHarness: unused(), scoreHarness: agentHarness, jev },
+    { ...ports, agentHarness: unused(), checkWorkshop: memoryCheckWorkshop(), scoreHarness: agentHarness, jev },
     { version: world.version ?? '1.2.3' },
   );
   const code = await command.run(['score', 'labels', ...(world.argv ?? ['--model', 'm'])], io, cwd);

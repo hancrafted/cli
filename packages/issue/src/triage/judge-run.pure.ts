@@ -14,7 +14,11 @@ interface Run {
   readonly limitMinutes: number;
 }
 
-const failed = (problem: string): Judged => ({ kind: 'failed', problems: [problem] });
+type Failed = Extract<Judged, { readonly kind: 'failed' }>;
+
+type AnswerObject = Failed | { readonly kind: 'read'; readonly object: unknown; readonly unclosed: boolean };
+
+const failed = (problem: string): Failed => ({ kind: 'failed', problems: [problem] });
 
 const withDetails = (problem: string, ...details: readonly (string | undefined)[]): string =>
   [problem, ...details.map((detail) => detail?.trim())].filter(Boolean).join(': ');
@@ -28,15 +32,25 @@ function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitM
 export const modelAnswered = (answer: AgentAnswer | undefined): boolean | undefined =>
   answer === undefined ? false : answer.modelAnswered;
 
-export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: TicketText): Judged {
+export function answerObject({ answer, limitMinutes }: Run): AnswerObject {
   const problem = runProblem(answer, limitMinutes);
   if (problem !== undefined) return failed(`run the agent: ${problem}`);
   const { object, unclosed } = readAnswer(answer.output);
   if (object === undefined) return failed(withDetails(unclosed ? UNCLOSED : NO_OBJECT, answer.stderr));
-  const validation = validateProposal(object, config, ticket);
+  return { kind: 'read', object, unclosed };
+}
+
+export function refusedAnswer(problems: readonly string[], unclosed: boolean): Failed {
+  const named = problems.map((problem) => `validate the proposal: ${problem}`);
+  return { kind: 'failed', problems: unclosed ? [UNCLOSED, ...named] : named };
+}
+
+export function judgeRun(run: Run, config: TriageConfig, ticket: TicketText): Judged {
+  const read = answerObject(run);
+  if (read.kind === 'failed') return read;
+  const validation = validateProposal(read.object, config, ticket);
   if (validation.kind === 'accepted') return { kind: 'proposed', proposal: validation.proposal };
-  const problems = validation.problems.map((problem) => `validate the proposal: ${problem}`);
-  return { kind: 'failed', problems: unclosed ? [UNCLOSED, ...problems] : problems };
+  return refusedAnswer(validation.problems, read.unclosed);
 }
 
 export function notWaiting({ id, open, labels }: Ticket, { waiting, states }: TriageConfig): string | undefined {

@@ -1,4 +1,4 @@
-import { memoryAgentHarness, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, AgentAnswer, AgentTraits, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
@@ -45,11 +45,10 @@ async function triage(world: World = {}) {
     err: (text) => void (written.err += text),
     readStdin: async () => '',
   };
-  const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(
-    world.argv ?? FROM_FILE,
-    io,
-    cwd,
-  );
+  const code = await createIssueCommand(
+    { ...ports, agentHarness, checkWorkshop: memoryCheckWorkshop() },
+    { version: '1.2.3' },
+  ).run(world.argv ?? FROM_FILE, io, cwd);
   const calls = ports.ran().map(({ command, args }) => [command, ...args.slice(0, 2)].join(' '));
   return { code, ...written, calls, tasks: agentHarness.tasks() };
 }
@@ -439,7 +438,10 @@ describe('failure cases', () => {
     let err = '';
     const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
     // ACT
-    const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(argv, io, cwd);
+    const code = await createIssueCommand(
+      { ...ports, agentHarness, checkWorkshop: memoryCheckWorkshop() },
+      { version: '1.2.3' },
+    ).run(argv, io, cwd);
     // ASSERT
     expect([code, err]).toEqual([1, `issue triage: run the agent: ${reason}\n`]);
   });
