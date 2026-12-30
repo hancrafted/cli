@@ -13,6 +13,7 @@ const BASH = '/bin/bash';
 
 const DEFAULT_SETTINGS: Required<CheckWorkshopSettings> = {
   logProgram: '/usr/bin/log',
+  rowProgram: process.execPath,
   runLimitMilliseconds: 2 * 60_000,
   prepareLimitMilliseconds: 10 * 60_000,
 };

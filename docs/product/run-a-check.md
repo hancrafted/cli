@@ -15,14 +15,15 @@ A check is a script that an agent wrote and that nobody has read. `hostCheckWork
 `prepare({ repository, commit }, commands)` makes a copy of the commit, as for [an isolated agent](run-an-agent-isolated.md), and runs the commands in it, for example `npm ci --ignore-scripts --no-audit --no-fund`.
 
 - The commands run outside the sandbox and with a network. So give only commands that you trust, and none that run code of the commit.
-- They get your real home folder, because `npm` keeps its cache there. A program can therefore read its own settings, such as `~/.npmrc`. From the environment they get only the variables that an isolated agent gets too.
+- They get your real home folder, because `npm` keeps its cache there. So they can read `~/.npmrc` and everything in it, also a token. They are your own commands, and nothing hides this file from them.
+- No variable of the environment that holds a token reaches them. They get only the variables that an isolated agent gets too.
 - All commands together have 10 minutes. After a command that fails, `problem` names it with the end of its output, and every check is `unusable` with this reason.
 - `place` is a place for `agentHarness.run`. An agent that runs there works in its own clone of the prepared copy.
 - `close()` removes the copy. It waits for a check that is still running.
 
 ## Run a script
 
-`check(script)` runs the script with `/bin/bash` in a fresh clone of the prepared copy, and a second time in another clone at least 2 seconds later. One run never sees what another one changed. Checks of one prepared copy run one after the other.
+`check(script)` runs the script with `/bin/bash` in a fresh clone of the prepared copy, and a second time in another clone at least 2 seconds later. One run never sees what another one changed. Checks of one prepared copy run one after the other. Do not run checks of two copies at the same time, because their rows of refusals disturb each other.
 
 The result is `trusted` when both runs ended with the same exit code and nothing speaks against them. It is `unusable` when one of these is true, and `reasons` says which:
 
@@ -30,7 +31,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 - A run was ended by a signal.
 - A run tried something forbidden, also when the script hid the failure.
 - The two runs ended with different codes.
-- The log of macOS did not show what `hancrafted` has to see there.
+- The log of macOS did not show what `hancrafted` has to see there: a refusal of our own after each run, and a steady row of them around it. `hancrafted` first repeats such a run, at most three times in all.
 
 `runs` can hold fewer than two runs, because `hancrafted` stops at the first one that spoils the result. The output of a run holds errors too, at most the last 20,000 characters, without control characters. Treat it as text from a stranger.
 
@@ -43,7 +44,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 ## What nobody sees
 
 - `test -e`, `stat` and `cd` work on another checkout. They show whether a name that the script knows or guesses exists, with its size and times, but no content. macOS reports nothing, so the result stays `trusted`.
-- A refusal can get lost in the log. The forbidden act has failed even then, but the result can be `trusted` although the script tried it. With one check at a time, this happened to about 4 of 100 hidden attempts by `node`.
+- A refusal can get lost in the log. `hancrafted` notices most moments of loss, because a steady row of its own refusals then has a gap, and repeats the run. In 950 hidden attempts by four programs none was trusted. That is a measurement and no guarantee. The forbidden act itself has failed even then.
 - Refusals that harmless tools cause in each run are not reported. The decision record lists them.
 
 `launchctl` cannot start, load or remove a job from inside, and it cannot change the variables of the session. A slow test tries this with jobs of its own.

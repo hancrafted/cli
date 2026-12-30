@@ -56,6 +56,13 @@ function checkPacksList(binary: string, cwd: string): void {
   }
 }
 
+function checkRunsGivenLines(binary: string, cwd: string): void {
+  const args = ['-e', 'console.log(process.argv.slice(-2).join())', 'folder', '2'];
+  const answer = invoke({ command: binary, args, cwd, env: { ...process.env, BUN_BE_BUN: '1' } });
+  if (answer.stdout.trim() !== 'folder,2')
+    problems.push(`-e with BUN_BE_BUN, which a check of a script needs: exit ${answer.code}: ${answer.stderr.trim()}`);
+}
+
 function unreleasedIn(target: string): string[] {
   const written = ['.archgate/adrs', '.claude/rules'].flatMap((folder) =>
     readdirSync(join(target, folder)).map((file) => `${folder}/${file}`),
@@ -191,6 +198,7 @@ function smoke(): void {
     const binary = join(home, platformShape.binaryName);
     copyFileSync(source, binary);
     checkSurface(binary, target);
+    checkRunsGivenLines(binary, target);
     checkPacksList(binary, target);
     checkEval(binary, target);
     mkdirSync(join(target, '.git'));

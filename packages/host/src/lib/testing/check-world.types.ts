@@ -11,5 +11,6 @@ export interface CheckWorld {
   readonly folders: readonly AbsolutePath[];
   prepare(commands?: readonly string[], settings?: CheckWorkshopSettings): Promise<PreparedCommit>;
   program(name: string, text: string): string;
+  closePrepared(): Promise<void>;
   close(): Promise<void>;
 }
