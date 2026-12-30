@@ -1,19 +1,17 @@
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   commandLine,
   isolatedEnvironment,
   type Outcome,
-  REPOSITORY,
   temporaryFolder,
 } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type CheckAnswer, EXPECTED_FILE, FIXTURES, jsonOf, textOf, WRITTEN_BY_INDEX } from './conformance-cases.ts';
 import { filesUnder, USAGE } from './markdown.ts';
 
-const FIXTURES = join(REPOSITORY, 'packages/markdown/fixtures/conformance');
-const EXPECTED_FILE = /^expected-.*\.json$/;
-const WRITTEN_BY_INDEX = '.expected-index';
-
+const PROCESS_LIMIT = 4;
+const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
 interface ListedInvocation {
   readonly name: string;
   readonly args: readonly string[];
@@ -28,10 +26,6 @@ interface IndexCase {
   readonly stderr?: string;
 }
 
-interface CheckAnswer {
-  readonly result: { readonly summary: Readonly<Record<string, number>> };
-}
-
 type Run = (cwd: string, args: readonly string[]) => Promise<Outcome>;
 
 export interface Comparison {
@@ -40,45 +34,34 @@ export interface Comparison {
   readonly actual: unknown;
 }
 
-const expectedFiles = readdirSync(FIXTURES, { recursive: true, encoding: 'utf8' }).filter((file) =>
-  EXPECTED_FILE.test(basename(file)),
-);
-
-export const REJECTED_CASES = expectedFiles
-  .filter((file) => basename(file) === 'expected-rejection.json')
-  .map((file) => dirname(file))
-  .toSorted();
-
-export const ACCEPTED_CASES = [...new Set(expectedFiles.map((file) => dirname(file)))]
-  .filter((folder) => !REJECTED_CASES.includes(folder))
-  .toSorted();
-
-export function expectedFileCount(name: string): number {
-  return expectedFiles.filter((file) => basename(file) === name).length;
-}
-
-const textOf = (folder: string, file: string): string | undefined =>
-  existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : undefined;
-
-function jsonOf<T>(folder: string, file: string): T | undefined {
-  const text = textOf(folder, file);
-  return text === undefined ? undefined : (JSON.parse(text) as T);
-}
-
 const printed = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+const processLanes: Promise<unknown>[] = Array.from({ length: PROCESS_LIMIT }, () => Promise.resolve());
+let queuedCount = 0;
+
+function inNextLane<T>(start: () => Promise<T>): Promise<T> {
+  const lane = queuedCount % PROCESS_LIMIT;
+  queuedCount += 1;
+  const outcome = processLanes[lane].then(start);
+  processLanes[lane] = outcome.catch(() => undefined);
+  return outcome;
+}
+
+function outcomeOf(cwd: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<Outcome> {
+  return new Promise((settle, fail) => {
+    const [command, line] = commandLine('markdown', ...args);
+    const child = spawn(command, line, { cwd, env, ...HANG_LIMIT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const written = { stdout: '', stderr: '' };
+    child.stdout.setEncoding('utf8').on('data', (text: string) => (written.stdout += text));
+    child.stderr.setEncoding('utf8').on('data', (text: string) => (written.stderr += text));
+    child.on('error', fail);
+    child.on('close', (status) => settle({ status, ...written }));
+  });
+}
 
 function isolatedRun(): Run {
   const env = isolatedEnvironment();
-  return (cwd, args) =>
-    new Promise((settle, fail) => {
-      const [command, line] = commandLine('markdown', ...args);
-      const child = spawn(command, line, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-      const written = { stdout: '', stderr: '' };
-      child.stdout.setEncoding('utf8').on('data', (text: string) => (written.stdout += text));
-      child.stderr.setEncoding('utf8').on('data', (text: string) => (written.stderr += text));
-      child.on('error', fail);
-      child.on('close', (status) => settle({ status, ...written }));
-    });
+  return (cwd, args) => inNextLane(() => outcomeOf(cwd, args, env));
 }
 
 async function wholeCheck(folder: string, run: Run): Promise<Comparison[]> {
@@ -142,19 +125,27 @@ async function scopedChecks(folder: string, run: Run): Promise<Comparison[]> {
   );
 }
 
-async function secondIndex(
+async function afterIndex(
   copy: string,
   run: Run,
   { written = [], unchanged = [] }: IndexCase['response']['result'],
-): Promise<Comparison> {
+): Promise<Comparison[]> {
   const tree = filesUnder(copy);
   const { status, stdout } = await run(copy, ['index']);
   const { result } = JSON.parse(stdout) as IndexCase['response'];
-  return {
+  const check = await run(copy, ['check']);
+  const { indexes, uncheckedIndexes } = JSON.parse(check.stdout).result;
+  const second = {
     invocation: 'index a second time',
     expected: { status: 0, written: [], unchanged: [...unchanged, ...written].toSorted(), tree },
     actual: { status, written: result.written, unchanged: result.unchanged?.toSorted(), tree: filesUnder(copy) },
   };
+  const checked = {
+    invocation: 'check after index',
+    expected: { indexes: [], uncheckedIndexes: [], stderr: '' },
+    actual: { indexes, uncheckedIndexes, stderr: check.stderr },
+  };
+  return [second, checked];
 }
 
 async function index(folder: string, run: Run, copy: string): Promise<Comparison[]> {
@@ -170,7 +161,7 @@ async function index(folder: string, run: Run, copy: string): Promise<Comparison
     expected: { status: code, stdout: printed(response), stderr, tree },
     actual: { ...outcome, tree: filesUnder(copy) },
   };
-  return code === 0 ? [first, await secondIndex(copy, run, response.result)] : [first];
+  return code === 0 ? [first, ...(await afterIndex(copy, run, response.result))] : [first];
 }
 
 export async function acceptedAnswers(name: string): Promise<Comparison[]> {

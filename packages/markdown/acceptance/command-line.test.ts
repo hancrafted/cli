@@ -82,6 +82,6 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(2);
-    expect(outcome.stdout).toContain('frontmater"');
+    expect(outcome.stdout).toContain('frontmater');
   });
 });

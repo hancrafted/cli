@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { LONG_PAST, RUNBOOK_INTENT, runbookRepository, STALE_INSTRUCTION } from './support/corpora.ts';
-import { filesUnder, markdown, USAGE } from './support/markdown.ts';
+import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import {
+  LONG_PAST,
+  RUNBOOK_INTENT,
+  runbookRepository,
+  RUNBOOKS,
+  RUNBOOKS_CONFIG,
+  STALE_INSTRUCTION,
+} from './support/corpora.ts';
+import { filesUnder, markdown, repositoryWith, USAGE } from './support/markdown.ts';
 
 const BEFORE_THE_DATE = '1999-12-31T00:00:00Z';
 const AFTER_THE_DATE = '2000-01-02T00:00:00Z';
+const MODULE_SENTENCE = 'Ask the owner of the document.';
+const RULE_WITHOUT_SENTENCE = RUNBOOKS_CONFIG.replace(`      assess:\n        stale: ${STALE_INSTRUCTION}\n`, '');
 
 describe('success cases', () => {
   it('answers REVIEW with the sentence of the rule after the freshness date', () => {
@@ -26,6 +36,44 @@ describe('success cases', () => {
     expect(outcome).toMatchObject({ status: 0, stderr: '' });
     expect(answer).toMatchObject({ command: 'assess', path: 'docs/stale.md', now: AFTER_THE_DATE });
     expect(answer.result.modules).toEqual([expect.objectContaining(review)]);
+  });
+
+  it.each([
+    [
+      'the sentence of the whole Module when the rule has none',
+      RULE_WITHOUT_SENTENCE,
+      { instruction: MODULE_SENTENCE, source: 'module-wide' },
+    ],
+    [
+      'the sentence of the rule when both have one',
+      RUNBOOKS_CONFIG,
+      { instruction: STALE_INSTRUCTION, source: 'rule' },
+    ],
+  ])('hands over %s', (_label, rules, prompt) => {
+    // ARRANGE
+    const moduleWide = `frontmatter:\n  assess:\n    stale: ${MODULE_SENTENCE}\n`;
+    const root = repositoryWith({ ...RUNBOOKS, [MARKDOWN_CONFIG_FILE]: rules.replace('frontmatter:\n', moduleWide) });
+
+    // ACT
+    const outcome = markdown(root, ['assess', 'docs/stale.md', '--now', AFTER_THE_DATE]);
+
+    // ASSERT
+    expect(JSON.parse(outcome.stdout).result.modules).toEqual([expect.objectContaining(prompt)]);
+  });
+
+  it('reads the config that --config names', () => {
+    // ARRANGE
+    const root = repositoryWith({ 'rules.yaml': RUNBOOKS_CONFIG, 'docs/stale.md': RUNBOOKS['docs/stale.md'] });
+
+    // ACT
+    const outcome = markdown(root, ['assess', 'docs/stale.md', '--config', 'rules.yaml', '--now', AFTER_THE_DATE]);
+
+    // ASSERT
+    expect(outcome.status).toBe(0);
+    expect(JSON.parse(outcome.stdout)).toMatchObject({
+      config: 'rules.yaml',
+      result: { modules: [{ agentAction: 'REVIEW', instruction: STALE_INSTRUCTION }] },
+    });
   });
 
   it('answers PROCEED for the same file before that date', () => {

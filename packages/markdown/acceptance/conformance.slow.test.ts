@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ACCEPTED_CASES,
-  acceptedAnswers,
-  expectedFileCount,
-  REJECTED_CASES,
-  rejectedAnswer,
-} from './support/conformance.ts';
+import { acceptedAnswers, rejectedAnswer } from './support/conformance.ts';
+import { ACCEPTED_CASES, expectedFileCount, layoutProblems, REJECTED_CASES } from './support/conformance-cases.ts';
 
 describe.concurrent('success cases', () => {
   it.each(ACCEPTED_CASES)('answers every invocation of %s as frozen', async (name) => {
@@ -36,6 +31,17 @@ describe.concurrent('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('finds every case complete: known, filled files and each document classified', () => {
+    // ARRANGE
+    const none: string[] = [];
+
+    // ACT
+    const problems = layoutProblems();
+
+    // ASSERT
+    expect(problems).toEqual(none);
+  });
+
   it.each([
     ['expected-check.json', 77],
     ['expected-governance.json', 77],

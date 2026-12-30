@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { symlinkSync } from 'node:fs';
+import { chmodSync, symlinkSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 import { INDEXED_CONFIG, NOTES_CONFIG, runbookRepository, TYPED, TYPED_INTENT, UNTYPED } from './support/corpora.ts';
@@ -101,6 +101,24 @@ describe('failure cases', () => {
     // ASSERT
     expect(outcome.status).not.toBe(0);
     expect(outcome.stdout).toBe('');
+  });
+
+  it('does not pass over a governed file that it cannot read, and names it', () => {
+    // ARRANGE
+    const root = repositoryWith({
+      [MARKDOWN_CONFIG_FILE]: NOTES_CONFIG,
+      'docs/good.md': TYPED,
+      'docs/locked.md': UNTYPED,
+    });
+    chmodSync(join(root, 'docs/locked.md'), 0o000);
+
+    // ACT
+    const outcome = markdown(root, ['check']);
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
+    expect(outcome.stdout).toBe('');
+    expect(outcome.stderr).toContain('docs/locked.md');
   });
 });
 

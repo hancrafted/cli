@@ -30,7 +30,7 @@ indexes:
     docs/sub/:
 `;
 
-const RUNBOOKS_CONFIG = `frontmatter:
+export const RUNBOOKS_CONFIG = `frontmatter:
   rules:
     - ruleId: runbooks
       folders: [docs/]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
-import { NOTES_CONFIG, TYPED, UNTYPED } from './support/corpora.ts';
+import { INDEXED_CONFIG, NOTES_CONFIG, TYPED, UNTYPED } from './support/corpora.ts';
 import { markdown, repositoryWith, USAGE } from './support/markdown.ts';
 
 const governed = (folder: string, document: string) => ({
@@ -41,6 +41,22 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('names the subfolder and the repair for an index that is missing in it', () => {
+    // ARRANGE
+    const root = repositoryWith({
+      [`parts/one/${MARKDOWN_CONFIG_FILE}`]: INDEXED_CONFIG,
+      'parts/one/docs/sub/a.md': UNTYPED,
+    });
+
+    // ACT
+    const outcome = markdown(root, ['check', '--each', 'parts']);
+
+    // ASSERT
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain('parts/one');
+    expect(outcome.stderr).toContain('hancrafted markdown index');
+  });
+
   it('exits with 1 for one bad subfolder and still reports the good one', () => {
     // ARRANGE
     const root = repositoryWith(GOOD_AND_BAD);
@@ -106,6 +122,29 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('runs only the named Module in every subfolder', () => {
+    // ARRANGE
+    const bothModules = `${NOTES_CONFIG}body-structure:
+  rules:
+    - ruleId: flat
+      folders: [docs/]
+      intent: Notes stay flat
+      maxLevel: 2
+`;
+    const root = repositoryWith({
+      [`parts/one/${MARKDOWN_CONFIG_FILE}`]: bothModules,
+      'parts/one/docs/untyped.md': UNTYPED,
+    });
+    const modules = ['body-structure'];
+
+    // ACT
+    const outcome = markdown(root, ['body-structure', 'check', '--each', 'parts']);
+
+    // ASSERT
+    expect(outcome.status).toBe(0);
+    expect(runsOf(outcome.stdout).map(({ response }) => response)).toEqual([expect.objectContaining({ modules })]);
+  });
+
   it('answers a subfolder as a check of that subfolder alone does', () => {
     // ARRANGE
     const root = repositoryWith(governed('parts/bad', UNTYPED));

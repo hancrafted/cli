@@ -1,7 +1,14 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
-import { LONG_PAST, RUNBOOK_INTENT, runbookRepository, RUNBOOKS, STALE_INSTRUCTION } from './support/corpora.ts';
+import {
+  LONG_PAST,
+  RUNBOOK_INTENT,
+  runbookRepository,
+  RUNBOOKS,
+  RUNBOOKS_CONFIG,
+  STALE_INSTRUCTION,
+} from './support/corpora.ts';
 import { markdown, repositoryWith } from './support/markdown.ts';
 
 const SILENT = { status: 0, stdout: '', stderr: '' };
@@ -63,6 +70,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('follows the config that is nearest to the file', () => {
+    // ARRANGE
+    const nearestSentence = 'Ask the team of the inner folder.';
+    const root = repositoryWith({
+      ...RUNBOOKS,
+      [`inner/${MARKDOWN_CONFIG_FILE}`]: RUNBOOKS_CONFIG.replace(STALE_INSTRUCTION, nearestSentence),
+      'inner/docs/stale.md': RUNBOOKS['docs/stale.md'],
+    });
+
+    // ACT
+    const outcome = afterReading(root, join(root, 'inner/docs/stale.md'));
+
+    // ASSERT
+    expect(outcome.stdout).toContain(nearestSentence);
+  });
+
   it.each(['docs/fresh.md', 'docs/undated.md', 'loose.md'])('stays silent on %s, which is not stale', (file) => {
     // ARRANGE
     const root = runbookRepository();
