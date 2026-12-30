@@ -78,12 +78,19 @@ const jsonFilesIn =
       return JSON.parse(read.kind === 'text' ? read.text : '{}') as Record<string, unknown>;
     });
 
+const WITHOUT_AN_ANSWER_KEY: ReadonlySet<string> = new Set(['hash-object', 'ls-tree']);
+
+function fileOf(object: string, files: Readonly<Record<string, string>> = {}): string | undefined {
+  const [, path = ''] = object.split(`${COMMIT}:`);
+  return { [DECISION_FILE]: DECISION_LINE, ...files }[path];
+}
+
 function gitAnswer({ args }: ProcessRequest, { evidence }: WorldChanges): ProcessResult {
   const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 1 });
-  if (args[0] === 'rev-parse') return ok(`${COMMIT}\n`);
-  const files: Readonly<Record<string, string>> = { [DECISION_FILE]: DECISION_LINE, ...evidence?.files };
-  const [, path = ''] = (args[2] ?? '').split(`${COMMIT}:`);
-  const text = files[path];
+  const [command = ''] = args;
+  if (command === 'rev-parse') return ok(`${COMMIT}\n`);
+  if (WITHOUT_AN_ANSWER_KEY.has(command)) return ok('');
+  const text = fileOf(args[2] ?? '', evidence?.files);
   return text === undefined ? { code: 128, stdout: '', stderr: 'no such path', milliseconds: 1 } : ok(text);
 }
 

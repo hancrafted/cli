@@ -2,7 +2,7 @@ import type { Version } from '../record/verdict.types.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { versionOf } from '../record/version.pure.ts';
 import { fallOf } from './fall.pure.ts';
-import { isEarnedOnlyBefore, isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
+import { isEarnedOnlyBefore, isScoredNext, isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
 import type { Earned, LedgerEntry, Proof } from './ledger.types.ts';
 import { barOf, seenOf } from './part-of.pure.ts';
 import { newestScore, scoreProblem } from './scores.pure.ts';
@@ -76,7 +76,8 @@ function earnedNow(facts: PartFacts, seen: Seen): Earned | undefined {
 export function dueEntry(facts: PartFacts, part: string, now: string): LedgerEntry | undefined {
   if (isUnknownModel(facts.version.model)) return undefined;
   const seen = { part, at: now, version: versionOf(facts.version) };
-  if (isSwitchedOn(facts, part)) return fallenNow(facts, seen);
-  if (standingEarned(facts, part) !== undefined) return undefined;
-  return fallenBefore(facts, seen) ?? earnedNow(facts, seen);
+  if (standingEarned(facts, part) !== undefined) {
+    return isSwitchedOn(facts, part) || isScoredNext(facts, part) ? fallenNow(facts, seen) : undefined;
+  }
+  return fallenBefore(facts, seen) ?? (facts.beforeScore === undefined ? earnedNow(facts, seen) : undefined);
 }

@@ -50,6 +50,8 @@ export interface PartFacts extends MeasuredRead {
   readonly brokenEntries: readonly Unreadable[];
   readonly seen: Readonly<Record<string, PartSeen>>;
   readonly leftOver?: number;
+  readonly stoppedBy?: number;
+  readonly beforeScore?: ScoreName;
 }
 
 export interface Counted {
@@ -105,11 +107,13 @@ export interface PartsAsked extends OnThisMachine {
   readonly reader?: TicketReader;
   readonly alsoSettle?: readonly OwnMove[];
   readonly withProgress?: boolean;
+  readonly beforeScore?: ScoreName;
 }
 
 export interface JudgedParts {
   readonly standings: Standings;
   readonly settled: readonly Settled[];
   readonly written: readonly LedgerEntry[];
+  readonly unsure: readonly string[];
   readonly brokenEntries: readonly Unreadable[];
 }

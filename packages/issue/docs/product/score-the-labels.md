@@ -6,7 +6,7 @@ type: product
 
 # Score the labels
 
-`hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It never calls the tracker: it reads nothing there, asks for no permission, writes nothing and records no decision, also when the config lets [triage](triage-a-ticket.md#what---write-writes) write. It writes nothing to the repository either. When the score meets or misses the `bar` of a part, that is [written down](read-and-overrule-decisions.md#what-is-written-down) beside the result.
+`hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It writes nothing to the tracker and records no decision, also when the config lets [triage](triage-a-ticket.md#what---write-writes) write. It reads the tracker only when a part with `score: labels` met a bar with this version before: then a new run without `--only`, and a `--continue` of one, first look whether that part fell back, so that [you do not pay for a score that cannot count](read-and-overrule-decisions.md#lift-a-part-again). It writes nothing to the repository either. When the score meets or misses the `bar` of a part, that is [written down](read-and-overrule-decisions.md#what-is-written-down) beside the result.
 
 This document is about the set of closed tickets of this repository, `set.json`. A project without such a history writes [`answers.json`](use-triage-in-another-project.md#score-your-own-answers) instead. All that this document says about agents, `--only`, `--parallel`, `--continue`, `--jev` and `--rescore` holds for both.
 
@@ -138,7 +138,7 @@ The report is printed and written beside the result as Markdown. It holds each s
 | 0 | The agent meets every bar. |
 | 1 | A bar is missed, or none was judged because the run was partial or incomplete, used a stand-in or named a model that is not known. |
 | 130, 143, 129 | Stopped by INT, TERM or HUP. |
-| 2 | Wrong usage, a config, set or result that cannot be used, or a result that cannot be written. |
+| 2 | Wrong usage, a config, set or result that cannot be used, a result that cannot be written, or nobody can tell whether a part fell back. |
 
 ## What leaves the machine
 

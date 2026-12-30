@@ -5,6 +5,7 @@ export interface TicketReader {
   state(id: string): Promise<TicketState>;
   events(id: string): Promise<readonly TicketEvent[]>;
   leftOver(): readonly string[];
+  stoppedBy(): number;
 }
 
 export interface EventsOfTicket {

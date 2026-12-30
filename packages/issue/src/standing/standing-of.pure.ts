@@ -3,7 +3,7 @@ import { doubtfulMove } from '../evidence/held-parts.pure.ts';
 import type { Unreadable } from '../record/decision.types.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { overruledSince } from './fall.pure.ts';
-import { newestFall, standingEarned, watchedFrom } from './in-ledger.pure.ts';
+import { isScoredNext, newestFall, standingEarned, watchedFrom } from './in-ledger.pure.ts';
 import { barOf, partOf, seenOf, sinceOf } from './part-of.pure.ts';
 import { MOST_TICKETS } from './row.pure.ts';
 import { missedScore, missingScore, SCORE_NAMES, scoreLine, scoreProblem } from './scores.pure.ts';
@@ -52,17 +52,23 @@ function ledgerReason(facts: PartFacts, part: string): Reason {
 
 const scoreFileReason = (facts: PartFacts, part: string): Reason => scoreProblem(facts, barOf(facts, part).score);
 
-function leftOverReason(leftOver: number): string {
-  const tickets = leftOver === 1 ? '1 changed ticket is' : `${leftOver} changed tickets are`;
-  return `${tickets} still to be read: one run asks GitHub only so often, and the next run reads on`;
+const counted = (count: number, one: string, more: string): string => `${count} ${count === 1 ? one : more}`;
+
+function leftOverReason({ leftOver = 0, stoppedBy = 0 }: PartFacts): Reason {
+  if (leftOver === 0) return undefined;
+  const left = `${counted(leftOver, 'changed ticket is', 'changed tickets are')} still to be read`;
+  if (stoppedBy === 0) return `${left}: one run asks GitHub only so often, and the next run reads on`;
+  const others = counted(stoppedBy, 'ticket is', 'tickets are');
+  const cost = `so ${stoppedBy === 1 ? 'it' : 'each'} costs a call in every run`;
+  const why = `${others} not among the newest 3,000, where the list of GitHub ends, ${cost}`;
+  return `${left}, and this run had no call left for one: ${why}. The part stays held as long as that is so`;
 }
 
 function unreadReason(facts: PartFacts, part: string): Reason {
   const { unread, settled } = seenOf(facts, part);
-  const { leftOver = 0 } = facts;
   const isUnread = unread !== undefined || settled.some((each) => each.isUnread);
-  if (isUnread && leftOver > 0) return leftOverReason(leftOver);
-  return doubtfulMove(settled, sinceOf(facts, part)) ?? unread;
+  const left = isUnread ? leftOverReason(facts) : undefined;
+  return left ?? doubtfulMove(settled, sinceOf(facts, part)) ?? unread;
 }
 
 function lowerBefore(facts: PartFacts, part: string, seen: readonly string[]): Reason {
@@ -135,6 +141,26 @@ export function standingOf(part: string, facts: PartFacts): Standing {
 
 export const standingsOf = (facts: PartFacts): Standings =>
   Object.fromEntries(Object.keys(facts.config.parts).map((part) => [part, standingOf(part, facts)]));
+
+function unsureReason(facts: PartFacts, part: string): Reason {
+  const { unread, unwritten, settled } = seenOf(facts, part);
+  const move = settled.find(({ isUnread }) => isUnread);
+  return (
+    brokenFile(facts.unreadable) ??
+    brokenFile(facts.brokenEntries) ??
+    unwritten ??
+    unread ??
+    (move === undefined ? undefined : `ticket ${move.move.ticket} ${move.problem}`)
+  );
+}
+
+export const unsureParts = (facts: PartFacts): readonly string[] =>
+  Object.keys(facts.config.parts)
+    .filter((part) => isScoredNext(facts, part))
+    .flatMap((part) => {
+      const reason = unsureReason(facts, part);
+      return reason === undefined ? [] : [`${part} fell back: ${reason}`];
+    });
 
 export const withStepsNow = (config: TriageConfig, standings: Standings): TriageConfig => ({
   ...config,

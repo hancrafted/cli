@@ -6,7 +6,7 @@ type: product
 
 # Score the checks
 
-`hancrafted issue score checks` replays closed tickets and says how often a [check of an agent](close-and-ready-a-ticket.md) is right. Each case is a ticket with the commit of its real change. The agent gets the ticket and a copy of one commit, and code runs its check on the code before and after the change. The command calls no tracker, records no decision and writes nothing to the clones or to the repository.
+`hancrafted issue score checks` replays closed tickets and says how often a [check of an agent](close-and-ready-a-ticket.md) is right. Each case is a ticket with the commit of its real change. The agent gets the ticket and a copy of one commit, and code runs its check on the code before and after the change. The command records no decision and writes nothing to the tracker, to the clones or to the repository. It reads the tracker only [before a run that can meet a bar](#before-the-first-agent).
 
 ```sh
 EVALS_LIVE=1 hancrafted issue score checks --clones <folder> --model <name>
@@ -34,6 +34,10 @@ A real agent needs `EVALS_LIVE=1`. With `--agent claude` the command first says 
 ## What it costs
 
 A bug is run 3 times on the old code, because a check has to be right every time, and once on the new code. Every other case is run once on each. For the set of this repository that is 82 agent runs, and 20 with `--bugs`. Only the 82 can meet the bars, so `--bugs` is a cheap first look and no part of the way to step 2. The command prints the number of agent runs and of gradings before it starts. Each run prepares three copies: one for the agent, and one of each commit for the scripts. On the machine where the set was built, a preparation took between 3 seconds and half a minute.
+
+## Before the first agent
+
+A score counts only when it started after the part fell back, and a part falls back when a run sees why. So before a run over the whole set, and before a `--continue` of one that has agent runs left, the command looks whether a part with `score: checks` that had met a bar fell back, and writes that down. For this it reads the older tickets that changed from the tracker of the config. While nobody can tell, it starts no agent and ends with code 2. [Lift a part again](read-and-overrule-decisions.md#lift-a-part-again) has the whole rule. When no such part met a bar with this version, or the model is unknown, it asks the tracker nothing.
 
 ## What one run does
 
@@ -99,6 +103,8 @@ At its end every form of the command looks at the parts, as `hancrafted issue sc
 
 ## Result and report
 
+A stored result is refused when a run offers a script and the result of that script is missing, or when it holds the result of a script that was not offered.
+
 The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records), with the report as Markdown next to it. It holds the version of `hancrafted`, the agent, the model, the effort, the hashes of the set, of the fields, of both skills and of the message, and for each run the proposal with its whole evidence or the text of the refused answer, the scripts with their results, the output of the usable ones, what triage would have concluded and the conditions that were not met, the models that the CLI of the agent reported, the time and the usage. Names of this machine, colour codes and unseen characters are taken out of each text before it is stored or printed. When `--continue` grades a stored script, it puts the names of this machine back first. So continue a run on the machine that started it. The paths of the result, the report and the clones are printed as they are.
 
 The report holds both bars, the three runs of each bug, what is not graded, each script that holds on the old code with its hash and a link to its ticket, each wrong check, each gone script without a result, the runs without a check, tokens, median duration and cost. It also says for how many right checks triage would have proposed the bug as ready, and why not for the others. No bar rests on that. A failed run is named and not left out.
@@ -116,7 +122,7 @@ A usable script can still print what the sandbox lets it read, such as the files
 | 0 | Both bars are met. |
 | 1 | A bar is missed, or none was judged. |
 | 130, 143, 129 | Stopped by INT, TERM or HUP. |
-| 2 | Wrong usage, a missing commit, a config, set or result that cannot be used, or a result that another command works on. |
+| 2 | Wrong usage, a missing commit, a config, set or result that cannot be used, a result that another command works on, or [nobody can tell whether a part fell back](#before-the-first-agent). |
 
 ## What leaves the machine
 

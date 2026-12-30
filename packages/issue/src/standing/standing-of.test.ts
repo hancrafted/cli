@@ -13,7 +13,7 @@ import {
 } from '../fixtures/ledger-fixtures.pure.ts';
 import { dueEntry } from './due-entry.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
-import { fallenBack, standingOf, standingsOf, withStepsNow } from './standing-of.pure.ts';
+import { fallenBack, standingOf, standingsOf, unsureParts, withStepsNow } from './standing-of.pure.ts';
 import type { PartFacts } from './standing.types.ts';
 
 const ROW: BarConfig = { confirmed: 3 };
@@ -259,8 +259,47 @@ describe('edge cases', () => {
     expect(actual.why).toEqual(why);
   });
 
+  it.each<[Partial<PartFacts['seen'][string]>, readonly string[]]>([
+    [{ unread: UNREAD }, [`closing fell back: ${UNREAD}`]],
+    [{ unwritten: 'the disk is full' }, ['closing fell back: the disk is full']],
+    [
+      { settled: [{ move: MOVE, isUnread: true, problem: 'cannot be read' }] },
+      ['closing fell back: ticket 900 cannot be read'],
+    ],
+    [{ settled: [{ move: MOVE, problem: 'has nobody' }] }, []],
+    [{}, []],
+  ])('names before a label score the part that may have fallen back, with %o', (seen, expected) => {
+    // ARRANGE
+    const entries = [earnedAt(day(5), BARS.score)];
+    const facts = partFactsOf({ bar: BARS.score, seen, facts: { entries, beforeScore: 'labels' } });
+    // ACT
+    const actual = unsureParts(facts);
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
+  it('says that a part stays held when other tickets stop each run from reading on', () => {
+    // ARRANGE
+    const left = { leftOver: 2, stoppedBy: 1 };
+    const facts = partFactsOf({
+      bar: ROW,
+      seen: { unread: UNREAD },
+      facts: { entries: [earnedAt(day(5), ROW)], ...left },
+    });
+    // ACT
+    const actual = standingOf('closing', facts);
+    // ASSERT
+    expect(actual.why).toEqual([
+      '2 changed tickets are still to be read, and this run had no call left for one: 1 ticket is not among the newest 3,000, where the list of GitHub ends, so it costs a call in every run. The part stays held as long as that is so',
+    ]);
+  });
+
+  const byScore = { from: day(3), score: { at: day(3), progress: 'all' } };
+
   it.each([
     [[earnedAt(day(5), BARS.kept)], day(5)],
+    [[earnedAt(day(5), BARS.kept, { proof: byScore })], day(3)],
+    [[earnedAt(day(5), BARS.kept, { proof: { ...byScore, tickets: ['1'] } })], day(5)],
     [[], SINCE],
   ])('says from when on it counts what was overruled, with the ledger %o', (entries, from) => {
     // ARRANGE

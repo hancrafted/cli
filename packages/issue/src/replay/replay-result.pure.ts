@@ -8,6 +8,7 @@ import {
   objectOf,
   oneOf,
   trueOrFalse,
+  valueAt,
 } from '../config/shape.pure.ts';
 import type { ShapeCheck } from '../config/shape.types.ts';
 import { measuredShape, proposalShape } from '../score/result.pure.ts';
@@ -71,21 +72,32 @@ const problems = listOf(anyText);
 const failedRun = (kind: ReplayRun['kind']) =>
   objectOf({ required: { kind: oneOf(kind), problems }, optional: { ...kept, answer } });
 
+const RESULTS_OF_SCRIPTS: Readonly<Record<'check' | 'gone', ShapeCheck>> = {
+  check: objectOf({ required: { old: graded, new: graded } }),
+  gone: objectOf({ required: { old: graded }, optional: { new: graded } }),
+};
+
+const proposed: ShapeCheck = (value, path) => {
+  const offered = valueAt(value, 'evidence');
+  const results = Object.entries(RESULTS_OF_SCRIPTS).filter(
+    ([name]) => valueAt(valueAt(offered, name), 'script') !== undefined,
+  );
+  return objectOf({
+    required: { kind: anyText, proposal: proposalShape, evidence, ...Object.fromEntries(results) },
+    optional: {
+      ...kept,
+      conclusion: oneOf('solved', 'gone', 'ready', 'otherwise'),
+      unmet: listOf(anyText),
+    },
+  })(value, path);
+};
+
 const SHAPES: Readonly<Record<ReplayRun['kind'], ShapeCheck>> = {
   answered: objectOf({ required: { kind: anyText, answer }, optional: { ...kept, problems } }),
   refused: failedRun('refused'),
   'run-failed': failedRun('run-failed'),
   'not-started': failedRun('not-started'),
-  proposed: objectOf({
-    required: { kind: anyText, proposal: proposalShape, evidence },
-    optional: {
-      ...kept,
-      check: objectOf({ required: { old: graded, new: graded } }),
-      gone: objectOf({ required: { old: graded }, optional: { new: graded } }),
-      conclusion: oneOf('solved', 'gone', 'ready', 'otherwise'),
-      unmet: listOf(anyText),
-    },
-  }),
+  proposed,
 };
 
 const run = oneShapeOf('kind', SHAPES);

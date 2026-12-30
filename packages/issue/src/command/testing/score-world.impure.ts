@@ -12,6 +12,7 @@ export const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 export const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
 export const KEY = 'sk-made-up-key';
 
 export const RIGHT: Picks = {
@@ -70,7 +71,7 @@ function harnessOf({ picks = RIGHT, answer, traits = {} }: World) {
 function portsOf(world: World) {
   const ports = memoryPorts({
     files: filesOf(world),
-    assets: { [SKILL_ASSET]: world.skill ?? '# Triage' },
+    assets: { [SKILL_ASSET]: world.skill ?? '# Triage', [EVIDENCE_SKILL_ASSET]: '# Evidence' },
     startedAt: Date.UTC(2026, 11, 30, 10),
     variables: world.apiKey === undefined ? {} : { REQUESTY_API_KEY: world.apiKey },
     respond: gitOf(world),

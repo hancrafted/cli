@@ -1,6 +1,7 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { under } from '../command/propose.impure.ts';
 import { isStandIn, refuseEffort, refuseExposedKey, refuseHarness } from '../command/score-plan.impure.ts';
+import { writeFallsBefore } from '../command/score-standings.impure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
 import { leftIn } from '../score/agent-run.pure.ts';
@@ -22,6 +23,8 @@ function chosenOf({ only, bugs }: NewChecksArgs, { cases }: ReplaySet): readonly
   return cases.filter((each) => (bugs ? each.bug : (only?.includes(each.id) ?? true)));
 }
 
+const idsOf = (cases: readonly ReplayCase[]): readonly string[] => runsOf(cases).map(({ id }) => id);
+
 async function refuseClones(
   request: ChecksRequest<NewChecksArgs | ContinueChecksArgs>,
   { set }: ChecksBasis,
@@ -32,9 +35,12 @@ async function refuseClones(
   await refuseMissingCommits(request.ports, under(request.cwd, request.args.clones), cases);
 }
 
-function emptyResult(request: ChecksRequest<NewChecksArgs>, basis: ChecksBasis): ReplayResult {
+function emptyResult(
+  request: ChecksRequest<NewChecksArgs>,
+  basis: ChecksBasis,
+  chosen: readonly ReplayCase[],
+): ReplayResult {
   const { ports, args, settings } = request;
-  const chosen = chosenOf(args, basis.set);
   return {
     at: new Date(ports.clock.now()).toISOString(),
     hancrafted: settings.version,
@@ -43,7 +49,7 @@ function emptyResult(request: ChecksRequest<NewChecksArgs>, basis: ChecksBasis):
     standIn: isStandIn(request, args.agent),
     model: args.model ?? null,
     effort: args.effort ?? null,
-    selected: runsOf(chosen).map(({ id }) => id),
+    selected: idsOf(chosen),
     notSelected: basis.set.cases.filter((each) => !chosen.includes(each)).map(({ id }) => id),
     complete: false,
     results: {},
@@ -54,10 +60,15 @@ async function newPlan(request: ChecksRequest<NewChecksArgs>): Promise<ChecksPla
   refuseExposedKey(request);
   const { ports, args, cwd } = request;
   const basis = checksBasis(request);
-  const result = emptyResult(request, basis);
+  const chosen = chosenOf(args, basis.set);
   refuseEffort(request, args);
   refuseHarness(request, args.agent);
-  await refuseClones(request, basis, result.selected);
+  await refuseClones(request, basis, idsOf(chosen));
+  if (chosen.length === basis.set.cases.length) {
+    const { agent, model = null, effort = null } = args;
+    await writeFallsBefore(request, basis, { score: 'checks', agent, model, effort });
+  }
+  const result = emptyResult(request, basis, chosen);
   const folder = dataFolder(ports.machine, projectOf(basis.config, cwd), 'scores');
   const name = `checks-${result.at.replace(/[:.]/g, '')}-${ports.machine.randomId().slice(0, 8)}.json`;
   return { ...basis, result, file: `${folder}/${name}` as AbsolutePath };
@@ -77,6 +88,8 @@ async function continuedPlan(request: ChecksRequest<ContinueChecksArgs>): Promis
   if (needed.length === 0) throw new Error(`${file} has no run and no grading left; --rescore reports it`);
   if (left.length > 0) refuseHarness(request, result.agent);
   await refuseClones(request, basis, needed);
+  if (left.length > 0 && result.notSelected.length === 0)
+    await writeFallsBefore(request, basis, { score: 'checks', ...result, startedAt: result.at });
   return { ...basis, result, file };
 }
 

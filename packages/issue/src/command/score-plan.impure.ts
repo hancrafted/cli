@@ -17,6 +17,7 @@ import { headCommit } from '../triage/commit.impure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
 import { under } from './propose.impure.ts';
+import { writeFallsBefore } from './score-standings.impure.ts';
 import type { ScoreBasis, Plan, ScoreRequest } from './score-command.types.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
@@ -121,6 +122,8 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
   const selected = selectedOf(args, basis);
   refuseEffort(request, args);
   await refuseAgent(request, basis, { agent: args.agent, codeAt: basis.set.codeAt });
+  if (args.only === undefined)
+    await writeFallsBefore(request, basis, { score: 'labels', ...args, effort: args.effort ?? null });
   const at = new Date(ports.clock.now()).toISOString();
   const name = `${at.replace(/[:.]/g, '')}-${ports.machine.randomId().slice(0, 8)}.json`;
   const result: ScoreResult = {
@@ -160,6 +163,8 @@ async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan>
   refuseOtherText(request, basis, result);
   if (leftIn(result).length === 0) throw new Error(`${file} has no case left to run; --rescore reports it`);
   await refuseAgent(request, basis, result);
+  if (result.notSelected?.length === 0)
+    await writeFallsBefore(request, basis, { score: 'labels', ...result, startedAt: result.at });
   return { ...basis, result, file };
 }
 

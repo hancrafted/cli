@@ -43,6 +43,12 @@ async function builtTickets(count: number) {
   return subject;
 }
 
+async function beyondTheList(count: number) {
+  const subject = await builtTickets(count);
+  for (let number = 20_000; number < 23_000; number++) subject.github.add(number, { labels: [] });
+  return subject;
+}
+
 const isReady = (subject: Subject, number: number): boolean =>
   subject.github.tickets.get(number)?.labels.includes('ready-for-agent') === true;
 
@@ -67,6 +73,16 @@ describe('success cases', () => {
     expect(actual.isDone).toBe(true);
     expect(Math.max(...actual.all)).toBeLessThanOrEqual(MOST_CALLS);
     expect(kindsIn(subject, 'ready')).toEqual(['earned']);
+  });
+
+  it('acts again after some runs beside built tickets that the list does not hold', async () => {
+    // ARRANGE
+    const subject = await beyondTheList(30);
+    // ACT
+    const actual = await writesUntilReady(subject, 30_000);
+    // ASSERT
+    expect(actual.isDone).toBe(true);
+    expect(Math.max(...actual.all)).toBeLessThanOrEqual(MOST_CALLS);
   });
 
   it('asks for the events of no built ticket again, also in a new process', async () => {
@@ -107,6 +123,19 @@ describe('failure cases', () => {
     expect(isReady(subject, 9000)).toBe(false);
     expect(out).toMatch(
       /ready behaves as on step 1, because \d+ changed tickets are still to be read: one run asks GitHub only so often, and the next run reads on/,
+    );
+  });
+
+  it('says that the part stays held when the tickets that the list does not hold take every call', async () => {
+    // ARRANGE
+    const subject = await beyondTheList(60);
+    await subject.run('summary', '--model', 'm1');
+    // ACT
+    const { out } = await triage(subject, 30_000);
+    // ASSERT
+    expect(isReady(subject, 30_000)).toBe(false);
+    expect(out).toMatch(
+      /ready behaves as on step 1, because \d+ changed tickets are still to be read, and this run had no call left for one: \d+ tickets are not among the newest 3,000, where the list of GitHub ends, so each costs a call in every run. The part stays held as long as that is so/,
     );
   });
 

@@ -1,7 +1,7 @@
 import { SCORES } from '../fixtures/triage-world.impure.ts';
 import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { ReplayResult } from './replay-result.types.ts';
+import type { ProposedRun, ReplayResult } from './replay-result.types.ts';
 import { answerWith, BUG_AFTER, BUG_BEFORE, CHECK, evidenceOf, isAfter, replaySet } from './testing/replay-set.pure.ts';
 import { afterReplay, replay, SOLVED_FILE } from './testing/replay-world.impure.ts';
 import type { Moment, Replayed, Script } from './testing/replay-world.types.ts';
@@ -11,6 +11,8 @@ const RUN = ['--clones', '/clones', '--model', 'm1'];
 const OTHER_CHECK = `${CHECK}\n`;
 
 const EXPOSED = { variables: { REQUESTY_API_KEY: 'sk-made-up' } };
+
+type Stored = Omit<ProposedRun, 'evidence'> & { readonly evidence: object };
 
 const resultOf = (actual: Replayed) => JSON.parse(actual.textOf('.json')) as ReplayResult;
 
@@ -351,6 +353,37 @@ describe('failure cases', () => {
     const actual = await afterReplay(first, '--rescore', { files: { [first.stored[0] ?? '']: text } });
     // ASSERT
     expect([actual.code, actual.err]).toEqual([2, expect.stringContaining(`unknown key "${Object.keys(more)[0]}"`)]);
+  });
+
+  const GONE = { quote: 'markdown check', script: 'exit 20' };
+
+  const LOST: readonly (readonly [string, (run: Stored) => Stored, string])[] = [
+    ['a check without its result', ({ check: _check, ...run }) => run, '.check: must be a map'],
+    ['a gone script without its result', ({ gone: _gone, ...run }) => run, '.gone: must be a map'],
+    [
+      'the result of a check that the agent did not offer',
+      (run) => ({ ...run, evidence: { ...run.evidence, check: { none: 'n' } } }),
+      ': unknown key "check"',
+    ],
+    [
+      'the result of a gone script that the agent did not offer',
+      (run) => ({ ...run, evidence: { ...run.evidence, gone: undefined } }),
+      ': unknown key "gone"',
+    ],
+  ];
+
+  it.each(LOST)('refuses a stored result with %s', async (_what, changed, expected) => {
+    // ARRANGE
+    const first = await replay({ evidence: () => evidenceOf({ gone: GONE }) });
+    const stored = resultOf(first);
+    const agent = changed(stored.results['case-02/old']?.agent as Stored);
+    const text = JSON.stringify({ ...stored, results: { ...stored.results, 'case-02/old': { agent } } });
+    // ACT
+    const whole = await afterReplay(first, '--rescore');
+    const actual = await afterReplay(first, '--rescore', { files: { [first.stored[0] ?? '']: text } });
+    // ASSERT
+    expect([whole.code, actual.code]).toEqual([0, 2]);
+    expect(actual.err).toContain(`result.results.case-02/old.agent${expected}`);
   });
 
   it('refuses a stored result with an unknown shape', async () => {

@@ -60,7 +60,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
 - A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
-- You took back a move of the same part that triage made since a bar of that part was first met, also before the present `since` or before a change of the bar: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you [lift it](read-and-overrule-decisions.md#lift-a-part-again). The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
+- You took back a move of the same part that [counts for it](read-and-overrule-decisions.md#what-is-written-down), also one from before the present `since` or before a change of the bar: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you lift it. [Lift a part again](read-and-overrule-decisions.md#lift-a-part-again) says which older moves count no more after that. The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
 
 To find that, triage [reads the older tickets that changed](#what-triage-reads-of-older-tickets).
 
@@ -80,13 +80,15 @@ A ticket that carries the labels of two states is not triaged. A run that names 
 
 ### What triage reads of older tickets
 
-To find what you took back, a run with `--write` lists the tickets once, with the time of the last change of each. It reads the events only of those tickets that it decided since a bar of the part was first met, that changed after its last write and that it has not read since that change. It keeps them in the folder [`events/`](read-and-overrule-decisions.md#records). With 40 own moves of which 3 changed, these are 4 to 7 calls.
+To find what you took back, a run with `--write` lists the tickets once, with the time of the last change of each. It reads the events only of those tickets that it decided since the time from which [decisions count for the part](read-and-overrule-decisions.md#what-is-written-down), that changed after its last write and that it has not read since that change. It keeps them in the folder [`events/`](read-and-overrule-decisions.md#records). With 40 own moves of which 3 changed, these are 4 to 7 calls.
 
 For each ticket that it triages, a run asks GitHub at most 60 times, and at most 8 times at the same moment. Only a ticket on which more than 40 people wrote needs more, one call for each of them. When more older tickets changed than fit in, the part is held, the output says how many are still to be read, and the next run reads on. So a part on step 2 can need several runs before it acts when many tickets were decided. A fall that was found among those already read counts at once.
 
 `summary` has no such limit. One `summary` reads each ticket with a record and all events that changed, and only `summary` counts the row of a `confirmed` bar. After many tickets changed, run it once, so that the next run with `--write` finds the events read.
 
-The list holds the newest 3,000 tickets. An older one costs one more call in each run. GitHub changes the time of the last change with each closing, reopening, label and comment. For a pull request that is linked to a ticket only after its closing this is not certain, so triage can miss such a late link.
+The list holds the newest 3,000 tickets. An older one that triage decided costs one call in each run, because only its own reading tells when it changed. Its events are kept as those of the others. When these older tickets alone use up the calls of a run, a later run cannot read on either: the part stays held, also after a `summary`, and the output says how many tickets are the cause. Triage does not guess that they are unchanged, because it would then act on a ticket that you perhaps took back.
+
+GitHub changes the time of the last change with each closing, reopening, label and comment. For a pull request that is linked to a ticket only after its closing this is not certain, so triage can miss such a late link.
 
 ## What the comment shows
 

@@ -6,7 +6,11 @@ import type { Tracker } from './tracker.types.ts';
 
 const at = (second: number): string => `2026-12-30T10:00:${String(second).padStart(2, '0')}Z`;
 
-function trackerWith(changed: Record<string, number>, listed = Object.keys(changed)) {
+function trackerWith(
+  changed: Record<string, number>,
+  listed = Object.keys(changed),
+  duringEvents: () => Promise<unknown> = async () => undefined,
+) {
   const asked: string[] = [];
   const stateOf = (id: string) => ({ id, updatedAt: at(changed[id] ?? 0) }) as TicketState;
   const tracker = {
@@ -20,6 +24,7 @@ function trackerWith(changed: Record<string, number>, listed = Object.keys(chang
     },
     async eventsWithChanges(id: string) {
       asked.push(`events ${id}`);
+      await duringEvents();
       return [];
     },
   } as unknown as Tracker;
@@ -103,6 +108,73 @@ describe('edge cases', () => {
       ['2', '2'],
       ['list', 'read 2'],
     ]);
+  });
+
+  it.each([
+    ['nothing changed', 1, ['list', 'read 2']],
+    ['it changed', 3, ['list', 'read 2', 'events 2']],
+  ])('asks for the events of a ticket that the list does not hold again only when %s', async (_name, second, calls) => {
+    // ARRANGE
+    const changed: Record<string, number> = { 1: 9, 2: 1 };
+    const { asked, readerNow } = trackerWith(changed, ['1']);
+    await readerNow().events('2');
+    asked.length = 0;
+    changed[2] = second;
+    // ACT
+    await readerNow().events('2');
+    // ASSERT
+    expect(asked).toEqual(calls);
+  });
+
+  it('takes the time of each ticket that it read for the newest that GitHub showed', async () => {
+    // ARRANGE
+    const { asked, readerNow } = trackerWith({ 1: 1, 2: 5, 3: 9 }, ['1']);
+    const reader = readerNow();
+    for (const id of ['2', '3']) await reader.state(id);
+    for (const id of ['2', '3']) await reader.events(id);
+    asked.length = 0;
+    // ACT
+    for (const id of ['2', '3']) await readerNow().events(id);
+    // ASSERT
+    expect(asked.filter((call) => call.startsWith('events'))).toEqual(['events 3']);
+  });
+
+  it.each([
+    ['tickets that the list does not hold took every call', ['1'], 3],
+    ['the list holds every ticket', ['1', '2', '3', '4'], 0],
+  ])('says how many tickets stop it from reading on when %s', async (_name, listed, expected) => {
+    // ARRANGE
+    const { readerNow } = trackerWith({ 1: 9, 2: 1, 3: 1, 4: 1 }, listed);
+    const reader = readerNow(3);
+    for (const id of ['2', '3']) await reader.state(id);
+    // ACT
+    await settledEach(['2', '3', '4'].map((id) => reader.events(id)));
+    // ASSERT
+    expect(reader.stoppedBy()).toBe(expected);
+  });
+
+  it('names no ticket that stops it when it kept the events of one, because the next run then reads on', async () => {
+    // ARRANGE
+    const { readerNow } = trackerWith({ 1: 9, 2: 1, 3: 1 }, ['1']);
+    const reader = readerNow(5);
+    await reader.events('2');
+    // ACT
+    const actual = await settledEach([reader.events('3')]);
+    // ASSERT
+    expect([actual, reader.leftOver(), reader.stoppedBy()]).toEqual([[false], ['3'], 0]);
+  });
+
+  it('keeps no events when a newer change is seen only while they are read', async () => {
+    // ARRANGE
+    const others: (() => Promise<unknown>)[] = [];
+    const { asked, readerNow } = trackerWith({ 2: 1, 3: 9 }, ['2'], async () => others.pop()?.());
+    const reader = readerNow();
+    others.push(() => reader.state('3'));
+    await reader.events('2');
+    // ACT
+    await readerNow().events('2');
+    // ASSERT
+    expect(asked.filter((call) => call === 'events 2')).toHaveLength(2);
   });
 
   it.each([

@@ -47,8 +47,19 @@ export const isEarnedOnlyBefore = (facts: PartFacts, part: string): boolean =>
 export const isEarnedAnew = (facts: PartFacts, part: string): boolean =>
   firstEarned(facts, part) !== standingEarned(facts, part);
 
-export const watchedFrom = (facts: PartFacts, part: string): string =>
-  firstEarned(facts, part)?.at ?? sinceOf(facts, part);
+const watchOf = ({ at, proof }: Earned): string => (proof.tickets === undefined ? proof.from : at);
+
+export function watchedFrom(facts: PartFacts, part: string): string {
+  const [earliest] = [firstEarned(facts, part), standingEarned(facts, part)]
+    .flatMap((earned) => (earned === undefined ? [] : [watchOf(earned)]))
+    .toSorted((left, right) => Date.parse(left) - Date.parse(right));
+  return earliest ?? sinceOf(facts, part);
+}
+
+export const isScoredNext = (facts: PartFacts, part: string): boolean =>
+  facts.beforeScore !== undefined &&
+  barOf(facts, part).score === facts.beforeScore &&
+  (firstEarned(facts, part) !== undefined || facts.brokenEntries.length > 0);
 
 export function isSwitchedOn(facts: PartFacts, part: string): boolean {
   const earned = standingEarned(facts, part);

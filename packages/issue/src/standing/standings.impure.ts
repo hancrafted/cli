@@ -4,24 +4,32 @@ import type { OwnMove, Settled } from '../evidence/move.types.ts';
 import { settledMoves } from '../evidence/settled-moves.impure.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { dueEntry, proofOf } from './due-entry.pure.ts';
-import { isEarnedAnew, isEarnedOnlyBefore, isSwitchedOn, lastFall, watchedFrom } from './in-ledger.pure.ts';
+import {
+  isEarnedAnew,
+  isEarnedOnlyBefore,
+  isScoredNext,
+  isSwitchedOn,
+  lastFall,
+  watchedFrom,
+} from './in-ledger.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
 import { barOf, NOTHING_SEEN, partOf, seenOf } from './part-of.pure.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
 import type { TicketsAsked } from './read-tickets.types.ts';
-import { standingsOf } from './standing-of.pure.ts';
+import { standingsOf, unsureParts } from './standing-of.pure.ts';
 import type { PartFacts, JudgedParts, PartSeen, PartsAsked } from './standing.types.ts';
 
 const NOT_READ = 'the tracker was not read';
 
 function factsBefore(given: PartsAsked): PartFacts {
-  const { config, version, bars, measured, setHashes, problems, records } = given;
+  const { config, version, bars, measured, setHashes, problems, records, beforeScore } = given;
   const { entries, unreadable: brokenEntries } = given.ledger.read();
   const read = { unreadable: records.unreadable, entries, brokenEntries };
-  return { config, version, bars, measured, setHashes, problems, ...read, seen: {} };
+  return { config, version, bars, measured, setHashes, problems, beforeScore, ...read, seen: {} };
 }
 
 function isWatched({ withProgress = false }: PartsAsked, facts: PartFacts, part: string): boolean {
+  if (isScoredNext(facts, part)) return true;
   if (isEarnedOnlyBefore(facts, part)) return withProgress || proofOf(facts, part) !== undefined;
   return isSwitchedOn(facts, part) || (withProgress && partOf(facts, part).step === 2);
 }
@@ -83,8 +91,9 @@ async function settledToo({ config, records, reader, alsoSettle = [] }: PartsAsk
 export async function judgeParts(given: PartsAsked): Promise<JudgedParts> {
   const before = factsBefore(given);
   const seen = await readParts(given, before);
-  const leftOver = given.reader?.leftOver().length ?? 0;
-  const { written, ...facts } = writtenDown(given, { ...before, seen, leftOver });
+  const [leftOver, stoppedBy] = [given.reader?.leftOver().length, given.reader?.stoppedBy()];
+  const { written, ...facts } = writtenDown(given, { ...before, seen, leftOver, stoppedBy });
   const settled = [...Object.values(seen).flatMap((each) => each.settled), ...(await settledToo(given))];
-  return { standings: standingsOf(facts), settled, written, brokenEntries: before.brokenEntries };
+  const { brokenEntries } = before;
+  return { standings: standingsOf(facts), settled, written, unsure: unsureParts(facts), brokenEntries };
 }

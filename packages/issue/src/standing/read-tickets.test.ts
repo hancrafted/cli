@@ -57,6 +57,7 @@ function given(tickets: Readonly<Record<string, Old>>, failing: readonly string[
     state: (id: string) => answer(`state ${id}`, stateOf(id, tickets[id] ?? {})),
     events: (id: string) => answer(`events ${id}`, eventsOf(tickets[id] ?? {})),
     leftOver: () => [],
+    stoppedBy: () => 0,
   };
   const decisions = Object.entries(tickets).flatMap(([id, old]) => decisionsOf(id, old));
   const records: Records = { decisions, intents: [], unreadable: [] };
