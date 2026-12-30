@@ -6,7 +6,10 @@ const SIGN_IN_HINT = 'gh auth login';
 
 const NO_SUCH_TICKET = 'Could not resolve to an';
 
-const CLEAR_REFUSAL = /HTTP 4(?!08)\d\d|GraphQL: (?!Something went wrong)|'.+' not found/;
+const CLEAR_REFUSAL =
+  /HTTP 4(?!08)\d\d|'.+' not found|GraphQL: .*(?:Resource not accessible by|does not have the correct permissions|Could not resolve to)/;
+
+const PERHAPS_CARRIED_OUT = 'Something went wrong';
 
 interface Asked {
   readonly id: string;
@@ -21,7 +24,9 @@ export const noAnswer = ({ timedOut }: ProcessResult, limitSeconds: number): str
   timedOut === true ? `gh did not answer within ${limitSeconds} seconds` : undefined;
 
 export const isClearRefusal = (result: ProcessResult): boolean =>
-  result.timedOut !== true && (notSignedIn(result) || CLEAR_REFUSAL.test(result.stderr));
+  result.timedOut !== true &&
+  !result.stderr.includes(PERHAPS_CARRIED_OUT) &&
+  (notSignedIn(result) || CLEAR_REFUSAL.test(result.stderr));
 
 export function githubProblem(result: ProcessResult, { id, repository, limitSeconds }: Asked): string | undefined {
   const late = noAnswer(result, limitSeconds);
