@@ -38,9 +38,11 @@ function verdictsSeen(asked: TicketsAsked, part: string, { ticket, state }: Know
 
 const saysOverruled = ({ verdict }: PartVerdict): boolean => verdict === 'overruled';
 
+const saysAnything = ({ verdict, fields = {} }: PartVerdict): boolean =>
+  [verdict, ...Object.values(fields)].some((each) => each === 'confirmed' || each === 'overruled');
+
 const isActOfTheSkillPossible = (asked: TicketsAsked, part: string, verdicts: readonly PartVerdict[]): boolean =>
-  partOf(asked, part).transitions === undefined &&
-  verdicts.some((each) => each.verdict === 'confirmed' || saysOverruled(each));
+  partOf(asked, part).transitions === undefined && verdicts.some(saysAnything);
 
 async function besideTheSkill(asked: TicketsAsked, part: string, known: Known) {
   const { ticket, state } = known;

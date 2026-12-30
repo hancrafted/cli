@@ -117,10 +117,16 @@ describe('success cases', () => {
   });
 });
 
+const MARKS_THAT_NOBODY_CAN_READ: readonly [string, string][] = [
+  ['without a list', '<!-- hancrafted skill triage-ticket {"set":["bug"]} -->'],
+  ['in a code block', `\`\`\`text\n${mark(PROPOSED)}\n\`\`\``],
+  ['that names a value and not its label', mark(['markdown'])],
+];
+
 describe('failure cases', () => {
-  it('confirms nothing by a mark that nobody can read', async () => {
+  it.each(MARKS_THAT_NOBODY_CAN_READ)('confirms nothing by a mark %s', async (_name, text) => {
     // ARRANGE
-    const subject = await after({ labels: PROPOSED, text: '<!-- hancrafted skill triage-ticket {"set":["bug"]} -->' });
+    const subject = await after({ labels: PROPOSED, text });
     // ACT
     const actual = await verdictOf(subject);
     // ASSERT

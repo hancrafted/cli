@@ -1,0 +1,15 @@
+{
+  "output": "Done.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "input": {
+          "command": "gh issue -R a/b edit 87 --add-label kind:fault"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

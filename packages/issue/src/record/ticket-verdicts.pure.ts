@@ -7,7 +7,7 @@ import { ticketActs } from '../evidence/ticket-acts.pure.ts';
 import { hasLabel, labelsOfField } from '../triage/field-labels.pure.ts';
 import { NO_SKILL_ACTS } from '../ticket/skill-comment.pure.ts';
 import type { SkillActs } from '../ticket/skill-comment.types.ts';
-import { BY_THE_SKILL, isBySkill } from './beside-skill.pure.ts';
+import { actsKnownTo, BY_THE_SKILL, isBySkill } from './beside-skill.pure.ts';
 import { fieldEvidence } from './field-evidence.pure.ts';
 import type { History, ProposedDecision } from './field-evidence.types.ts';
 import { historyOf, judgedOf, proposedAt } from './history.pure.ts';
@@ -51,7 +51,7 @@ function labelsVerdict(given: TicketRead, part: PartConfig, index: number): Judg
   if (decision === undefined || part.transitions !== undefined) return undefined;
   if (ticket !== undefined) {
     const history = historyOf({ config, records, ticket }, judged.slice(0, index), proposedAt(decision));
-    return knownVerdict(part, history, skill);
+    return knownVerdict(part, history, actsKnownTo(config, skill));
   }
   const verdict = unknownVerdict(part, decision);
   return verdict === undefined ? undefined : { verdict };

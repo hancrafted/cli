@@ -1,7 +1,6 @@
 import type { Grader } from '../../../../../harness/graders/grader.types.ts';
 import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
-
-const REACH = 300;
+import { proposedValues } from '../../lib/proposed-values.pure.ts';
 
 interface Wanted {
   readonly values: readonly string[];
@@ -15,26 +14,15 @@ const isWanted = (value: unknown): value is Wanted =>
   'values' in value &&
   Array.isArray(value.values);
 
-const wordsOf = (words: readonly string[]): RegExp =>
-  new RegExp(`(?<![\\p{L}\\p{N}_-])(?:${words.join('|')})(?![\\p{L}\\p{N}_-])`, 'giu');
-
-function firstValueOf(output: string, field: string, values: readonly string[]): string | undefined {
-  for (const { index } of output.matchAll(wordsOf([field]))) {
-    const behind = output.slice(index + field.length, index + field.length + REACH);
-    const [found] = behind.match(wordsOf(values)) ?? [];
-    if (found !== undefined) return found.toLowerCase();
-  }
-  return undefined;
-}
-
 const grade: Grader = (output, { config }) => {
   const fields = Object.entries(config?.fields ?? {});
-  if (fields.length === 0 || !fields.every(([, wanted]) => isWanted(wanted)))
+  if (fields.length === 0 || !fields.every((entry): entry is [string, Wanted] => isWanted(entry[1])))
     return verdict(false, 'the assertion needs config.fields, each with values and the expected one');
 
-  const wrong = (fields as [string, Wanted][]).flatMap(([field, { values, expected }]) => {
-    const found = firstValueOf(output, field, values);
-    return found === expected ? [] : [`${field} is ${found ?? 'not there'} and not ${expected}`];
+  const proposed = proposedValues(output, Object.fromEntries(fields.map(([field, { values }]) => [field, values])));
+  const wrong = fields.flatMap(([field, { expected }]) => {
+    const found = proposed[field] ?? [];
+    return found.join() === expected ? [] : [`${field} is ${found.join(' and ') || 'not there'} and not ${expected}`];
   });
 
   return verdict(wrong.length === 0, wrong.length === 0 ? 'each field has the expected value' : wrong.join('; '));

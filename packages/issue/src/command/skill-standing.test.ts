@@ -51,7 +51,41 @@ const ACTS_ON_A_ROW: readonly [string, (subject: Subject, number: number) => voi
   ['does not meet the bar with labels that the skill set', bySkill, 0],
 ];
 
+const KEEPS: WorldChanges = { tweak: withBars({ labels: { score: 'labels', keeps: { of: 2, least: 1 } } }) };
+
+const only =
+  (mark: string | undefined) =>
+  ({ github }: Subject, number: number): void => {
+    github.relabel(number, { add: 'bug' });
+    const ticket = github.tickets.get(number);
+    if (ticket && mark !== undefined) github.say(ticket, 'maintainer', mark);
+  };
+
+const overruled = ({ github }: Subject, number: number): void => github.relabel(number, { add: 'feature' });
+
+async function typeOnStepTwo(subject: Subject) {
+  subject.configure(onStep(2, KEEPS));
+  const { parts } = await summaryOf(subject, ...M1);
+  const type = parts.labels?.overruled.find(({ field }) => field === 'type');
+  return { overruled: type?.overruled, of: type?.of, fallen: parts.labels?.fallen?.why };
+}
+
+const ONE_LABEL_OF_TWO: readonly [string, (subject: Subject, number: number) => void, number][] = [
+  ['counts the field that a person labelled while the other is open', only(undefined), 2],
+  ['counts no field that the skill labelled while the other is open', only(mark(['bug'])), 0],
+  ['counts no field on a ticket whose mark nobody can read', only('<!-- hancrafted skill triage-ticket'), 0],
+];
+
 describe('success cases', () => {
+  it.each(ONE_LABEL_OF_TWO)('%s', async (_name, act, expected) => {
+    // ARRANGE
+    const subject = await decided(onStep(1, KEEPS), TWO, act);
+    // ACT
+    const actual = await typeOnStepTwo(subject);
+    // ASSERT
+    expect(actual).toEqual({ overruled: 0, of: expected, fallen: undefined });
+  });
+
   it.each(ACTS_ON_A_ROW)('%s', async (_name, act, expected) => {
     // ARRANGE
     const subject = await decided(onStep(1, ROW), TWO, act);
@@ -63,6 +97,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('still falls back when the skill labelled newer tickets than those that a person overruled', async () => {
+    // ARRANGE
+    const act = (subject: Subject, number: number) =>
+      (TWO.includes(number) ? overruled : only(mark(['bug'])))(subject, number);
+    const subject = await decided(onStep(1, KEEPS), [...TWO, 22, 23], act);
+    // ACT
+    const actual = await typeOnStepTwo(subject);
+    // ASSERT
+    expect(actual).toMatchObject({ overruled: 2, of: 2 });
+    expect(actual.fallen).toContain('type: 2 of the last 2 decisions were overruled');
+  });
+
   it('lets no mark of a stranger hide that a person overruled a decision', async () => {
     // ARRANGE
     const forged = (subject: Subject, number: number) => {

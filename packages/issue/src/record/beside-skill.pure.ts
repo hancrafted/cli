@@ -1,4 +1,4 @@
-import type { FieldConfig } from '../config/config.types.ts';
+import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
 import type { SkillActs } from '../ticket/skill-comment.types.ts';
 import { hasLabel, labelsOfField } from '../triage/field-labels.pure.ts';
 import type { FieldEvidence, Verdict } from './verdict.types.ts';
@@ -17,6 +17,14 @@ const anyIn = (labels: readonly string[], wanted: readonly string[]): boolean =>
 
 const without = (labels: readonly string[], others: readonly string[]): readonly string[] =>
   labels.filter((label) => !hasLabel(others, label));
+
+const isLabelOf = ({ fields }: TriageConfig, label: string): boolean =>
+  Object.values(fields).some((field) => labelsOfField(field, [label]).length > 0);
+
+export function actsKnownTo(config: TriageConfig, skill: SkillActs): SkillActs {
+  const named = [...skill.said.set, ...skill.said.removed];
+  return { ...skill, isUnreadable: skill.isUnreadable || !named.every((label) => isLabelOf(config, label)) };
+}
 
 function isConfirmedBySkill({ field, evidence: { present }, types, skill: { said, isUnreadable } }: Judged): boolean {
   const removed = without(labelsOfField(field, said.removed), present);

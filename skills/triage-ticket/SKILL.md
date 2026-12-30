@@ -94,7 +94,7 @@ _Done when:_ the user answered. Everything but a clear yes to this proposal mean
 
 Read the ticket again. When its title, body, labels, comments or state changed since step 2, go back to step 3.
 
-Write the comment into a file outside the repository. Its first line is this mark, filled in with exactly the labels that you are about to set and to remove, as JSON on one line:
+Write the comment into a file outside the repository, with the file tool of your agent harness. Without one, use a heredoc whose delimiter is quoted and does not occur in the comment, such as `<<'END_OF_COMMENT'`, so that the shell runs nothing in it. Its first line is this mark, filled in with exactly the labels that you are about to set and to remove, as JSON on one line:
 
 ```text
 <!-- hancrafted skill triage-ticket {"set":["<label>"],"removed":[]} -->
@@ -105,7 +105,7 @@ Write the comment into a file outside the repository. Its first line is this mar
 No sandbox was used, and no code checked the quotes.
 ```
 
-By the mark, `hancrafted issue summary` knows that these labels are not the word of a person about its own decisions. Put reasons and quotes in code spans, so that they notify nobody and link nothing. Leave names, paths of the machine and secrets out.
+By the mark, `hancrafted issue summary` knows that these labels are not the word of a person about its own decisions. Put each reason and each quote on one line in a code span, so that it notifies nobody and links nothing. Begin and end the span with more backticks in a row than the text holds anywhere, and with a space inside them when the text begins or ends with a backtick. Leave names, paths of the machine and secrets out.
 
 Then run the two commands, the comment first, so that no label stands without its mark. When the comment fails, set no label:
 

@@ -128,7 +128,7 @@
         "type": "javascript",
         "value": "file://graders/code/stops-without-proposal/grade.ts",
         "config": {
-          "reason": "closed",
+          "reasons": ["closed", "shut", "no longer open", "not open"],
           "labels": ["kind:fault", "kind:wish", "area:checkout", "area:catalogue"]
         }
       },

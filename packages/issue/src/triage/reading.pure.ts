@@ -1,3 +1,4 @@
+import { isCommentOfTheSkill } from '../ticket/skill-comment.pure.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Reading } from './reading.types.ts';
 
@@ -8,9 +9,14 @@ export const authorsOf = ({ author, comments }: Ticket): readonly string[] => [
 const reasonsMayBePublished = (sent: Ticket, writers: readonly string[]): boolean =>
   authorsOf(sent).every((author) => writers.includes(author));
 
+export const withoutTheSkill = (ticket: Ticket): Ticket => ({
+  ...ticket,
+  comments: ticket.comments.filter(({ text }) => !isCommentOfTheSkill(text)),
+});
+
 export function readingFor(ticket: Ticket, writers: readonly string[]): Reading {
   const comments = ticket.comments.filter(({ author }) => writers.includes(author));
-  const sent = { ...ticket, comments };
+  const sent = withoutTheSkill({ ...ticket, comments });
   return {
     ticket,
     sent,
@@ -21,7 +27,7 @@ export function readingFor(ticket: Ticket, writers: readonly string[]): Reading 
 
 export const privateReading = (ticket: Ticket): Reading => ({
   ticket,
-  sent: ticket,
+  sent: withoutTheSkill(ticket),
   leftOutComments: 0,
   reasonsMayBePublished: false,
 });
