@@ -3,9 +3,8 @@ import type { Triaged } from '../triage/run-triage.types.ts';
 import type { AgentRun, CaseRun, Measured, ScoreResult } from './score.types.ts';
 
 function runFailed(answer: AgentAnswer | undefined): boolean {
-  if (answer === undefined) return true;
-  if (answer.timedOut) return answer.modelAnswered === false;
-  return answer.exitCode !== 0 || answer.output.startsWith('error: ');
+  if (answer === undefined || answer.modelAnswered === false) return true;
+  return !answer.timedOut && (answer.exitCode !== 0 || answer.failure !== undefined);
 }
 
 function measuredIn(answer: AgentAnswer | undefined): Measured {

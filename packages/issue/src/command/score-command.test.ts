@@ -231,6 +231,24 @@ describe('failure cases', () => {
     expect(resultOf(actual)).toMatchObject({ complete: false });
   });
 
+  it.each([
+    ['alone', ''],
+    ['after an object that is no proposal', '{"a":1} '],
+  ])('names a brace that is never closed %s for the case', async (_where, before) => {
+    // ARRANGE
+    const answer = (task: AgentTask) => {
+      const good = answerFor(RIGHT, task);
+      return titleIn(task.message) === 'Tidy the workflow' ? { output: `${before}a { b\n${good.output}` } : good;
+    };
+    const expected =
+      '- [case-03](https://github.com/octocat/tools/issues/30): read the answer: a brace, or a quotation mark in braces, is never closed';
+    // ACT
+    const actual = await score({ answer });
+    // ASSERT
+    expect(actual.out).toContain(expected);
+    expect(resultOf(actual)).toMatchObject({ results: { 'case-03': { agent: { kind: 'refused' } } } });
+  });
+
   const RUN = ['--model', 'm'];
 
   const REFUSED: readonly (readonly [string, World, string])[] = [
@@ -463,7 +481,9 @@ describe('edge cases', () => {
 
   const ENDINGS: readonly (readonly [string, Partial<AgentAnswer>, string])[] = [
     ['another exit code', noQuota(), 'run-failed'],
-    ['an error of the CLI', { output: 'error: You are signed out' }, 'run-failed'],
+    ['an error of the agent with code 0', { failure: 'quota exceeded' }, 'run-failed'],
+    ['silence of the model with code 0', { output: '', modelAnswered: false, stderr: 'quota exceeded' }, 'run-failed'],
+    ['an answer that starts like an error', { output: 'error: I cannot decide.' }, 'refused'],
     ['a timeout before the model said anything', { timedOut: true, modelAnswered: false }, 'run-failed'],
     ['a triage of more than 10 minutes', { timedOut: true, modelAnswered: true }, 'refused'],
     ['a timeout that tells nothing about the model', { timedOut: true }, 'refused'],
@@ -473,8 +493,9 @@ describe('edge cases', () => {
   it.each(ENDINGS)('stores %s as its own kind', async (_what, answer, kind) => {
     // ARRANGE
     const expected = { results: { 'case-01': { agent: { kind } } } };
+    const answered = (task: AgentTask) => ({ ...answerFor(RIGHT, task), ...answer });
     // ACT
-    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01'], answer: () => answer });
+    const actual = await score({ argv: ['--model', 'm', '--only', 'case-01'], answer: answered });
     // ASSERT
     expect(resultOf(actual)).toMatchObject(expected);
   });

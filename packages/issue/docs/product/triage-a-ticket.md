@@ -61,7 +61,7 @@ The command refuses the whole config, with each problem and its path, for an unk
 
 ## What is refused
 
-The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. It prints a proposal only when all of this holds, and otherwise lists every problem:
+The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. A refusal names such a brace. It prints a proposal only when all of this holds, and otherwise lists every problem:
 
 - There is no key besides `fields`. A `state` in particular is refused, because code decides the state.
 - Each field of the config is there, and there is no other field and no other value.

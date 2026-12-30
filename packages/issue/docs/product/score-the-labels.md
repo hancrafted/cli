@@ -46,8 +46,8 @@ A field is right when each label that must be there is named and no label is nam
 
 A case without a proposal is one of two kinds:
 
-- **A refused answer.** The proposal is not valid, or the triage took longer than 10 minutes. This is a result of the agent. It stays wrong and never runs again.
-- **A failure of the run itself.** The CLI did not start, ended with another code than 0, reported an error such as a used-up quota or a missing sign-in, or timed out before the model said anything. This says nothing about the agent, so `--continue` runs the case again.
+- **A refused answer.** The proposal is not valid, or the triage took longer than 10 minutes. This is a result of the agent. It stays wrong and never runs again. When [a brace that is never closed](triage-a-ticket.md#what-is-refused) hid the answer, the report says so for the case.
+- **A failure of the run itself.** The CLI did not start, ended with another code than 0, reported an error such as a used-up quota or a missing sign-in, also with code 0, or ended or timed out before the model said anything. This says nothing about the agent, so `--continue` runs the case again.
 
 ## What each line of the scores shows
 

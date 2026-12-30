@@ -86,26 +86,30 @@ describe('edge cases', () => {
       answered: true,
     },
   ] as const)(
-    'says for $agent that timed out after $after whether the model answered',
+    'says for $agent after $after whether the model answered, for a timeout and for an end with code 0',
     async ({ agent, stdout, answered }) => {
       // ARRANGE
-      const stopped = { code: null, stdout, stderr: '', milliseconds: 1, timedOut: true };
-      const ports = memoryPorts({ respond: () => stopped });
+      const ended = { stdout, stderr: '', milliseconds: 1 };
+      const stopped = memoryPorts({ respond: () => ({ ...ended, code: null, timedOut: true }) });
+      const finished = memoryPorts({ respond: () => ({ ...ended, code: 0 }) });
 
       // ACT
-      const answer = await hostAgentHarness(ports).run({ ...TASK, agent });
+      const answers = [
+        await hostAgentHarness(stopped).run({ ...TASK, agent }),
+        await hostAgentHarness(finished).run({ ...TASK, agent }),
+      ];
 
       // ASSERT
-      expect(answer.modelAnswered).toBe(answered);
+      expect(answers.map((answer) => answer.modelAnswered)).toEqual([answered, answered]);
     },
   );
 
-  it('says nothing about the model for a run that ended by itself', async () => {
+  it('says nothing about the model for an agent CLI whose stream does not show it', async () => {
     // ARRANGE
     const ports = memoryPorts();
 
     // ACT
-    const answer = await hostAgentHarness(ports).run(TASK);
+    const answer = await hostAgentHarness(ports).run({ ...TASK, agent: 'codex' });
 
     // ASSERT
     expect(answer).not.toHaveProperty('modelAnswered');
