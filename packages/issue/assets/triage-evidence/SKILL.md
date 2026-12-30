@@ -35,7 +35,17 @@ Every other code, 0 and 1 included, means that the check itself broke. A crash o
 
 Somebody else will solve the ticket without seeing your check, in their own way. Test behaviour or facts that the ticket itself fixes: commands, outputs, exit codes, files or names that the ticket states. Do not depend on names, wording or a structure that you made up. Check the main point of the ticket, not every detail.
 
-The script runs from the root of the repository, ends within 2 minutes and leaves the repository unchanged. It has no network and no name lookup, and no server can listen, not even on `localhost`: a test that starts a server makes the check unusable. It can read only its copy and the programs of the system. Make scratch files with `mktemp "$TMPDIR/name.XXXX"`. Do not hide a failure with `|| true`: what the sandbox refuses is seen and makes the check unusable.
+The script runs from the root of the repository, ends within 2 minutes and leaves the repository unchanged. It can read only its copy and the programs of the system. Make scratch files with `mktemp "$TMPDIR/name.XXXX"`.
+
+Each of these makes the check unusable, also when the script hides the failure, for example with `|| true`:
+
+- The network, a name lookup, or a server that listens, also on `localhost`. So choose no test that starts one.
+- A path below `/Users` outside the copy, also when the script only asks for it with `test -e` or `stat`. `~` is a folder inside the copy and is fine.
+- `ps`, `top`, `crontab`, `su` and every other program that runs as another user, and `sandbox-exec`.
+- A look at other processes or at their environment.
+- A lock or a pool of `multiprocessing` in `python3`.
+
+Your own run of the script does not show these, so look for them in the script and in what it starts.
 
 The script, `covers` and the output are published with the ticket. Print only what shows the result, and nothing about the machine, the user or the environment, such as the home folder or the output of `env`.
 

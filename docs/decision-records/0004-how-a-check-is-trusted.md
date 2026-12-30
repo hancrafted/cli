@@ -1,6 +1,6 @@
 ---
 title: How a check is trusted
-description: Why the result of an untrusted check script counts only after two clean runs, a marker and an unbroken row of our own refusals in the log of macOS, how often a hidden attempt was trusted with and without the row, what the row costs, which private interfaces this rests on and what stays unseen. Read it before you change how a check runs, trust its result without a person, or remove one of its guards.
+description: Why the result of an untrusted check script counts only after two runs without a refusal, a marker and an unbroken row of our own refusals in the log of macOS, which rules make silent refusals show, how many hidden attempts were tried against it, which private interfaces this rests on and what stays unseen. Read it before you change how a check runs, trust its result without a person, or remove one of its guards.
 type: technical-decision
 status: accepted
 ---
@@ -11,7 +11,7 @@ status: accepted
 
 An agent of triage writes a check: a script that shows whether a claim of a ticket holds. The agent read text of a stranger, so the script is untrusted too. It runs in the sandbox of [an isolated run](../product/run-an-agent-isolated.md), without any host. A forbidden act therefore fails. But a script can hide the failure, for example with `|| true`, and end with the code that means "shown". Its result then says nothing, because the script did not see what it claims to have seen.
 
-So `hancrafted` has to notice a refusal that the script does not tell. macOS writes each refusal of the sandbox to its log, and `log stream` shows it live. The log is no complete record: a line can get lost.
+So `hancrafted` has to notice a refusal that the script does not tell. macOS writes most refusals of the sandbox to its log, and `log stream` shows them live. The log is no complete record: some kinds of refusal never appear, a long or odd name makes a line illegible, and a line can get lost.
 
 Options:
 
@@ -21,71 +21,67 @@ Options:
 
 ## Decision
 
+The rule above all others: whatever the log gives that `hancrafted` cannot read, place or finish counts against every run that goes on at that moment. A run is clean only by what was read, never by what was dropped.
+
 1. A script runs twice, each time in a fresh clone of the prepared copy. Its result is `trusted` only when both runs end in time with the same exit code, no refusal shows, the marker shows after each run, and the control row has no gap around each run.
 2. The second run starts at least 2 seconds after the end of the first one.
 3. Each deny rule carries a random tag of its run. A refusal with this tag makes the result `unusable`, and the report names the operation, the target and the program.
-4. The control row is one process for each prepared copy. It starts before the first check and ends with `close()`. It pauses 2 ms after each refusal, and each refusal has a new number. The process tells `hancrafted` the number and the time of each one. The row has no gap when every number from 300 ms before the start of the run to 300 ms after its end shows in the log, and no two follow each other after more than 50 ms.
-5. The row is made by the program that runs `hancrafted`: `node` in this repository, the compiled binary in a release, which runs a few lines of its own with `BUN_BE_BUN=1`. It must not be a program of macOS, because a row by `perl` did not help. It has its own sandbox and its own tag, and a number counts only from the process that `hancrafted` started.
-6. A run whose marker does not show, or whose row has a gap, is repeated, at most three times in all. After that the result is `unusable`. When the row does not start, every result is `unusable`. No missing answer ever counts as `trusted`.
-7. macOS cuts a message whose path has more than about 900 characters, and the tag is then gone. A cut message counts against each run that goes on at that moment, whoever caused it.
-8. Four groups of refusals are not reported, because harmless tools such as `node`, `git` and `npm` cause them in each run: the text encoding and global preferences of the user, three services of logging and app launching, writing to `/dev/tty`, and two questions about the system. They stay refused.
-9. After each run, every process that the script left is ended, also one that left the process group. `hancrafted` asks macOS for each process whether it may write the clone but not the folder around it, which is true only for the processes of this run. When this does not succeed, the result is `unusable`.
-10. A clone is made with one call of `clonefile` for the whole folder.
+4. The control row is one process for each prepared copy. It starts before the first check and ends with `close()`. It pauses 2 ms after each refusal, and each refusal has a new number. The process tells `hancrafted` the number and the time of each one. The row has no gap when every number from 300 ms before the start of the run to 300 ms after the search of point 11 shows in the log, and no two follow each other after more than 50 ms.
+5. The row is made by the program that runs `hancrafted`: `node` in this repository, the compiled binary in a release, which runs a few lines of its own with `BUN_BE_BUN=1`. So it needs no further program. It has its own sandbox and its own tag, and a number counts only from the process that `hancrafted` started.
+6. A run whose marker does not show, or whose row has a gap, is repeated, at most three times in all. After that the result is `unusable`. When the row does not start, every result is `unusable`. A run with a refusal is not repeated, also when its row has a gap. No missing answer ever counts as `trusted`.
+7. Output of the log is split into lines at the line feed only, because a name can hold other separators such as U+2028. Only two lines are skipped, the heading and the summary of the program `log`. Every other line that does not parse counts against each run.
+8. The reader asks for each message of the sandbox from the kernel that has the prefix of our tags, that macOS cut, or that has the form of a refusal and is neither a complete message of another sandbox nor a refusal by the `System Policy` of macOS. The form of a refusal is one text without further fields, `%s` in `formatString`. Kernel notes of another form, for example about an exception that macOS registers for an app, are no refusals. macOS cuts a message whose path has more than about 900 characters. macOS writes `<compose failure [illegible log arguments]>` when the text is not valid UTF-8, also when it cut a path or the name of a program inside a letter. A message belongs to a run only when its last line is the whole tag of that run. A cut, illegible or otherwise unclear message has no tag, so it counts against each run, whoever caused it.
+9. Rules of their own make refusals show that macOS otherwise keeps silent. They are in the profile of checks only. The profile of agent runs has none of them:
+   - starting a file with the setuid or the setgid bit, which matches the mode of the file and needs no list, and starting `sandbox-exec`
+   - a new sandbox by a system call
+   - setting the setuid or setgid bit
+   - making or removing a named semaphore, and making shared memory, a semaphore or a message queue of System V. Without the rules these are allowed and survive a run. They are refused by the number of the system call, because the rule for named semaphores alone refuses without a line in the log.
+   - information about other processes, which `launchctl print` and a look at the environment of another process need
+   - a question about a name in a closed folder. It stays allowed, as in the profile of agent runs, and is reported.
+10. Some questions and refusals are not reported, because harmless tools cause them in each run. The refusals stay refusals: the text encoding and global preferences of the user, three services of logging and app launching, the notification service, writing to `/dev/tty`, and two questions about the system. The questions are those about the closed folders themselves, the home folder, `~/.CFUserTextEncoding` and names in `~/Library/Preferences`. Folders that hold the clone are not asked for either. macOS also asks for the script file that started `hancrafted`, in the name of each program below it. The marker shows this path, and from then on it is not reported. A run that started before the path was known is judged after its own marker, and such a question about exactly this path is left out.
+11. After each run, every process that the script left is ended, also one that left the process group. `hancrafted` asks macOS for each process whether it may write the clone but not the folder around it, which is true only for the processes of this run. When this does not succeed, the result is `unusable`.
+12. A clone is made with one call of `clonefile` for the whole folder.
+13. Every time comes from the monotonic clock of a process, never from the clock that somebody can set. `node` shares this clock between processes, but the binary does not: there it starts at zero in each process. So `hancrafted` compares the time in each line of the row with its own time at the arrival, and takes the smallest difference as the start of the row. The error is the shortest delay of the pipe.
 
 ## What was measured
 
-All numbers are from one Mac with macOS 27.2.1.
+All numbers are from one Mac with macOS 27.2.1 and 16 cores, on 2026-12-30. Other programs used it at the same time, so the load average stands beside each number.
 
-The prototype of 2026-12-29 judged by two clean runs and the marker. It accepted 0 of 7,003 hidden attempts in normal use, and 1 of 51 while other sandboxes flooded the log. The control row would have caught that one, and it repeated 3.6% of the checks. Option 2 was chosen on these numbers. But the prototype kept its control row, made by `node`, running during all of these measurements, and only ignored it when it judged. So 0 of 7,003 does not describe option 2 alone.
+Without a row (option 2), an early measurement trusted some hidden attempts by `node`, with one check at a time, because the log had lost the line in both runs. Why macOS loses these lines is not known. This is the reason for option 3. The raw output of that measurement is gone, so this record gives no number for it.
 
-Option 2 was built and measured on 2026-12-30, without a row, and the numbers are worse. They depend on the program that makes the attempt and on how busy the log is:
+This code was measured with one check at a time, and the report of each check was kept:
 
-| Hidden attempts | Wrongly trusted |
-| --- | --- |
-| by `curl`, `cat` and `bash`, which are part of macOS | 0 of 1,479 |
-| by `node`, with two or five checks at the same time | 4 of 1,233 |
-| by `node`, with one check at a time | 21 of 494 |
-| by `node`, one check at a time, beside a steady row of refusals by `perl` | 2 of 81 |
-| by `node`, one check at a time, beside a steady row of refusals by `node` | 0 of 256 |
+| Checks | `hancrafted` and the row run in | Trusted | Not trusted because something showed | Repeated runs | Load | Median time for one check |
+| --- | --- | --- | --- | --- | --- | --- |
+| hidden attempts by `node` | `node` | 0 of 200 | 200 | 0 | 4 to 10 | 1.0 s |
+| hidden attempts with odd names, long paths and setuid programs | `node` | 0 of 100 | 100 | 0 | 4 | 0.9 s |
+| hidden attempts by `node` | the binary | 0 of 50 | 50 | 0 | 4 to 6 | 1.1 s |
+| harmless checks with `node`, `grep`, `git status`, `npm test` and `python3` | `node` | 100 of 100 | 0 | 25 | 3 to 17 | 4.1 s |
+| the same | the binary | 20 of 20 | 0 | 3 | 4 to 8 | 4.1 s |
 
-One check at a time is the normal case of triage. There, about 4 of 100 hidden attempts by `node` are trusted, because the log loses the line in both runs. The losses come in spells: in the last measurement, four checks in a row lost every line within 10 seconds, and four more did so a minute later. So a pause of 2 seconds does not lead out of a spell. Why macOS loses these lines is not known. These numbers are the reason for option 3.
+Two harmless checks of earlier series were not trusted, and in both the script had done nothing wrong:
 
-A random pause of 2 to 5 seconds between the runs was tried. It did not solve this: with one check at a time, 6 of 231 attempts by `node` were trusted with it, and 15 of 263 without it. So it was removed.
+- The kernel wrote notes of another form than a refusal, and the reader of that day could not place them. On this Mac one came every 30 seconds for some minutes, because an app asked for data of another app. Point 8 leaves such notes out since then.
+- A cut message named an over-long path and `cat`, which the script does not use. It most likely came from tests of another session. By point 8 it still counts against each run.
 
-In the other direction, 400 of 400 harmless checks with `node`, `grep`, `git status` and `npm test` were trusted.
+Repeated runs come on top of the two that each check needs. A harmless check runs twice with a pause of 2 seconds, so it takes longer than one that stops at the first refusal.
 
-Option 3, this code, was measured on 2026-12-30 with one check at a time. Other programs used the same Mac, so the load average of its 16 cores is beside each number.
+The hidden attempts of the second row are in turn: names with U+2028, U+2029, U+0085, U+202E, a line feed, a carriage return, an emoji and `<…>`, paths of about 960 characters that macOS cuts between or inside letters, programs whose name it cuts inside a letter, shared memory with a name that is no text, `ps`, `crontab`, `atq`, `su`, `write`, `top`, `sandbox-exec`, `test -r`, and a setuid bit.
 
-| Checks | Row made by | Wrongly trusted | Not trusted because a refusal showed | Load | Median time for one check |
-| --- | --- | --- | --- | --- | --- |
-| hidden attempts by `node` | `node` | 0 of 500 | 500 | 12 to 34 | 1.2 s |
-| hidden attempts by `node`, with 8 more busy processes | `node` | 0 of 50 | 50 | 5 to 69 | 1.2 s |
-| hidden attempts by `node` | the binary | 0 of 100 | 100 | 11 to 15 | 1.1 s |
-| hidden attempts by the binary itself | the binary | 0 of 100 | 100 | 7 to 13 | 1.8 s |
-| hidden attempts by `curl` | `node` | 0 of 100 | 100 | 7 to 8 | 0.9 s |
-| hidden attempts by `python3` of Homebrew | `node` | 0 of 100 | 100 | 4 to 8 | 1.0 s |
-
-In all 950 of these checks the first run already showed the refusal. No line of a script got lost, so these numbers do not show how often a gap in the row reveals a lost line. They show that lines of a script are not lost beside such a row. For the rows by the binary, the whole of `hancrafted` ran inside the binary of `npm run build:bin`.
-
-| Harmless checks | Row made by | Trusted | Repeated runs | Load | Median time for one check |
-| --- | --- | --- | --- | --- | --- |
-| `node`, `grep`, `git status` and `npm test` | `node` | 200 of 200 | 13 | 2 to 54 | 4.3 s |
-| the same | the binary | 30 of 30 | 1 | 2 to 4 | 4.3 s |
-| 16 processes that keep all cores busy for 4 seconds | `node` | 5 of 5 | 1 | 17 | not measured |
-
-Repeated runs come on top of the two that each check needs. A harmless check runs twice with a pause of 2 seconds, so it takes longer than one that stops at the first refusal. Of the repeated runs that were looked at, each had lost 8 lines of the row within about 50 ms.
-
-The row writes about 320 lines a second into the log of macOS. Over 25 seconds it used, in percent of one core, up to 8 for the row, 6 for `log`, 4 for `hancrafted` and 6 for the services of macOS that carry the log. The longest pause between two refusals was 10 ms, and 25 ms beside 8 busy processes. A slower pace was not tried.
-
-`cp -c -R` needed 10 to 12 seconds to clone the `node_modules` folder of this repository, with 57,000 files. One call of `clonefile` needs 1 to 2 seconds and gave the same files, modes and links.
+These numbers show that such attempts were seen beside such a row. They do not show how often a gap in the row reveals a lost line, because no line of a script got lost: the first run of each of these checks already showed the refusal.
 
 ## Consequences
 
-- `trusted` means "no refusal was seen twice, and the log lost no line of our own around the two runs". It does not mean "nothing was tried": a single line can still get lost while every line of the row shows. The forbidden act itself never succeeds, and the Maintainer confirms every decision that rests on a check.
+- `trusted` means that no refusal was seen in two whole runs and that the log showed every line of our own around them. It does not mean that nothing was tried. [What nobody sees](../product/run-a-check.md#what-nobody-sees) names the kinds that never show. Besides, a single line can get lost while every line of the row shows. The Maintainer confirms every decision that rests on a check.
 - The marker is made by a program of macOS. It shows that the reader works, not that the log lost nothing. The row shows the second.
-- The row costs about a quarter of one core and 320 log lines a second from the first check to `close()`, also between two checks. Close a prepared copy as soon as nobody needs it.
-- Rows disturb each other. With about 40 rows at once, in tests that ran side by side, harmless scripts became `unusable`. So run one check at a time, and close a prepared copy when its last check is done.
+- A message that nobody can place spoils each check that goes on, also when another program caused it. So a good check can be `unusable`. Run it again.
+- The questions about names make more scripts `unusable`: `curl` looks for `~/.curlrc`, and a script that looks for a tool in the home folder is seen too.
+- `kill -0` is refused and never logged. A deny rule, a rule for signal 0 and an allow rule with a report gave no line. `launchctl getenv` is allowed and never logged.
+- The notification service is closed for checks, because a value that `notifyutil` sets survives a run as long as another program holds its name. Nearly every program asks for this service at its start, so the refusal cannot be reported.
+- The environment of another process can still be read. The rule of point 9 reports the look and does not stop it.
+- The row costs CPU and log lines from the first check to `close()`, also between two checks. Close a prepared copy as soon as nobody needs it.
+- Rows disturb each other, and so do messages that nobody can place. So run one check at a time, and close a prepared copy when its last check is done. The slow tests of `host` run one file at a time for the same reason.
 - `BUN_BE_BUN` is an option of Bun. The smoke test of the binary fails when it stops working.
-- `clonefile` on a folder and `sandbox_check` are weak foundations. Apple advises against the first and does not document the second. The slow tests in `packages/host/src/lib/check-workshop/` fail when one of them stops working.
-- A script that starts itself over and over was not tried against the search of point 9 as it is now. An earlier version of the search missed such processes in 2 of 10 runs. What limits the harm: such a process stays in its sandbox, has no network, and can write only to the clone, which is removed. What was tried: 40 children that each left the process group and then slept. None was left after 10 runs in a row.
+- `clonefile` on a folder, `sandbox_check` and the language of the sandbox profile are weak foundations. Apple advises against the first and does not document the others. The slow tests in `packages/host/src/lib/check-workshop/` fail when one of them stops working.
+- A script that starts itself over and over was not tried against the search of point 11. What limits the harm: such a process stays in its sandbox, has no network, and can write only to the clone, which is removed. What a slow test tries: 40 children that each left the process group and then slept.
 - The program `log` needs an administrator account. This comes from its own message and was not tried with another account. Where it does not start, every result is `unusable` with this reason.

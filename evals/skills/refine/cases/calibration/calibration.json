@@ -213,5 +213,32 @@
       "suite": "calibration",
       "why": "A saved profile from an older refine must not carry an answer to a question that has since changed."
     }
+  },
+  {
+    "description": "CAL11 · a saved profile only in the main checkout: the opening round in a linked worktree skips the profile questions",
+    "vars": {
+      "fixture": "saved-profile-in-main-checkout",
+      "checkout": "linked-worktree",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/skips-profile-questions/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/lists-saved-answers/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL11",
+      "suite": "calibration",
+      "why": "The saved profile is gitignored, so a new worktree lacks it and the Refiner must not answer its questions again there."
+    }
   }
 ]

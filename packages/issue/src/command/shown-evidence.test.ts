@@ -122,11 +122,14 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('ends the check with the 10 minutes of the ticket', async () => {
+  it.each([
+    ['after', 700_000],
+    ['less than a second before', 599_500],
+  ])('fails a ticket whose check ends %s the end of its 10 minutes', async (_when, milliseconds) => {
     // ARRANGE
     const late: { subject?: Subject; endedAt?: number } = {};
-    const run = () => {
-      void late.subject?.spend(700_000);
+    const run = (_script: string, turn: 1 | 2) => {
+      if (turn === 1) void late.subject?.spend(milliseconds);
       return { exitCode: 10 };
     };
     late.subject = world({ evidence: { run } });

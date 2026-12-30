@@ -15,7 +15,7 @@ The gate fails when a generated file is out of date, and names the command that 
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
 | an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/`, `packages/init/assets/` or `packages/issue/assets/`: add or remove it | run `npm run gen:embedded` |
-| `evals/issue/labels/set.json`, through `scripts/label-set*.ts` | run `npm run gen:label-set` with the clones and exports that [its README](../../evals/issue/labels/README.md) names, then write the new hash into `scripts/label-set-content.test.ts` |
+| `set.json` in `evals/issue/labels/` and `evals/issue/labels-seen/`, through `scripts/label-set*.ts` | run `npm run gen:label-set` with the clones and exports that [its README](../../evals/issue/labels/README.md) names, then write the new hashes into `scripts/label-set-content.test.ts` |
 | a file of the grader kit, listed in `packages/eval/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003 first |
 

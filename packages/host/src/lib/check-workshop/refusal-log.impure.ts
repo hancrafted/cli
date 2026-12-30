@@ -1,21 +1,43 @@
-import type { RefusalLog } from './check-workshop.types.ts';
+import type { RefusalLog, RefusalWatch } from './check-workshop.types.ts';
 import { startCompanion } from './companion-process.impure.ts';
-import { isCut, logArguments, refusalText, sandboxMessageIn } from './refusal-log.pure.ts';
+import { askedPathIn, logArguments, ownTagIn, refusalText, sandboxMessageIn } from './refusal-log.pure.ts';
 
 const MOST_REFUSALS_NAMED = 20;
 
 interface Found {
   readonly refusals: Set<string>;
+  readonly questions: Map<string, string>;
   named: boolean;
 }
 
-function note(watched: ReadonlyMap<string, Found>, message: string): void {
+function add({ refusals, questions }: Found, message: string, askedPath: string | undefined): void {
+  const isQuestion = askedPath !== undefined && (questions.has(askedPath) || questions.size < MOST_REFUSALS_NAMED);
+  if (isQuestion) questions.set(askedPath, questions.get(askedPath) ?? refusalText(message));
+  else if (refusals.size < MOST_REFUSALS_NAMED) refusals.add(refusalText(message));
+}
+
+// decision: docs/decision-records/0004-how-a-check-is-trusted.md
+function note(watched: ReadonlyMap<string, Found>, message: string, ownTag: string | undefined): void {
+  const askedPath = ownTag === undefined ? undefined : askedPathIn(message);
   for (const [tag, found] of watched) {
-    const named = message.includes(tag);
-    if (!named && !isCut(message)) continue;
-    found.named ||= named;
-    if (found.refusals.size < MOST_REFUSALS_NAMED) found.refusals.add(refusalText(message));
+    if (ownTag !== undefined && ownTag !== tag) continue;
+    found.named ||= ownTag === tag;
+    add(found, message, askedPath);
   }
+}
+
+function watchOf(watched: Map<string, Found>, tag: string): RefusalWatch {
+  const found: Found = { refusals: new Set(), questions: new Map(), named: false };
+  watched.set(tag, found);
+  return {
+    refusals: (askedByUs) => [
+      ...found.refusals,
+      ...[...found.questions].flatMap(([path, text]) => (askedByUs.includes(path) ? [] : [text])),
+    ],
+    isNamed: () => found.named,
+    askedPaths: () => [...found.questions.keys()],
+    stop: () => void watched.delete(tag),
+  };
 }
 
 export function openRefusalLog(program: string, prefix: string): RefusalLog {
@@ -28,7 +50,7 @@ export function openRefusalLog(program: string, prefix: string): RefusalLog {
     onLine(line) {
       const message = sandboxMessageIn(line);
       if (message === undefined) return;
-      note(watched, message);
+      note(watched, message, ownTagIn(message, prefix));
       for (const listener of listeners) listener(message);
     },
   });
@@ -37,14 +59,6 @@ export function openRefusalLog(program: string, prefix: string): RefusalLog {
     complaint: () => reader.complaint(),
     close: () => reader.end(),
     follow: (listener) => void listeners.push(listener),
-    watch(tag) {
-      const found: Found = { refusals: new Set(), named: false };
-      watched.set(tag, found);
-      return {
-        refusals: () => [...found.refusals],
-        isNamed: () => found.named,
-        stop: () => void watched.delete(tag),
-      };
-    },
+    watch: (tag) => watchOf(watched, tag),
   };
 }

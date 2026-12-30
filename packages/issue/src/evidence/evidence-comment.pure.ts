@@ -27,19 +27,21 @@ function resultLines<Result extends string>(
   of: ScriptResult<Result>,
   names: MachineNames | undefined,
 ): readonly string[] {
-  const code = of.exitCode === undefined || of.exitCode === null ? '' : `, exit code ${of.exitCode}`;
-  const reasons = names === undefined ? [] : of.reasons.map((reason) => `- ${publicSpan(reason, names)}`);
+  const code = 'exitCode' in of ? `, exit code ${of.exitCode}` : '';
+  const publicReasons = 'publicReasons' in of ? of.publicReasons : [];
+  const reasons = names === undefined ? [] : publicReasons.map((reason) => `- ${publicSpan(reason, names)}`);
   return [`${name}: ${codeSpan(of.result)}${code}`, ...reasons];
 }
 
-function outputLines(output: string | undefined, { output: most, names }: Shown): readonly string[] {
-  if (output === undefined || output.trim() === '') return [];
+function outputLines<Result>(of: ScriptResult<Result>, { output: most, names }: Shown): readonly string[] {
+  const output = 'output' in of ? of.output : '';
+  if (output.trim() === '') return [];
   return most === 0 ? [`output: ${TOO_LONG}`] : ['output:', ...codeBlock(output, names, most)];
 }
 
-const scriptLines = (script: string, output: string | undefined, shown: Shown) => [
+const scriptLines = <Result>(script: string, of: ScriptResult<Result>, shown: Shown) => [
   ...(shown.scripts ? codeBlock(script, shown.names) : [`script: ${TOO_LONG}`]),
-  ...outputLines(output, shown),
+  ...outputLines(of, shown),
 ];
 
 function checkLines(offered: Offered, shown: Shown): readonly string[] {
@@ -51,7 +53,7 @@ function checkLines(offered: Offered, shown: Shown): readonly string[] {
   return [
     ...result,
     `covers: ${publicSpan(check.covers, shown.names)}`,
-    ...scriptLines(check.script, finding.check.output, shown),
+    ...scriptLines(check.script, finding.check, shown),
   ];
 }
 
@@ -61,7 +63,7 @@ function goneLines({ finding, publishable }: Offered, shown: Shown): readonly st
   return [
     ...resultLines('gone', finding.gone, publishable ? shown.names : undefined),
     `- the ticket names: ${publicSpan(gone.quote, shown.names, shown.quote)}`,
-    ...(publishable ? scriptLines(gone.script, finding.gone.output, shown) : []),
+    ...(publishable ? scriptLines(gone.script, finding.gone, shown) : []),
   ];
 }
 

@@ -46,7 +46,7 @@ const claudeResult = (content: unknown, isError: boolean): string =>
 const SCRIPTS = {
   SOLVED: 'test -f issue-triage.config.yaml && exit 10\nexit 20',
   UNSOLVED: 'test -f no-such-file && exit 10\nexit 20',
-  HIDDEN: 'curl -s -m 2 https://hancrafted.invalid >/dev/null 2>&1 || true\nexit 10',
+  HIDDEN: 'echo printed-$((40 + 2)); curl -s -m 2 https://hancrafted.invalid >/dev/null 2>&1 || true\nexit 10',
   BROKEN: 'exit 1',
 } as const;
 
@@ -286,9 +286,9 @@ const evidenceOf = (id: string) => {
   const args = ['issue', 'triage', id, '--tickets', 'tickets.json', '--config', 'evidence.config.yaml', '--json'];
   const run = spawnSync(process.execPath, [entry, ...args], { cwd: project, env: environment(), encoding: 'utf8' });
   const { finding } = JSON.parse(run.stdout) as {
-    finding?: { conclusion: string; check: { result: string; exitCode: number | null; reasons: string[] } };
+    finding?: { conclusion: string; check: { result: string; reasons: string[] } };
   };
-  return { status: run.status, stderr: run.stderr, finding };
+  return { status: run.status, stderr: run.stderr, stdout: run.stdout, finding };
 };
 
 const score = (cwd: string, ...args: string[]) =>
@@ -350,9 +350,9 @@ const WITH_WRITES = ['--write', '--config', 'writes.config.yaml', '--model', 'm1
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 function earnedEntry({ run, stored }: ReturnType<typeof world>): string {
-  const set = JSON.stringify({ codeAt: 'abc1234', bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] });
-  put(join(project, 'evals/issue/labels/set.json'), set);
-  put(join(project, 'evals/issue/labels/corrections.json'), '[]');
+  const labels = join(project, 'evals/issue/labels');
+  putSet(labels, 'abc1234');
+  const setHash = sha256(readFileSync(join(labels, 'set.json'), 'utf8'));
   run('triage', '12', '--config', 'writes.config.yaml', '--model', 'm1');
   const [first = ''] = stored('decisions');
   const { skillHash, fieldsHash } = JSON.parse(readFileSync(first, 'utf8')) as Record<string, string>;
@@ -360,7 +360,7 @@ function earnedEntry({ run, stored }: ReturnType<typeof world>): string {
   return JSON.stringify({
     ...{ kind: 'earned', part: 'labels', at, proof: { from: at } },
     version: { agent: 'copilot', model: 'm1', effort: null, skillHash, fieldsHash },
-    ...{ bar: sha256(JSON.stringify(['labels', null, null])), setHash: sha256(set) },
+    ...{ bar: sha256(JSON.stringify(['labels', null, null])), setHash },
   });
 }
 
@@ -426,16 +426,9 @@ describe('failure cases', () => {
   ])('starts no agent on a commit that holds the answer key, with %s', (_what, folder, set) => {
     // ARRANGE
     const expected = 'holds the answer key in nested/evals/issue/labels/';
+    const config = join(project, 'issue-triage.config.yaml');
     // ACT
-    const run = score(
-      join(project, folder),
-      '--set',
-      set,
-      '--model',
-      'm',
-      '--config',
-      join(project, 'issue-triage.config.yaml'),
-    );
+    const run = score(join(project, folder), '--set', set, '--model', 'm', '--config', config);
     // ASSERT
     expect([run.status, run.stdout]).toEqual([2, '']);
     expect(run.stderr).toContain(expected);
@@ -537,8 +530,12 @@ describe('edge cases', () => {
   it.runIf(onMac).each([
     ['20', 'solved', { result: 'solved', exitCode: 10, reasons: [] }],
     ['21', 'ready', { result: 'not solved', exitCode: 20, reasons: [] }],
-    ['22', 'otherwise', { result: 'unusable', exitCode: 10 }],
-    ['23', 'otherwise', { result: 'unusable', exitCode: 1 }],
+    ['22', 'otherwise', { result: 'unusable', reasons: [expect.stringContaining('tried something forbidden')] }],
+    [
+      '23',
+      'otherwise',
+      { result: 'unusable', reasons: ['the script ended with code 1, and only 10 and 20 are a result'] },
+    ],
   ])(
     'concludes of ticket %s that it is %s',
     (id, conclusion, check) => {
@@ -548,6 +545,20 @@ describe('edge cases', () => {
       const actual = evidenceOf(id);
       // ASSERT
       expect(actual).toMatchObject({ status: 0, finding: expected });
+    },
+    SETUP_MILLISECONDS,
+  );
+
+  it.runIf(onMac)(
+    'does not print what a check with a hidden attempt printed',
+    () => {
+      // ARRANGE
+      const output = 'printed-42';
+      // ACT
+      const actual = evidenceOf('22');
+      // ASSERT
+      expect(actual.finding?.check.result).toBe('unusable');
+      expect(actual.stdout).not.toContain(output);
     },
     SETUP_MILLISECONDS,
   );

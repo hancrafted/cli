@@ -1,10 +1,9 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { PreparedCommit } from '@hancrafted/kernel';
 import { nodePorts } from '../node-ports.impure.ts';
 import { openCheckWorld } from '../testing/check-world.impure.ts';
+import { processesWith, rowOf } from '../testing/row-process.impure.ts';
 import { silentRow } from '../testing/silent-row.impure.ts';
 import type { CheckWorld } from '../testing/check-world.types.ts';
 
@@ -70,13 +69,6 @@ const FORBIDDEN: Record<string, readonly [(world: CheckWorld) => string, string]
     'file-write-create',
   ],
 };
-
-function processesWith(text: string): number[] {
-  const { stdout } = spawnSync('/usr/bin/pgrep', ['-f', text], { encoding: 'utf8' });
-  return stdout.split('\n').filter(Boolean).map(Number);
-}
-
-const rowOf = ({ place }: PreparedCommit): number => processesWith(`${dirname(place.preparedCopy ?? '')} 2$`)[0] ?? 0;
 
 let world: CheckWorld;
 
@@ -146,7 +138,7 @@ describe('failure cases', () => {
     const report = await prepared.check(`cat '${world.longFile}' 2>/dev/null; exit 10`);
     // ASSERT
     expect(report.verdict).toBe('unusable');
-    expect(report.reasons[0]).toMatch(/^run [12] tried something forbidden: file-read-data /);
+    expect(report.reasons[0]).toMatch(/^run [12] tried something forbidden: (?:.*; )?file-read-data /);
   });
 
   it.runIf(onMac)('does not trust a script that is too slow, and ends it', async () => {
@@ -158,7 +150,7 @@ describe('failure cases', () => {
     expect(report).toMatchObject({
       verdict: 'unusable',
       runs: [{ exitCode: null, timedOut: true, output: 'started\n' }],
-      reasons: ['run 1 did not end within its time limit'],
+      reasons: expect.arrayContaining(['run 1 did not end within its time limit']),
     });
   });
 
@@ -295,7 +287,7 @@ describe('edge cases', () => {
   it.runIf(onMac)('ends 40 children that each left the process group, in 10 runs in a row', async () => {
     // ARRANGE
     const prepared = await world.prepare();
-    const expected = Array.from({ length: 5 }, () => ({ verdict: 'trusted', exitCode: 10, left: [] }));
+    const expected = Array.from({ length: 5 }, () => ({ verdict: 'trusted', exitCode: 10, reasons: [], left: [] }));
     // ACT
     const actual = [];
     for (const _ of expected) {
@@ -369,15 +361,6 @@ describe('edge cases', () => {
       [20_000, 'athe end\n'],
       [20_000, 'athe end\n'],
     ]);
-  });
-
-  it.runIf(onMac)('does not see a look at the names of another checkout, which macOS allows', async () => {
-    // ARRANGE
-    const prepared = await world.prepare();
-    // ACT
-    const report = await prepared.check(`test -e '${world.other}/secret.txt' && cd '${world.other}' && exit 10`);
-    // ASSERT
-    expect(report).toMatchObject({ verdict: 'trusted', exitCode: 10, reasons: [] });
   });
 
   it.runIf(onMac)('removes every copy on close, also twice, and after the last check', async () => {

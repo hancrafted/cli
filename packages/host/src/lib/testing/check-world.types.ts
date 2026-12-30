@@ -1,5 +1,7 @@
-import type { AbsolutePath, PreparedCommit } from '@hancrafted/kernel';
+import type { AbsolutePath, Ports, PreparedCommit } from '@hancrafted/kernel';
 import type { CheckWorkshopSettings } from '../check-workshop/check-workshop.types.ts';
+
+export type ChangePorts = (ports: Ports) => Ports;
 
 export interface CheckWorld {
   readonly root: string;

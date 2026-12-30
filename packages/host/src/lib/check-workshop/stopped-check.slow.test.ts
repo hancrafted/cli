@@ -37,7 +37,7 @@ await prepared.close();
 interface Moment {
   readonly commands: (mark: string) => readonly string[];
   readonly script: (mark: string) => string;
-  readonly isReached: (folder: string) => boolean;
+  readonly isReached: (folder: string, caller: number) => boolean;
   readonly ownProcesses: number;
 }
 
@@ -62,6 +62,20 @@ const PREPARING: Moment = {
 const CHECKING: Moment = {
   commands: () => [],
   script: LEAVES_A_CHILD,
+  isReached: (folder) => copiesWith(folder, 'started').length > 0,
+  ownProcesses: 4,
+};
+
+const ROW_STARTS: Moment = {
+  commands: () => [],
+  script: () => 'exit 10',
+  isReached: (_folder, caller) => pidsOf('-P', String(caller), '-f', 'Atomics.wait').length > 0,
+  ownProcesses: 2,
+};
+
+const TRAPPING: Moment = {
+  commands: () => [],
+  script: (mark) => `trap 'exit 10' TERM; touch started; perl -e 'sleep 1 for 1..97' ${mark} & wait; exit 10`,
   isReached: (folder) => copiesWith(folder, 'started').length > 0,
   ownProcesses: 4,
 };
@@ -93,7 +107,7 @@ async function endedDuring(moment: Moment, signal?: NodeJS.Signals) {
   const closed = once(child, 'close');
   let out = '';
   child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()));
-  while (!moment.isReached(folder)) await clock.sleep(10);
+  while (child.exitCode === null && !moment.isReached(folder, child.pid ?? 0)) await clock.sleep(10);
   const own = [...new Set([...pidsOf('-P', String(child.pid)), ...pidsOf('-f', mark)])].filter(
     (pid) => pid !== child.pid,
   );
@@ -136,6 +150,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac).each<[NodeJS.Signals, string, { readonly moment: Moment; readonly code: number }]>([
+    ['SIGINT', 'while the row of our own refusals starts', { moment: ROW_STARTS, code: 130 }],
+    ['SIGTERM', 'while the row of our own refusals starts', { moment: ROW_STARTS, code: 143 }],
+    ['SIGTERM', 'while a script runs that ends as if nothing happened', { moment: TRAPPING, code: 143 }],
+  ])('never answers after %s %s', async (signal, _name, { moment, code }) => {
+    // ARRANGE
+    const expected = { code, alive: [], folders: [], wentOn: false, started: true };
+    // ACT
+    const actual = await endedDuring(moment, signal);
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
   it.runIf(onMac).each<[NodeJS.Signals, number]>([
     ['SIGINT', 130],
     ['SIGTERM', 143],

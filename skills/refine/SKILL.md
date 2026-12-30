@@ -25,7 +25,7 @@ You guide a **Refiner** from a Source to a published ticket in four Phases and a
 Homes this skill reads or writes:
 
 - `docs/agents/skill-home/refine/`: the skill home, committed: `AGENTS.md` (its contract), `workflow.yml`, `TEMPLATE-MAP.md`, and optionally `overrides/` (all project prose, the grilling format included) and `templates/`. Every path its files name resolves relative to it. Written by Project setup and the Maintainer.
-- `docs/agents/skill-home/refine/local/`: the Refiner's own files, gitignored: the saved Calibration profile and `grilling-format.md`, which may only add rules. Nothing else there is read.
+- `docs/agents/skill-home/refine/local/`: the Refiner's own files, gitignored: the saved Calibration profile and `grilling-format.md`, which may only add rules. Nothing else there is read. In a linked git worktree, `home.sh` also finds these files in the main checkout, and a save goes there.
 - `docs/agents/`: the domain home, read only: the Tracker contract `issue-tracker.md`, the glossary and templates. Project setup writes its `README.md` once when missing.
 
 Session state is not a home: it lives in `.scratch/refine/<key>-<slug>/` (`<date>-<slug>` for an idea), written by you.
@@ -66,11 +66,11 @@ First run `bash <this skill's folder>/scripts/home.sh` and act on its `State:`:
 - `move`, `migrate` or `conflict`: stop and print the `Next:` line, which names `/refine migrate` for the Maintainer; write nothing.
 - Any `Note:` line: go on, and make it the first line of your reply to the Refiner, the message that ends this turn, verbatim and once per Session. The Session says nothing more about the migration: it never names Home migration, never offers one and never asks about one. Only the Maintainer runs `/refine migrate`.
 - `user-setup` or `move-local`: run User setup (same file).
-- `ready`: go on. Each `Local:` line names one of the Refiner's own files: read it, and name it in the Calibration Brief. Each `Ask again:` line names a saved question Calibration must ask again: copy it into that Brief too. Only `Local: none` means there is no saved profile and no local grilling format.
+- `ready`: go on. Each `Local:` line names one of the Refiner's own files: read it, and name it in the Calibration Brief. Each `Ask again:` line names a saved question Calibration must ask again: copy it into that Brief too. Only `Local: none` means there is no saved profile and no local grilling format. Copy a `Save to:` or `Hidden:` line into the Calibration Brief.
 
 Second, run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer, add the `/refine migrate` line when `home.sh` printed a `Note:`, and stop.
 
-After the home check, read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below), and [references/teaching.md](references/teaching.md) when `teaching:` selects any part. Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
+After the home check, read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and each `Local:` file (the Overrides, with the precedence below), and [references/teaching.md](references/teaching.md) when `teaching:` selects any part. Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
 
 _Done when:_ in this run, `home.sh` printed `State: ready`, `paths.sh` printed `Paths: ok`, `phase.sh` printed the Phase, and your reply opens with any `Note:` line.
 
@@ -120,7 +120,7 @@ _Done when:_ `<session>/evolve.md` exists.
 
 ### 8. Briefs
 
-Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default `local/calibration.md` in the home when it exists), the workflow and ticket type (once chosen), the scope, the Retrieval locations, the Override that applies, the grilling format files that apply, the Teaching parts, the two languages, the model tiers, and the contract files the Phase reads. Name home files by their path from the repo root. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
+Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default by the path of its `Local:` line when it exists), the workflow and ticket type (once chosen), the scope, the Retrieval locations, the Override that applies, the grilling format files that apply, the Teaching parts, the two languages, the model tiers, and the contract files the Phase reads. Name home files by their path from the repo root. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
 
 _Done when:_ the Brief lists every input the Phase needs.
 

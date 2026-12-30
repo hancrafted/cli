@@ -8,9 +8,9 @@ Open with `## Phase 5 · Evolve`. Every question is a round in the [grilling for
 
 ### 1. Collect explicit observations
 
-Read `calibration.md`, `decisions.md` and the home's `local/calibration.md` when it exists. List only what the Session showed outright: a Refiner correction, a skip request, a changed answer. Never infer a preference from tone or from one passing remark.
+Run `bash <this skill's folder>/scripts/home.sh` again from the repo root, because the Calibration close may have saved a profile since the Session opened. The saved profile is the `calibration.md` its `Local:` line names. Read `calibration.md`, `decisions.md` and the saved profile when it exists. List only what the Session showed outright: a Refiner correction, a skip request, a changed answer. Never infer a preference from tone or from one passing remark.
 
-When the list is empty and `local/calibration.md` equals `calibration.md`, write one line to `<session>/evolve.md` (`Evolve skipped: nothing to record, the profile equals the saved one.`), say it in one line and stop.
+When the list is empty and the saved profile equals `calibration.md`, write one line to `<session>/evolve.md` (`Evolve skipped: nothing to record, the profile equals the saved one.`), say it in one line and stop.
 
 _Done when:_ every observation cites the `decisions.md` line or the Calibration answer it comes from, or the skip line is written.
 
@@ -22,9 +22,9 @@ _Done when:_ every proposed change has a verdict in `decisions.md`.
 
 ### 3. Save the profile
 
-When the home's `local/calibration.md` is missing or differs from `calibration.md` with the confirmed changes applied, ask whether to save it as the default. On yes, write it to `local/calibration.md` with `stale_after` set by the interval in the home's `AGENTS.md`, and put the output of `bash <this skill's folder>/scripts/profile.sh record <this skill's folder>/references/mental-model.md <metadata.version>` in its front matter: the refine version and each question's hash. On no, write nothing.
+When the saved profile is missing or differs from `calibration.md` with the confirmed changes applied, ask whether to save it as the default. When `home.sh` printed a `Hidden:` line, the question says what it says. On yes, write it to `calibration.md` in the folder the `Save to:` line names (without one, the home's `local/`), creating the folder when it is missing, with `stale_after` set by the interval in the home's `AGENTS.md`, and put the output of `bash <this skill's folder>/scripts/profile.sh record <this skill's folder>/references/mental-model.md <metadata.version>` in its front matter: the refine version and each question's hash. On no, write nothing.
 
-_Done when:_ the Refiner answered, and `local/calibration.md` changed only on a yes.
+_Done when:_ the Refiner answered, and the saved profile changed only on a yes.
 
 ### 4. Record learnings
 

@@ -1,6 +1,6 @@
 import type { RefusalLog, RefusalRow, RowMark, RowStart } from './check-workshop.types.ts';
 import { startCompanion } from './companion-process.impure.ts';
-import { isUnbroken, rowMarkIn, rowNumberIn } from './refusal-row.pure.ts';
+import { isUnbroken, rowMarkIn, rowNumberIn, sinceStartOfRow } from './refusal-row.pure.ts';
 
 const PAUSE_MILLISECONDS = 2;
 
@@ -9,7 +9,7 @@ const { closeSync, openSync, writeSync } = require('node:fs');
 const [folder, pause] = process.argv.slice(-2);
 const clock = new Int32Array(new SharedArrayBuffer(4));
 for (let number = 0; ; number += 1) {
-  writeSync(1, number + ' ' + Date.now() + '\\n');
+  writeSync(1, number + ' ' + Math.floor(performance.now()) + '\\n');
   try {
     closeSync(openSync(folder + '/' + number, 'wx'));
   } catch {}
@@ -27,11 +27,14 @@ export const rowArguments = (folder: string): string[] => ['-e', ROW_PROGRAM, fo
 // decision: docs/decision-records/0004-how-a-check-is-trusted.md
 export function openRefusalRow(log: RefusalLog, { tag, ...start }: RowStart): RefusalRow {
   const watches = new Set<Watched>();
+  let rowStartedAt = Number.POSITIVE_INFINITY;
   const row = startCompanion({
     ...start,
     onLine(line) {
       const mark = rowMarkIn(line);
-      if (mark !== undefined) for (const { marks } of watches) marks.push(mark);
+      if (mark === undefined) return;
+      rowStartedAt = Math.min(rowStartedAt, performance.now() - mark.time);
+      for (const { marks } of watches) marks.push(mark);
     },
   });
   log.follow((message) => {
@@ -45,7 +48,10 @@ export function openRefusalRow(log: RefusalLog, { tag, ...start }: RowStart): Re
     watch() {
       const watched: Watched = { marks: [], seen: new Set() };
       watches.add(watched);
-      return { isUnbroken: (span) => isUnbroken(watched, span), stop: () => void watches.delete(watched) };
+      return {
+        isUnbroken: (span) => isUnbroken(watched, sinceStartOfRow(span, rowStartedAt)),
+        stop: () => void watches.delete(watched),
+      };
     },
   };
 }

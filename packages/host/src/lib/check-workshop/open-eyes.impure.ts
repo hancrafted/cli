@@ -33,8 +33,8 @@ export async function waitFor(
   isDone: () => boolean,
   milliseconds: number,
 ): Promise<void> {
-  const deadline = clock.now() + milliseconds;
-  while (!isDone() && clock.now() < deadline) await clock.sleep(LOOK_MILLISECONDS);
+  const deadline = performance.now() + milliseconds;
+  while (!isDone() && performance.now() < deadline) await clock.sleep(LOOK_MILLISECONDS);
 }
 
 async function refuseUnder(bench: Workbench, tag: string): Promise<void> {
@@ -65,16 +65,15 @@ export const isOpen = ({ log, row }: OpenEyes): boolean => log.isReading() && ro
 
 export async function showsOwnRefusal(bench: Workbench, log: RefusalLog, given: MarkerGiven): Promise<boolean> {
   const watch = log.watch(given.tag);
+  bench.markers.push(watch);
   await refuseUnder(bench, given.tag);
   await waitFor(bench.ports, () => watch.isNamed() || !log.isReading(), given.waitMilliseconds);
-  watch.stop();
   return watch.isNamed() && log.isReading();
 }
 
 async function isAttached(bench: Workbench, log: RefusalLog, newTag: () => string): Promise<boolean> {
-  const { clock } = bench.ports;
-  const deadline = clock.now() + LONGEST_START_MILLISECONDS;
-  while (log.isReading() && clock.now() < deadline) {
+  const deadline = performance.now() + LONGEST_START_MILLISECONDS;
+  while (log.isReading() && performance.now() < deadline) {
     const given = { tag: newTag(), waitMilliseconds: FIRST_REFUSAL_WAIT_MILLISECONDS };
     if (await showsOwnRefusal(bench, log, given)) return true;
   }
@@ -84,7 +83,7 @@ async function isAttached(bench: Workbench, log: RefusalLog, newTag: () => strin
 async function isSteady({ ports }: Workbench, eyes: OpenEyes): Promise<boolean> {
   const watch = eyes.row.watch();
   const wasUnbroken = (): boolean => {
-    const to = ports.clock.now() - ROW_SLACK_MILLISECONDS;
+    const to = performance.now() - ROW_SLACK_MILLISECONDS;
     return watch.isUnbroken({ from: to - ROW_SLACK_MILLISECONDS, to });
   };
   await waitFor(ports, () => wasUnbroken() || !isOpen(eyes), LONGEST_START_MILLISECONDS);

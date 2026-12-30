@@ -10,7 +10,7 @@ const exitCode: Check = (value, path) =>
 const resultOf = (...results: readonly string[]): Check =>
   objectOf({
     required: { result: oneOf(...results), reasons: texts },
-    optional: { exitCode, output: anyText },
+    optional: { exitCode, output: anyText, publicReasons: texts },
   });
 
 const offeredCheck: Check = objectOf({ required: {}, optional: { script: anyText, covers: anyText, none: anyText } });

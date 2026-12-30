@@ -34,7 +34,7 @@ A second skill, `triage-evidence`, goes to the agent with the skill that labels.
 
 The command refuses the whole answer for an unknown key, a quote that is not where its source says, a path outside the repository and a script of more than 200 lines or 20,000 characters. It also refuses a script with a carriage return, another control character, a character that nobody sees or a space other than the plain one and the tab, and names the line. Such a script would show something else than it runs.
 
-A script ends with `exit 10` when its claim holds (solved, or gone) and with `exit 20` when it does not. It counts only when [both runs](../../../../docs/product/run-a-check.md#run-a-script) end with the same one of these codes and nothing was refused. Every other end, such as 0 or 1, makes it `unusable`. No script can start a server, not even on `localhost`.
+A script ends with `exit 10` when its claim holds (solved, or gone) and with `exit 20` when it does not. It counts only when [both runs](../../../../docs/product/run-a-check.md#run-a-script) end with the same one of these codes and nothing was refused. Every other end, such as 0 or 1, makes it `unusable`. So does everything that the sandbox refuses, also when the script hides it: the network, a server on `localhost`, a question about a path in a closed folder, a program that runs as another user such as `ps`, or a lock of `multiprocessing` in `python3`. [Run a check](../../../../docs/product/run-a-check.md#what-a-script-can-use) says what else, and the skill tells the agent the main ones.
 
 ## What code concludes
 
@@ -90,21 +90,22 @@ The list holds the newest 3,000 tickets. An older one costs one more call in eac
 
 ## What the comment shows
 
-The comment shows the conclusion, the proposed state with the reasons why it is only proposed, the commit that was checked with a link, each script with its exit code and the last 2,000 characters of its output, and the quotes. For a ready ticket it tells the builder to hand the ticket back when the check still fails after three attempts.
+The comment shows the conclusion, the proposed state with the reasons why it is only proposed, the commit that was checked with a link, each script with the last 2,000 characters of its output and its exit code when it is usable, and the quotes. For a ready ticket it tells the builder to hand the ticket back when the check still fails after three attempts.
 
 - A script is shown as it ran, whole or not at all. A comment that is too long loses the reasons of the labels first, then the output, then the quotes. Only then "too long to show, see the record" stands in place of the scripts, and nothing moves.
+- The output and the exit code of an `unusable` check go nowhere: not into the comment, the record, the terminal, `--json`, `summary` or the message of an agent. The script may have [read a secret of another process](../../../../docs/product/run-a-check.md#what-nobody-sees). Only the reason goes on. When the log of macOS shows something forbidden, the comment says only that, because the script chooses the names of the files and programs in the reason. The record, the terminal and `--json` show the whole reason, so read it before you pass it on.
 - The scripts, their output and the texts of the agent are published only when everybody whose text the agent read may write. Otherwise the comment shows exit codes and quotes of the ticket, and the rest is in [the record](read-and-overrule-decisions.md#records).
 - In every text of the agent and every output, colour codes, control characters and characters that nobody sees go first. Then `<home>`, `<host>` and `<user>` replace the home folder, the host name and the user name of this machine, and only then the text is cut to its length. A name also counts beside an underscore or another sign that is no letter and no digit. A name with fewer than three characters stays, and so does one inside a label or a state of your config.
 
-Such a text can still hold everything else that a script prints: other paths, names of files, versions, the time, and what stands in the files of the repository. A name that is written in another way, such as encoded or in parts, stays too. The record and the terminal show the texts without a replacement.
+Such a text can still hold everything else that a script prints: other paths, names of files, versions, the time, and what stands in the files of the repository. A name that is written in another way, such as encoded or in parts, stays too. A `trusted` check can also print what macOS allows without a line in its log, such as a variable of the login session or the serial number of this Mac. So put no secret into the login session with `launchctl setenv`. The record, the terminal and `--json` show the texts without a replacement.
 
 ## What a check cannot show
 
 - A script can be wrong. Code checks that it ends the same way twice, not that it tests the ticket. A script that only says `exit 10` closes a ticket. Read the script in the comment.
 - An agent that read a hostile ticket can write such a script on purpose.
-- `trusted` is no guarantee, because a refusal can get lost in the log of macOS. In the last measurement, with one check at a time, [0 of 950 hidden attempts were trusted, and 0 of 230 harmless checks were rejected](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#what-was-measured).
-- Two runs of `hancrafted` on one machine disturb each other. Their checks can then end as `unusable`. Start one run at a time.
-- One check takes about 4 seconds for a small project and 13 to 16 seconds for this repository, because it runs twice. A run is repeated when the log has a gap, at most three times in all. When the 10 minutes of a ticket end during a check, the ticket fails and nothing is written. The command still waits until the runner has ended that check, before it ends or takes the next ticket.
+- `trusted` means that no refusal was seen in two whole runs, and it is no guarantee. [Some acts never show](../../../../docs/product/run-a-check.md#what-nobody-sees), and a refusal can get lost in the log of macOS. In the last measurement, with one check at a time, [0 of 350 hidden attempts and all of 120 harmless checks were trusted](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#what-was-measured).
+- A good check can be `unusable`, because a line in the log that nobody can place counts against it, also when another program caused it. Two runs of `hancrafted` on one machine disturb each other in this way. Start one run at a time, and triage such a ticket again.
+- One check takes about 4 seconds for a small project and 11 to 14 seconds for this repository, because it runs twice. A run is repeated when the log has a gap, at most three times in all. When the 10 minutes of a ticket end during a check, the script is ended with all its processes, the ticket fails and nothing is written. The command waits some seconds until the runner has removed them, before it ends or takes the next ticket.
 
 ## Before you switch closing or ready to step 2
 

@@ -27,6 +27,8 @@ let listening = false;
 
 export const isEnding = (): boolean => ending;
 
+export const stopHereWhenEnding = (): Promise<void> => (ending ? new Promise(() => undefined) : Promise.resolve());
+
 function removeFolder(folder: string): void {
   try {
     spawnSync('chmod', ['-R', 'u+rwX', folder], { stdio: 'ignore' });
@@ -50,10 +52,10 @@ function onSignal(signal: EndSignal): void {
   for (const group of groups) signalGroup(group, 'SIGTERM');
   if (!ending) return;
   for (const child of childrenWithoutGroup) child.kill('SIGTERM');
-  const started = Date.now();
+  const started = performance.now();
   setInterval(() => {
     const alive = childrenWithoutGroup.size > 0 || [...groups].some((group) => signalGroup(group, 0));
-    if (!alive || Date.now() - started >= GRACE_MILLISECONDS) end(signal);
+    if (!alive || performance.now() - started >= GRACE_MILLISECONDS) end(signal);
   }, POLL_MILLISECONDS);
 }
 

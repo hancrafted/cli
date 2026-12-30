@@ -84,6 +84,7 @@ export function workspaceAgent(ports: WorkspaceAgentPorts, options: WorkspaceAge
         ref: request.ref,
         skillDir: traits.skillFolder,
         fixture: request.fixture,
+        checkout: request.checkout,
         parent: options.parent,
       });
       try {

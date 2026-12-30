@@ -149,12 +149,11 @@ describe('failure cases', () => {
 
   it('shows the reason of the runner for a check that it cannot use', async () => {
     // ARRANGE
-    const refusals = ['network-outbound hancrafted.invalid by curl'];
-    const subject = moving({ evidence: { run: () => ({ exitCode: 10, refusals }) } });
+    const subject = moving({ evidence: { run: () => ({ exitCode: null, timedOut: true }) } });
     // ACT
     await subject.run(...WRITE);
     // ASSERT
-    expect(commentOf(subject.github)).toContain('hancrafted.invalid');
+    expect(commentOf(subject.github)).toContain('run 1 did not end within its time limit');
     expect(ticketOf(subject.github).open).toBe(true);
   });
 
