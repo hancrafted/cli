@@ -77,6 +77,11 @@ export interface Today {
   readonly standIn: boolean;
 }
 
+export interface LeftOut {
+  readonly id: string;
+  readonly reason: string;
+}
+
 export interface ScoreResult {
   readonly at: string;
   readonly hancrafted: string;
@@ -88,6 +93,7 @@ export interface ScoreResult {
   readonly codeAt: string;
   readonly source?: string;
   readonly rules?: Readonly<Record<string, readonly string[]>>;
+  readonly leftOut?: readonly LeftOut[];
   readonly selected: readonly string[];
   readonly complete: boolean;
   readonly results: Readonly<Record<string, CaseRun>>;

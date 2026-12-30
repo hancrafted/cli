@@ -1,19 +1,19 @@
 import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import { notWaitingInFile } from '../list/left-out.pure.ts';
 import { rulesOf } from '../list/list-result.pure.ts';
 import { csvText, jsonListText, tableText } from '../list/list-text.pure.ts';
-import type { Listed } from '../list/list.types.ts';
+import type { Listed, Printed } from '../list/list.types.ts';
 import { rowsOf } from '../list/rows.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
 import type { Triable } from '../score/run.types.ts';
-import type { AgentRun, ScoreResult } from '../score/score.types.ts';
+import type { AgentRun, LeftOut, ScoreResult } from '../score/score.types.ts';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { FileEntry } from '../ticket/ticket-file.types.ts';
 import { headCommit } from '../triage/commit.impure.ts';
-import { notWaiting } from '../triage/judge-run.pure.ts';
 import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
@@ -23,9 +23,11 @@ import type { IssuePorts, IssueSettings } from './issue-command.types.ts';
 import { CLAUDE_NOTICE } from './claude-notice.pure.ts';
 import { printable } from './printable.pure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { fileFormatOf, under } from './propose.impure.ts';
+import { under } from './propose.impure.ts';
 
 const NO_LIST = 'read the config: the config names no list: add "list" with the fields that are its columns';
+
+const NOTHING_LEFT = 'no ticket is left to triage';
 
 interface ListRequest {
   readonly ports: IssuePorts;
@@ -40,7 +42,7 @@ interface Work {
   readonly listed: readonly Listed[];
   readonly cases: readonly Triable[];
   readonly unreadable: readonly (readonly [string, AgentRun])[];
-  readonly left: number;
+  readonly leftOut: readonly LeftOut[];
 }
 
 function say({ io }: ListRequest, text: string): void {
@@ -48,21 +50,20 @@ function say({ io }: ListRequest, text: string): void {
 }
 
 function workOf(entries: readonly FileEntry[], config: TriageConfig): Work {
-  const waiting = entries.filter((entry) => !('ticket' in entry) || notWaiting(entry.ticket, config) === undefined);
+  const leftOut = entries.flatMap((entry) => {
+    const reason = 'ticket' in entry ? notWaitingInFile(entry.ticket, config) : undefined;
+    return reason === undefined ? [] : [{ id: entry.id, reason }];
+  });
+  const left = new Set(leftOut.map(({ id }) => id));
+  const waiting = entries.filter(({ id }) => !left.has(id));
   return {
-    listed: waiting.map((entry) => ({ id: entry.id, title: 'ticket' in entry ? entry.ticket.title : '' })),
+    listed: waiting.map((entry) => ({ id: entry.id, title: 'ticket' in entry ? entry.ticket.title : entry.title })),
     cases: waiting.flatMap((entry) => ('ticket' in entry ? [{ id: entry.id, ticket: entry.ticket }] : [])),
     unreadable: waiting.flatMap((entry) =>
       'problem' in entry ? [[entry.id, { kind: 'refused', problems: [entry.problem] }] as const] : [],
     ),
-    left: entries.length - waiting.length,
+    leftOut,
   };
-}
-
-function leftText(count: number): string {
-  return count === 1
-    ? '1 ticket of the file does not wait and is not listed'
-    : `${count} tickets of the file do not wait and are not listed`;
 }
 
 function measuredBy(request: ListRequest, source: AbsolutePath, commit: string) {
@@ -101,12 +102,18 @@ function keeperOf(request: ListRequest, work: Work, made: ReturnType<typeof meas
   const store = (): void => {
     const results = Object.fromEntries([...runs].map(([id, agent]) => [id, { agent }]));
     const complete = selected.every((id) => runs.has(id) && runs.get(id)?.kind !== 'run-failed');
-    writeResult(request.ports.fs, file, { ...made, selected, complete, results } satisfies ScoreResult);
+    writeResult(request.ports.fs, file, {
+      ...made,
+      leftOut: work.leftOut,
+      selected,
+      complete,
+      results,
+    } satisfies ScoreResult);
   };
   const keep = (id: string, run: AgentRun): void => {
     runs.set(id, run);
     store();
-    say(request, `ticket ${id} is done (${runs.size} of ${selected.length})`);
+    say(request, `ticket ${id} ${run.kind === 'proposed' ? 'is done' : 'failed'} (${runs.size} of ${selected.length})`);
   };
   return { file, runs, store, keep };
 }
@@ -126,22 +133,20 @@ async function triaged(request: ListRequest, source: AbsolutePath, work: Work) {
   if (args.agent === 'claude') say(request, CLAUDE_NOTICE);
   store();
   await runCases({ triage: triageOf(request, commit), width: args.parallel, keep, stopped }, work.cases);
-  return { file, rows: rowsOf(work.listed, runs, config) };
+  return { file, rows: rowsOf(work.listed, runs, config), leftOut: work.leftOut };
 }
 
 function loaded({ ports, cwd, args, config }: ListRequest) {
   const source = under(cwd, args.tickets);
-  const work = workOf(fileTicketSource(ports, source, fileFormatOf(config)).entries(), config);
+  const work = workOf(fileTicketSource(ports, source, config.ticketFile).entries(), config);
   return { source, work };
 }
 
-function printList(
-  { io, args }: ListRequest,
-  list: readonly string[],
-  { file, rows }: Awaited<ReturnType<typeof triaged>>,
-): void {
-  if (args.json) io.out(jsonListText(file, rows));
-  else io.out(args.csv ? csvText(rows, list) : tableText(rows, list));
+function printList(request: ListRequest, list: readonly string[], printed: Printed): void {
+  const { io, args } = request;
+  if (args.json) io.out(jsonListText(printed));
+  else io.out(args.csv ? csvText(printed, list) : tableText(printed, list));
+  if (args.csv) for (const { reason } of printed.leftOut) say(request, `left out: ${reason}`);
 }
 
 const refused = (request: ListRequest, reason: string): ExitCode => {
@@ -159,9 +164,9 @@ export async function listTickets(request: ListRequest): Promise<ExitCode> {
     return refused(request, reasonOf(error));
   }
   const { source, work } = tickets;
-  if (work.left > 0) say(request, leftText(work.left));
   const done = await triaged(request, source, work);
   printList(request, list, done);
   say(request, `result ${done.file}`);
-  return done.rows.some((row) => 'problem' in row) ? 1 : 0;
+  if (done.rows.length === 0) say(request, NOTHING_LEFT);
+  return done.rows.length === 0 || done.rows.some((row) => 'problem' in row) ? 1 : 0;
 }

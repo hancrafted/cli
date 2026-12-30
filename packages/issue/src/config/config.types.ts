@@ -52,9 +52,6 @@ export interface TicketFileMapping {
   readonly title: string;
   readonly body: string;
   readonly labels?: string;
-  readonly state?: string;
-  readonly author?: string;
-  readonly updatedAt?: string;
   readonly comments?: string;
 }
 

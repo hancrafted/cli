@@ -55,6 +55,7 @@ const resultShape = objectOf({
   optional: {
     source: filledText,
     rules: mapOf(texts),
+    leftOut: listOf(objectOf({ required: { id: anyText, reason: anyText } })),
     jev: objectOf({ required: { at: filledText, model: filledText, config: filledText, answers: mapOf(jevRun) } }),
   },
 });

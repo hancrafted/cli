@@ -15,7 +15,7 @@ import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
 import { headCommit } from '../triage/commit.impure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
-import { fileFormatOf, under } from './propose.impure.ts';
+import { under } from './propose.impure.ts';
 import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
@@ -26,7 +26,7 @@ async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, con
   const { fs } = ports;
   if (fs.kindOf(join(folder, ANSWERS_FILE) as AbsolutePath, true) !== undefined) {
     const codeAt = await headCommit(ports, cwd);
-    const loaded = loadAnswers(fs, { folder, config, format: fileFormatOf(config), codeAt });
+    const loaded = loadAnswers(fs, { folder, config, codeAt });
     return { ...loaded, keyFile: ANSWERS_FILE };
   }
   const { parsed, text } = loadSet(fs, folder, config);

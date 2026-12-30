@@ -43,7 +43,7 @@ function correctionsIn(fs: Fs, folder: AbsolutePath): { readonly document: unkno
   return { document: jsonOf(text, file), text };
 }
 
-export function loadAnswers(fs: Fs, { folder, config, format, codeAt }: AnswersFiles) {
+export function loadAnswers(fs: Fs, { folder, config, codeAt }: AnswersFiles) {
   const file = join(folder, ANSWERS_FILE) as AbsolutePath;
   const text = textOf(fs, file);
   const document = jsonOf(text, file);
@@ -53,7 +53,7 @@ export function loadAnswers(fs: Fs, { folder, config, format, codeAt }: AnswersF
   const answers = document as Answers;
   const named = answers.tickets ?? 'tickets.json';
   const tickets = (isAbsolute(named) ? named : join(folder, named)) as AbsolutePath;
-  const entries = fileTicketSource({ fs }, tickets, format).entries();
+  const entries = fileTicketSource({ fs }, tickets, config.ticketFile).entries();
   const parsed = parseAnswers(answers, { entries, config, codeAt });
   if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
   const { set, neverMiss } = parsed;

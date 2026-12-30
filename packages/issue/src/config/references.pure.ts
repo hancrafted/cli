@@ -89,6 +89,16 @@ function listProblems(document: unknown): readonly string[] {
   });
 }
 
+function ticketFileProblems(document: unknown): readonly string[] {
+  const names = entriesOf(valueAt(document, 'ticketFile'));
+  return names.flatMap(([key, name], index) => {
+    const first = names.slice(0, index).find(([, earlier]) => earlier === name);
+    return first === undefined
+      ? []
+      : [`ticketFile.${key}: the key ${JSON.stringify(name)} is already used by ticketFile.${first[0]}`];
+  });
+}
+
 export const referenceProblems = (document: unknown): readonly string[] =>
   [
     waitingProblems,
@@ -98,4 +108,5 @@ export const referenceProblems = (document: unknown): readonly string[] =>
     repeatedLabelProblems,
     separatorProblems,
     listProblems,
+    ticketFileProblems,
   ].flatMap((problems) => problems(document));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { projectTicket } from '../fixtures/project-fixtures.pure.ts';
+import { projectConfig } from '../fixtures/project-fixtures.pure.ts';
+import { ghTicket } from '../fixtures/triage-fixtures.pure.ts';
 import { inProject } from './testing/project-world.impure.ts';
 
 const one = (name: string) => ['triage', name, '--tickets', 'tickets.json', '--json'];
@@ -16,16 +17,23 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.each([
-    ['closed', [projectTicket('REQ-9', 'x', { status: 'done' })], 'check the ticket: ticket REQ-9 is closed'],
-    ['not in the file', [], 'there is no ticket REQ-9'],
-  ])('starts no agent for a ticket that is %s', async (_name, tickets, problem) => {
+  it('starts no agent for a ticket that is not in the file', async () => {
     // ARRANGE
     const argv = one('REQ-9');
     // ACT
-    const actual = await inProject({ argv, tickets });
+    const actual = await inProject({ argv });
     // ASSERT
-    expect([actual.code, actual.out.includes(problem), actual.tasks.length]).toEqual([1, true, 0]);
+    expect([actual.code, actual.out.includes('there is no ticket REQ-9'), actual.tasks.length]).toEqual([1, true, 0]);
+  });
+
+  it('starts no agent for a closed ticket of a file of gh', async () => {
+    // ARRANGE
+    const { ticketFile: _ticketFile, ...config } = projectConfig();
+    const tickets = [ghTicket({ state: 'CLOSED' })];
+    // ACT
+    const actual = await inProject({ argv: one('12'), config, tickets });
+    // ASSERT
+    expect([actual.code, actual.out.includes('ticket 12 is closed'), actual.tasks.length]).toEqual([1, true, 0]);
   });
 
   it('refuses a name of a ticket with a control character', async () => {

@@ -3,7 +3,7 @@ import type { AbsolutePath, AgentAnswer, AgentTask, Io } from '@hancrafted/kerne
 import { stringify } from 'yaml';
 import { projectConfig, projectTickets } from '../../fixtures/project-fixtures.pure.ts';
 import { createIssueCommand } from '../../index.ts';
-import type { ProjectWorld } from './project-world.types.ts';
+import type { ProjectWorld, SentTicket } from './project-world.types.ts';
 
 export const PROJECT = '/shop' as AbsolutePath;
 
@@ -21,8 +21,8 @@ const lineAfter = (message: string, start: string): string => {
   return lines[lines.findIndex((line) => line.startsWith(start)) + 1] ?? '';
 };
 
-export const ticketIn = ({ message }: AgentTask): { title: string; body: string } =>
-  JSON.parse(lineAfter(message, 'The next line is the ticket')) as { title: string; body: string };
+export const ticketIn = ({ message }: AgentTask): SentTicket =>
+  JSON.parse(lineAfter(message, 'The next line is the ticket')) as SentTicket;
 
 function chosen({ rules = [], values }: Field, body: string): string {
   const hit = rules.map((rule) => RULE.exec(rule)).find((match) => match !== null && body.includes(match[1] ?? ''));

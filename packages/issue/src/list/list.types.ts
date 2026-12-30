@@ -1,3 +1,5 @@
+import type { LeftOut } from '../score/score.types.ts';
+
 export type Row =
   | {
       readonly id: string;
@@ -8,6 +10,12 @@ export type Row =
       readonly next: string;
     }
   | { readonly id: string; readonly title: string; readonly problem: string };
+
+export interface Printed {
+  readonly file: string;
+  readonly rows: readonly Row[];
+  readonly leftOut: readonly LeftOut[];
+}
 
 export interface Listed {
   readonly id: string;

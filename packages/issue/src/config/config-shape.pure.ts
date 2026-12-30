@@ -33,13 +33,7 @@ const part = objectOf({
 
 const ticketFile = objectOf({
   required: { id: filledText, title: filledText, body: filledText },
-  optional: {
-    labels: filledText,
-    state: filledText,
-    author: filledText,
-    updatedAt: filledText,
-    comments: filledText,
-  },
+  optional: { labels: filledText, comments: filledText },
 });
 
 export const configShape = objectOf({

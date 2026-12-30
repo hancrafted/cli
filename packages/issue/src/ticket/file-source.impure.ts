@@ -1,8 +1,7 @@
 import type { AbsolutePath, Fs, Ports } from '@hancrafted/kernel';
+import type { TicketFileMapping } from '../config/config.types.ts';
 import { fileEntries } from './file-entries.pure.ts';
-import type { FileEntry, FileFormat, FileSource } from './ticket-file.types.ts';
-
-const GH_FORMAT: FileFormat = { waitingLabel: '' };
+import type { FileEntry, FileSource } from './ticket-file.types.ts';
 
 function ticketsIn(fs: Fs, file: AbsolutePath): readonly unknown[] {
   const read = fs.read(file);
@@ -20,9 +19,9 @@ function ticketsIn(fs: Fs, file: AbsolutePath): readonly unknown[] {
 export function fileTicketSource(
   { fs }: Pick<Ports, 'fs'>,
   file: AbsolutePath,
-  format: FileFormat = GH_FORMAT,
+  mapping?: TicketFileMapping,
 ): FileSource {
-  const entries = (): readonly FileEntry[] => fileEntries(ticketsIn(fs, file), format);
+  const entries = (): readonly FileEntry[] => fileEntries(ticketsIn(fs, file), mapping);
   return {
     entries,
     async read(id) {

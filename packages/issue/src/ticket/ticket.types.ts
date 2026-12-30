@@ -13,6 +13,7 @@ export interface TicketText {
   readonly title: string;
   readonly body: string;
   readonly comments: readonly TicketComment[];
+  readonly sentLabels?: readonly string[];
 }
 
 export interface Ticket extends TicketText {

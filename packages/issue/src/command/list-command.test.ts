@@ -1,6 +1,7 @@
 import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { projectConfig, projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
+import { ghTicket } from '../fixtures/triage-fixtures.pure.ts';
 import { byTheRules, COMMIT, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
 
 const LIST = ['triage', '--all', '--tickets', 'tickets.json'];
@@ -30,7 +31,34 @@ const storedIn = ({ ports }: Actual): Record<string, unknown> => {
 const failingFor = (title: string, ending: object) => (task: AgentTask) =>
   ticketIn(task).title === title ? ending : byTheRules(task);
 
+const ghWorld = (...changes: readonly object[]) => {
+  const { ticketFile: _ticketFile, ...config } = projectConfig();
+  const tickets = changes.map((each, index) => ghTicket({ number: index + 1, labels: [{ name: 'new' }], ...each }));
+  return { config, tickets };
+};
+
+const CLOSED = { id: '2', reason: 'ticket 2 is closed' };
+
+const NOT_WAITING = { id: '3', reason: 'ticket 3 is not waiting: it does not have the label "new"' };
+
+const ONE_OF_THREE = () => ghWorld({}, { state: 'CLOSED' }, { labels: [] });
+
 describe('success cases', () => {
+  it('lists every ticket of the file of a project, whatever its labels and its state say, and sends the labels', async () => {
+    // ARRANGE
+    const config = { ...projectConfig(), ticketFile: { ...projectConfig().ticketFile, labels: 'tags' } };
+    const tickets = [
+      projectTicket('A', 'x', { tags: ['old'], status: 'closed' }),
+      projectTicket('B', 'x', { tags: [{ name: 'cold' }] }),
+      projectTicket('C', 'x'),
+    ];
+    // ACT
+    const actual = await inProject({ config, tickets, argv: [...LIST, '--parallel', '1'] });
+    // ASSERT
+    expect([actual.code, rowsOf(actual).map(([id]) => id)]).toEqual([0, ['A', 'B', 'C']]);
+    expect(actual.tasks.map(ticketIn).map(({ labels }) => labels)).toEqual([['old'], ['cold'], []]);
+  });
+
   it('prints one row for each waiting ticket, the most urgent first, with reason and next action', async () => {
     // ARRANGE
     const expected = [
@@ -105,6 +133,18 @@ describe('success cases', () => {
     expect(JSON.parse(actual.out).rows[0]).toEqual(first);
   });
 
+  it.each(['＝1+1', '＋1', '－1', '＠x', '\u3000＝1'])(
+    'keeps the full-width cell %s from becoming a formula',
+    async (id) => {
+      // ARRANGE
+      const tickets = [projectTicket(id, 'x')];
+      // ACT
+      const actual = await inProject({ argv: [...LIST, '--csv'], tickets });
+      // ASSERT
+      expect(actual.out.split('\r\n')[1]).toMatch(`"'${id}","Report ${id}"`);
+    },
+  );
+
   it('prints CSV in which each cell is quoted and no cell can be a formula', async () => {
     // ARRANGE
     const tickets = [
@@ -156,6 +196,84 @@ describe('failure cases', () => {
       'subject: must be a text that is not empty',
       3,
     ]);
+  });
+
+  it('keeps the title of a ticket whose body cannot be read', async () => {
+    // ARRANGE
+    const tickets = [...projectTickets(), projectTicket('REQ-4', 'x', { text: 4 })];
+    // ACT
+    const actual = await inProject({ tickets });
+    // ASSERT
+    expect(rowsOf(actual)[0]?.slice(0, 3)).toEqual(['REQ-4', 'Report REQ-4', 'not triaged']);
+  });
+
+  it('names each ticket of a file of gh that it leaves out below the table, with the reason', async () => {
+    // ARRANGE
+    const expected = ['## Left out', '', `- 2: ${CLOSED.reason}`, `- 3: ${NOT_WAITING.reason}`];
+    // ACT
+    const actual = await inProject(ONE_OF_THREE());
+    // ASSERT
+    expect([actual.code, rowsOf(actual).length, actual.out.split('\n').slice(-7, -3)]).toEqual([0, 1, expected]);
+  });
+
+  it('names them in the JSON and in the stored result too', async () => {
+    // ARRANGE
+    const expected = [CLOSED, NOT_WAITING];
+    // ACT
+    const actual = await inProject({ ...ONE_OF_THREE(), argv: [...LIST, '--json'] });
+    // ASSERT
+    expect([JSON.parse(actual.out).leftOut, storedIn(actual).leftOut]).toEqual([expected, expected]);
+  });
+
+  it('names them on stderr beside CSV, whose rows are only tickets', async () => {
+    // ARRANGE
+    const expected = [CLOSED, NOT_WAITING].map(({ reason }) => `issue triage: left out: ${reason}`);
+    // ACT
+    const actual = await inProject({ ...ONE_OF_THREE(), argv: [...LIST, '--csv'] });
+    // ASSERT
+    expect([actual.out.split('\r\n').length, actual.err.split('\n')]).toEqual([3, expect.arrayContaining(expected)]);
+  });
+
+  it.each([
+    ['the file holds none', []],
+    ['each is left out', [{ state: 'CLOSED' }]],
+  ])('says that no ticket is left and exits 1 when %s', async (_name, changes) => {
+    // ARRANGE
+    const world = ghWorld(...changes);
+    // ACT
+    const actual = await inProject(world);
+    // ASSERT
+    expect([actual.code, actual.err.includes('no ticket is left to triage'), actual.tasks]).toEqual([1, true, []]);
+  });
+
+  it('refuses a name of the config that no ticket of the file has, before any agent starts', async () => {
+    // ARRANGE
+    const config = { ...projectConfig(), ticketFile: { ...projectConfig().ticketFile, comments: 'note' } };
+    const problem = 'ticketFile.comments: no ticket of the file has the key "note"';
+    // ACT
+    const actual = await inProject({ config });
+    // ASSERT
+    expect([actual.code, actual.err.includes(problem), actual.tasks]).toEqual([2, true, []]);
+  });
+
+  it('says for each ticket whether its run ended with a proposal or failed', async () => {
+    // ARRANGE
+    const expected = ['ticket REQ-1 failed (1 of 3)', 'ticket REQ-2 is done (2 of 3)', 'ticket REQ-3 is done (3 of 3)'];
+    const answer = failingFor('Report REQ-1', { exitCode: 1 });
+    // ACT
+    const actual = await inProject({ argv: [...LIST, '--parallel', '1'], answer });
+    // ASSERT
+    expect(actual.err.split('\n').slice(0, 3)).toEqual(expected.map((line) => `issue triage: ${line}`));
+  });
+
+  it('says why no further ticket starts, and stores the list as incomplete', async () => {
+    // ARRANGE
+    const expected = 'issue triage: 3 runs failed in a row, so no further ticket starts';
+    const tickets = [1, 2, 3, 4].map((each) => projectTicket(`R-${each}`, 'x'));
+    // ACT
+    const actual = await inProject({ tickets, argv: [...LIST, '--parallel', '1'], answer: () => ({ exitCode: 1 }) });
+    // ASSERT
+    expect([actual.err.split('\n').includes(expected), storedIn(actual).complete]).toEqual([true, false]);
   });
 
   it('lists each ticket that it did not run after three runs in a row failed', async () => {
@@ -231,15 +349,6 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('leaves out a closed ticket and says how many', async () => {
-    // ARRANGE
-    const tickets = [...projectTickets(), projectTicket('REQ-4', 'x', { status: 'done' })];
-    // ACT
-    const actual = await inProject({ tickets });
-    // ASSERT
-    expect([rowsOf(actual).length, actual.err.includes('1 ticket of the file does not wait')]).toEqual([3, true]);
-  });
-
   it('keeps a row for a ticket whose name is __proto__', async () => {
     // ARRANGE
     const tickets = [projectTicket('__proto__', 'x')];
@@ -248,6 +357,25 @@ describe('edge cases', () => {
     // ASSERT
     expect(rowsOf(actual).map((row) => row.slice(0, 3))).toEqual([['__proto__', 'Report __proto__', 'P3']]);
     expect(Object.keys(storedIn(actual).results as object)).toEqual(['__proto__']);
+  });
+
+  it('prints no control character of a ticket or an agent in the JSON', async () => {
+    // ARRANGE
+    const tickets = [projectTicket('A', 'x', { subject: 'red \u001b[31m \u202Etext' })];
+    const row = { title: 'red  [31m  text', quote: 'red  [31m  text' };
+    // ACT
+    const actual = await inProject({ argv: [...LIST, '--json'], tickets });
+    // ASSERT
+    expect(JSON.parse(actual.out).rows[0]).toMatchObject(row);
+  });
+
+  it('keeps a bar inside its cell when a backslash stands before it', async () => {
+    // ARRANGE
+    const tickets = [projectTicket('A', 'x', { subject: 'one \\| two' })];
+    // ACT
+    const actual = await inProject({ tickets });
+    // ASSERT
+    expect(actual.out).toContain('| A | one \\\\\\| two | P3 |');
   });
 
   it('keeps a row of the table whole when a text holds a bar or a new line', async () => {

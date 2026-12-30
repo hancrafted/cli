@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseConfig } from '../config/parse-config.pure.ts';
-import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
-import { messageWithoutTicket } from './message.pure.ts';
+import { configDocument, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
+import { messageWithoutTicket, ticketText } from './message.pure.ts';
 
 const SKILL = '# Triage\n';
 
@@ -58,6 +58,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('sends no label of a ticket whose labels are not for the agent', () => {
+    // ARRANGE
+    const ticket = waitingTicket({ title: 'T', body: 'B', comments: [], labels: ['needs-triage'] });
+    // ACT
+    const text = ticketText(ticket);
+    // ASSERT
+    expect(text).toBe('{"title":"T","body":"B","comments":[]}');
+  });
+
   it('never sends the next action of a value, which is not for the decision', () => {
     // ARRANGE
     const document = withType(bugWithNext());
@@ -69,6 +78,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('sends the labels that a project names for the agent', () => {
+    // ARRANGE
+    const ticket = { title: 'T', body: 'B', comments: [], sentLabels: ['urgent'] };
+    // ACT
+    const text = ticketText(ticket);
+    // ASSERT
+    expect(text).toBe('{"title":"T","body":"B","labels":["urgent"],"comments":[]}');
+  });
+
   it('adds nothing for a field with an empty list of rules', () => {
     // ARRANGE
     const document = withType({ rules: [] });

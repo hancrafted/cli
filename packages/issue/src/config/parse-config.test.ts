@@ -52,7 +52,7 @@ describe('success cases', () => {
       set('list', ['type', 'domain']),
       set('fields.type.rules', ['A rule.']),
       set('fields.type.values.bug.next', 'Call the owner.'),
-      set('ticketFile', { ...MAPPING, labels: 'tags', state: 's', author: 'by', updatedAt: 'at', comments: 'notes' }),
+      set('ticketFile', { ...MAPPING, labels: 'tags', comments: 'notes' }),
     ].reduce<unknown>((each, change) => change(each as Record<string, unknown>), configDocument());
     // ACT
     const parsed = parseConfig(document);
@@ -238,6 +238,16 @@ describe('failure cases', () => {
       'parts.ready.step: it cannot be 2 while parts.labels is on step 1',
     ],
     ['no state at all', set('states', {}), 'states: must not be empty'],
+    [
+      'two names of a ticket file for the same key',
+      set('ticketFile', { ...MAPPING, body: 'subject' }),
+      'ticketFile.body: the key "subject" is already used by ticketFile.title',
+    ],
+    [
+      'a state in a ticket file, whose tickets all wait',
+      set('ticketFile', { ...MAPPING, state: 'status' }),
+      'ticketFile: unknown key "state"',
+    ],
     ['a key named as an object key', set('toString', 1), 'config: unknown key "toString"'],
     [
       'a way to close that is unknown',

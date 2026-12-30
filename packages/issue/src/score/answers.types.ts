@@ -1,6 +1,5 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import type { FileFormat } from '../ticket/ticket-file.types.ts';
 import type { ScoreSet } from './score.types.ts';
 
 export type NeverMiss = Readonly<Record<string, readonly string[]>>;
@@ -25,6 +24,5 @@ export type ParsedAnswers =
 export interface AnswersFiles {
   readonly folder: AbsolutePath;
   readonly config: TriageConfig;
-  readonly format: FileFormat;
   readonly codeAt: string;
 }

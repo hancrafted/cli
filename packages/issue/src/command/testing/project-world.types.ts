@@ -1,5 +1,11 @@
 import type { AgentAnswer, AgentTask } from '@hancrafted/kernel';
 
+export interface SentTicket {
+  readonly title: string;
+  readonly body: string;
+  readonly labels?: readonly string[];
+}
+
 export interface ProjectWorld {
   readonly argv?: readonly string[];
   readonly config?: unknown;

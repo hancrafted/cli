@@ -28,7 +28,7 @@ export const projectConfig = () => ({
   parts: { all: { fields: ['priority', 'team'], step: 1 } },
   writes: { comment: false, labels: false, close: false, description: false },
   list: ['priority', 'team'],
-  ticketFile: { id: 'ref', title: 'subject', body: 'text', state: 'status' },
+  ticketFile: { id: 'ref', title: 'subject', body: 'text' },
 });
 
 export const projectTicket = (ref: string, text: string, changes: object = {}) => ({
