@@ -52,10 +52,13 @@ End your answer with one JSON object and nothing after it. Write no other braces
 {
   "fields": {
     "<field>": [{ "value": "<value>", "reason": "<one sentence>", "quote": "<words from the ticket>" }],
-    "<field that applies to nothing>": []
+    "<some-or-none field that no value fits>": [{ "value": "none", "reason": "<one sentence>", "quote": "<words from the ticket>" }],
+    "<where-it-applies field that applies to nothing>": []
   }
 }
 ```
+
+Only a `where-it-applies` field may have an empty list. Code refuses the whole answer when another field has one.
 
 Add no other key, such as a state, a confidence or a note. Code refuses the whole answer when it finds one.
 

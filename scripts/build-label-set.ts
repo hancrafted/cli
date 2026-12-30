@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { labelSetOf, REVISIONS } from './label-set-content.ts';
+import { labelSetsOf, REVISIONS } from './label-set-content.ts';
 import { historyOf } from './label-set-history.ts';
 import { caseOf, type IssueExport, type Repo } from './label-set.ts';
 
@@ -48,11 +48,14 @@ function tally(cases: readonly Case[]): string {
 
 function build(given: Paths): void {
   const histories = [cloneOf(given, 'skills'), cloneOf(given, 'markdown-harness')].map(historyOf);
-  const { pool, set } = labelSetOf(histories);
-  const file = join(given.out, 'set.json');
-  writeFileSync(file, `${JSON.stringify(set, undefined, 2)}\n`);
-  execFileSync(FORMATTER, [file]);
-  console.log(`pool: ${pool.length}\n${tally(pool.map(caseOf))}\ndrawn: ${set.cases.length}\n${tally(set.cases)}`);
+  const { pool, rest, sets } = labelSetsOf(histories);
+  console.log(`pool: ${pool.length}\n${tally(pool.map(caseOf))}\nleft after the first draw: ${rest.length}`);
+  for (const [folder, set] of Object.entries(sets)) {
+    const file = join(given.out, folder, 'set.json');
+    writeFileSync(file, `${JSON.stringify(set, undefined, 2)}\n`);
+    execFileSync(FORMATTER, [file]);
+    console.log(`${folder}: ${set.cases.length}\n${tally(set.cases)}`);
+  }
 }
 
 build(paths());
