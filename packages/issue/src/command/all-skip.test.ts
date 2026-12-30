@@ -157,6 +157,29 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    ['a person reopened it after triage closed it', 10, false],
+    ['GitHub refused to make it ready', 20, true],
+  ])('writes no hash and triages a ticket again when %s', async (_why, exitCode, isRefused) => {
+    // ARRANGE
+    const subject = world({ labelsStep: 2, moving: {}, evidence: { run: () => ({ exitCode }) } });
+    const { github } = subject;
+    const known = [...github.labels];
+    ticketOf(subject).labels.push('bug', 'domain:markdown');
+    github.before.set('issue edit', () => void github.labels.splice(0));
+    await subject.run(...ALL);
+    const first = { body: bodyOf(subject), open: ticketOf(subject).open };
+    github.before.clear();
+    github.labels.splice(0, github.labels.length, ...known);
+    if (!first.open) github.reopen(12);
+    // ACT
+    await subject.run(...ALL);
+    // ASSERT
+    expect(first).toEqual({ body: expect.stringContaining('### Triage proposal'), open: isRefused });
+    expect(first.body).not.toContain('ticketHash');
+    expect(subject.tasks()).toHaveLength(2);
+  });
+
   const NEVER_HASHED: readonly (readonly [string, WorldChanges, readonly string[]])[] = [
     ['without --write', {}, ['triage', '--all']],
     ['with comments switched off', { writes: { comment: false } }, ALL],
