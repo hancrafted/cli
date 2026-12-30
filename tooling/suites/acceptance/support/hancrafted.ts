@@ -11,8 +11,7 @@ export const MARKDOWN_CONFIG_FILE = 'markdown-harness.config.yaml';
 
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
-const AMBIENT =
-  /^(?:HANCRAFTED_|ACCEPTANCE_|EVALS_|GITHUB_|GH_|GIT_|XDG_|LC_|LANG$|LANGUAGE$|HUSKY$|CI$|NO_COLOR$|FORCE_COLOR$)/;
+const PASSED_ON = /^(?:PATH|TMPDIR|TEMP|TMP|SHELL|USER|LOGNAME|TERM|SYSTEMROOT|COMSPEC|PATHEXT)$/i;
 
 export type Variables = Readonly<Record<string, string>>;
 
@@ -41,7 +40,7 @@ export function temporaryFolder(): string {
 
 export function isolatedEnvironment(extra: Variables = {}): Record<string, string | undefined> {
   const home = temporaryFolder();
-  const inherited = Object.entries(process.env).filter(([name]) => !AMBIENT.test(name));
+  const inherited = Object.entries(process.env).filter(([name]) => PASSED_ON.test(name));
   return {
     ...Object.fromEntries(inherited),
     HOME: home,
