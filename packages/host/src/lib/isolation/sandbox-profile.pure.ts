@@ -45,12 +45,14 @@ const PROCESS_RULES = [
 
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
-function quoted(text: string): string {
+export function quoted(text: string): string {
   if (CONTROL_CHARACTER.test(text)) {
     throw new Error(`cannot isolate: the path ${JSON.stringify(text)} holds a control character`);
   }
   return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 }
+
+export const closedFolders = (home: string): string[] => [...READ_CLOSED, home];
 
 const subpath = (path: string): string => `(subpath ${quoted(path)})`;
 
@@ -78,7 +80,7 @@ function networkRules(paths: ProfilePaths): string[] {
 function fileRules(paths: ProfilePaths): string[] {
   return [
     '(allow file-read*)',
-    ...rule('deny file-read-data file-read-xattr', [...READ_CLOSED, paths.home].map(subpath)),
+    ...rule('deny file-read-data file-read-xattr', closedFolders(paths.home).map(subpath)),
     ...rule('allow file-read-data', foldersAbove(paths.root).map(literal)),
     ...rule('allow file-read-data file-read-xattr file-write*', [subpath(paths.root)]),
   ];

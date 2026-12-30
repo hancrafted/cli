@@ -101,6 +101,8 @@ The answer also holds `failure` when the agent reported an error itself, such as
 
 A CLI that is installed below the home folder cannot start, because its files are closed.
 
+The place can also name a `preparedCopy`. The agent then works in a clone of that folder, for example with installed dependencies. [Run a check](run-a-check.md) describes who makes it. The rules above do not change.
+
 ## The live check
 
 The check starts real CLIs, so it spends subscription runs. It needs both variables:

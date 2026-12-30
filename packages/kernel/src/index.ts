@@ -39,3 +39,10 @@ export type {
   IsolatedRepositoryPlace,
   ToolCall,
 } from './lib/agent-harness.types.ts';
+export type {
+  CheckReport,
+  CheckRun,
+  CheckWorkshop,
+  PreparedCommit,
+  RepositoryCommit,
+} from './lib/check-workshop.types.ts';

@@ -5,7 +5,15 @@ import { copyCommit, sourceRepository } from './repository-copy.impure.ts';
 
 const XCODE_SELECT = '/usr/bin/xcode-select' as AbsolutePath;
 
-const COPY_PROGRAM = '/bin/cp';
+const OSASCRIPT = '/usr/bin/osascript';
+
+// decision: docs/decision-records/0004-how-a-check-is-trusted.md
+const CLONE_FOLDER = `
+ObjC.bindFunction('clonefile', ['int', ['char *', 'char *', 'int']]);
+function run([from, to]) {
+  if ($.clonefile(from, to, 0) !== 0) throw new Error('clonefile refused ' + from);
+}
+`;
 
 const TEMPORARY_FOLDER = '.iso-tmp';
 
@@ -83,8 +91,8 @@ export const openClone = (ports: IsolationPorts, prepared: AbsolutePath): Promis
   openFolder(ports, async (base) => {
     const root = at(base, 'copy');
     const environment = ports.machine.baseEnvironment();
-    const args = ['-c', '-R', prepared, root];
-    const cloned = await ports.proc.run({ command: COPY_PROGRAM, args, cwd: base, environment, output: 'capture' });
+    const args = ['-l', 'JavaScript', '-e', CLONE_FOLDER, prepared, root];
+    const cloned = await ports.proc.run({ command: OSASCRIPT, args, cwd: base, environment, output: 'capture' });
     if (cloned.code !== 0) throw new Error(`cannot isolate: cloning ${prepared} failed: ${cloned.stderr.trim()}`);
     ports.fs.remove(at(root, TEMPORARY_FOLDER));
   });

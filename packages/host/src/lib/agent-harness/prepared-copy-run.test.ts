@@ -8,6 +8,8 @@ const REPOSITORY = '/repository' as AbsolutePath;
 
 const PREPARED = '/tmp/prepared/copy' as AbsolutePath;
 
+const CLONE = '/usr/bin/osascript';
+
 const PLACE: IsolatedRepositoryPlace = { kind: 'isolated', repository: REPOSITORY, commit: 'HEAD' };
 
 const PROXY_PORT = /"localhost:\d+"/g;
@@ -18,7 +20,7 @@ const ENDED: ProcessResult = { code: 0, stdout: 'made-up\n', stderr: '', millise
 
 async function runAt(place: IsolatedRepositoryPlace, cloneCode = 0) {
   const respond = ({ command, args }: ProcessRequest, files: MemoryFiles): ProcessResult => {
-    if (command !== '/bin/cp') return ENDED;
+    if (command !== CLONE) return ENDED;
     files.write(`${args.at(-1)}/a.txt`, 'cloned');
     return { ...ENDED, code: cloneCode };
   };
@@ -36,12 +38,12 @@ async function runAt(place: IsolatedRepositoryPlace, cloneCode = 0) {
 describe('success cases', () => {
   it('clones the prepared folder for the agent and copies no commit', async () => {
     // ARRANGE
-    const clone = ['/bin/cp', '-c', '-R', PREPARED, expect.stringMatching(/^\/tmp\/iso-\d+\/copy$/)];
+    const fromAndTo = [PREPARED, expect.stringMatching(/^\/tmp\/iso-\d+\/copy$/)];
     // ACT
     const { outcome, commandLines } = await runAt({ ...PLACE, preparedCopy: PREPARED });
     // ASSERT
     expect(outcome).toBe('ran');
-    expect(commandLines).toContainEqual(clone);
+    expect(commandLines.filter(([command]) => command === CLONE).map((line) => line.slice(-2))).toEqual([fromAndTo]);
     expect(commandLines.filter((line) => line.includes('archive'))).toEqual([]);
   });
 });
