@@ -5,7 +5,7 @@ import type { Listed, Row } from './list.types.ts';
 
 export const BY_HAND = 'decide by hand';
 
-export const NOT_RUN = 'not run: 3 runs failed in a row';
+const NOT_RUN = 'not run: 3 runs failed in a row';
 
 const choicesOf = (proposal: Proposal, name: string | undefined) => proposal.fields[name ?? ''] ?? [];
 

@@ -247,6 +247,7 @@ describe('edge cases', () => {
     const actual = await inProject({ tickets });
     // ASSERT
     expect(rowsOf(actual).map((row) => row.slice(0, 3))).toEqual([['__proto__', 'Report __proto__', 'P3']]);
+    expect(Object.keys(storedIn(actual).results as object)).toEqual(['__proto__']);
   });
 
   it('keeps a row of the table whole when a text holds a bar or a new line', async () => {

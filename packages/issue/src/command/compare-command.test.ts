@@ -41,6 +41,7 @@ describe('success cases', () => {
     // ACT
     const actual = await compared(second, first);
     // ASSERT
+    expect(actual.out).not.toContain("the agent's own variation");
     expect([actual.code, actual.out.split('\n'), actual.ran, actual.tasks]).toEqual([
       0,
       expect.arrayContaining(expected),

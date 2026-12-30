@@ -1,0 +1,23 @@
+[
+  {
+    "ref": "SB-101",
+    "subject": "Milk fridge is warm",
+    "report": "The fridge under the coffee machine shows 11 degrees since the morning."
+  },
+  {
+    "ref": "SB-102",
+    "subject": "Price sign faded",
+    "report": "The sign above the rye bread can hardly be read."
+  },
+  {
+    "ref": "SB-103",
+    "subject": "Rolls arrived late",
+    "report": "Café Linden got the rolls at nine instead of seven.",
+    "notes": ["Their owner called twice."]
+  },
+  {
+    "ref": "SB-104",
+    "subject": "Big mixer stops",
+    "report": "The big mixer stops after two minutes. The small one works."
+  }
+]

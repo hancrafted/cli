@@ -13,9 +13,10 @@ hancrafted issue triage 87
 hancrafted issue triage 87 --write
 hancrafted issue triage --all --write --limit 5
 hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --effort high --json
+hancrafted issue triage --all --tickets tickets.json --csv
 ```
 
-It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket is named by its number without leading zeros. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
+It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket of the tracker is named by its number without leading zeros. [A ticket of a file](use-triage-in-another-project.md) can have any name without control characters. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
 
 | Option | What it does |
 | --- | --- |
@@ -23,7 +24,8 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
 | `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
-| `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` and `--all` are usage errors with it, and no decision is recorded. |
+| `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` is a usage error with it, and no decision is recorded. With `--all` it [lists all waiting tickets of the file](use-triage-in-another-project.md#list-the-waiting-tickets). |
+| `--parallel <n>`, `--csv` | Only with `--all` and `--tickets`: how many agents run at a time, and the list as CSV. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
 | `--agent copilot` or `claude` | The agent. Default: `copilot`. Codex and Antigravity do not run isolated. |
 | `--model <name>`, `--effort <level>` | Passed to the agent. |
@@ -47,7 +49,7 @@ A ticket file holds the array that this command prints, so one export of a track
 gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments > tickets.json
 ```
 
-Without `--limit`, `gh` exports 30 tickets at most. A pull request is refused, because `gh issue view` finds it by its number too. `--all` skips one that carries the label of the waiting state. A file shows that a ticket is a pull request only when it holds `url`.
+Without `--limit`, `gh` exports 30 tickets at most. A file whose tickets share a number is refused. A pull request is refused, because `gh issue view` finds it by its number too. `--all` skips one that carries the label of the waiting state. A file shows that a ticket is a pull request only when it holds `url`.
 
 A file does not say who may write, so all its comments go to the agent. Nothing of such a run is published.
 
@@ -97,6 +99,10 @@ The config holds what differs from project to project. The procedure of the agen
 | `fields.<name>.choose` | `one` value, `some-or-none` (at least one value, or `none`), or `where-it-applies` (any number, also none). |
 | `fields.<name>.labelPrefix` | What stands before a value in its label, such as `domain:`. |
 | `fields.<name>.values.<value>.meaning`, `.example` | When the value is right, and one case of it. The agent decides by these. |
+| `fields.<name>.values.<value>.next` | Optional. The next action that the value brings in a list. The agent does not get it. |
+| `fields.<name>.rules` | Optional. What the project decides about the field, one text for each rule. The agent gets them with the field. |
+| `list` | Optional. The fields that are columns of a list, in this order. Only a list needs it. |
+| `ticketFile` | Optional. [The names of the values in a ticket file](use-triage-in-another-project.md#your-tickets) that `gh` did not write. |
 | `parts.<name>.fields`, `.moves` | The fields, and the states that triage can move a ticket to, that switch to the next step together. Each field is in exactly one part, and a state in at most one. |
 | `parts.<name>.step` | `1` shows the proposal, `2` lets `--write` write it. |
 | `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, such as `2026-12-30T10:00:00Z`. |
@@ -104,7 +110,7 @@ The config holds what differs from project to project. The procedure of the agen
 | `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. Nothing closes a ticket yet. |
 | `writes.description` | Nothing reads this key yet. |
 
-The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case. No move is made yet.
+The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, a `list` that is empty, names a field twice or names no field, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case. No move is made yet.
 
 You switch a part on in the config file. Triage never changes that file:
 

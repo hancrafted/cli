@@ -8,6 +8,8 @@ type: product
 
 `hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It never calls the tracker: it reads nothing there, asks for no permission, writes nothing and records no decision, also when the config lets [triage](triage-a-ticket.md#what---write-writes) write. It writes nothing to the repository either.
 
+This document is about the set of closed tickets of this repository, `set.json`. A project without such a history writes [`answers.json`](use-triage-in-another-project.md#score-your-own-answers) instead. All that this document says about agents, `--only`, `--parallel`, `--continue`, `--jev` and `--rescore` holds for both.
+
 ```sh
 EVALS_LIVE=1 hancrafted issue score labels --model <name>
 EVALS_LIVE=1 hancrafted issue score labels --continue <result.json>
@@ -26,7 +28,7 @@ A run against a real agent CLI spends one agent run for each case, so it needs `
 | Option | What it does |
 | --- | --- |
 | `--set <folder>` | The folder with `set.json` and `corrections.json`. Default: `evals/issue/labels`. |
-| `--config <file>` | Names another config than `issue-triage.config.yaml`. It has to name a `tracker`. |
+| `--config <file>` | Names another config than `issue-triage.config.yaml`. With `set.json` it has to name a `tracker`. |
 | `--agent`, `--effort` | As for [triage](triage-a-ticket.md). With `--agent claude` the command first prints that `AGENTS.md` allows Claude only when the Maintainer asks for it. |
 | `--parallel <n>` | How many cases run at the same time. Default: 4. |
 | `--only <case,...>` | Runs only these cases. No bar is judged. |
