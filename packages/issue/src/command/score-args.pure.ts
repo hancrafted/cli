@@ -14,8 +14,8 @@ against your own answers. A real agent and --jev need EVALS_LIVE=1.
   --set <folder>         The folder with set.json, or with answers.json for a project of your own. No commit may hold
                          it. Default: evals/issue/labels.
   --continue <result>    Run the cases of a stored result that have no answer yet, with its agent and model.
-  --jev <result>         Ask the classifier Jev for the cases of a stored result. No agent starts. It needs a key
-                         in REQUESTY_API_KEY, and no agent starts while that is set.
+  --jev <result>         Ask the classifier Jev for the cases of a stored result. No agent starts. It reads the
+                         key from the keychain service hancrafted-requesty, or from REQUESTY_API_KEY.
   --rescore <result>     Score a stored result again with the corrections of today. No agent starts.
 
 Exit codes: 0 every bar is met, 1 not, 2 usage, config, set or result error.

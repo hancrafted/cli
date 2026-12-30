@@ -1,10 +1,7 @@
 import type { AbsolutePath, AgentName } from '@hancrafted/kernel';
 import type { LaunchPorts, SignInToken, SignInVariable } from './agent-cli.types.ts';
-import { missingToken, tokenIn } from './sign-in-token.pure.ts';
-
-const SECURITY = '/usr/bin/security';
-
-const KEYCHAIN_TIMEOUT_MILLISECONDS = 60_000;
+import { keychainPassword } from '../keychain-password.impure.ts';
+import { missingToken } from './sign-in-token.pure.ts';
 
 interface Request {
   readonly agent: AgentName;
@@ -12,20 +9,9 @@ interface Request {
   readonly cwd: AbsolutePath;
 }
 
-export async function signInVariable(
-  { proc, machine }: LaunchPorts,
-  { agent, token, cwd }: Request,
-): Promise<SignInVariable> {
+export async function signInVariable(ports: LaunchPorts, { agent, token, cwd }: Request): Promise<SignInVariable> {
   if (token === undefined) return {};
-  const result = await proc.run({
-    command: SECURITY,
-    args: ['find-generic-password', '-s', token.keychainService, '-w'],
-    cwd,
-    environment: machine.baseEnvironment(),
-    output: 'capture',
-    timeoutMilliseconds: KEYCHAIN_TIMEOUT_MILLISECONDS,
-  });
-  const value = tokenIn(result);
+  const value = await keychainPassword(ports, { service: token.keychainService, cwd });
   if (value === undefined) throw new Error(missingToken(agent, token));
   return { [token.variable]: value };
 }

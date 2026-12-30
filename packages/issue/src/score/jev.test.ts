@@ -82,7 +82,7 @@ describe('success cases', () => {
     const { asked } = await classify(good);
     const { model, questions, ...body } = bodyOf(asked[0] ?? {});
     // ASSERT
-    expect([model, body.state]).toEqual(['typesafe/jev-1.14.0', state]);
+    expect([model, body.state]).toEqual(['typesafe/jev-1.16.0', state]);
     expect(questions.q0).toMatchObject({ criteria: { bug: 'a broken promise', feature: 'new behaviour' } });
     expect(Object.values(questions).map(({ type }) => type)).toEqual(['choice', 'noul', 'noul', 'noul', 'noul']);
   });

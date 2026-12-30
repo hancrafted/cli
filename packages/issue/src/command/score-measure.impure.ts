@@ -2,7 +2,8 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { agentRunOf, caseRunAfter, hasAnswer, leftIn } from '../score/agent-run.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { createJevClassifier } from '../score/jev.impure.ts';
-import { requestyKey } from '../score/requesty-key.pure.ts';
+import { JEV_MODEL } from '../score/jev.pure.ts';
+import { jevKey } from '../score/jev-key.impure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
 import type { AgentRun, CaseRun, JevAnswers, JevRun, ScoreResult } from '../score/score.types.ts';
 import { casesOf } from '../score/tally.pure.ts';
@@ -100,17 +101,15 @@ export async function askedJev(request: ScoreRequest, plan: Plan): Promise<Score
   const { config, hashes, file } = plan;
   const { clock, machine, jev } = ports;
   if (jev === undefined) return plan.result;
-  const classifier = createJevClassifier({
-    fetch: jev.fetch,
-    stopAfter: jev.stopAfter,
-    apiKey: requestyKey(machine.variables) ?? '',
-    clock,
-  });
-  const asking = { at: new Date(clock.now()).toISOString(), model: classifier.model, config: hashes.config };
+  const asking = { at: new Date(clock.now()).toISOString(), model: JEV_MODEL, config: hashes.config };
   const answers = answersToKeep(plan.result.jev, asking);
   const now = (): ScoreResult => ({ ...plan.result, jev: { ...asking, answers: Object.fromEntries(answers) } });
+  const left = casesOf(plan).filter((each) => !answers.has(each.id));
+  if (left.length === 0) return now();
+  const apiKey = await jevKey({ machine, jev }, request.cwd);
+  const classifier = createJevClassifier({ fetch: jev.fetch, stopAfter: jev.stopAfter, apiKey, clock });
   let failedInARow = 0;
-  for (const { id, ticket } of casesOf(plan).filter((each) => !answers.has(each.id))) {
+  for (const { id, ticket } of left) {
     const run = await classifier.classify(ticket, config.fields);
     answers.set(id, run);
     writeResult(ports.fs, file, now());

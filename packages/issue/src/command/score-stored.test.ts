@@ -74,7 +74,7 @@ describe('success cases', () => {
     expect(jev.asked[0]).toMatchObject(expected);
     expect(resultOf(actual)).toMatchObject({
       ...(resultOf(first) as object),
-      jev: { at: '2026-12-30T10:00:00.000Z', model: 'typesafe/jev-1.14.0', answers },
+      jev: { at: '2026-12-30T10:00:00.000Z', model: 'typesafe/jev-1.16.0', answers },
     });
     expect(lines(actual.out)).toContain('| type | Jev | 2 of 4 | 2 of 4 | 3 of 4 | no |');
   });

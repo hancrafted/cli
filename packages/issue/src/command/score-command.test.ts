@@ -314,8 +314,6 @@ describe('failure cases', () => {
       'issue score: REQUESTY_API_KEY is in the environment',
     ],
     ['--jev without EVALS_LIVE=1', { argv: ['--jev', 'x'], apiKey: KEY, live: false }, 'set EVALS_LIVE=1 to opt in'],
-    ['--jev without a key', { argv: ['--jev', 'x'] }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],
-    ['--jev with a blank key', { argv: ['--jev', 'x'], apiKey: ' ' }, 'needs a key of requesty.ai in REQUESTY_API_KEY'],
     ['--jev without a result', { argv: ['--jev'], apiKey: KEY }, '--jev needs a value'],
     ['a run without a model', { argv: [] }, 'a run needs --model'],
     ['an effort that the agent does not have', { argv: [...RUN, '--effort', 'huge'] }, 'copilot has no effort "huge"'],
