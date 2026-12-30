@@ -52,8 +52,8 @@ describe('success cases', () => {
     const verdicts = await verdictsOf(subject);
     // ASSERT
     expect(verdicts).toEqual(['open', 'open']);
-    expect(second.out).toContain('type stays bug, which an earlier run set.\n');
-    expect(bodyOf(subject)).toContain('> The ticket keeps ` bug `, set by an earlier run.');
+    expect(second.out).toContain('type stays bug.\n');
+    expect(bodyOf(subject)).toContain('> The ticket keeps ` bug `.');
     expect(`${second.out}${bodyOf(subject)}`).not.toContain('Overruled');
   });
 
@@ -170,8 +170,8 @@ describe('failure cases', () => {
     await subject.run(...WRITE);
     const removed = await verdictsOf(subject);
     // ASSERT
-    expect([landed, removed]).toEqual([['open'], ['unknown', 'unknown']]);
-    expect(subject.github.tickets.get(12)?.labels).toEqual(['needs-triage']);
+    expect([landed, removed]).toEqual([['open'], ['unknown', 'open']]);
+    expect(subject.github.tickets.get(12)?.labels).toEqual(['needs-triage', 'bug', 'domain:markdown']);
   });
 
   it('gives a dropped decision no verdict and shows the drop', async () => {
@@ -289,16 +289,16 @@ describe('edge cases', () => {
   }
 
   const SEQUENCES: readonly (readonly [string, Sequence])[] = [
-    ['proposes the removed label again', { runs: [SECURITY, SECURITY], labels: [], verdict: 'overruled' }],
+    ['proposes the removed label again', { runs: [SECURITY, SECURITY], labels: SECURITY, verdict: 'open' }],
     [
       'proposes it again beside the kept one',
       { runs: [BOTH, PERFORMANCE, BOTH], kept: PERFORMANCE, labels: PERFORMANCE, verdict: 'overruled' },
     ],
     [
       'proposes it again after a run that proposed nothing',
-      { runs: [SECURITY, [], SECURITY], labels: [], verdict: 'overruled' },
+      { runs: [SECURITY, [], SECURITY], labels: SECURITY, verdict: 'open' },
     ],
-    ['proposes another label', { runs: [SECURITY, PERFORMANCE], labels: [], verdict: 'overruled' }],
+    ['proposes another label', { runs: [SECURITY, PERFORMANCE], labels: PERFORMANCE, verdict: 'open' }],
     [
       'proposes another label after a run that proposed nothing',
       { runs: [SECURITY, [], PERFORMANCE], labels: PERFORMANCE, verdict: 'open' },
@@ -314,7 +314,7 @@ describe('edge cases', () => {
     ],
   ];
 
-  it.each(SEQUENCES)('says the same in the comment and the summary when a run %s', async (_name, sequence) => {
+  it.each(SEQUENCES)('sets and judges the labels when a run %s', async (_name, sequence) => {
     // ARRANGE
     const { runs, kept = [], labels, verdict } = sequence;
     const [first = [], ...later] = runs;
@@ -329,9 +329,33 @@ describe('edge cases', () => {
     // ASSERT
     const [actual] = await ticketsOf(subject);
     expect(actual?.decisions.at(-1)?.verdicts.concern).toBe(verdict);
-    expect(bodyOf(subject).includes('Overruled')).toBe(verdict === 'overruled');
     expect(subject.github.tickets.get(12)?.labels.slice(3)).toEqual(labels);
   });
+
+  type AfterTheSecondRun = readonly [string, string[][], readonly string[]];
+
+  const AFTER_THE_SECOND_RUN: readonly AfterTheSecondRun[] = [
+    ['the ticket still waits', [], ['overruled', 'open']],
+    ['the label was removed again and the ticket left', [['needs-triage'], []], ['overruled', 'overruled']],
+    ['the ticket left with the label', [['bug']], ['overruled', 'confirmed']],
+  ];
+
+  it.each(AFTER_THE_SECOND_RUN)(
+    'never confirms a removed label that triage set again, when %s',
+    async (_name, acts, expected) => {
+      // ARRANGE
+      const subject = world({ answer: answer('bug', ['none']) });
+      await subject.run(...WRITE);
+      setLabels(subject, 'needs-triage');
+      await subject.run(...WRITE);
+      // ACT
+      for (const labels of acts) setLabels(subject, ...labels);
+      const actual = await verdictsOf(subject);
+      // ASSERT
+      expect(actual).toEqual(expected);
+      expect(subject.github.writes.filter((write) => write === 'label 12 bug')).toHaveLength(2);
+    },
+  );
 
   it('takes a label that only a later decision set, and that is gone, for no word on an earlier one', async () => {
     // ARRANGE

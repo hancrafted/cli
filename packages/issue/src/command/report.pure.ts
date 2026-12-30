@@ -36,12 +36,7 @@ const listed = (labels: readonly string[]): string => printable(labels.join(', '
 type Said = (labels: FieldLabels) => string | undefined;
 
 const SAID: Readonly<Partial<Record<LabelState, Said>>> = {
-  overruled: ({ field, kept }) =>
-    kept.length === 0
-      ? `Overruled: a label of ${printable(field)} that triage set was removed.`
-      : `Overruled: ${printable(field)} stays ${listed(kept)}.`,
-  earlier: ({ field, kept }) => `${printable(field)} stays ${listed(kept)}, which an earlier run set.`,
-  unknown: ({ field }) => `It is unknown whether triage set a label of ${printable(field)} before, so it sets none.`,
+  kept: ({ field, kept }) => `${printable(field)} stays ${listed(kept)}.`,
 };
 
 const fieldNotes = ({ plan }: Triaged): readonly (string | undefined)[] =>

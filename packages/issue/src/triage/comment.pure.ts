@@ -13,7 +13,6 @@ interface Given {
   readonly proposal: Proposal;
   readonly plan: LabelPlan;
   readonly labels: Written['labels'];
-  readonly blocked: boolean;
   readonly reasonsMayBePublished: boolean;
   readonly leftOutComments: number;
   readonly agent: string;
@@ -45,10 +44,9 @@ const CUT = 'This comment is cut, because GitHub takes no comment of more than 6
 
 const spans = (labels: readonly string[]): string => labels.map((label) => codeSpan(label)).join(', ');
 
-function addedLines({ labels, blocked, ahead }: Given, proposed: readonly string[]): readonly string[] {
-  if (ahead === true && !blocked)
+function addedLines({ labels, ahead }: Given, proposed: readonly string[]): readonly string[] {
+  if (ahead === true)
     return [`Triage decided to set ${spans(proposed)}. The labels of the ticket show whether that was done.`];
-  if (blocked) return ['Triage set no label, because a record of its earlier runs cannot be read.'];
   if (labels === 'unknown') return [`It is unknown whether triage set ${spans(proposed)}.`];
   const set = proposed.filter((label) => hasLabel(labels, label));
   const failed = proposed.filter((label) => !hasLabel(labels, label));
@@ -58,15 +56,10 @@ function addedLines({ labels, blocked, ahead }: Given, proposed: readonly string
   ];
 }
 
-const overruledLine = (kept: readonly string[]): string =>
-  kept.length === 0 ? 'Overruled: a label that triage set was removed.' : `Overruled: the ticket keeps ${spans(kept)}.`;
-
 function labelLines(given: Given, { proposed, kept, state }: FieldLabels): readonly string[] {
   const lines: Readonly<Record<typeof state, readonly string[]>> = {
     add: addedLines(given, proposed),
-    overruled: [overruledLine(kept)],
-    earlier: [`The ticket keeps ${spans(kept)}, set by an earlier run.`],
-    unknown: ['It is unknown whether triage set a label of this field before, so it sets none.'],
+    kept: [`The ticket keeps ${spans(kept)}.`],
     present: [`The ticket has ${spans(proposed)}.`],
     shown: [`Proposed ${spans(proposed)}. Triage sets no label of this field yet.`],
     none: [],

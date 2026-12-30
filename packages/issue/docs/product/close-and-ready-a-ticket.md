@@ -55,14 +55,15 @@ A move needs all of this: `--write`, its transition with `by: triage` in the con
 
 These stop a move that the config allows. The output, the comment and `--json` give each reason:
 
-- A record of this repository cannot be read.
 - Triage closed this ticket before. It never closes a ticket twice, also not after a new `since`.
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
 - A script does not fit whole into the comment, or it holds a name of this machine, a colour code or something that [the comment masks](#what-the-comment-masks), such as an IP address. A comment that cannot show what ran moves nothing.
 - You took back a move of the same part that [counts for it](read-and-overrule-decisions.md#what-is-written-down), also one from before the present `since` or before a change of the bar: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you lift it. [Lift a part again](read-and-overrule-decisions.md#lift-a-part-again) says which older moves count no more after that. The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
 
-To find that, triage [reads the older tickets that changed](#what-triage-reads-of-older-tickets).
+While a [record](read-and-overrule-decisions.md#records) of this repository cannot be read, every part counts as step 1, so no ticket moves. The output and `--json` name the file.
+
+To find a move that you took back, triage [reads the older tickets that changed](#what-triage-reads-of-older-tickets).
 
 The order is: the note on this machine, the comment with the evidence, the labels of the fields, a second note that the move begins, then the move. When the comment or a label cannot be written, nothing moves. Just before the move, triage reads the ticket and the newest commit again. When anything changed except its own comment and labels, the state stays. Triage then rewrites its comment, so that it announces no move. The comment before a move says what triage decided, and that the state of the ticket shows whether it was done. So it stays true when the run dies before the move.
 

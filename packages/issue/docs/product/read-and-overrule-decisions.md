@@ -43,9 +43,9 @@ The files are outside the repository, in a folder that no system cleans up:
 - **`events/`:** one file for each ticket whose closings, reopenings and labels `summary` or `triage --write` read, with the time of its last change. GitHub is asked again only after the ticket changed. A file that is broken or has another format is ignored, so you can delete this folder at any time.
 - **`skill-acts/`:** the same for the labels that [the skill `triage-ticket`](#labels-that-the-skill-set) named in its comments. You can delete it at any time too.
 
-No file in `decisions/`, `intents/` or `standings/` is changed after it is saved. One that cannot be read is named, and no label is set on any ticket and no ticket moves until you repair or remove it. A run with `--write` fails because of it only when a label was to be written. Without a record, triage takes its own labels for yours.
+No file in `decisions/`, `intents/` or `standings/` is changed after it is saved. One that cannot be read is named, and every part counts as step 1 until you repair or remove it, so no label is set on any ticket and no ticket moves. The run does not fail because of it. Without a record, the verdicts take the labels of triage for yours.
 
-The files are on one machine. Another machine does not know them, so it triages a ticket again and cannot tell which labels triage set.
+The files are on one machine. Another machine does not know them, so it cannot tell which labels triage set.
 
 ## Where each part stands
 
@@ -168,7 +168,7 @@ You work on GitHub as usual. `summary` reads the labels and the state and derive
 - Triage never overrules itself: when a later run proposes something else and nobody touched the label, the label stays and the verdict stays `open`.
 - When you remove or replace a label of triage, the decision that set it is `overruled`. A later decision that proposes what you chose is `confirmed`. When you left the field without a label, a later `none` is judged as a proposed `none`, and a later empty list gets no verdict.
 - Such a later decision agrees with you. From then on, a label that is gone counts only against a decision that proposes it again.
-- Triage perhaps set a label when its run ended before it recorded what it wrote, or when GitHub gave no clear answer and the label was not there right after. It can still land later. A label that is there then counts as set by triage. One that is not there is not set again, and `summary` lists it as `unknown whether triage set it`. Set the label yourself when it is right.
+- Triage perhaps set a label when its run ended before it recorded what it wrote, or when GitHub gave no clear answer and the label was not there right after. It can still land later. A label that is there then counts as set by triage. `summary` lists a run that did not record its end with `unknown whether triage set it`. A later run sets a label that is not there when it proposes it.
 - A run that did not record its end shows as `unfinished`. That can also be a run that is still going on.
 - A part is `overruled` when one of its fields is, else `unknown`, else `open`, else `confirmed`.
 
@@ -203,7 +203,7 @@ The skill `triage-ticket` writes with your GitHub user, so its labels look like 
 <!-- hancrafted skill triage-ticket {"set":["bug"],"removed":[]} -->
 ```
 
-A field whose verdict rests on such a label is `unknown`: it confirms nothing and overrules nothing, also when another field of the same part is still open. `why` in `--json` then says `the skill triage-ticket set or removed a label`. A label that you chose beside it still overrules the decision. Triage sets no label again that the skill removed.
+A field whose verdict rests on such a label is `unknown`: it confirms nothing and overrules nothing, also when another field of the same part is still open. `why` in `--json` then says `the skill triage-ticket set or removed a label`. A label that you chose beside it still overrules the decision.
 
 - **You remove the comment.** Then nothing tells the label from one of yours, and the decision counts as `confirmed` or `overruled`. Leave the comment, or remove the label with it.
 - **Somebody forges a mark.** Anybody who can comment can write one. It can take a confirmation away, and it can never give one. It takes away an overruling only when its author has `admin`, `maintain` or `write` permission, so a stranger cannot hide that you overruled a decision.
@@ -216,4 +216,4 @@ A field whose verdict rests on such a label is `unknown`: it confirms nothing an
 - **You remove a label that the skill could not remove.** The skill writes its comment before it changes the labels. When the mark names a removal, the command for the labels then fails and you remove the label by hand, this overruling counts as `unknown`, because the mark says that it was the skill.
 - **An act that the skill did first stays the act of the skill.** The marks of all comments add up. When you later set a label that a mark names as set, or remove one that a mark names as removed, your act stays `unknown`: it neither confirms nor overrules. When you remove a proposed label that the skill had set, you overrule the decision.
 
-To overrule triage, remove or replace the label, or reopen the ticket. A later run does not set the label again and never closes that ticket again.
+To overrule triage, remove or replace the label, or reopen the ticket. When you remove a label and leave the field without one, a later run sets the label that it proposes while the ticket still waits, so replace it when you want it to stay away. Triage never closes a ticket again that you reopened.

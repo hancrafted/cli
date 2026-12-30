@@ -1,9 +1,7 @@
-import type { TriageConfig } from '../config/config.types.ts';
-import { fieldEvidence } from '../record/field-evidence.pure.ts';
-import type { History } from '../record/field-evidence.types.ts';
-import { verdictOf } from '../record/verdict.pure.ts';
-import type { FieldEvidence } from '../record/verdict.types.ts';
-import { sameLabels } from './field-labels.pure.ts';
+import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
+import type { TicketState } from '../ticket/ticket.types.ts';
+import { labelsOfChoices, labelsOfField, sameLabels } from './field-labels.pure.ts';
+import type { Proposal } from './proposal.types.ts';
 import { triageMay } from './write-right.pure.ts';
 import type { FieldLabels, LabelPlan, LabelState } from './write.types.ts';
 
@@ -17,30 +15,18 @@ export const settableLabels = (config: TriageConfig): readonly string[] =>
     .filter(([name]) => mayLabel(config, name))
     .flatMap(([, { labelPrefix = '', values }]) => Object.keys(values).map((value) => `${labelPrefix}${value}`));
 
-function untouchedState(config: TriageConfig, name: string, proposed: readonly string[]): LabelState {
+function stateOf(config: TriageConfig, name: string, { proposed, kept }: Omit<FieldLabels, 'state'>): LabelState {
+  if (kept.length > 0) return sameLabels(kept, proposed) ? 'present' : 'kept';
   if (proposed.length === 0) return 'none';
   return mayLabel(config, name) ? 'add' : 'shown';
 }
 
-function stateOf(config: TriageConfig, name: string, evidence: FieldEvidence): LabelState {
-  const { proposed, present } = evidence;
-  const verdict = verdictOf(evidence);
-  if (verdict === undefined) return 'none';
-  if (verdict === 'overruled' || verdict === 'unknown') return verdict;
-  if (present.length === 0) return untouchedState(config, name, proposed);
-  return sameLabels(present, proposed) ? 'present' : 'earlier';
-}
-
-export function planLabels(history: History): LabelPlan {
-  const { config } = history;
-  const fields = Object.entries(config.fields).map(([name, field]): FieldLabels => {
-    const evidence = fieldEvidence(history, { name, field });
-    return {
-      field: name,
-      proposed: evidence.proposed,
-      kept: evidence.present,
-      state: stateOf(config, name, evidence),
-    };
-  });
+export function planLabels(config: TriageConfig, ticket: TicketState, proposal: Proposal): LabelPlan {
+  const planned = (name: string, field: FieldConfig): FieldLabels => {
+    const proposed = labelsOfChoices(field, proposal.fields[name] ?? []);
+    const labels = { field: name, proposed, kept: labelsOfField(field, ticket.labels) };
+    return { ...labels, state: stateOf(config, name, labels) };
+  };
+  const fields = Object.entries(config.fields).map(([name, field]) => planned(name, field));
   return { add: fields.filter(({ state }) => state === 'add').flatMap(({ proposed }) => proposed), fields };
 }

@@ -10,8 +10,8 @@ export async function offerMove(write: Write, records: Records): Promise<Offered
   if (finding === undefined) return undefined;
   const publishable = reading.reasonsMayBePublished;
   const strangers = !publishable || reading.leftOutComments > 0;
-  const known = { closedBefore: closedByTriage(records, reading.ticket.id), unreadable: records.unreadable.length > 0 };
-  const move = movePlan({ config, finding, strangers, ...known });
+  const closedBefore = closedByTriage(records, reading.ticket.id);
+  const move = movePlan({ config, finding, strangers, closedBefore });
   const other = move.kind === 'move' ? await otherCode(tracker, finding.commit) : undefined;
   const shown = other === undefined ? move : shownOnly(finding.state, other);
   return { finding, move: shown, publishable, repository: tracker.repository };

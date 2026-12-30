@@ -1,10 +1,9 @@
 import { shownOnly } from '../evidence/move-plan.pure.ts';
 import { partOfMove } from '../evidence/move-plan.pure.ts';
 import type { MoveTarget, OfferedMove } from '../evidence/move.types.ts';
-import type { Records, Unreadable } from '../record/decision.types.ts';
+import type { Records } from '../record/decision.types.ts';
 import { fallenBack, withStepsNow } from '../standing/standing-of.pure.ts';
 import { judgeParts } from '../standing/standings.impure.ts';
-import { historyOf, judgedOf } from '../record/history.pure.ts';
 import { changesSince } from '../triage/changes.pure.ts';
 import { planLabels } from '../triage/label-plan.pure.ts';
 import { tooLateToWrite } from '../triage/time-limit.pure.ts';
@@ -19,8 +18,6 @@ import type { WriteOutcome, Ready, Write } from './write-triage.types.ts';
 
 const NOTHING: Written = { labels: [] };
 
-const blockedReason = ({ file, problem }: Unreadable): string => `no label was set, because ${file} ${problem}`;
-
 function writesOf({ written, reasons }: WriteOutcome, { plan, offered }: Ready): Writes {
   const move = offered === undefined ? {} : { move: offered.move };
   const kind = reasons.length === 0 ? 'triaged' : 'failed';
@@ -28,13 +25,12 @@ function writesOf({ written, reasons }: WriteOutcome, { plan, offered }: Ready):
 }
 
 async function labelsThenComment(write: Write, ready: Ready): Promise<Writes> {
-  const { plan, unreadable, ticket } = ready;
+  const { plan, ticket } = ready;
   if (plan.add.length > 0) noteWrites(write, ready);
-  const labels = await sendLabels(write, unreadable.length > 0 ? [] : plan.add);
+  const labels = await sendLabels(write, plan.add);
   const { text } = commentFor(write, { ...ready, labels: labels.written.labels, ahead: false });
   const comment = await sendComment(write, ticket, text);
-  const blocked = plan.add.length === 0 ? [] : unreadable.map(blockedReason);
-  const reasons = [...blocked, ...labels.reasons, ...comment.reasons];
+  const reasons = [...labels.reasons, ...comment.reasons];
   return writesOf({ written: { ...comment.written, ...labels.written }, reasons }, ready);
 }
 
@@ -64,9 +60,7 @@ async function asItStands(write: Write, records: Records) {
   if (Object.values(config.parts).every(({ step }) => step === 1)) return { write, heldBack: [] };
   const given = { config, records, version, reader: write.readerNow(write.callsLeft()), ...write.onThisMachine() };
   const { standings } = await judgeParts(given);
-  const heldBack = fallenBack(standings);
-  if (records.unreadable.length > 0) return { write, heldBack };
-  return { write: { ...write, config: withStepsNow(config, standings) }, heldBack };
+  return { write: { ...write, config: withStepsNow(config, standings) }, heldBack: fallenBack(standings) };
 }
 
 async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
@@ -77,9 +71,7 @@ async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
   if (changes.length > 0) return { kind: 'dropped', reasons: changes, written: NOTHING };
   const late = tooLateToWrite(write.spent());
   if (late !== undefined) return { kind: 'failed', reasons: [late], written: NOTHING };
-  const current = { at: Number.POSITIVE_INFINITY, proposal };
-  const plan = planLabels(historyOf({ config, records, ticket }, judgedOf(records, ticket.id), current));
-  return send(write, { ticket, plan, unreadable: records.unreadable, offered });
+  return send(write, { ticket, plan: planLabels(config, ticket, proposal), offered });
 }
 
 export async function writeTriage(given: Write): Promise<Writes> {

@@ -166,7 +166,7 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect(ticketOf(subject.github).open).toBe(true);
-    expect(actual.out).toContain('a record of the earlier runs cannot be read');
+    expect(actual.out).toContain(`closing behaves as on step 1, because ${RECORDS}/broken.json is not valid JSON`);
   });
 
   it('holds a part back while a ticket that it moved before cannot be read', async () => {

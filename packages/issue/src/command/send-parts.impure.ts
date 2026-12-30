@@ -34,11 +34,11 @@ export async function sendLabels(write: Write, add: readonly string[]): Promise<
   }
 }
 
-export function commentFor(write: Write, { plan, labels, unreadable, offered, ahead }: Told): Comment {
+export function commentFor(write: Write, { plan, labels, offered, ahead }: Told): Comment {
   const { proposal, agent, model, names } = write;
   const { reasonsMayBePublished, leftOutComments } = write.reading;
   const told = { proposal, agent, model, names, reasonsMayBePublished, leftOutComments };
-  const comment = commentText({ ...told, offered, plan, blocked: unreadable.length > 0, labels, ahead });
+  const comment = commentText({ ...told, offered, plan, labels, ahead });
   return shownAsTheyRan(offered, names) ? comment : { ...comment, gap: NOT_AS_IT_RAN };
 }
 

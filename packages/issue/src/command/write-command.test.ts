@@ -445,7 +445,7 @@ describe('failure cases', () => {
     expect(subject.github.writes).toEqual(['comment 12', 'label 12 bug,domain:markdown', 'update comment 101']);
   });
 
-  it('keeps a different label of the Maintainer and shows it as overruled', async () => {
+  it('keeps a different label of the field, and says so', async () => {
     // ARRANGE
     const subject = world({ labelsStep: 2 });
     subject.github.add(12, { labels: ['needs-triage', 'feature'] });
@@ -453,11 +453,11 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect(subject.github.writes).toEqual(['label 12 domain:markdown', 'comment 12']);
-    expect(actual.out).toContain('Overruled: type stays feature.\n');
-    expect(commentsOf(subject.github)[0]?.body).toContain('Overruled: the ticket keeps ` feature `.');
+    expect(actual.out).toContain('type stays feature.\n');
+    expect(commentsOf(subject.github)[0]?.body).toContain('> The ticket keeps ` feature `.');
   });
 
-  it('sets no label again that the Maintainer removed after triage set it', async () => {
+  it('sets a label again that a person removed after triage set it, and counts the removal', async () => {
     // ARRANGE
     const subject = world({ labelsStep: 2 });
     await subject.run(...WRITE);
@@ -467,8 +467,8 @@ describe('failure cases', () => {
     await subject.run(...WRITE);
     const summary = await summaryOf(subject);
     // ASSERT
-    expect(labelsOf(subject.github)).toEqual(['needs-triage', 'domain:markdown']);
-    expect(summary.tickets[0]?.decisions.at(-1)?.verdicts).toMatchObject({ labels: 'overruled' });
+    expect(labelsOf(subject.github)).toEqual(['needs-triage', 'domain:markdown', 'bug']);
+    expect(summary.tickets[0]?.decisions[0]?.verdicts).toMatchObject({ labels: 'overruled' });
   });
 
   it('writes what validation allows, whatever an instruction planted in the ticket asks for', async () => {

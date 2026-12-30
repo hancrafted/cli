@@ -13,7 +13,6 @@ function givenWith(count: number, texts: { readonly reason: string; readonly quo
     proposal: { fields: { type: choices } },
     plan: { add: [], fields: [{ field: 'type', proposed: labels, kept: [], state: 'shown' }] },
     labels: [],
-    blocked: false,
     reasonsMayBePublished: true,
     leftOutComments: 0,
     agent: 'copilot',
