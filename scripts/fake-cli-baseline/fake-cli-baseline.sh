@@ -9,13 +9,17 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 default_ref=95ee16e5d99dbd26f12e2bcbb13425476a7c17ac
 
+mask_measured_duration() {
+  sed -E '/^\| Provider \| Runs \|/,$ s/\| [0-9]+\.[0-9] \|$/| measured |/' "$1"
+}
+
 compare() {
   run=$1
   label=$2
   node "$folder/rows.mjs" "$run/promptfoo.json" >"$work/rows.tsv"
   differs=0
   diff "$folder/baseline.tsv" "$work/rows.tsv" || differs=1
-  diff "$folder/baseline.report.md" "$run/report.md" || differs=1
+  mask_measured_duration "$run/report.md" | diff "$folder/baseline.report.md" - || differs=1
   if [ "$differs" -eq 0 ]; then echo "SAME: fake-cli rows, span names per row and report match the baseline ($label)"; else echo "DIFFERENT from the baseline ($label)"; fi
   return "$differs"
 }
@@ -45,7 +49,7 @@ case $mode in
   capture)
     skills_run "${2:?$usage}" "${3:-}"
     node "$folder/rows.mjs" "$skills_folder/promptfoo.json" >"$folder/baseline.tsv"
-    cp "$skills_folder/report.md" "$folder/baseline.report.md"
+    mask_measured_duration "$skills_folder/report.md" >"$folder/baseline.report.md"
     echo "baseline rewritten from skills $(git -C "$work/skills" rev-parse --short HEAD)"
     ;;
   cli)

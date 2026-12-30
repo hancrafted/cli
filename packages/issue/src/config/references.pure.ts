@@ -2,6 +2,8 @@ import { entriesOf, valueAt } from './shape.pure.ts';
 
 const RESERVED_VALUE = 'none';
 
+const SEPARATORS = /[,"]/;
+
 interface Labelled {
   readonly path: string;
   readonly label: string;
@@ -65,7 +67,20 @@ function repeatedLabelProblems(document: unknown): readonly string[] {
   });
 }
 
+const separatorProblems = (document: unknown): readonly string[] =>
+  labelled(document)
+    .filter(({ label }) => SEPARATORS.test(label))
+    .map(
+      ({ path, label }) =>
+        `${path}: the label ${JSON.stringify(label)} holds a comma or a quote, which gh reads as syntax`,
+    );
+
 export const referenceProblems = (document: unknown): readonly string[] =>
-  [waitingProblems, moveProblems, missingLabelProblems, reservedProblems, repeatedLabelProblems].flatMap((problems) =>
-    problems(document),
-  );
+  [
+    waitingProblems,
+    moveProblems,
+    missingLabelProblems,
+    reservedProblems,
+    repeatedLabelProblems,
+    separatorProblems,
+  ].flatMap((problems) => problems(document));

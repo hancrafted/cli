@@ -7,6 +7,7 @@ import { workspaceAgent, type WorkspaceAgentPorts } from '../workspace-agent.ts'
 import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
 import { parseProviderConfig } from './agent-choice.ts';
 import { readRun } from './results-reader.ts';
+import { promptfooMeasures } from './token-fields.pure.ts';
 import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './shim-protocol.pure.ts';
 
 const caseIdOf = (context: CallContext): string | undefined => context.test?.metadata?.id;
@@ -60,7 +61,8 @@ async function live(
     traceparent: call.context.traceparent,
   });
   const failure = runFailure(result);
-  const row = { output: result.output, metadata: runMetadata(result) };
+  const measures = promptfooMeasures(result.usage);
+  const row = { output: result.output, metadata: runMetadata(result), ...measures };
   return failure === undefined ? row : { ...row, error: failure };
 }
 

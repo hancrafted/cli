@@ -1,12 +1,11 @@
-import type { Outcome } from '../triage/outcome.types.ts';
 import type { Choice, Proposal } from '../triage/proposal.types.ts';
+import { leftOutText } from '../triage/reading.pure.ts';
+import type { FieldLabels, LabelState } from '../triage/write.types.ts';
 import type { TriageArgs } from './args.types.ts';
-
-const UNPRINTABLE = /[\p{Cc}\p{Cf}]/gu;
+import type { Triaged } from './issue-command.types.ts';
+import { printable } from './printable.pure.ts';
 
 const NOTHING_WRITTEN = 'Nothing was written.';
-
-const printable = (text: string): string => text.replace(UNPRINTABLE, ' ');
 
 const hostsOf = (connections: readonly string[]): readonly string[] => [
   ...new Set(connections.map((connection) => printable(connection.replace(/^CONNECT /, '')))),
@@ -31,15 +30,77 @@ export function problemText(problems: readonly string[], connections: readonly s
   return [...lines, ...refusedLines(connections), ''].join('\n');
 }
 
-export function proposalText(ticket: string, outcome: Outcome & { readonly proposal: Proposal }): string {
+const listed = (labels: readonly string[]): string => printable(labels.join(', '));
+
+type Said = (labels: FieldLabels) => string | undefined;
+
+const SAID: Readonly<Partial<Record<LabelState, Said>>> = {
+  overruled: ({ field, kept }) =>
+    kept.length === 0
+      ? `Overruled: a label of ${printable(field)} that triage set was removed.`
+      : `Overruled: ${printable(field)} stays ${listed(kept)}.`,
+  earlier: ({ field, kept }) => `${printable(field)} stays ${listed(kept)}, which an earlier run set.`,
+  unknown: ({ field }) => `It is unknown whether triage set a label of ${printable(field)} before, so it sets none.`,
+};
+
+const fieldNotes = ({ plan }: Triaged): readonly (string | undefined)[] =>
+  (plan?.fields ?? []).map((labels) => SAID[labels.state]?.(labels));
+
+function labelsLine({ written, plan }: Triaged): string | undefined {
+  if (written.labels === 'unknown') return `It is unknown whether triage set ${listed(plan?.add ?? [])}.`;
+  return written.labels.length === 0 ? undefined : `Labels set: ${listed(written.labels)}.`;
+}
+
+function writtenLines(triaged: Triaged): readonly string[] {
+  const { comment, ownComments = 0 } = triaged.written;
+  const lines = [
+    comment === undefined ? undefined : `The triage comment was ${comment}.`,
+    ownComments > 1 ? `The ticket has ${ownComments} triage comments of yours. The newest was updated.` : undefined,
+    labelsLine(triaged),
+  ].filter((line) => line !== undefined);
+  const notes = fieldNotes(triaged).filter((line) => line !== undefined);
+  return [...notes, ...(lines.length === 0 ? [NOTHING_WRITTEN] : lines)];
+}
+
+function leftOutLines({ outcome }: Triaged): readonly string[] {
+  const text = leftOutText(outcome.reading?.leftOutComments ?? 0);
+  return text === undefined ? [] : [text];
+}
+
+function proposalText(args: TriageArgs, triaged: Triaged, proposal: Proposal): string {
+  const { outcome } = triaged;
   return [
-    `Ticket ${ticket}: ${printable(outcome.title ?? '')}`,
+    `Ticket ${args.ticket}: ${printable(outcome.title ?? '')}`,
     '',
-    ...Object.entries(outcome.proposal.fields).flatMap(fieldLines),
+    ...Object.entries(proposal.fields).flatMap(fieldLines),
     ...refusedLines(outcome.refusedConnections),
-    NOTHING_WRITTEN,
+    ...leftOutLines(triaged),
+    ...(args.write ? writtenLines(triaged) : [NOTHING_WRITTEN]),
     '',
   ].join('\n');
+}
+
+interface Printed {
+  readonly out: string;
+  readonly err: string;
+}
+
+function textOf(args: TriageArgs, triaged: Triaged): Printed {
+  const { outcome, kind, reasons } = triaged;
+  const leftOut = leftOutLines(triaged).map((line) => `${line}\n`);
+  if (kind === 'dropped') {
+    const changes = printable(reasons.join(', '));
+    return {
+      out: [`Ticket ${args.ticket}: dropped, nothing was written: ${changes}.\n`, ...leftOut].join(''),
+      err: '',
+    };
+  }
+  const shown = outcome.kind === 'proposed' && (args.write || kind !== 'failed');
+  const problems = kind === 'failed' ? problemText(reasons, outcome.refusedConnections) : '';
+  return {
+    out: shown ? proposalText(args, triaged, outcome.proposal) : '',
+    err: shown ? problems : [problems, ...leftOut].join(''),
+  };
 }
 
 const printableChoice = ({ value, reason, quote }: Choice): Choice => ({
@@ -52,18 +113,30 @@ const printableProposal = ({ fields }: Proposal): Proposal => ({
   fields: Object.fromEntries(Object.entries(fields).map(([name, choices]) => [name, choices.map(printableChoice)])),
 });
 
-export function jsonText({ ticket, agent, model }: TriageArgs, outcome: Outcome): string {
-  const result =
-    outcome.kind === 'proposed'
+function resultOf(args: TriageArgs, { outcome, kind, reasons, written }: Triaged): object {
+  const proposal =
+    outcome.kind === 'proposed' && (args.write || kind === 'triaged')
       ? { proposal: printableProposal(outcome.proposal) }
-      : { problems: outcome.problems.map(printable) };
-  const refused = hostsOf(outcome.refusedConnections);
+      : {};
+  const problems = kind === 'failed' ? { problems: reasons.map(printable) } : {};
+  const dropped = kind === 'dropped' ? { dropped: reasons } : {};
+  return { ...proposal, ...problems, ...dropped, ...(args.write ? { written } : {}) };
+}
+
+function jsonText(args: TriageArgs, triaged: Triaged): string {
+  const { ticket, agent, model } = args;
+  const refused = hostsOf(triaged.outcome.refusedConnections);
+  const leftOutComments = triaged.outcome.reading?.leftOutComments ?? 0;
   const object = {
     ticket,
     agent,
     model: model ?? null,
-    ...result,
+    ...resultOf(args, triaged),
+    ...(leftOutComments === 0 ? {} : { leftOutComments }),
     ...(refused.length === 0 ? {} : { refusedConnections: refused }),
   };
   return `${JSON.stringify(object)}\n`;
 }
+
+export const triagedText = (args: TriageArgs, triaged: Triaged): Printed =>
+  args.json ? { out: jsonText(args, triaged), err: '' } : textOf(args, triaged);

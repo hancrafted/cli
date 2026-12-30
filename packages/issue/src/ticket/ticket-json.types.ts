@@ -11,5 +11,11 @@ export interface TrackerTicket {
   readonly author?: Login | null;
   readonly updatedAt: string;
   readonly url?: string;
-  readonly comments: readonly { readonly author?: Login | null; readonly createdAt: string; readonly body: string }[];
+  readonly comments: readonly {
+    readonly author?: Login | null;
+    readonly createdAt: string;
+    readonly body: string;
+    readonly url?: string;
+    readonly viewerDidAuthor?: boolean;
+  }[];
 }

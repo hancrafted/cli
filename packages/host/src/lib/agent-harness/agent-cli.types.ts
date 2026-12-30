@@ -1,7 +1,7 @@
 import type { AbsolutePath, AgentAnswer, AgentTraits, Ports } from '@hancrafted/kernel';
 import type { AccessDescription, IsolatedEnvironment, IsolationPorts } from '../isolation/isolation.types.ts';
 
-export type ParsedRun = Pick<AgentAnswer, 'output' | 'toolCalls' | 'failure'>;
+export type ParsedRun = Pick<AgentAnswer, 'output' | 'toolCalls' | 'usage' | 'failure'>;
 
 export interface ArgsContext {
   readonly skill: string | undefined;
@@ -12,6 +12,7 @@ export interface ArgsContext {
   readonly effort: string | undefined;
   readonly contextWindow: number | undefined;
   readonly scripts: readonly string[];
+  readonly usageReport?: string;
 }
 
 export interface SignInToken {
@@ -36,7 +37,9 @@ export interface CliSpec extends Pick<AgentTraits, 'efforts' | 'contextWindows' 
   readonly workspaceFiles?: Readonly<Record<string, string>>;
   traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
-  parse(stdout: string): ParsedRun;
+  readonly usageReportName?: string;
+  parse(stdout: string, usageReport?: string): ParsedRun;
+  modelAnswered?(stdout: string): boolean;
   readonly isolated?: IsolatedLaunch;
 }
 
@@ -45,6 +48,7 @@ export interface CliResult {
   readonly stderr: string;
   readonly exitCode: number;
   readonly timedOut: boolean;
+  readonly milliseconds: number;
 }
 
 export interface Launch {

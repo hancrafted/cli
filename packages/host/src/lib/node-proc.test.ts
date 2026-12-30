@@ -240,6 +240,16 @@ describe('edge cases', () => {
       expect(actual.stdout).toBe('PATH,/second');
     });
 
+    it('reports the exit code of a child that ends before it read its input', async () => {
+      // ARRANGE
+      const moreThanAPipeHolds = 'x'.repeat(4_000_000);
+      const script = "require('node:fs').closeSync(0); setTimeout(() => process.exit(3), 50)";
+      // ACT
+      const actual = await node(script, environment({}), moreThanAPipeHolds);
+      // ASSERT
+      expect(actual.code).toBe(3);
+    });
+
     it('runs the child in the cwd it is given', async () => {
       // ARRANGE
       const env = environment({});

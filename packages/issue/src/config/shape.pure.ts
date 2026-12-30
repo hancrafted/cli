@@ -36,6 +36,35 @@ export const oneOf = (...allowed: readonly string[]): Check =>
     `must be one of ${allowed.map((candidate) => JSON.stringify(candidate)).join(', ')}`,
   );
 
+const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+const DAYS_OF_MONTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+const isLeapYear = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+const daysOf = (year: number, month: number): number =>
+  month === 2 && !isLeapYear(year) ? 28 : (DAYS_OF_MONTHS[month - 1] ?? 0);
+
+const dayExists = ([year = 0, month = 0, day = 0]: readonly number[]): boolean =>
+  day >= 1 && day <= daysOf(year, month);
+
+const isDateTime = (value: unknown): boolean => {
+  const parts = typeof value === 'string' ? DATE_TIME.exec(value) : null;
+  if (parts === null || Number.isNaN(Date.parse(parts[0]))) return false;
+  return dayExists(parts.slice(1, 4).map(Number));
+};
+
+export const dateTime = must(isDateTime, 'must be an ISO date and time, such as 2026-12-30T10:00:00Z');
+
+export const step = must((value) => value === 1 || value === 2, 'must be 1 or 2');
+
+export const aNumber = must((value) => typeof value === 'number', 'must be a number');
+
+export const ticketNumber = must(
+  (value) => typeof value === 'number' && Number.isInteger(value) && value > 0,
+  'must be the number of a ticket',
+);
+
 export const anyText = must((value) => typeof value === 'string', 'must be a text');
 
 export const listOf =
@@ -63,6 +92,8 @@ export const mapOf =
       ...entries.flatMap(([key, item]) => check(item, inside(path, key))),
     ];
   };
+
+export const usageShape = mapOf(aNumber);
 
 export const objectOf =
   ({ required, optional = {}, othersAllowed = false }: Keys): Check =>

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { memoryPorts } from '../memory-ports.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor } from './binary-choice.pure.ts';
 import { claudeSpec } from './claude.pure.ts';
@@ -35,6 +37,21 @@ describe('success cases', () => {
       expect(binary).toBe(expected);
     },
   );
+
+  it.each([
+    ['a binary that the settings name', { binaries: { copilot: './stand-in.sh' } }, true],
+    ['a binary for another agent', { binaries: { claude: './stand-in.sh' } }, undefined],
+    ['the real CLI', {}, undefined],
+  ])('tells a stand-in from the real CLI for %s', (_what, settings, expected) => {
+    // ARRANGE
+    const harness = hostAgentHarness(memoryPorts(), settings);
+
+    // ACT
+    const traits = harness.traits('copilot');
+
+    // ASSERT
+    expect(traits.standIn).toBe(expected);
+  });
 });
 
 describe('failure cases', () => {

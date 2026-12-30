@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
-import { parseCopilotStream } from './copilot-stream.pure.ts';
+import { copilotModelAnswered, parseCopilotStream } from './copilot-stream.pure.ts';
 import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
@@ -24,7 +24,7 @@ const ISOLATED_RESTRICTIONS = [
 ];
 
 function copilotArgs(context: ArgsContext, placeFlags: readonly string[]): string[] {
-  const { message, root, model, effort, contextWindow } = context;
+  const { message, root, model, effort, contextWindow, usageReport } = context;
   return [
     '-p',
     message,
@@ -39,6 +39,7 @@ function copilotArgs(context: ArgsContext, placeFlags: readonly string[]): strin
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
     ...(contextWindow === undefined ? [] : ['--context', 'long_context']),
+    ...(usageReport === undefined ? [] : ['--usage-output-file', usageReport]),
   ];
 }
 
@@ -48,6 +49,7 @@ export const copilotSpec: CliSpec = {
   contextWindows: [1_000_000],
   skillDir: '.github/skills',
   toolCallsObserved: true,
+  usageReportName: 'usage.json',
   traceEnvironment: (_receiver, traceContent) => ({
     COPILOT_OTEL_ENABLED: '1',
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
@@ -55,6 +57,7 @@ export const copilotSpec: CliSpec = {
   }),
   args: (context) => copilotArgs(context, ['--trust-folder']),
   parse: parseCopilotStream,
+  modelAnswered: copilotModelAnswered,
   isolated: {
     access: AGENT_ACCESS.copilot,
     signIn: {

@@ -45,7 +45,11 @@ async function triage(world: World = {}) {
     err: (text) => void (written.err += text),
     readStdin: async () => '',
   };
-  const code = await createIssueCommand({ ...ports, agentHarness }).run(world.argv ?? FROM_FILE, io, cwd);
+  const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(
+    world.argv ?? FROM_FILE,
+    io,
+    cwd,
+  );
   const calls = ports.ran().map(({ command, args }) => [command, ...args.slice(0, 2)].join(' '));
   return { code, ...written, calls, tasks: agentHarness.tasks() };
 }
@@ -60,6 +64,12 @@ const ghFails = (result: { code: number | null; stderr: string; timedOut?: boole
   ...answered({}),
   respond: () => ({ stdout: '', milliseconds: 1, ...result }),
 });
+
+const READS = [
+  'gh issue view',
+  'gh api repos/octocat/tools/collaborators/octocat/permission',
+  'gh api repos/octocat/tools/collaborators/hubot/permission',
+];
 
 const jsonOf = (text: string): Record<string, unknown> => JSON.parse(text) as Record<string, unknown>;
 
@@ -105,11 +115,12 @@ describe('success cases', () => {
     expect(actual.code).toBe(0);
   });
 
-  it('reads the ticket from GitHub, and that read is the only call to the tracker', async () => {
+  it('reads the ticket from GitHub, asks who may write, and calls the tracker for nothing else', async () => {
     // ARRANGE
-    const expected = ['gh issue view'];
+    const answer = { fields: { ...goodAnswer().fields, concern: [] } };
+    const expected = READS;
     // ACT
-    const actual = await triage({ argv: ['triage', '12'], seed: answered(ghTicket()) });
+    const actual = await triage({ argv: ['triage', '12'], answer, seed: answered(ghTicket()) });
     // ASSERT
     expect([actual.code, actual.calls]).toEqual([0, expected]);
   });
@@ -192,6 +203,7 @@ describe('success cases', () => {
     // ASSERT
     expect([actual.code, actual.out.startsWith(expected)]).toEqual([0, true]);
     expect(actual.out).toContain('gh issue list --limit 10000 --json');
+    expect(actual.out).toContain('usage: hancrafted issue score labels --model <name>');
   });
 });
 
@@ -227,7 +239,7 @@ describe('failure cases', () => {
     // ACT
     const actual = await triage({ argv: ['triage', '12'], answer, seed });
     // ASSERT
-    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', ['gh issue view']]);
+    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', READS]);
     expect(oneLine(actual.err)).toContain(`issue triage: ${problem}`);
   });
 
@@ -238,7 +250,7 @@ describe('failure cases', () => {
     // ACT
     const actual = await triage({ argv: ['triage', '12'], answer, seed });
     // ASSERT
-    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', ['gh issue view']]);
+    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', READS]);
   });
 
   it.each([
@@ -357,6 +369,10 @@ describe('failure cases', () => {
     [['triage'], 'needs one ticket'],
     [['triage', '12', '13'], 'needs one ticket'],
     [['triage', '12a'], 'a ticket is a number'],
+    [['triage', '012'], 'a ticket is a number'],
+    [['triage', '0'], 'a ticket is a number'],
+    [['triage', '-5'], 'unknown option -5'],
+    [['triage', '012', '--write'], 'a ticket is a number'],
     [['triage', '--repo'], 'unknown option --repo'],
     [['triage', '12', '--model'], '--model needs a value'],
     [['triage', '12', '--model', '--json'], '--model needs a value'],
@@ -375,6 +391,18 @@ describe('failure cases', () => {
     // ASSERT
     expect([actual.code, actual.tasks]).toEqual([2, []]);
     expect(actual.err).toContain(reason);
+  });
+
+  it('starts no agent while the key of requesty.ai is in the environment', async () => {
+    // ARRANGE
+    const seed = { variables: { REQUESTY_API_KEY: 'made-up' } };
+    const expected = 'issue triage: REQUESTY_API_KEY is in the environment';
+    // ACT
+    const actual = await triage({ seed });
+    // ASSERT
+    expect([actual.code, actual.tasks, actual.calls]).toEqual([2, [], []]);
+    expect(actual.err).toContain(expected);
+    expect(actual.err).not.toContain('made-up');
   });
 
   it('says so when the config is a folder', async () => {
@@ -411,7 +439,7 @@ describe('failure cases', () => {
     let err = '';
     const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
     // ACT
-    const code = await createIssueCommand({ ...ports, agentHarness }).run(argv, io, cwd);
+    const code = await createIssueCommand({ ...ports, agentHarness }, { version: '1.2.3' }).run(argv, io, cwd);
     // ASSERT
     expect([code, err]).toEqual([1, `issue triage: run the agent: ${reason}\n`]);
   });

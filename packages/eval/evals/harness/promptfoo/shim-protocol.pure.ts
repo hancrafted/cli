@@ -42,8 +42,19 @@ export interface JudgeCall {
   readonly prompt: string;
 }
 
+export interface PromptfooMeasures {
+  readonly tokenUsage?: {
+    readonly prompt: number;
+    readonly completion: number;
+    readonly total: number;
+    readonly numRequests: number;
+    readonly completionDetails?: { readonly cacheReadInputTokens: number };
+  };
+  readonly cost?: number;
+}
+
 export type ProviderResult =
-  | { readonly output: string; readonly metadata?: object; readonly error?: string }
+  | (PromptfooMeasures & { readonly output: string; readonly metadata?: object; readonly error?: string })
   | { readonly error: string };
 
 const isTextList = (value: unknown): value is string[] =>

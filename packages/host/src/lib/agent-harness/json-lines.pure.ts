@@ -1,7 +1,7 @@
 import { isRecord } from './guards.pure.ts';
 import type { JsonRecord } from './json-lines.types.ts';
 
-function recordOf(line: string): JsonRecord | undefined {
+export function jsonRecord(line: string): JsonRecord | undefined {
   try {
     const value: unknown = JSON.parse(line);
     return isRecord(value) ? value : undefined;
@@ -13,7 +13,7 @@ function recordOf(line: string): JsonRecord | undefined {
 export const jsonLines = (stdout: string): JsonRecord[] =>
   stdout
     .split('\n')
-    .map(recordOf)
+    .map(jsonRecord)
     .filter((record) => record !== undefined);
 
 export const recordAt = (record: JsonRecord, key: string): JsonRecord => {
