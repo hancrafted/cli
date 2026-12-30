@@ -11,7 +11,7 @@ export function sleepAtLeast(timer: Timer): (milliseconds: number) => Promise<vo
 }
 
 const timer: Timer = {
-  now: () => Date.now(),
+  now: () => performance.now(),
   wait: (milliseconds) => new Promise((done) => setTimeout(done, milliseconds)),
 };
 

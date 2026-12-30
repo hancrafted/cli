@@ -27,10 +27,14 @@ export type CheckReport =
       readonly reasons: readonly [string, ...string[]];
     };
 
+export interface CheckLimit {
+  readonly milliseconds: number;
+}
+
 export interface PreparedCommit {
   readonly place: IsolatedRepositoryPlace;
   readonly problem?: string;
-  check(script: string): Promise<CheckReport>;
+  check(script: string, limit?: CheckLimit): Promise<CheckReport>;
   close(): Promise<void>;
 }
 

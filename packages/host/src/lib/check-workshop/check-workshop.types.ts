@@ -12,6 +12,7 @@ export interface CheckWorkshopSettings {
 
 export interface CheckProfilePaths extends Pick<ProfilePaths, 'home' | 'root' | 'sources'> {
   readonly accountHome: string;
+  readonly askedByUs: readonly string[];
 }
 
 export interface Workbench {
@@ -20,11 +21,13 @@ export interface Workbench {
   readonly origin: CopyOrigin;
   readonly accountHome: string;
   readonly prepared: IsolatedCopy;
+  readonly markers: RefusalWatch[];
 }
 
 export interface RefusalWatch {
-  refusals(): readonly string[];
+  refusals(askedByUs: readonly string[]): readonly string[];
   isNamed(): boolean;
+  askedPaths(): readonly string[];
   stop(): void;
 }
 
@@ -117,15 +120,15 @@ export interface ScriptProcess {
   output(): Promise<string>;
 }
 
-export interface TaggedScript {
+export interface CheckGiven {
   readonly script: string;
-  readonly tag: string;
+  readonly deadline: number;
+  readonly runs: CheckRun[];
 }
 
-export interface GivenRun {
+export interface GivenRun extends Pick<CheckGiven, 'script' | 'deadline'> {
   readonly witness: RefusalWitness;
   readonly eyes: OpenEyes;
-  readonly script: string;
   readonly earliestStart: number;
 }
 

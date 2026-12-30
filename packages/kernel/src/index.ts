@@ -41,6 +41,7 @@ export type {
   ToolCall,
 } from './lib/agent-harness.types.ts';
 export type {
+  CheckLimit,
   CheckReport,
   CheckRun,
   CheckWorkshop,

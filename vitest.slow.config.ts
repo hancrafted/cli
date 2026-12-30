@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'init', 'issue', 'cli'];
+const RUNS_ITS_FILES_ONE_BY_ONE = 'host';
 const timeoutScale = timeoutScaleFrom(process.env.HANCRAFTED_TIMEOUT_SCALE);
 for (const name of ['EVALS_LIVE', 'HANCRAFTED_LIVE']) delete process.env[name];
 
@@ -19,6 +20,8 @@ export default defineConfig({
           env: { PACKAGE_ROOT: resolve('packages', name) },
           provide: { timeoutScale },
           setupFiles: [resolve('vitest.setup.ts')],
+          fileParallelism: name !== RUNS_ITS_FILES_ONE_BY_ONE,
+          sequence: { groupOrder: name === RUNS_ITS_FILES_ONE_BY_ONE ? 1 : 0 },
         },
       })),
       {

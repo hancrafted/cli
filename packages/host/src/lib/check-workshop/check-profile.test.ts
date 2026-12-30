@@ -9,15 +9,25 @@ const paths = {
   accountHome: '/Users/account',
   root: path('/private/var/folders/aa/T/iso-1/copy'),
   sources: [path('/Users/someone/project')],
+  askedByUs: ['/Users/account/bin/started us'],
 };
 
 const TAG = '3c17c25e-8b4a-4e73-9af1-06fb22f07cf6';
 
 const QUIET_REFUSALS = [
   '(deny file-write-data (literal "/dev/tty") (with no-report))',
-  '(deny mach-lookup (global-name "com.apple.logd") (global-name "com.apple.diagnosticd") (global-name "com.apple.coreservices.launchservicesd") (with no-report))',
+  '(deny mach-lookup (global-name "com.apple.logd") (global-name "com.apple.diagnosticd") (global-name "com.apple.coreservices.launchservicesd") (global-name "com.apple.system.notification_center") (with no-report))',
   '(deny file-read-data (literal "/Users/account/.CFUserTextEncoding") (literal "/Users/account/Library/Preferences/.GlobalPreferences.plist") (literal "/Users/account/Library/Preferences/.GlobalPreferences_m.plist") (prefix "/Users/account/Library/Preferences/ByHost/.GlobalPreferences.") (with no-report))',
   '(deny system-info (info-type "net.link.addr") (info-type "vfs.disk-space") (with no-report))',
+];
+
+const REPORTED_RULES = [
+  '(deny process-exec* (file-mode #o4000) (file-mode #o2000) (literal "/usr/bin/sandbox-exec")',
+  '(deny system-mac-syscall (mac-syscall-number 0)',
+  '(deny file-write-setugid',
+  '(deny ipc-posix-sem*',
+  '(deny syscall-unix (syscall-number 251) (syscall-number 252) (syscall-number 253) (syscall-number 255) (syscall-number 259) (syscall-number 265) (syscall-number 268) (syscall-number 270)',
+  '(deny process-info*',
 ];
 
 const linesOf = (profile: string): string[] => profile.trimEnd().split('\n');
@@ -32,6 +42,40 @@ describe('success cases', () => {
     expect(denying.filter((line) => !line.endsWith(tagged))).toEqual(QUIET_REFUSALS);
     expect(denying[0]).toBe(`(deny default ${tagged}`);
     expect(denying.length).toBeGreaterThan(QUIET_REFUSALS.length + 4);
+  });
+
+  it('refuses under the tag what macOS would refuse in silence or keep for the next run', () => {
+    // ARRANGE
+    const expected = REPORTED_RULES.map((rule) => `${rule} (with message "${TAG}"))`);
+    // ACT
+    const actual = linesOf(checkProfile(paths, TAG));
+    // ASSERT
+    expect(actual).toEqual(expect.arrayContaining(expected));
+    expect(actual[actual.indexOf(expected.at(-1) ?? '') + 1]).toBe('(allow process-info* (target same-sandbox))');
+  });
+
+  it('reports a question about a name in a closed folder, but not in the one that holds the clone', () => {
+    // ARRANGE
+    const folders = [
+      '/Library/Keychains',
+      '/Users',
+      '/Volumes',
+      '/private/tmp',
+      '/private/var/tmp',
+      '/System/Volumes/Data',
+      '/Users/someone',
+      '/Users/account',
+      '/Users/someone/project',
+    ];
+    const asked = folders.map((folder) => `(subpath "${folder}")`).join(' ');
+    // ACT
+    const actual = linesOf(checkProfile(paths, TAG)).filter((line) => line.startsWith('(allow file-test-existence'));
+    // ASSERT
+    expect(actual[0]).toBe(`(allow file-test-existence ${asked} (with report) (with message "${TAG}"))`);
+    expect(actual[1]).toContain('(literal "/Users/account/.CFUserTextEncoding")');
+    expect(actual[1]).toContain('(literal "/Users/account/bin/started us")');
+    expect(actual[1]).not.toContain('project');
+    expect(actual).toHaveLength(2);
   });
 
   it('keeps the folders of PATH that a check can read', () => {

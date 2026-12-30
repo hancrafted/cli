@@ -23,11 +23,11 @@ const without = (...missing: number[]) => new Set([...allSeen].filter((number) =
 describe('success cases', () => {
   it('reads number and time of a mark', () => {
     // ARRANGE
-    const line = '12 1798597756548';
+    const line = '12 1798597';
     // ACT
     const actual = rowMarkIn(line);
     // ASSERT
-    expect(actual).toEqual({ number: 12, time: 1798597756548 });
+    expect(actual).toEqual({ number: 12, time: 1798597 });
   });
 
   it('reads the number of a refusal that our own process caused under our own tag', () => {

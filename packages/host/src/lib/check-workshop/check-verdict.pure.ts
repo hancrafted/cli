@@ -1,5 +1,9 @@
 import type { CheckReport, CheckRun } from '@hancrafted/kernel';
 
+export const NO_TIME_LEFT = 'no time left';
+
+export const CLOSED = 'this prepared copy is closed';
+
 const NOT_TWICE = 'the script did not run twice';
 
 function flawsOf(run: CheckRun): string[] {
