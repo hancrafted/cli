@@ -10,7 +10,7 @@ case "$tool $*" in
 esac
 
 if [ "$STAND_IN_INTERRUPTS" = "$tool" ]; then
-  kill -INT "$PPID"
+  kill -"${STAND_IN_SIGNAL:-INT}" "$PPID"
   sleep 0.3
   exit 130
 fi

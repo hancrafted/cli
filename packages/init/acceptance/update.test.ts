@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { CONFIG_FILE, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 import {
   commitAll,
   commitConfig,
@@ -64,14 +64,15 @@ describe('success cases', () => {
       expect(toolCalls(project)).toContainEqual(expect.stringMatching(/^npm install --save-dev .*\bknip\b/));
     });
 
-    it('deletes the parts of an integration that the config drops and nothing else', () => {
+    it('deletes the parts of an integration that the config drops and names its package', () => {
       // ARRANGE
       const project = setUpProject('oxfmt,knip', { 'src/index.js': 'run();\n' });
       commitConfig(project, { integrations: ['knip'] });
       // ACT
-      const { status } = run(project, ['update']);
+      const { status, stdout } = run(project, ['update']);
       // ASSERT
       expect(status).toBe(0);
+      expect(stdout).toMatch(/\boxfmt\b/);
       expect(has(project, '.oxfmtrc.json')).toBe(false);
       expect(scriptsOf(project)).not.toHaveProperty('format');
       expect(has(project, 'knip.json')).toBe(true);
@@ -143,6 +144,20 @@ describe('failure cases', () => {
     });
   });
 
+  describe('update with a config that is not readable', () => {
+    it('exits 2 and changes nothing', () => {
+      // ARRANGE
+      const project = setUpProject('github-ci');
+      commitFiles(project, { [CONFIG_FILE]: '{\n' });
+      const before = filesIn(project.folder);
+      // ACT
+      const { status } = run(project, ['update']);
+      // ASSERT
+      expect(status).toBe(2);
+      expect(filesIn(project.folder)).toEqual(before);
+    });
+  });
+
   describe('update with arguments it cannot use', () => {
     it.each([[['--nope']], [['--keep=.oxfmtrc.json', '--force=.oxfmtrc.json']]])(
       'exits 2 and changes nothing for %j',
@@ -162,6 +177,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('update on a project in sync with uncommitted changes', () => {
+    it('exits 0, because it has nothing to write', () => {
+      // ARRANGE
+      const project = setUpProject('github-ci');
+      writeFiles(project.folder, { 'note.txt': 'not committed\n' });
+      const before = filesIn(project.folder);
+      // ACT
+      const { status } = run(project, ['update']);
+      // ASSERT
+      expect(status).toBe(0);
+      expect(filesIn(project.folder)).toEqual(before);
+    });
+  });
+
   describe('update --check on a tree with uncommitted changes', () => {
     it('reports what is due and does not refuse the tree', () => {
       // ARRANGE

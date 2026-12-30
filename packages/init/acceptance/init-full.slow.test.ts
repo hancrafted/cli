@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { git } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 import { filesIn, read, repository, run, scriptsOf, toolCalls } from './support/project.ts';
 
 const ONE_FILE_OF_EACH_INTEGRATION = [
@@ -18,8 +19,6 @@ const ONE_FILE_OF_EACH_INTEGRATION = [
   '.github/workflows/nightly.yml',
   '.github/workflows/security.yml',
   '.github/dependabot.yml',
-  'evals/harness/README.md',
-  '.github/workflows/eval.yml',
 ];
 
 describe('success cases', () => {
@@ -33,22 +32,22 @@ describe('success cases', () => {
       expect(status).toBe(0);
       expect(Object.keys(filesIn(project.folder))).toEqual(expect.arrayContaining(ONE_FILE_OF_EACH_INTEGRATION));
       expect(scriptsOf(project)).toMatchObject({ verify: 'hancrafted verify all' });
-      expect(toolCalls(project)).toContain('npx husky');
+      expect(git(project.folder, 'config', 'core.hooksPath')).toBe('.husky/_');
       expect(toolCalls(project)).toContainEqual(expect.stringMatching(/^npx .*skills@/));
     });
   });
 });
 
 describe('failure cases', () => {
-  describe('init --yes when the skills cannot be installed', () => {
+  describe('init when the skills cannot be installed', () => {
     it('exits 3 and leaves the project as it was', () => {
       // ARRANGE
       const project = repository({ 'package.json': '{ "name": "mine" }\n' });
       const before = filesIn(project.folder);
       // ACT
-      const { status, stdout } = run(project, ['init', '--yes'], { STAND_IN_FAILS: 'npx' });
+      const { status } = run(project, ['init', '--integrations=skills'], { STAND_IN_FAILS: 'npx' });
       // ASSERT
-      expect(stdout).toContain('npx');
+      expect(toolCalls(project)).toContainEqual(expect.stringMatching(/^npx .*skills@/));
       expect(status).toBe(3);
       expect(filesIn(project.folder)).toEqual(before);
     });

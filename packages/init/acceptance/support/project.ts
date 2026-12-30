@@ -27,7 +27,15 @@ import {
 } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
 
 const SUPPORT = join(REPOSITORY, 'packages/init/acceptance/support');
-const TOOLS_WITHOUT_NETWORK = ['npm', 'npx', 'gh', 'hancrafted'];
+const STAND_INS = ['npm', 'npx', 'gh', 'hancrafted'];
+const REAL_TOOLS = ['git', 'sh', 'basename', 'date', 'dirname', 'mkdir', 'rm', 'sleep'];
+
+function located(tool: string): string {
+  const candidates = (process.env.PATH ?? '').split(delimiter).map((folder) => join(folder, tool));
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (found === undefined) throw new Error(`the tests need ${tool} on PATH`);
+  return found;
+}
 
 export const MANIFEST_FILE = '.hancrafted/manifest.json';
 
@@ -38,13 +46,15 @@ export interface Project {
 
 export function emptyFolder(): Project {
   const bin = temporaryFolder();
-  for (const tool of TOOLS_WITHOUT_NETWORK) symlinkSync(join(SUPPORT, 'stand-in.sh'), join(bin, tool));
+  for (const tool of STAND_INS) symlinkSync(join(SUPPORT, 'stand-in.sh'), join(bin, tool));
+  for (const tool of REAL_TOOLS) symlinkSync(located(tool), join(bin, tool));
+  symlinkSync(process.execPath, join(bin, 'node'));
   const log = join(bin, 'calls.log');
   writeFileSync(log, '');
   return {
     folder: temporaryFolder(),
     variables: {
-      PATH: `${bin}${delimiter}${process.env.PATH}`,
+      PATH: bin,
       STAND_IN_LOG: log,
       STAND_IN_NPM_INSTALL: join(SUPPORT, 'npm-install.ts'),
     },
@@ -121,13 +131,16 @@ export function filesIn(folder: string): Record<string, string> {
       .filter(([, path]) => !path.startsWith(join(folder, '.git/')))
       .map(([entry, path]) => [
         path.slice(folder.length + 1),
-        entry.isSymbolicLink() ? `link to ${readlinkSync(path)}` : readFileSync(path, 'utf8'),
+        entry.isSymbolicLink() ? `link to ${readlinkSync(path)}` : readFileSync(path, 'latin1'),
       ]),
   );
 }
 
+export const jsonOf = (project: Project, path: string): Record<string, unknown> =>
+  JSON.parse(read(project, path)) as Record<string, unknown>;
+
 export const scriptsOf = (project: Project): Record<string, string> =>
-  (JSON.parse(read(project, 'package.json')) as { scripts: Record<string, string> }).scripts;
+  jsonOf(project, 'package.json').scripts as Record<string, string>;
 
 export const pushBranches = (workflow: string): unknown =>
   (parse(workflow) as { on: { push: { branches: unknown } } }).on.push.branches;

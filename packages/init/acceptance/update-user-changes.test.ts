@@ -113,6 +113,16 @@ describe('failure cases', () => {
       expect(read(project, FORMAT_CONFIG)).toBe(EDITED);
     });
 
+    it('makes --check exit 1 when a conflict is all there is', () => {
+      // ARRANGE
+      const project = projectWithEditedFormatConfig();
+      // ACT
+      const { status, stdout } = run(project, ['update', '--check']);
+      // ASSERT
+      expect(status).toBe(1);
+      expect(stdout).toMatch(/conflict.*\.oxfmtrc\.json/);
+    });
+
     it('stays refused when --force names another path', () => {
       // ARRANGE
       const project = projectWithEditedFormatConfig();
@@ -165,14 +175,14 @@ describe('edge cases', () => {
       expect(read(project, 'AGENTS.md')).toBe(extended);
     });
 
-    it('does not add a .gitignore line again that the project removed', () => {
+    it.each([[[]], [['--force']]])('does not add a removed .gitignore line again with %j', (flags) => {
       // ARRANGE
       const project = setUpProject('vitest,github-ci');
       const without = read(project, '.gitignore').replace('coverage/\n', '');
       commitFiles(project, { '.gitignore': without });
       commitConfig(project, { baseBranch: 'develop' });
       // ACT
-      const { status } = run(project, ['update']);
+      const { status } = run(project, ['update', ...flags]);
       // ASSERT
       expect(status).toBe(0);
       expect(read(project, '.gitignore')).toBe(without);

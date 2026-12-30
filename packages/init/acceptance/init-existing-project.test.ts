@@ -1,3 +1,5 @@
+import { symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 import {
@@ -5,6 +7,7 @@ import {
   emptyFolder,
   filesIn,
   has,
+  jsonOf,
   MANIFEST_FILE,
   read,
   repository,
@@ -20,9 +23,10 @@ describe('success cases', () => {
     it('adds its parts and keeps the scripts, the ignored paths and the files that were there', () => {
       // ARRANGE
       const ownScript = 'node build.js';
+      const ownDependencies = { 'left-pad': '1.3.0' };
       const ownTypeScriptConfig = '{ "files": [] }\n';
       const project = repository({
-        'package.json': JSON.stringify({ name: 'mine', scripts: { build: ownScript } }),
+        'package.json': JSON.stringify({ name: 'mine', scripts: { build: ownScript }, dependencies: ownDependencies }),
         '.gitignore': 'secret/\n',
         'tsconfig.json': ownTypeScriptConfig,
         'src/index.js': 'run();\n',
@@ -31,10 +35,30 @@ describe('success cases', () => {
       const { status } = run(project, ['init', '--integrations=oxfmt,vitest']);
       // ASSERT
       expect(status).toBe(0);
+      expect(jsonOf(project, 'package.json')).toMatchObject({ name: 'mine', dependencies: ownDependencies });
       expect(scriptsOf(project)).toMatchObject({ build: ownScript, format: 'oxfmt .' });
       expect(read(project, '.gitignore').split('\n')).toEqual(expect.arrayContaining(['secret/', 'coverage/']));
       expect(read(project, 'tsconfig.json')).toBe(ownTypeScriptConfig);
       expect(read(project, 'src/index.js')).toBe('run();\n');
+    });
+
+    it('keeps every permission and setting the project gave its agent', () => {
+      // ARRANGE
+      const settingsFile = '.claude/settings.json';
+      const allow = ['Bash(make deploy)', 'WebFetch(domain:example.com)'];
+      const deny = ['Read(./secret/**)'];
+      const env = { OWN_VARIABLE: '1' };
+      const project = repository({ [settingsFile]: JSON.stringify({ permissions: { allow, deny }, env }) });
+      // ACT
+      const { status } = run(project, ['init', '--integrations=claude-settings']);
+      // ASSERT
+      const settings = jsonOf(project, settingsFile);
+      expect(status).toBe(0);
+      expect(settings).toMatchObject({ env });
+      expect(settings.permissions).toMatchObject({
+        allow: expect.arrayContaining(allow) as unknown,
+        deny: expect.arrayContaining(deny) as unknown,
+      });
     });
   });
 
@@ -51,6 +75,16 @@ describe('success cases', () => {
       expect(read(project, '.oxfmtrc.json')).toBe(OWN_FORMAT_CONFIG);
       expect(has(project, '.github/workflows/ci.yml')).toBe(true);
       expect(check.status).toBe(0);
+    });
+
+    it('names the command it did not run, so that the project can switch its hooks on', () => {
+      // ARRANGE
+      const project = repository({ '.oxfmtrc.json': OWN_FORMAT_CONFIG });
+      // ACT
+      const { status, stdout } = run(project, ['init', '--integrations=oxfmt,husky', '--keep=.oxfmtrc.json']);
+      // ASSERT
+      expect(status).toBe(0);
+      expect(stdout).toMatch(/npx husky|npm run prepare/);
     });
   });
 });
@@ -79,7 +113,23 @@ describe('failure cases', () => {
       const { status, stderr } = run(project, ['init', '--integrations=oxfmt']);
       // ASSERT
       expect(status).toBe(1);
-      expect(stderr).toContain('scripts/format');
+      expect(stderr).toMatch(/package\.json.*format/);
+      expect(filesIn(project.folder)).toEqual(before);
+    });
+  });
+
+  describe('init beside a symbolic link', () => {
+    it('refuses to replace the link or to write through it', () => {
+      // ARRANGE
+      const project = repository({ shared: 'mine\n' });
+      symlinkSync('shared', join(project.folder, '.gitignore'));
+      commitAll(project);
+      const before = filesIn(project.folder);
+      // ACT
+      const { status, stderr } = run(project, ['init', '--integrations=vitest']);
+      // ASSERT
+      expect(status).toBe(1);
+      expect(stderr).toContain('.gitignore');
       expect(filesIn(project.folder)).toEqual(before);
     });
   });

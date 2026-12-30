@@ -83,6 +83,19 @@ describe('success cases', () => {
     });
   });
 
+  describe('--help', () => {
+    it.each([['init'], ['update']])('of %s names the options, exits 0 and writes nothing', (command) => {
+      // ARRANGE
+      const project = repository();
+      // ACT
+      const { status, stdout } = run(project, [command, '--help']);
+      // ASSERT
+      expect(status).toBe(0);
+      expect(stdout).toContain('--keep');
+      expect(filesIn(project.folder)).toEqual({});
+    });
+  });
+
   describe('init --dry-run and --check', () => {
     it.each([['--dry-run'], ['--check']])('%s names the planned files and changes nothing', (flag) => {
       // ARRANGE
@@ -115,7 +128,7 @@ describe('failure cases', () => {
   });
 
   describe('init with arguments it cannot use', () => {
-    it.each([[['--nope']], [['--integrations=nope']], [['--check', '--dry-run']]])(
+    it.each([[['--nope']], [['--integrations=nope']], [['--check', '--dry-run']], [['render']]])(
       'exits 2 and writes nothing for %j',
       (args) => {
         // ARRANGE
@@ -165,6 +178,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(status).toBe(0);
       expect(stdout).toContain('needs-triage');
+      expect(toolCalls(project)).toContainEqual(expect.stringMatching(/^gh /));
       expect(has(project, 'docs/agents/triage-labels.md')).toBe(true);
     });
   });
