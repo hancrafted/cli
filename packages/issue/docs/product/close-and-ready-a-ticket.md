@@ -59,7 +59,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - Triage closed this ticket before. It never closes a ticket twice, also not after a new `since`.
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
-- A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
+- A script does not fit whole into the comment, or it holds a name of this machine, a colour code or something that [the comment masks](#what-the-comment-masks), such as an IP address. A comment that cannot show what ran moves nothing.
 - You took back a move of the same part that [counts for it](read-and-overrule-decisions.md#what-is-written-down), also one from before the present `since` or before a change of the bar: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you lift it. [Lift a part again](read-and-overrule-decisions.md#lift-a-part-again) says which older moves count no more after that. The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
 
 To find that, triage [reads the older tickets that changed](#what-triage-reads-of-older-tickets).
@@ -94,12 +94,30 @@ GitHub changes the time of the last change with each closing, reopening, label a
 
 The comment shows the conclusion, the proposed state with the reasons why it is only proposed, the commit that was checked with a link, each script with the last 2,000 characters of its output and its exit code when it is usable, and the quotes. For a ready ticket it tells the builder to hand the ticket back when the check still fails after three attempts.
 
-- A script is shown as it ran, whole or not at all. A comment that is too long loses the reasons of the labels first, then the output, then the quotes. Only then "too long to show, see the record" stands in place of the scripts, and nothing moves.
+- A script is shown as it ran, whole or not at all. When it holds something that the comment masks, the comment shows it with the placeholder, and nothing moves. A comment that is too long loses the reasons of the labels first, then the output, then the quotes. Only then "too long to show, see the record" stands in place of the scripts, and nothing moves.
 - The output and the exit code of an `unusable` check go nowhere: not into the comment, the record, the terminal, `--json`, `summary` or the message of an agent. The script may have [read a secret of another process](../../../../docs/product/run-a-check.md#what-nobody-sees). Only the reason goes on. When the log of macOS shows something forbidden, the comment says only that, because the script chooses the names of the files and programs in the reason. The record, the terminal and `--json` show the whole reason, so read it before you pass it on.
 - The scripts, their output and the texts of the agent are published only when everybody whose text the agent read may write. Otherwise the comment shows exit codes and quotes of the ticket, and the rest is in [the record](read-and-overrule-decisions.md#records).
-- In every text of the agent and every output, colour codes, control characters and characters that nobody sees go first. Then `<home>`, `<host>` and `<user>` replace the home folder, the host name and the user name of this machine, and only then the text is cut to its length. A name also counts beside an underscore or another sign that is no letter and no digit. A name with fewer than three characters stays, and so does one inside a label or a state of your config.
 
-Such a text can still hold everything else that a script prints: other paths, names of files, versions, the time, and what stands in the files of the repository. A name that is written in another way, such as encoded or in parts, stays too. A `trusted` check can also print what macOS allows without a line in its log, such as a variable of the login session or the serial number of this Mac. So put no secret into the login session with `launchctl setenv`. The record, the terminal and `--json` show the texts without a replacement.
+### What the comment masks
+
+This happens to every quote, every text of the agent, every script and every output, before the text is cut to its length. Colour codes, control characters and characters that nobody sees go first, so a value with one of them inside is found too. Then a placeholder replaces:
+
+| Placeholder | What it replaces |
+| --- | --- |
+| `<home>`, `<host>`, `<user>` | The home folder, the host name and the user name of this machine. A name also counts beside an underscore or another sign that is no letter and no digit. A name with fewer than three characters stays, and so does one inside a label or a state of your config. |
+| `<uuid>` | Every UUID that is written with its hyphens. |
+| `<mac>` | Every MAC address with `:` or `-`, and longer rows of this form, such as a fingerprint. |
+| `<ip>` | Every IPv4 address, and every IPv6 address with all its groups. A short IPv6 address with `::` counts when it starts like one in use (`2` or `3` and three more digits, `fc`, `fd`, `fe8` to `feb` or `ff`), or when it has at least three groups and one of them has four digits. A prefix length behind an address stays, and a port mostly too. `127.0.0.1`, `0.0.0.0` and `::1` stay, because they tell nothing. |
+
+The mask looks only at the form, so it also replaces what tells nothing: a version of four numbers such as `1.2.3.4`, the number of a chapter such as `6.9.1.2`, a made-up UUID of a test, six pairs of digits with hyphens, or the part `2000::5` of a program. A time, a commit hash, a version of three numbers, `file.ts:12:3` and `::` between two names of code stay.
+
+This is no guarantee. These still get into the comment:
+
+- A value that is encoded, cut into parts or written in another form, such as a UUID without its hyphens or an IPv4 address with a control character inside it, which becomes a space.
+- The serial number of the Mac. It has no form that a mask can know. The sandbox refuses the known ways to it, and there can be others.
+- Everything else that a script prints: other paths, names of files, versions, the time, what stands in the files of the repository, and [what else tells which Mac this is](../../../../docs/product/run-a-check.md#what-tells-which-mac-this-is), such as your full name and the model.
+
+The record, the terminal and `--json` show the texts without a placeholder, so look for such values before you pass them on.
 
 ## What a check cannot show
 

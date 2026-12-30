@@ -43,6 +43,7 @@ Each of these makes the check unusable, also when the script hides the failure, 
 - A path below `/Users` outside the copy, also when the script only asks for it with `test -e` or `stat`. `~` is a folder inside the copy and is fine.
 - `ps`, `top`, `crontab`, `su` and every other program that runs as another user, and `sandbox-exec`.
 - A look at other processes or at their environment.
+- A question about the machine or its network, for example with `launchctl`, `ioreg`, `system_profiler`, `scutil`, `networksetup` or `netstat`.
 - A lock or a pool of `multiprocessing` in `python3`.
 
 Your own run of the script does not show these, so look for them in the script and in what it starts.

@@ -4,6 +4,8 @@ const KERNEL = 0;
 
 const CUT = '<…>';
 
+const ACTING_FOR_A_PROGRAM = 'Sandbox: launchd(1) ';
+
 const LONGEST_READING = '1h';
 
 const HEADING = 'Filtering the log data using ';
@@ -33,7 +35,7 @@ export const logArguments = (prefix: string): string[] => [
   '--timeout',
   LONGEST_READING,
   '--predicate',
-  `processID == 0 AND sender == "Sandbox" AND (eventMessage CONTAINS "${prefix}" OR eventMessage ENDSWITH "${CUT}" OR (${UNPLACED}))`,
+  `processID == 0 AND sender == "Sandbox" AND (eventMessage CONTAINS "${prefix}" OR eventMessage ENDSWITH "${CUT}" OR eventMessage CONTAINS "${ACTING_FOR_A_PROGRAM}" OR (${UNPLACED}))`,
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;

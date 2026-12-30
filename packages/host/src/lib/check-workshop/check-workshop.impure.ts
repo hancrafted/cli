@@ -4,6 +4,7 @@ import { stopHereWhenEnding } from '../end-on-signal.impure.ts';
 import { inheritsInIsolation, scriptVariables } from '../isolation/isolation-environment.pure.ts';
 import { copyOrigin, openCopyOfCommit } from '../isolation/isolated-copy.impure.ts';
 import { refuseOtherPlatform } from '../isolation/isolation.impure.ts';
+import { timeForCheck } from './check-limit.pure.ts';
 import { checkTwice } from './check-twice.impure.ts';
 import { CLOSED, NO_TIME_LEFT, reportOf } from './check-verdict.pure.ts';
 import type { CheckGiven, CheckWorkshopPorts, CheckWorkshopSettings, Workbench } from './check-workshop.types.ts';
@@ -43,7 +44,6 @@ async function problemIn(bench: Workbench, commands: readonly string[]): Promise
 }
 
 async function answeredBefore({ deadline, runs }: CheckGiven, work: Promise<CheckReport>): Promise<CheckReport> {
-  if (deadline === Number.POSITIVE_INFINITY) return work;
   let timer: NodeJS.Timeout | undefined;
   const timeIsOver = new Promise<CheckReport>((resolve) => {
     timer = setTimeout(() => resolve(reportOf([...runs], NO_TIME_LEFT)), Math.max(0, deadline - performance.now()));
@@ -85,7 +85,7 @@ function preparedCommit(
     ...(problem === undefined ? {} : { problem }),
     async check(script, limit) {
       if (closed !== undefined) throw new Error(CLOSED);
-      return checks.check(script, limit?.milliseconds ?? Number.POSITIVE_INFINITY);
+      return checks.check(script, timeForCheck(limit));
     },
     close() {
       closed ??= checks.whenSettled().then(() => {
