@@ -18,6 +18,7 @@ function givenWith(count: number, texts: { readonly reason: string; readonly quo
     leftOutComments: 0,
     agent: 'copilot',
     model: null,
+    names: { homes: ['/Users/octo'], host: 'octo-mac', user: 'octo' },
   };
 }
 

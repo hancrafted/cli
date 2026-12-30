@@ -2,11 +2,13 @@ import type { Ticket } from '../ticket/ticket.types.ts';
 import { RefusedByTrackerError } from '../ticket/tracker-error.pure.ts';
 import { commentText } from '../triage/comment.pure.ts';
 import type { Comment } from '../triage/comment.types.ts';
-import { publicTexts, scriptsOf } from '../evidence/public-texts.pure.ts';
+import { shownAsTheyRan } from '../evidence/shown-scripts.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { tooLong } from '../triage/time-limit.pure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import type { Sent, Told, Write } from './write-triage.types.ts';
+
+const NOT_AS_IT_RAN = 'a script holds a name of this machine or a colour code, which triage does not publish';
 
 async function afterFailedLabels(write: Write, add: readonly string[], error: unknown): Promise<Sent<'labels'>> {
   const problem = `write: ${reasonOf(error)}`;
@@ -32,13 +34,11 @@ export async function sendLabels(write: Write, add: readonly string[]): Promise<
 }
 
 export function commentFor(write: Write, { plan, labels, unreadable, offered, ahead }: Told): Comment {
+  const { proposal, agent, model, names } = write;
   const { reasonsMayBePublished, leftOutComments } = write.reading;
-  const told = { reasonsMayBePublished, leftOutComments, agent: write.agent, model: write.model };
-  const blocked = unreadable.length > 0;
-  const open = publicTexts({ proposal: write.proposal, offered }, write.names);
-  const comment = commentText({ ...told, ...open, plan, blocked, labels, ahead });
-  const same = JSON.stringify(scriptsOf(offered)) === JSON.stringify(scriptsOf(open.offered));
-  return same ? comment : { ...comment, gap: 'a script holds a name of this machine, which triage does not publish' };
+  const told = { proposal, agent, model, names, reasonsMayBePublished, leftOutComments };
+  const comment = commentText({ ...told, offered, plan, blocked: unreadable.length > 0, labels, ahead });
+  return shownAsTheyRan(offered, names) ? comment : { ...comment, gap: NOT_AS_IT_RAN };
 }
 
 export async function sendComment(

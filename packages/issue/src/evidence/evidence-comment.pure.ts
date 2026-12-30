@@ -1,7 +1,8 @@
-import type { Longest } from '../triage/comment.types.ts';
-import { codeSpan } from '../triage/safe-text.pure.ts';
+import type { MachineNames } from '@hancrafted/kernel';
+import type { Shown } from '../triage/comment.types.ts';
+import { codeSpan, publicSpan } from '../triage/safe-text.pure.ts';
 import { shortCommit } from './short-commit.pure.ts';
-import { codeBlock, scriptBlock } from './code-block.pure.ts';
+import { codeBlock } from './code-block.pure.ts';
 import { TICKET_SOURCE } from './cited-paths.pure.ts';
 import type { ScriptResult } from './finding.types.ts';
 import type { MovePlan, Offered } from './move.types.ts';
@@ -16,77 +17,80 @@ const TOO_LONG = 'too long to show, see the record';
 const commitLine = ({ finding: { commit }, repository }: Offered): string =>
   `commit: [${shortCommit(commit)}](https://github.com/${repository}/commit/${commit})`;
 
-const moveLine = (move: MovePlan): string =>
+const moveLine = (move: MovePlan, { names }: Shown): string =>
   move.kind === 'move'
-    ? `Triage moves this ticket to ${codeSpan(move.to)}.`
-    : `Triage proposes ${codeSpan(move.to)} and leaves the state as it is: ${move.why.map((why) => codeSpan(why)).join(', ')}.`;
+    ? `Triage decided to move this ticket to ${codeSpan(move.to)}. The state of the ticket shows whether that was done.`
+    : `Triage proposes ${codeSpan(move.to)} and leaves the state as it is: ${move.why.map((why) => publicSpan(why, names)).join(', ')}.`;
 
 function resultLines<Result extends string>(
   name: string,
   of: ScriptResult<Result>,
-  { publishable }: Offered,
+  names: MachineNames | undefined,
 ): readonly string[] {
   const code = of.exitCode === undefined || of.exitCode === null ? '' : `, exit code ${of.exitCode}`;
-  const reasons = publishable ? of.reasons.map((reason) => `- ${codeSpan(reason)}`) : [];
+  const reasons = names === undefined ? [] : of.reasons.map((reason) => `- ${publicSpan(reason, names)}`);
   return [`${name}: ${codeSpan(of.result)}${code}`, ...reasons];
 }
 
-function outputLines(output: string | undefined, longest: number): readonly string[] {
+function outputLines(output: string | undefined, { output: most, names }: Shown): readonly string[] {
   if (output === undefined || output.trim() === '') return [];
-  return longest === 0 ? [`output: ${TOO_LONG}`] : ['output:', ...codeBlock(output, longest)];
+  return most === 0 ? [`output: ${TOO_LONG}`] : ['output:', ...codeBlock(output, names, most)];
 }
 
-const scriptLines = (script: string, output: string | undefined, { scripts, output: most }: Longest) => [
-  ...(scripts ? scriptBlock(script) : [`script: ${TOO_LONG}`]),
-  ...outputLines(output, most),
+const scriptLines = (script: string, output: string | undefined, shown: Shown) => [
+  ...(shown.scripts ? codeBlock(script, shown.names) : [`script: ${TOO_LONG}`]),
+  ...outputLines(output, shown),
 ];
 
-function checkLines(offered: Offered, longest: Longest): readonly string[] {
+function checkLines(offered: Offered, shown: Shown): readonly string[] {
   const { finding, publishable } = offered;
   const { check } = finding.evidence;
-  if ('none' in check) return ['check: none', ...(publishable ? [`- ${codeSpan(check.none)}`] : [])];
-  const result = resultLines('check', finding.check, offered);
+  if ('none' in check) return ['check: none', ...(publishable ? [`- ${publicSpan(check.none, shown.names)}`] : [])];
+  const result = resultLines('check', finding.check, publishable ? shown.names : undefined);
   if (!publishable) return result;
-  return [...result, `covers: ${codeSpan(check.covers)}`, ...scriptLines(check.script, finding.check.output, longest)];
-}
-
-function goneLines(offered: Offered, longest: Longest): readonly string[] {
-  const { finding, publishable } = offered;
-  const { gone } = finding.evidence;
-  if (gone === undefined) return [];
   return [
-    ...resultLines('gone', finding.gone, offered),
-    `- the ticket names: ${codeSpan(gone.quote, longest.quote)}`,
-    ...(publishable ? scriptLines(gone.script, finding.gone.output, longest) : []),
+    ...result,
+    `covers: ${publicSpan(check.covers, shown.names)}`,
+    ...scriptLines(check.script, finding.check.output, shown),
   ];
 }
 
-function quoteLines({ finding, publishable }: Offered, { quote }: Longest): readonly string[] {
+function goneLines({ finding, publishable }: Offered, shown: Shown): readonly string[] {
+  const { gone } = finding.evidence;
+  if (gone === undefined) return [];
+  return [
+    ...resultLines('gone', finding.gone, publishable ? shown.names : undefined),
+    `- the ticket names: ${publicSpan(gone.quote, shown.names, shown.quote)}`,
+    ...(publishable ? scriptLines(gone.script, finding.gone.output, shown) : []),
+  ];
+}
+
+function quoteLines({ finding, publishable }: Offered, { quote, names }: Shown): readonly string[] {
   const { wanted, contradiction, revert } = finding.evidence;
   const cited = (name: string, text: string, source: string): readonly string[] => {
-    if (source === TICKET_SOURCE) return [`${name}: ${codeSpan(text, quote)} (ticket)`];
-    return publishable ? [`${name}: ${codeSpan(text, quote)} (${codeSpan(source)})`] : [];
+    if (source === TICKET_SOURCE) return [`${name}: ${publicSpan(text, names, quote)} (ticket)`];
+    return publishable ? [`${name}: ${publicSpan(text, names, quote)} (${publicSpan(source, names)})`] : [];
   };
   return [
     ...(wanted === undefined ? [] : cited('wanted', wanted.quote, wanted.source)),
     ...(contradiction === undefined ? [] : cited('contradicts', contradiction.quote, contradiction.path)),
-    ...(contradiction !== undefined && publishable ? [`- ${codeSpan(contradiction.reason)}`] : []),
+    ...(contradiction !== undefined && publishable ? [`- ${publicSpan(contradiction.reason, names)}`] : []),
     `easy to revert: ${revert.easy ? 'yes' : 'no'}`,
-    ...(publishable ? [`- ${codeSpan(revert.reason)}`] : []),
+    ...(publishable ? [`- ${publicSpan(revert.reason, names)}`] : []),
   ];
 }
 
-export function evidenceBlock(offered: Offered, longest: Longest): string {
+export function evidenceBlock(offered: Offered, shown: Shown): string {
   const { finding, move, publishable } = offered;
   const lines = [
-    moveLine(move),
+    moveLine(move, shown),
     ...finding.unmet.map((unmet) => `- not ready: ${unmet}`),
     '',
     commitLine(offered),
-    ...checkLines(offered, longest),
-    ...goneLines(offered, longest),
+    ...checkLines(offered, shown),
+    ...goneLines(offered, shown),
     '',
-    ...quoteLines(offered, longest),
+    ...quoteLines(offered, shown),
     ...(publishable ? [] : ['', PRIVATE]),
     ...(finding.conclusion === 'ready' ? ['', HAND_BACK] : []),
   ];

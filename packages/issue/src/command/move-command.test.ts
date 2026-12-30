@@ -44,7 +44,9 @@ describe('success cases', () => {
     // ASSERT
     expect(subject.github.writes).toEqual(['comment 12', 'label 12 bug,domain:markdown', 'close 12 completed']);
     expect(actual.out).toContain('Triage moved the ticket to done.\n');
-    expect(commentOf(subject.github)).toContain('Triage moves this ticket to ` done `.');
+    expect(commentOf(subject.github)).toContain(
+      'Triage decided to move this ticket to ` done `. The state of the ticket shows whether that was done.',
+    );
     expect(commentOf(subject.github)).toContain('> ```\n> test -e done && exit 10\n> exit 20\n> ```\n> output:');
   });
 

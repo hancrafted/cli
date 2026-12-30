@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeSpan } from './safe-text.pure.ts';
+import { codeSpan, publicSpan } from './safe-text.pure.ts';
 
 describe('success cases', () => {
   it.each([
@@ -39,7 +39,7 @@ describe('edge cases', () => {
     // ARRANGE
     const text = 'a'.repeat(5000);
     // ACT
-    const actual = codeSpan(text);
+    const actual = publicSpan(text, { homes: [], host: '', user: '' });
     // ASSERT
     expect(actual).toBe(`\` ${'a'.repeat(1000)}… \``);
   });

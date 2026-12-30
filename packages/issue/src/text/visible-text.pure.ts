@@ -21,6 +21,9 @@ export const withSpacesForUnseen = (text: string): string => text.replace(EACH_U
 export const linesWithoutUnseen = (text: string): string =>
   text.replace(/\r\n?/g, '\n').replace(EACH_UNSEEN_INSIDE_LINES, '');
 
+export const withMarksForUnseen = (text: string, mark: string): string =>
+  text.replace(/\r\n?/g, '\n').replace(EACH_UNSEEN_INSIDE_LINES, mark);
+
 const nameOf = (character: string): string =>
   `U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`;
 

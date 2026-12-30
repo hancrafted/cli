@@ -101,7 +101,7 @@ describe('failure cases', () => {
     // ASSERT
     expect([actual.code, stateWrites(subject)]).toEqual([0, []]);
     expect(commentOf(subject)).toContain(told);
-    expect(commentOf(subject)).not.toContain('Triage moves this ticket');
+    expect(commentOf(subject)).not.toContain('Triage decided to move this ticket');
   });
 
   it('does not move when the present commit of the default branch cannot be read', async () => {
@@ -133,7 +133,7 @@ describe('failure cases', () => {
     // ASSERT
     expect([actual.code, stateWrites(subject), moveOf(subject)]).toEqual([0, [], undefined]);
     expect(commentOf(subject)).toContain(`after the comment was written, its ${changed} changed`);
-    expect(commentOf(subject)).not.toContain('Triage moves this ticket');
+    expect(commentOf(subject)).not.toContain('Triage decided to move this ticket');
   });
 
   it.each([
@@ -151,7 +151,7 @@ describe('failure cases', () => {
     // ASSERT
     expect(moveOf(subject)).toBeUndefined();
     expect(actual.out).toContain(why);
-    expect(commentOf(subject)).not.toContain('Triage moves this ticket');
+    expect(commentOf(subject)).not.toContain('Triage decided to move this ticket');
   });
 
   it('moves nothing when the config switches comments off', async () => {

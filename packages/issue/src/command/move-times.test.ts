@@ -73,7 +73,7 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect([actual.code, moveOf(subject)]).toEqual([1, undefined]);
-    expect(subject.github.tickets.get(12)?.comments[0]?.body).not.toContain('Triage moves this ticket');
+    expect(subject.github.tickets.get(12)?.comments[0]?.body).not.toContain('Triage decided to move this ticket');
   });
 
   it('does not move after a label that could not be set', async () => {

@@ -1,4 +1,5 @@
-import { linesWithoutUnseen } from '../text/visible-text.pure.ts';
+import type { MachineNames } from '@hancrafted/kernel';
+import { publicText } from '../text/public-text.pure.ts';
 
 const BACKTICKS = /`+/g;
 
@@ -10,10 +11,5 @@ function fenced(shown: string): readonly string[] {
   return [fence, ...shown.split('\n'), fence];
 }
 
-export const scriptBlock = (script: string): readonly string[] =>
-  fenced(linesWithoutUnseen(script).replace(/\n+$/, ''));
-
-export function codeBlock(text: string, mostCharacters: number): readonly string[] {
-  const clean = linesWithoutUnseen(text).trimEnd();
-  return fenced(clean.length > mostCharacters ? `…${clean.slice(clean.length - mostCharacters)}` : clean);
-}
+export const codeBlock = (text: string, names: MachineNames, most: number = Infinity): readonly string[] =>
+  fenced(publicText(text, { names, as: 'lines', most }));

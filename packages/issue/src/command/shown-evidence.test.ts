@@ -62,6 +62,21 @@ describe('failure cases', () => {
     expect(subject.github.tickets.get(12)?.open).toBe(false);
   });
 
+  it('publishes no name that a script coloured, joined or split, in no text of the comment', async () => {
+    // ARRANGE
+    const hidden = '\u001b[36mocto-user\u001b[39m x_octo-user oc\u0000to-user octo-\u200bhost ';
+    const reasons = { covers: hidden, script: 'exit 10' };
+    const revert = { easy: true, reason: hidden };
+    const run = () => ({ exitCode: 10, output: `${hidden}${'a'.repeat(1990)}` });
+    const subject = world({ evidence: { run }, answer: evidenceAnswer({ check: reasons, revert }) });
+    // ACT
+    await subject.run(...WRITE, '--model', hidden);
+    // ASSERT
+    expect(commentOf(subject)).toContain('covers: ` <user> x_<user> <user> <host> `');
+    expect(commentOf(subject)).not.toMatch(/octo-|user a|-user|\[36m/);
+    expect(commentOf(subject)).toMatch(/> …r> <host> a{1990}\n/);
+  });
+
   it('does not move on a script that holds a name of this machine', async () => {
     // ARRANGE
     const subject = world({ answer: withScript('test -e /home/octo-user/done && exit 10\nexit 20') });
@@ -69,8 +84,10 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect(commentOf(subject)).not.toContain('octo-user');
-    expect(commentOf(subject)).not.toContain('Triage moves this ticket');
-    expect(actual.out).toContain('a script holds a name of this machine, which triage does not publish');
+    expect(commentOf(subject)).not.toContain('Triage decided to move this ticket');
+    expect(actual.out).toContain(
+      'a script holds a name of this machine or a colour code, which triage does not publish',
+    );
     expect(subject.github.tickets.get(12)?.open).toBe(true);
   });
 
