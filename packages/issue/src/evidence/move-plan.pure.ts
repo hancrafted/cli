@@ -3,7 +3,7 @@ import { triageMay } from '../triage/write-right.pure.ts';
 import type { Finding } from './finding.types.ts';
 import type { MovePlan } from './move.types.ts';
 
-const LEFT_TO_YOU = 'the config leaves this transition to you';
+const LEFT_TO_YOU = 'this transition is left to you';
 
 interface Given {
   readonly config: TriageConfig;

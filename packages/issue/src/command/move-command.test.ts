@@ -34,7 +34,7 @@ describe('success cases', () => {
     // ASSERT
     expect(ticketOf(subject.github)).toMatchObject({ open: true, labels: expect.arrayContaining(['needs-triage']) });
     expect(commentOf(subject.github)).toContain('Triage proposes ` done ` and leaves the state as it is');
-    expect(actual.out).toContain('The state stays, done is only proposed: the config leaves this transition to you.\n');
+    expect(actual.out).toContain('The state stays, done is only proposed: this transition is left to you.\n');
   });
 
   it('writes the comment, then the field labels and then closes a solved ticket', async () => {

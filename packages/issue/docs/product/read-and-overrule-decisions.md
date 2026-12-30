@@ -164,7 +164,7 @@ You work on GitHub as usual. `summary` reads the labels and the state and derive
 | Only labels that triage set, in any run | `open` while the ticket waits; then `confirmed` when they are the proposed ones, else `overruled` |
 | A label that you chose | `confirmed` when the labels of the field are exactly the proposed ones, else `overruled` |
 
-- Triage sets a label of a field only while the ticket carries none of the field. So when a later run set a label again, somebody had removed it, and it counts as gone for the decisions from before, also while the ticket carries it.
+- Triage sets a label of a field only while the ticket carries none of the field. So when a later run set a label again, somebody had removed it or two runs went on at once, and it counts as gone for the decisions from before, also while the ticket carries it.
 - Triage never overrules itself: when a later run proposes something else and nobody touched the label, the label stays and the verdict stays `open`.
 - When you remove or replace a label of triage, the decision that set it is `overruled`. A later decision that proposes what you chose is `confirmed`. When you left the field without a label, a later `none` is judged as a proposed `none`, and a later empty list gets no verdict.
 - Such a later decision agrees with you. From then on, a label that is gone counts only against a decision that proposes it again.
@@ -216,4 +216,4 @@ A field whose verdict rests on such a label is `unknown`: it confirms nothing an
 - **You remove a label that the skill could not remove.** The skill writes its comment before it changes the labels. When the mark names a removal, the command for the labels then fails and you remove the label by hand, this overruling counts as `unknown`, because the mark says that it was the skill.
 - **An act that the skill did first stays the act of the skill.** The marks of all comments add up. When you later set a label that a mark names as set, or remove one that a mark names as removed, your act stays `unknown`: it neither confirms nor overrules. When you remove a proposed label that the skill had set, you overrule the decision.
 
-To overrule triage, remove or replace the label, or reopen the ticket. When you remove a label and leave the field without one, a later run sets the label that it proposes while the ticket still waits, so replace it when you want it to stay away. Triage never closes a ticket again that you reopened.
+To overrule triage, remove or replace the label, or reopen the ticket. When you remove a label and leave the field without one, a later run sets the label that it proposes while the ticket still waits and the part still counts as step 2. Without `keeps`, the removal itself makes the part fall back. So replace the label when you want it to stay away. Triage never closes a ticket again that you reopened.
