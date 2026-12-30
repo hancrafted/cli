@@ -1,0 +1,60 @@
+import type { IsolatedCopy } from '../isolation/isolation.types.ts';
+import type { CheckWorkshopPorts } from './check-workshop.types.ts';
+
+const OSASCRIPT = '/usr/bin/osascript';
+
+const LONGEST_SEARCH_MILLISECONDS = 10_000;
+
+const QUIET_MILLISECONDS = 100;
+
+// decision: docs/decision-records/0004-how-a-check-is-trusted.md
+const END_PROCESSES_THAT_MAY_WRITE_ONLY_THE_COPY = `
+const MOST_PROCESSES = 100000;
+const PATH_WITHOUT_REPORT = 0x40000001;
+const SETTLED_MILLISECONDS = 50;
+ObjC.bindFunction('calloc', ['int *', ['long', 'long']]);
+ObjC.bindFunction('proc_listallpids', ['int', ['int *', 'int']]);
+ObjC.bindFunction('sandbox_check', ['int', ['int', 'char *', 'int', 'char *', 'long', 'long', 'long', 'long', 'char *']]);
+ObjC.bindFunction('kill', ['int', ['int', 'int']]);
+function run([copy, around, longest, quiet]) {
+  const deadline = Date.now() + Number(longest);
+  const cleared = new Set();
+  const firstSeen = new Map();
+  const isSettled = (pid) => Date.now() - firstSeen.get(pid) > SETTLED_MILLISECONDS;
+  const list = $.calloc(MOST_PROCESSES, 4);
+  const mayNotWrite = (pid, path) =>
+    $.sandbox_check(pid, 'file-write-data', PATH_WITHOUT_REPORT, path, 0, 0, 0, 0, path) !== 0;
+  const endAll = () => {
+    const count = $.proc_listallpids(list, MOST_PROCESSES * 4);
+    if (count < 1) throw new Error('no process is listed');
+    const pids = Array.from({ length: count }, (_, index) => list[index]).filter((pid) => pid > 1 && !cleared.has(pid));
+    const left = pids.filter((pid) => mayNotWrite(pid, around) && !mayNotWrite(pid, copy));
+    left.forEach((pid) => $.kill(pid, 9));
+    for (const pid of pids.filter((pid) => !left.includes(pid))) {
+      if (!firstSeen.has(pid)) firstSeen.set(pid, Date.now());
+      else if (isSettled(pid)) cleared.add(pid);
+    }
+    return left.length;
+  };
+  endAll();
+  let quietSince = Date.now();
+  while (Date.now() - quietSince < Number(quiet)) {
+    if (endAll() > 0) quietSince = Date.now();
+    if (quietSince > deadline) throw new Error('processes are left');
+  }
+  return 'none left';
+}
+`;
+
+export async function endLeftovers(ports: CheckWorkshopPorts, { base, root }: IsolatedCopy): Promise<boolean> {
+  const search = ['-l', 'JavaScript', '-e', END_PROCESSES_THAT_MAY_WRITE_ONLY_THE_COPY];
+  const { code, stdout } = await ports.proc.run({
+    command: OSASCRIPT,
+    args: [...search, root, base, String(LONGEST_SEARCH_MILLISECONDS), String(QUIET_MILLISECONDS)],
+    cwd: base,
+    environment: ports.machine.baseEnvironment(),
+    output: 'capture',
+    timeoutMilliseconds: 2 * LONGEST_SEARCH_MILLISECONDS,
+  });
+  return code === 0 && stdout.trim() === 'none left';
+}

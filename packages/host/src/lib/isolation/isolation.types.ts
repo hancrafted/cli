@@ -40,6 +40,7 @@ export type IsolationPorts = Pick<Ports, 'fs' | 'proc' | 'machine'> & { readonly
 export interface IsolationRequest {
   readonly repository: AbsolutePath;
   readonly commit: string;
+  readonly preparedCopy?: AbsolutePath;
   readonly access: AccessDescription;
   readonly loopbackPorts?: readonly number[];
 }
@@ -50,11 +51,29 @@ export interface SourceRepository {
   readonly locations: readonly AbsolutePath[];
 }
 
+export interface CopyOrigin {
+  readonly home: AbsolutePath;
+  readonly source: SourceRepository;
+  readonly searchPath: string;
+}
+
+export interface IsolatedCopy {
+  readonly base: AbsolutePath;
+  readonly root: AbsolutePath;
+  readonly temporary: AbsolutePath;
+  remove(): Promise<void>;
+}
+
+export interface CommandLine {
+  readonly command: string;
+  readonly args: readonly string[];
+}
+
 export interface IsolatedPlace {
   readonly root: AbsolutePath;
   readonly temporary: AbsolutePath;
   readonly environment: IsolatedEnvironment;
-  wrap(command: string, args: readonly string[]): { command: string; args: readonly string[] };
+  wrap(command: string, args: readonly string[]): CommandLine;
   refusedConnections(): readonly string[];
   close(): Promise<void>;
 }

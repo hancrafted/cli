@@ -1,3 +1,4 @@
+export { hostCheckWorkshop } from './lib/check-workshop/check-workshop.impure.ts';
 export { hostAgentHarness } from './lib/agent-harness/host-agent-harness.impure.ts';
 export { embeddedAssets } from './lib/embedded-assets.impure.ts';
 export { treeAssets } from './lib/node-assets.impure.ts';
