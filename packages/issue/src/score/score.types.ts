@@ -86,6 +86,8 @@ export interface ScoreResult {
   readonly model: string;
   readonly effort: string | null;
   readonly codeAt: string;
+  readonly source?: string;
+  readonly rules?: Readonly<Record<string, readonly string[]>>;
   readonly selected: readonly string[];
   readonly complete: boolean;
   readonly results: Readonly<Record<string, CaseRun>>;

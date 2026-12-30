@@ -9,12 +9,10 @@ import { casesOf } from '../score/tally.pure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
+import { CLAUDE_NOTICE } from './claude-notice.pure.ts';
 import { printable } from './printable.pure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
 import { scoreHarness } from './score-plan.impure.ts';
-
-const CLAUDE_NOTICE =
-  'a run on Claude spends its weekly and its 5-hour limit; AGENTS.md allows a run on Claude only when the Maintainer asks for it';
 
 const OUTCOMES: Readonly<Record<AgentRun['kind'], string>> = {
   proposed: 'answered',

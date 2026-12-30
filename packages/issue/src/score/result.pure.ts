@@ -53,6 +53,8 @@ const resultShape = objectOf({
     results: mapOf(objectOf({ required: { agent: agentRun }, optional: { earlier: listOf(agentRun) } })),
   },
   optional: {
+    source: filledText,
+    rules: mapOf(texts),
     jev: objectOf({ required: { at: filledText, model: filledText, config: filledText, answers: mapOf(jevRun) } }),
   },
 });

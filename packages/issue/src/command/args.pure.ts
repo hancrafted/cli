@@ -4,6 +4,7 @@ import { wordsOf } from './words.pure.ts';
 
 export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--tickets <file.json>] [options]
        hancrafted issue triage --all [--write] [--limit <n>] [--again] [options]
+       hancrafted issue triage --all --tickets <file.json> [--parallel <n>] [--csv] [options]
        hancrafted issue summary [--since <date>] [--offline] [--config <file>] [--json]
 options: [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]`;
 
@@ -14,7 +15,10 @@ config allows. summary shows for each ticket the newest run, the newest proposal
 
   --write                Write the triage comment, and the labels of each part that is on step 2.
   --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
+                         With --tickets, list all waiting tickets of the file, and write nothing.
   --limit <n>            With --all, run the agent for at most this many tickets.
+  --parallel <n>         With --all and --tickets, how many agents run at a time. Default: 4.
+  --csv                  With --all and --tickets, print the list as CSV.
   --again                With --all, also triage a ticket again that did not change since its last triage.
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
                          gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments
@@ -44,6 +48,7 @@ const AGENT_WORDS: readonly string[] = ['--config', '--agent', '--model', '--eff
 const TAKEN = {
   triage: [...AGENT_WORDS, '--tickets'],
   all: [...AGENT_WORDS, '--all', '--limit', '--again'],
+  list: [...AGENT_WORDS, '--all', '--tickets', '--parallel', '--csv'],
   summary: ['--config', '--json', '--since', '--offline'],
 };
 
@@ -107,6 +112,26 @@ function allOf(words: Words): IssueArgs {
   return { kind: 'all', args };
 }
 
+function listProblem({ options, switches }: Words): string | undefined {
+  if (switches.includes('--write')) return '--write needs the tracker: a ticket file takes no writes';
+  if (switches.includes('--json') && switches.includes('--csv')) return '--json and --csv do not go together';
+  if (!COUNT.test(options['--parallel'] ?? '4')) return '--parallel needs a whole number above 0';
+  return undefined;
+}
+
+function listOf(words: Words): IssueArgs {
+  const problem =
+    words.positionals.length > 1
+      ? 'triage --all names no ticket'
+      : (listProblem(words) ?? misplaced(words, 'list', 'triage --all --tickets'));
+  if (problem !== undefined) return usage(problem);
+  const shared = agentArgs(words);
+  if (typeof shared === 'string') return usage(shared);
+  const tickets = words.options['--tickets'] ?? '';
+  const parallel = Number(words.options['--parallel'] ?? '4');
+  return { kind: 'list', args: { ...shared, tickets, parallel, csv: words.switches.includes('--csv') } };
+}
+
 function summaryOf(words: Words): IssueArgs {
   const problem = words.positionals.length > 1 ? 'summary names no ticket' : misplaced(words, 'summary', 'summary');
   if (problem !== undefined) return usage(problem);
@@ -122,8 +147,13 @@ function summaryOf(words: Words): IssueArgs {
   return { kind: 'summary', args };
 }
 
+function triageOf(words: Words): IssueArgs {
+  if (!words.switches.includes('--all')) return oneOf(words);
+  return words.options['--tickets'] === undefined ? allOf(words) : listOf(words);
+}
+
 const SUBCOMMANDS: ReadonlyMap<string, (words: Words) => IssueArgs> = new Map([
-  ['triage', (words) => (words.switches.includes('--all') ? allOf(words) : oneOf(words))],
+  ['triage', triageOf],
   ['summary', summaryOf],
   ['score', scoreOf],
   ['refine', () => usage('refine is a reserved name: it has no command yet')],

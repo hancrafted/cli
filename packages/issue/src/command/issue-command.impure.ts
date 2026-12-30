@@ -4,8 +4,9 @@ import { loadConfig } from '../config/load-config.impure.ts';
 import { decisionStore } from '../record/decision-store.impure.ts';
 import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import { githubTracker } from '../ticket/github-tracker.impure.ts';
+import { listTickets } from './list-tickets.impure.ts';
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
-import type { AllArgs, IssueArgs, SummaryArgs, TriageArgs } from './args.types.ts';
+import type { AllArgs, IssueArgs, ListArgs, SummaryArgs, TriageArgs } from './args.types.ts';
 import type { IssuePorts, IssueSettings, Tracked, Triage } from './issue-command.types.ts';
 import { missingLabelProblems } from './missing-labels.impure.ts';
 import { printTriaged, warnUnreadable } from './print-triaged.impure.ts';
@@ -26,6 +27,7 @@ const NEEDS_TRACKER = 'read the config: the config names no tracker: add "tracke
 
 interface Run {
   readonly ports: IssuePorts;
+  readonly settings: IssueSettings;
   readonly io: Io;
   readonly cwd: AbsolutePath;
 }
@@ -45,7 +47,7 @@ function refused(io: Io, problems: readonly string[]): ExitCode {
   return 1;
 }
 
-const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs | AllArgs): boolean =>
+const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs | AllArgs | ListArgs): boolean =>
   effort !== undefined && !ports.agentHarness.traits(agent).efforts.includes(effort);
 
 function trackedBy({ ports, cwd }: Run, { tracker }: TriageConfig): Tracked | undefined {
@@ -99,7 +101,7 @@ async function summarize(run: Run, args: SummaryArgs, config: TriageConfig): Pro
 
 type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' | 'score' }>;
 
-function refusedStart(run: Run, args: TriageArgs | AllArgs): ExitCode | undefined {
+function refusedStart(run: Run, args: TriageArgs | AllArgs | ListArgs): ExitCode | undefined {
   const exposed = exposedKeyProblem(run.ports.machine.variables);
   if (exposed !== undefined) return configError(run.io, [exposed]);
   if (!unknownEffort(run, args)) return undefined;
@@ -111,6 +113,7 @@ async function worked(run: Run, parsed: Work): Promise<ExitCode> {
   if (refusal !== undefined) return refusal;
   return withConfig(run, parsed.args.config, (config) => {
     if (parsed.kind === 'triage') return one(run, parsed.args, config);
+    if (parsed.kind === 'list') return listTickets({ ...run, args: parsed.args, config });
     return parsed.kind === 'all' ? all(run, parsed.args, config) : summarize(run, parsed.args, config);
   });
 }
@@ -127,7 +130,7 @@ export function createIssueCommand(ports: IssuePorts, settings: IssueSettings): 
         return 0;
       }
       if (parsed.kind === 'score') return score({ ports, settings, io, cwd, args: parsed.args });
-      return worked({ ports, io, cwd }, parsed).catch((error: unknown) => {
+      return worked({ ports, settings, io, cwd }, parsed).catch((error: unknown) => {
         io.err(`issue: ${printable(reasonOf(error))}\n`);
         return 1;
       });

@@ -1,11 +1,10 @@
 import { runTriage } from '../triage/run-triage.impure.ts';
 import { agentRunOf } from './agent-run.pure.ts';
-import type { Runners } from './run.types.ts';
-import type { ScoreCase } from './score.types.ts';
+import type { Runners, Triable } from './run.types.ts';
 
 export const FAILURES_IN_A_ROW = 3;
 
-export async function runCases({ triage, width, keep, stopped }: Runners, cases: readonly ScoreCase[]): Promise<void> {
+export async function runCases({ triage, width, keep, stopped }: Runners, cases: readonly Triable[]): Promise<void> {
   const waiting = [...cases];
   let failedInARow = 0;
   const work = async (): Promise<void> => {
