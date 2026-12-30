@@ -1,13 +1,13 @@
 ---
 title: Setup and update knowledge
-description: 'Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. The `hancrafted-setup` skill is compiled from it. Append an entry when you meet a new one, and set `date`.'
+description: 'Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. Append an entry when you meet a new one, and set `date`.'
 type: report
 date: 2026-12-22
 ---
 
 # Setup and update knowledge
 
-This file collects what setting up or updating a repo with `hancrafted` needed beyond the binary. Unit U6i compiles it into the `hancrafted-setup` skill. Every U6 unit appends an entry when it meets a situation, and never edits an earlier one.
+This file collects what setting up or updating a repo with `hancrafted` needed beyond the binary. Unit U6i compiled it into the `hancrafted-setup` skill, which was deleted on 2026-12-30. Every U6 unit appends an entry when it meets a situation, and never edits an earlier one.
 
 ## Entry shape
 

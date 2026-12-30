@@ -37,13 +37,23 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `hancrafted-setup`, which the harness tests install, in `eval`.
+The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `sample-skill`, which only the harness tests install, in `eval`.
 
 ## Gate and exemptions
 
-`npm run gate` runs tsc, oxlint, oxfmt, fallow, knip, archgate, the document checks (`check:docs`), vitest, the binary build and the markdown parity check.
+`npm run gate` runs tsc, oxlint, oxfmt, fallow, knip, archgate, the document checks (`check:docs`), vitest, the binary build and its smoke test.
 
 `harness.config.json` holds the values that the ADR rules read: the source globs, the package glob, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (HCODE-006). The audit log `.audit/hancrafted-monorepo.tsv` records why. `.fallowrc.json` is generated from the zones. List a narrower zone before a broader one, since fallow takes the first zone that matches.
+
+CI runs the whole slow lane on every pull request that changes code. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
+
+## Acceptance suites
+
+The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. Run every suite with `npx vitest run --project acceptance`. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
+
+A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
+
+The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It accepts a new file, a moved file and a removed `.fails`. It refuses every other change, also a new test in an existing file, so put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. The check cannot know who wrote that approval, so a reviewer opens the link. It also does not see a helper outside the suite.
 
 ## What a subagent receives
 

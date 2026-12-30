@@ -82,6 +82,17 @@ async function evalProjectTakes(config: string, files: readonly string[]): Promi
   }
 }
 
+async function projectsTaking(config: string, file: string): Promise<string[]> {
+  const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
+  try {
+    return vitest.projects
+      .filter((project) => project.matchesTestGlob(join(repository, file)))
+      .map((project) => project.name);
+  } finally {
+    await vitest.close();
+  }
+}
+
 async function fastPackageProjectsTaking(file: string): Promise<string[]> {
   const vitest = await createVitest('test', { watch: false, root: repository, config: 'vitest.config.ts' });
   try {
@@ -172,6 +183,27 @@ describe('success cases', () => {
         [true, true],
       ]);
     });
+  });
+
+  describe('the acceptance project', () => {
+    it.each(['packages/slots/acceptance', 'tooling/evals/acceptance'])(
+      'takes each test of %s in the config of its lane and in no other',
+      async (folder) => {
+        // ARRANGE
+        const configs = ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.live.config.ts'];
+        const files = ['a.test.ts', 'deep/a.slow.test.ts', 'a.live.test.ts'].map((file) => `${folder}/${file}`);
+        // ACT
+        const actual = await Promise.all(
+          configs.map((config) => Promise.all(files.map((file) => projectsTaking(config, file)))),
+        );
+        // ASSERT
+        expect(actual).toEqual([
+          [['acceptance'], [], []],
+          [[], ['acceptance'], []],
+          [[], [], ['acceptance']],
+        ]);
+      },
+    );
   });
 
   describe('the fast and slow configs', () => {

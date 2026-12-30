@@ -11,6 +11,8 @@
     "packages/cli/src/**/*.ts",
     "packages/eval/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
+    "packages/*/acceptance/**/*.ts",
+    "tooling/**/*.ts",
     "packages/eval/skills/**/*.ts",
     "skills/*/scripts/**/*.ts",
     "evals/**/*.ts",
@@ -68,6 +70,10 @@
     ".claude/skills/playbook-*"
   ],
   "zoneGlobs": {
+    "acceptance": {
+      "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
+      "allow": ["kernel", "host", "slots", "verify", "verify:contract", "adr", "adr:contract", "init", "eval"]
+    },
     "kernel": {
       "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],
       "allow": []
@@ -181,11 +187,7 @@
       "allow": ["eval:core", "eval:edge"]
     },
     "eval:test": {
-      "globs": [
-        "packages/eval/evals/harness/**/*.test.ts",
-        "packages/eval/evals/harness/testing/**",
-        "packages/eval/skills/hancrafted-setup/**/*.test.ts"
-      ],
+      "globs": ["packages/eval/evals/harness/**/*.test.ts", "packages/eval/evals/harness/testing/**"],
       "allow": ["kernel", "host", "eval:core", "eval:edge"]
     },
     "eval": {
@@ -199,10 +201,6 @@
     "eval:core": {
       "globs": ["packages/eval/evals/harness/**"],
       "allow": ["kernel"]
-    },
-    "eval:skills:hancrafted-setup": {
-      "globs": ["packages/eval/evals/skills/hancrafted-setup/**"],
-      "allow": ["eval:core"]
     },
     "eval:input-skills": {
       "globs": ["packages/eval/skills/**"],
@@ -274,6 +272,22 @@
   },
   "extraVerifySteps": [
     {
+      "name": "acceptance-lock",
+      "command": "npm",
+      "args": ["run", "-s", "check:acceptance-lock"],
+      "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "slow",
+      "command": "npm",
+      "args": ["run", "-s", "test:slow"],
+      "plans": ["unit"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
       "name": "fallow-dead-code",
       "command": "fallow",
       "args": ["dead-code"],
@@ -298,22 +312,6 @@
       "lane": "code",
       "phase": 5,
       "outputs": ["dist/hancrafted"]
-    },
-    {
-      "name": "parity-markdown",
-      "command": "npm",
-      "args": ["run", "-s", "parity:markdown"],
-      "plans": ["all"],
-      "lane": "code",
-      "phase": 4
-    },
-    {
-      "name": "parity-markdown",
-      "command": "npm",
-      "args": ["run", "-s", "parity:markdown"],
-      "plans": ["push"],
-      "lane": "code",
-      "phase": 6
     },
     {
       "name": "format",

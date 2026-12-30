@@ -4,10 +4,9 @@ evals/harness/	harness	promptfoo provider, judge provider, adapters, graders con
 !evals/harness/graders/verdict-assertion.slow.test.ts	tooling	tests skills' eslint.config.mjs, which goes; the Verdict rule moves in U5c
 evals/harness/proofs.test.ts	suites	runs code graders on proof rounds and checks fixture claims
 evals/harness/smoke/	suites	the deterministic suite of the U5 gate
-evals/skills/hancrafted-setup/	suites	the offline suite of the hancrafted-setup skill (U6i)
 src/	run time	the eval command entry the cli composes
 assets/	run time	the fake CLI and the promptfoo provider shims the binary embeds
-skills/hancrafted-setup/	run time	the setup skill the hancrafted-setup and smoke suites install; workspace.ts installs skills/<skill> by git archive at the ref (U6i)
+skills/sample-skill/	run time	the skill the smoke suite installs; workspace.ts installs skills/<skill> by git archive at the ref
 package.json	run time	type module, the workspace entry, the runtime and tool dependencies
 .gitignore	run time	keeps run results and the promptfoo store out of git
 .gitattributes	run time	keeps the shell scripts LF so bash runs them on Windows checkouts

@@ -56,16 +56,16 @@ function checkDocs(): number {
   return 0;
 }
 
-const SETUP_SKILL = join(sourceTreeRoot(), 'packages', 'eval', 'skills', 'hancrafted-setup');
+const SAMPLE_SKILL = join(sourceTreeRoot(), 'packages', 'eval', 'skills', 'sample-skill');
 
 const SKILL_CONFIG = 'markdown-harness.config.yaml';
 
-const copySetupSkill = (): void => {
-  cpSync(SETUP_SKILL, join(cwd, 'skills', 'hancrafted-setup'), { recursive: true });
+const copySampleSkill = (): void => {
+  cpSync(SAMPLE_SKILL, join(cwd, 'skills', 'sample-skill'), { recursive: true });
 };
 
-const editSetupSkill = (relative: string, edit: (text: string) => string): void => {
-  const path = join(cwd, 'skills', 'hancrafted-setup', relative);
+const editSampleSkill = (relative: string, edit: (text: string) => string): void => {
+  const path = join(cwd, 'skills', 'sample-skill', relative);
   writeFileSync(path, edit(readFileSync(path, 'utf8')));
 };
 
@@ -83,9 +83,9 @@ describe('success cases', () => {
       expect(status).toBe(0);
     });
 
-    it('passes the setup skill copied into a fresh project, governed by its own config', () => {
+    it('passes the sample skill copied into a fresh project, governed by its own config', () => {
       // ARRANGE
-      copySetupSkill();
+      copySampleSkill();
       // ACT
       const status = checkDocs();
       // ASSERT
@@ -110,9 +110,9 @@ describe('success cases', () => {
       expect(seeded).toBe(SKILL_MARKDOWN_CONFIG);
     });
 
-    it('seeds the example skill with the same config the setup skill ships', () => {
+    it('seeds the example skill with the same config the sample skill ships', () => {
       // ARRANGE
-      const shipped = readFileSync(join(SETUP_SKILL, SKILL_CONFIG), 'utf8');
+      const shipped = readFileSync(join(SAMPLE_SKILL, SKILL_CONFIG), 'utf8');
       // ACT
       const seeded = SKILL_MARKDOWN_CONFIG;
       // ASSERT
@@ -196,13 +196,13 @@ describe('failure cases', () => {
       ],
       [
         'frontmatter in a references file',
-        'references/conflicts.md',
+        'references/note-format.md',
         (text: string) => `---\ntype: reference\n---\n\n${text}`,
       ],
     ])('fails %s', (_label, file, edit) => {
       // ARRANGE
-      copySetupSkill();
-      editSetupSkill(file, edit);
+      copySampleSkill();
+      editSampleSkill(file, edit);
       // ACT
       const status = checkDocs();
       // ASSERT
@@ -238,7 +238,7 @@ describe('failure cases', () => {
 
     it('fails a second skill that carries the config, whichever folder runs first', () => {
       // ARRANGE
-      copySetupSkill();
+      copySampleSkill();
       write('skills/another/SKILL.md', doc({ name: 'another', description: 'No trigger here.' }));
       write(`skills/another/${SKILL_CONFIG}`, SKILL_MARKDOWN_CONFIG);
       // ACT
@@ -254,7 +254,7 @@ describe('edge cases', () => {
     it('lists a skill without its own config as ungoverned and does not fail it', () => {
       // ARRANGE
       write('skills/other/SKILL.md', doc({ name: 'Other_Skill', description: 'No trigger here.' }));
-      copySetupSkill();
+      copySampleSkill();
       // ACT
       const status = checkDocs();
       // ASSERT
@@ -266,9 +266,9 @@ describe('edge cases', () => {
 
     it('stops governing a copied skill whose config is removed, so the config is what governs it', () => {
       // ARRANGE
-      copySetupSkill();
-      rmSync(join(cwd, 'skills', 'hancrafted-setup', SKILL_CONFIG));
-      editSetupSkill('SKILL.md', (text) => text.replace('## Overview', '## Summary'));
+      copySampleSkill();
+      rmSync(join(cwd, 'skills', 'sample-skill', SKILL_CONFIG));
+      editSampleSkill('SKILL.md', (text) => text.replace('## Overview', '## Summary'));
       // ACT
       const status = checkDocs();
       // ASSERT

@@ -1,9 +1,0 @@
-{
-  "name": "word-count",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "vitest run",
-    "verify": "hancrafted verify all"
-  }
-}

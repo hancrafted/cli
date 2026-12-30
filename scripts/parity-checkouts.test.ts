@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { PARITY_PINS } from './parity-checkouts.ts';
+import { checkOut, PARITY_PINS } from './parity-checkouts.ts';
 
-const SCRIPT = resolve('scripts/parity-checkouts.ts');
+const PIN = PARITY_PINS.typescriptAiHarness;
 
 let folder: string;
 
@@ -17,21 +17,19 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-const checkOutInto = (destination: string) =>
-  spawnSync(process.execPath, [SCRIPT, destination], {
-    encoding: 'utf8',
-    env: { ...process.env, GIT_CEILING_DIRECTORIES: folder },
-  });
-
 describe('success cases', () => {
-  describe('the pins', () => {
-    it('name the three predecessor repositories on GitHub', () => {
+  describe('checkOut', () => {
+    it('keeps a checkout that is already at the pinned commit', () => {
       // ARRANGE
-      const expected = ['hancrafted/markdown-harness', 'hancrafted/typescript-ai-harness', 'hancrafted/skills'];
+      const git = (...args: string[]) =>
+        spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: folder, encoding: 'utf8' });
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'pinned');
+      const commit = git('rev-parse', 'HEAD').stdout.trim();
       // ACT
-      const repositories = Object.values(PARITY_PINS).map((pin) => pin.repository);
+      const actual = checkOut({ ...PIN, commit }, folder);
       // ASSERT
-      expect(repositories).toEqual(expected);
+      expect(actual).toBe(`${folder} already at ${commit}`);
     });
   });
 });
@@ -48,45 +46,34 @@ describe('failure cases', () => {
     });
   });
 
-  describe('the checkout script', () => {
+  describe('checkOut', () => {
     it('refuses a checkout folder that holds another commit instead of replacing it', () => {
       // ARRANGE
-      const checkout = join(folder, 'markdown-harness');
+      const checkout = join(folder, 'typescript-ai-harness');
       mkdirSync(checkout);
       spawnSync('git', ['init', '-q'], { cwd: checkout });
-      const expectedMessage = `${checkout} holds no commit, not hancrafted/markdown-harness at ${PARITY_PINS.markdownHarness.commit}`;
+      const expectedMessage = `${checkout} holds no commit, not hancrafted/typescript-ai-harness at ${PIN.commit}`;
       // ACT
-      const result = checkOutInto(folder);
+      const act = () => checkOut(PIN, checkout);
       // ASSERT
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain(expectedMessage);
-    });
-
-    it('exits 2 with its usage when no folder is given', () => {
-      // ARRANGE
-      const usage = 'usage: node scripts/parity-checkouts.ts <folder>';
-      // ACT
-      const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
-      // ASSERT
-      expect(result.status).toBe(2);
-      expect(result.stderr).toContain(usage);
+      expect(act).toThrow(expectedMessage);
     });
   });
 });
 
 describe('edge cases', () => {
-  describe('the checkout script', () => {
+  describe('checkOut', () => {
     it('refuses a plain folder in place of a checkout and leaves it untouched', () => {
       // ARRANGE
-      const checkout = join(folder, 'markdown-harness');
-      mkdirSync(checkout);
+      const checkout = join(folder, 'typescript-ai-harness');
+      mkdirSync(join(checkout, '.git'), { recursive: true });
       writeFileSync(join(checkout, 'notes.md'), '# mine\n');
-      const expectedEntries = ['notes.md'];
+      const expectedEntries = ['.git', 'notes.md'];
       // ACT
-      const result = checkOutInto(folder);
+      const act = () => checkOut(PIN, checkout);
       // ASSERT
-      expect(result.status).toBe(1);
-      expect(readdirSync(checkout)).toEqual(expectedEntries);
+      expect(act).toThrow(`${checkout} holds no commit`);
+      expect(readdirSync(checkout).toSorted()).toEqual(expectedEntries);
     });
   });
 });
