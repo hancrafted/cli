@@ -23,7 +23,7 @@ hancrafted issue summary --offline
 
 ## Records
 
-Each run that reaches the agent writes one JSON file, also without `--write`. With `--all`, so does a ticket that is skipped because of its author and one that fails before its agent starts. A named ticket that is refused before the agent starts gets no record, and neither does a ticket that is skipped as already triaged or not waiting any more.
+Each run that reaches the agent writes one JSON file, also without `--write`. With `--all`, so does a ticket that is skipped because of its author and one that fails before its agent starts. A named ticket that is refused before the agent starts gets no record, and neither does a ticket that is skipped as already triaged, as not waiting any more or as a pull request.
 
 The files are outside the repository, in a folder that no system cleans up:
 

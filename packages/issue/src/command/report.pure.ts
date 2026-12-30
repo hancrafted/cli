@@ -18,13 +18,13 @@ const refusedLines = (connections: readonly string[]): readonly string[] =>
   connections.length === 0 ? [] : [`The sandbox refused these connections: ${hostsOf(connections).join(', ')}`];
 
 const choiceLines = (name: string, { value, reason, quote }: Choice): readonly string[] => [
-  `${printable(name)}: ${printable(value)}`,
+  `${name}: ${value}`,
   `  reason: ${printable(reason)}`,
   `  quote: "${printable(quote)}"`,
 ];
 
 function fieldLines([name, choices]: readonly [string, readonly Choice[]]): readonly string[] {
-  if (choices.length === 0) return [`${printable(name)}: none applies`, ''];
+  if (choices.length === 0) return [`${name}: none applies`, ''];
   return [...choices.flatMap((choice) => choiceLines(name, choice)), ''];
 }
 
@@ -107,7 +107,7 @@ function textOf(args: TriageArgs, triaged: Triaged): Printed {
 }
 
 const printableChoice = ({ value, reason, quote }: Choice): Choice => ({
-  value: printable(value),
+  value,
   reason: printable(reason),
   quote: printable(quote),
 });
@@ -133,7 +133,7 @@ function jsonText(args: TriageArgs, triaged: Triaged): string {
   const object = {
     ticket,
     agent,
-    model: model === undefined ? null : printable(model),
+    model: model ?? null,
     ...resultOf(args, triaged),
     ...(leftOutComments === 0 ? {} : { leftOutComments }),
     ...(refused.length === 0 ? {} : { refusedConnections: refused }),

@@ -11,7 +11,7 @@ export function loadConfig(fs: Fs, file: AbsolutePath): ParsedConfig {
   if (read.kind === 'failed') return refused(`cannot read ${file}: ${read.code}`);
   let document: unknown;
   try {
-    document = parse(read.text);
+    document = parse(read.text, { stringKeys: true });
   } catch (error) {
     return refused(`${file} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
   }

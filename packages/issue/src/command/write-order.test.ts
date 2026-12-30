@@ -277,6 +277,29 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('skips a pull request that carries the label of the waiting state, and starts no agent for it', async () => {
+    // ARRANGE
+    const subject = world();
+    subject.github.add(12, { pullRequest: true });
+    subject.github.add(13);
+    // ACT
+    const actual = await subject.run(...ALL);
+    // ASSERT
+    expect([actual.code, actual.err, subject.tasks().length]).toEqual([0, '', 1]);
+    expect(actual.out).toContain('Ticket 12: skipped, it is a pull request.\n');
+    expect(subject.github.writes).toEqual(['label 13 bug,domain:markdown', 'comment 13']);
+  });
+
+  it('writes nothing to a ticket that became a pull request while the agent ran', async () => {
+    // ARRANGE
+    const subject = world({ during: (github) => void github.add(12, { pullRequest: true }) });
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect([actual.code, subject.github.writes]).toEqual([1, []]);
+    expect(actual.err).toContain('ticket 12 is a pull request');
+  });
+
   it('starts no agent for a ticket that is closed between the list and its turn', async () => {
     // ARRANGE
     const subject = world();

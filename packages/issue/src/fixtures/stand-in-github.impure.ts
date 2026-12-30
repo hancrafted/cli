@@ -3,7 +3,7 @@ import type { StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const ME = 'maintainer';
 
-const TICKET_JSON = 'number title body labels state author updatedAt createdAt comments'.split(' ');
+const TICKET_JSON = 'number title body labels state author updatedAt createdAt comments url'.split(' ');
 
 const UNRESOLVED = 'GraphQL: Could not resolve to an issue or pull request with the number of';
 
@@ -21,6 +21,7 @@ const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTi
   body: 'Run `hancrafted markdown check`:\nit passes, although the link is dead. It takes 40 seconds.',
   labels: ['needs-triage'],
   open: true,
+  pullRequest: false,
   createdAt: `2026-11-01T00:00:${String(number).padStart(2, '0')}Z`,
   author: ME,
   comments: [],
@@ -52,6 +53,7 @@ function jsonOf(each: StandInTicket, fields: string): Record<string, unknown> | 
     updatedAt: '2026-12-01T00:00:00Z',
     createdAt: each.createdAt,
     comments: each.comments.map(commentJson(each.number)),
+    url: `https://github.com/octocat/tools/${each.pullRequest ? 'pull' : 'issues'}/${each.number}`,
   };
   const wanted = fields.split(',');
   if (!wanted.every((field) => TICKET_JSON.includes(field))) return undefined;

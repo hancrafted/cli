@@ -31,6 +31,7 @@ import { exportEnvironment, receiverEndpoint } from './export-environment.pure.t
 import { fakeSpec } from './fake.pure.ts';
 import { runJudge } from './judge.impure.ts';
 import { launchCli } from './launcher.impure.ts';
+import { refuseUnsafeArgument } from './message-argument.pure.ts';
 import { signInVariable } from './sign-in-token.impure.ts';
 import { withoutTokens } from './sign-in-token.pure.ts';
 
@@ -216,6 +217,7 @@ function startOf(spec: CliSpec, settings: AgentLaunchSettings, task: AgentTask):
 }
 
 async function run(ports: AgentHarnessPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
+  refuseUnsafeArgument(task.message);
   const spec = specOf(task.agent, () => ports.assets.text(FAKE_CLI_ASSET));
   const { place } = task;
   if (place.kind === 'folder') return runInFolder(ports, startOf(spec, settings, task), place.root);
@@ -227,6 +229,9 @@ export function hostAgentHarness(ports: AgentHarnessPorts, settings: AgentLaunch
   return {
     traits: (agent) => traitsOf(agent, settings),
     run: (task) => run(ports, settings, task),
-    ask: async (question) => runJudge(ports, question, binaryFor(question.agent, settings)),
+    async ask(question) {
+      refuseUnsafeArgument(question.message);
+      return runJudge(ports, question, binaryFor(question.agent, settings));
+    },
   };
 }

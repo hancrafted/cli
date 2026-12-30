@@ -56,8 +56,21 @@ function antigravityUsage(events: readonly JsonRecord[]): { readonly usage?: Age
   });
 }
 
+function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
+  const end = events.findLast((event) => event.event === 'result');
+  const result = recordAt(end ?? {}, 'result');
+  return end === undefined || result.status === 'SUCCESS'
+    ? {}
+    : { failure: textAt(result, 'error') || textAt(result, 'status') };
+}
+
 export function parseAntigravityStream(stdout: string): ParsedRun {
   const events = jsonLines(stdout);
   const steps = stepsOf(events);
-  return { output: outputOf(events, steps), toolCalls: toolCallsOf(steps), ...antigravityUsage(events) };
+  return {
+    output: outputOf(events, steps),
+    toolCalls: toolCallsOf(steps),
+    ...antigravityUsage(events),
+    ...failureOf(events),
+  };
 }

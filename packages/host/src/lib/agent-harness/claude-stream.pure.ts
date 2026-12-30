@@ -5,6 +5,7 @@ import { isRecord } from './guards.pure.ts';
 
 interface StreamEvent {
   readonly type?: string;
+  readonly subtype?: string;
   readonly is_error?: boolean;
   readonly result?: string;
   readonly total_cost_usd?: unknown;
@@ -65,10 +66,20 @@ function claudeUsage(events: readonly StreamEvent[]): { readonly usage?: AgentUs
   });
 }
 
+function failureOf(events: readonly StreamEvent[]): Pick<ParsedRun, 'failure'> {
+  const end = events.findLast((event) => event.type === 'result');
+  return end?.is_error ? { failure: end.result || end.subtype || 'the run ended with an error' } : {};
+}
+
 export function parseClaudeStream(stdout: string): ParsedRun {
   const events = stdout
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
-  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf), ...claudeUsage(events) };
+  return {
+    output: outputOf(events),
+    toolCalls: events.flatMap(toolCallsOf),
+    ...claudeUsage(events),
+    ...failureOf(events),
+  };
 }

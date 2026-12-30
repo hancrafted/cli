@@ -1,6 +1,7 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
 import { basisOf, triagedBefore } from '../record/basis.pure.ts';
 import type { DecisionKind } from '../record/decision.types.ts';
+import { PullRequestError } from '../ticket/ticket-json.pure.ts';
 import { notWaiting } from '../triage/judge-run.pure.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
@@ -15,6 +16,8 @@ import { printable } from './report.pure.ts';
 import { triageTicket } from './triage-ticket.impure.ts';
 
 const NO_ACCESS = 'its author has no write access';
+
+const PULL_REQUEST = 'it is a pull request';
 
 type Counts = Record<DecisionKind, number>;
 
@@ -90,6 +93,7 @@ async function oneOrFailed(all: All, id: string): Promise<Result> {
   try {
     return await one(all, started);
   } catch (error) {
+    if (error instanceof PullRequestError) return said(all, id, { kind: 'skipped', reason: PULL_REQUEST });
     return said(all, id, { kind: 'failed', reason: recordedReason(all, started, reasonOf(error)) });
   }
 }

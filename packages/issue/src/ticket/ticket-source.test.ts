@@ -37,6 +37,27 @@ const SUBJECTS: readonly Subject[] = [
 ];
 
 describe('success cases', () => {
+  it('runs one gh command that only reads, without the git variables of the caller, for at most 60 seconds', async () => {
+    // ARRANGE
+    const ports = memoryPorts({
+      variables: { PATH: '/usr/bin', GIT_DIR: '/x', GIT_SSH_COMMAND: 'x' },
+      respond: () => ({ code: 0, stdout: JSON.stringify(ghTicket()), stderr: '', milliseconds: 1 }),
+    });
+    const fields = 'number,title,body,labels,state,author,updatedAt,comments,url';
+    const expected = {
+      command: 'gh',
+      args: ['issue', 'view', '12', '--repo', 'octocat/tools', '--json', fields],
+      cwd,
+      environment: { PATH: '/usr/bin', GH_PROMPT_DISABLED: '1' },
+      output: 'capture',
+      timeoutMilliseconds: 60_000,
+    };
+    // ACT
+    await githubTracker(ports, { repository: 'octocat/tools', cwd }).read('12');
+    // ASSERT
+    expect(ports.ran()).toEqual([expected]);
+  });
+
   it.each(SUBJECTS)('reads a ticket with its comments from $name', async (subject) => {
     // ARRANGE
     const expected = waitingTicket();
@@ -55,6 +76,51 @@ describe('failure cases', () => {
     const read = source.read('99');
     // ASSERT
     await expect(read).rejects.toThrow(/no ticket 99/);
+  });
+
+  it.each(SUBJECTS)('refuses a pull request of $name', async (subject) => {
+    // ARRANGE
+    const url = 'https://github.com/octocat/tools/pull/12';
+    const source = subject.create([ghTicket({ url })]);
+    // ACT
+    const read = source.read('12');
+    // ASSERT
+    await expect(read).rejects.toThrow(/^ticket 12 is a pull request$/);
+  });
+
+  it.each([
+    ['is missing', {}, `cannot read the ticket file ${file}`],
+    ['is no JSON', { [file]: '[' }, `the ticket file ${file} is not valid JSON`],
+    ['holds no list', { [file]: JSON.stringify(ghTicket()) }, `the ticket file ${file} must hold a JSON array`],
+  ])('says so when the ticket file %s', async (_how, files, reason) => {
+    // ARRANGE
+    const source = fileTicketSource(memoryPorts({ files }), file);
+    // ACT
+    const read = source.read('12');
+    // ASSERT
+    await expect(read).rejects.toThrow(new Error(reason));
+  });
+
+  it('says so when gh answers with no JSON', async () => {
+    // ARRANGE
+    const respond = () => ({ code: 0, stdout: 'A new release of gh is available', stderr: '', milliseconds: 1 });
+    const source = githubTracker(memoryPorts({ respond }), { repository: 'octocat/tools', cwd });
+    // ACT
+    const read = source.read('12');
+    // ASSERT
+    await expect(read).rejects.toThrow('gh did not answer with JSON');
+  });
+
+  it.each([
+    ['a title', { title: ' ' }, 'title: must be a text that is not empty'],
+    ['a comment', { comments: [{ createdAt: 'x' }] }, 'comments[0].body: must be a text'],
+  ])('refuses a ticket with %s that it cannot read', async (_what, changes, reason) => {
+    // ARRANGE
+    const source = fileTicketSource(memoryPorts({ files: { [file]: JSON.stringify([ghTicket(changes)]) } }), file);
+    // ACT
+    const read = source.read('12');
+    // ASSERT
+    await expect(read).rejects.toThrow(new Error(`cannot read ticket 12: ${reason}`));
   });
 
   it.each(SUBJECTS)('names the part of a ticket of $name that it cannot read', async (subject) => {

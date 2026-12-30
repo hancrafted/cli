@@ -13,7 +13,15 @@ import { isTriageComment } from './triage-comment.pure.ts';
 import type { TrackerTicket } from './ticket-json.types.ts';
 import type { OwnComments, Ticket } from './ticket.types.ts';
 
-export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments';
+export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments,url';
+
+const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
+
+export class PullRequestError extends Error {
+  constructor(id: string) {
+    super(`ticket ${id} is a pull request`);
+  }
+}
 
 const COMMENT_ID = /#issuecomment-(\d+)$/;
 
@@ -52,18 +60,24 @@ const ticketShape = objectOf({
     updatedAt: filledText,
     comments: listOf(comment),
   },
-  optional: { author },
+  optional: { author, url: anyText },
   othersAllowed: true,
 });
 
 export const numberOf = (document: unknown): unknown => valueAt(document, 'number');
 
-export function ticketFrom(document: unknown, id: string): Ticket {
+function answerAbout(document: unknown, id: string): TrackerTicket {
   const problems = isRecord(document) ? ticketShape(document, '') : ['it is no object'];
   if (problems.length > 0) throw new Error(`cannot read ticket ${id}: ${problems.join('; ')}`);
   const read = document as TrackerTicket;
   if (String(read.number) !== id)
     throw new Error(`asked for ticket ${id}, but the answer is about ticket ${read.number}`);
+  if (PULL_REQUEST_URL.test(read.url ?? '')) throw new PullRequestError(id);
+  return read;
+}
+
+export function ticketFrom(document: unknown, id: string): Ticket {
+  const read = answerAbout(document, id);
   return {
     id: String(read.number),
     title: read.title,

@@ -27,9 +27,11 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
 | `--agent copilot` or `claude` | The agent. Default: `copilot`. Codex and Antigravity do not run isolated. |
 | `--model <name>`, `--effort <level>` | Passed to the agent. |
-| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. |
+| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. A usage or config error is text on stderr, also with this option. |
 
 `hancrafted issue refine` is a reserved name and has no command yet.
+
+`EVALS_COPILOT_BIN` and `EVALS_CLAUDE_BIN` name another program for the agent, as they do for `hancrafted eval`. When one of them is set in your shell, triage starts that program in place of the agent.
 
 ## Where the ticket comes from
 
@@ -40,8 +42,10 @@ A comment by an author without `admin`, `maintain` or `write` permission never g
 A ticket file holds the array that this command prints, so one export of a tracker works as a file:
 
 ```sh
-gh issue list --json number,title,body,labels,state,author,updatedAt,comments > tickets.json
+gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments > tickets.json
 ```
+
+Without `--limit`, `gh` exports 30 tickets at most. A pull request is refused, because `gh issue view` finds it by its number too. `--all` skips one that carries the label of the waiting state. A file shows that a ticket is a pull request only when it holds `url`.
 
 A file does not say who may write, so all its comments go to the agent. Nothing of such a run is published.
 
@@ -96,7 +100,7 @@ The config holds what differs from project to project. The procedure of the agen
 | `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. Nothing closes a ticket yet. |
 | `writes.description` | Nothing reads this key yet. |
 
-The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case. No move is made yet.
+The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case. No move is made yet.
 
 You switch a part on in the config file. Triage never changes that file:
 
@@ -121,16 +125,19 @@ done
 
 ## What is refused
 
-The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. It prints a proposal only when all of this holds, and otherwise lists every problem:
+The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. It prints a proposal only when all of this holds, and otherwise lists every problem:
 
 - There is no key besides `fields`. A `state` in particular is refused, because code decides the state.
 - Each field of the config is there, and there is no other field and no other value.
 - The number of choices fits `choose`, `none` stands alone, and no value comes twice.
-- Each choice has a reason and a quote, and the quote is in the title, the body or one comment of the ticket. Runs of white space count as one space.
+- Each choice has a reason and a quote, and the quote is in the title, the body or one comment of the ticket. Runs of white space count as one space. Characters that nobody sees, such as a zero-width space, do not count as text.
+- A quote has at least 8 characters, or it is the whole title, body or comment.
 
 The check of a quote shows that the words are in the ticket. It does not show that they support the choice. A person judges that.
 
-A run also fails when the agent does not end within 10 minutes or ends with another code than 0, also when it printed a proposal.
+A run also fails when the agent does not end within 10 minutes, ends with another code than 0 or reports an error, such as a used-up quota, also when it printed a proposal.
+
+A ticket can be too long. The message with the skill, the fields and the ticket goes to the agent as one argument, so a message above 900,000 bytes is refused before the agent starts.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -144,4 +151,4 @@ The title, the body and the text of each comment by a person who may write go to
 
 With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
 
-A named ticket can be text from a stranger. Every ticket reaches the agent as one JSON value after a sentence that says it is data. A model can still follow an instruction in it. The sandbox limits what such an agent can do, and the check of the answer limits what gets printed and written. Control characters are removed from all text that is printed.
+A named ticket can be text from a stranger. Every ticket reaches the agent as one JSON value after a sentence that says it is data. A model can still follow an instruction in it. The sandbox limits what such an agent can do, and the check of the answer limits what gets printed and written. In text from the ticket and the agent, each control character and each invisible format character is printed as a space.

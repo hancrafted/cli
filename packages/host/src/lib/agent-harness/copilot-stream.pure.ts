@@ -37,7 +37,23 @@ function copilotUsage(events: readonly JsonRecord[], usageReport = ''): { readon
   });
 }
 
+function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
+  const error = events.findLast((event) => event.type === 'session.error' && event.agentId === undefined);
+  const end = events.findLast((event) => event.type === 'result');
+  if (error !== undefined) {
+    return { failure: textAt(recordAt(error, 'data'), 'message') || 'the session reported an error' };
+  }
+  return end === undefined || end.exitCode === 0
+    ? {}
+    : { failure: `the session ended with code ${JSON.stringify(end.exitCode)}` };
+}
+
 export function parseCopilotStream(stdout: string, usageReport?: string): ParsedRun {
   const events = jsonLines(stdout);
-  return { output: outputOf(events), toolCalls: toolCallsOf(events), ...copilotUsage(events, usageReport) };
+  return {
+    output: outputOf(events),
+    toolCalls: toolCallsOf(events),
+    ...copilotUsage(events, usageReport),
+    ...failureOf(events),
+  };
 }

@@ -13,7 +13,7 @@ const WRITE = ['triage', '12', '--write'];
 
 const ALL = ['triage', '--all', '--write'];
 
-const choice = (value: string) => ({ value, reason: 'r', quote: 'link' });
+const choice = (value: string) => ({ value, reason: 'r', quote: 'broken link' });
 
 const answer = (type: string, domain: readonly string[] = ['markdown'], concern: readonly string[] = []) => ({
   fields: { type: [choice(type)], domain: domain.map(choice), concern: concern.map(choice) },

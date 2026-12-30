@@ -22,7 +22,21 @@ const set =
   (document) =>
     withAt(document, path.split('.'), value);
 
+const named =
+  (path: string, name: string, value: unknown): Change =>
+  (document) =>
+    withAt(document, [...path.split('.'), name], value);
+
 describe('success cases', () => {
+  it('accepts the same value in two fields when their labels differ', () => {
+    // ARRANGE
+    const value = { meaning: 'm', example: 'e' };
+    // ACT
+    const problems = problemsOf(named('fields.domain.values', 'bug', value));
+    // ASSERT
+    expect(problems).toEqual([]);
+  });
+
   it('reads every key of a full config', () => {
     // ARRANGE
     const document = configDocument();
@@ -44,6 +58,17 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   const one = { meaning: 'm', example: 'e' };
+  const closing = { meaning: 'm', closes: 'completed', moves: {} };
+  const field = { meaning: 'm', choose: 'one', values: { other: one } };
+  const BAD_NAMES: readonly (readonly [string, string])[] = [
+    ['is empty', ''],
+    ['is blank', ' \u200b'],
+    ['holds a control character', 'a\u001bb'],
+    ['holds a line break', 'a\nb'],
+    ['holds a bidirectional character', 'a\u202eb'],
+  ];
+  const problemOfName = (path: string, name: string): string =>
+    `${path}: the name ${JSON.stringify(name)} is blank or holds a control or bidirectional character`;
   const CHOOSE = 'fields.type.choose: must be one of "one", "some-or-none", "where-it-applies"';
   const REFUSED: readonly (readonly [string, Change, string])[] = [
     ['a document that is no map', () => 'states', 'config: must be a map'],
@@ -166,6 +191,32 @@ describe('failure cases', () => {
       set('parts.ready', { moves: ['ready-for-agent'], step: 2, since: '2026-12-30T10:00:00Z', after: ['labels'] }),
       'parts.ready.step: it cannot be 2 while parts.labels is on step 1',
     ],
+    ['no state at all', set('states', {}), 'states: must not be empty'],
+    ['a key named as an object key', set('toString', 1), 'config: unknown key "toString"'],
+    [
+      'a way to close that is unknown',
+      set('states.done.closes', 'merged'),
+      'states.done.closes: must be one of "completed", "not planned"',
+    ],
+    [
+      'an empty prefix of a label',
+      set('fields.domain.labelPrefix', ''),
+      'fields.domain.labelPrefix: must be a text that is not empty',
+    ],
+    [
+      'a label with its prefix that is used twice',
+      set('states.ready-for-agent.label', 'domain:slots'),
+      'fields.domain.values.slots: the label "domain:slots" is already used by states.ready-for-agent',
+    ],
+    ...BAD_NAMES.flatMap(([kind, name]): readonly (typeof REFUSED)[number][] => [
+      [`a state with a name that ${kind}`, named('states', name, closing), problemOfName('states', name)],
+      [`a field with a name that ${kind}`, named('fields', name, field), problemOfName('fields', name)],
+      [
+        `a value with a name that ${kind}`,
+        named('fields.type.values', name, one),
+        problemOfName('fields.type.values', name),
+      ],
+    ]),
   ];
 
   it.each(REFUSED)('refuses %s', (_name, change, expected) => {

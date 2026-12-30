@@ -16,7 +16,8 @@ config allows. summary shows for each ticket the newest run, the newest proposal
   --limit <n>            With --all, run the agent for at most this many tickets.
   --again                With --all, also triage a ticket again that did not change since its last triage.
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
-                         gh issue list --json number,title,body,labels,state,author,updatedAt,comments prints.
+                         gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments
+                         prints. Without --limit it prints 30 tickets at most.
   --config <file>        The config of triage. Default: issue-triage.config.yaml in the working directory.
   --agent <name>         copilot (default) or claude.
   --model <name>         The model of the agent. Default: the default of the agent.

@@ -10,6 +10,7 @@ export interface StandInTicket {
   body: string;
   labels: string[];
   open: boolean;
+  pullRequest: boolean;
   createdAt: string;
   author: string;
   comments: StandInComment[];
