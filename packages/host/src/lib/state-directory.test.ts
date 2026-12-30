@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';
+import { configDirectoryOf, dataDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';
 
 const home = '~';
 
@@ -30,6 +30,22 @@ describe('success cases', () => {
       const actual = stateDirectoryOf(environment);
       // ASSERT
       expect(actual).toBe('/var/cache/han/hancrafted');
+    });
+  });
+
+  describe('dataDirectoryOf', () => {
+    it('puts the data where no system cleans up on darwin, linux and win32', () => {
+      // ARRANGE
+      const linux = { platform: 'linux', home, variables: { XDG_DATA_HOME: '/var/data/han' } };
+      const windows = { platform: 'win32', home: 'C:\\Users\\han', variables: { LOCALAPPDATA: 'D:\\Local' } };
+      // ACT
+      const actual = [{ platform: 'darwin', home, variables: {} }, linux, windows].map(dataDirectoryOf);
+      // ASSERT
+      expect(actual).toEqual([
+        '~/Library/Application Support/hancrafted',
+        '/var/data/han/hancrafted',
+        'D:\\Local\\hancrafted\\data',
+      ]);
     });
   });
 
@@ -75,6 +91,17 @@ describe('failure cases', () => {
     });
   });
 
+  describe('dataDirectoryOf', () => {
+    it('falls back to a folder under the home on linux and win32', () => {
+      // ARRANGE
+      const windows = { platform: 'win32', home: 'C:\\Users\\han', variables: {} };
+      // ACT
+      const actual = [{ platform: 'linux', home, variables: {} }, windows].map(dataDirectoryOf);
+      // ASSERT
+      expect(actual).toEqual(['~/.local/share/hancrafted', 'C:\\Users\\han\\AppData\\Local\\hancrafted\\data']);
+    });
+  });
+
   describe('configDirectoryOf', () => {
     it('falls back to .config under the home on darwin and linux without XDG_CONFIG_HOME', () => {
       // ARRANGE
@@ -114,6 +141,35 @@ describe('edge cases', () => {
       const actual = stateDirectoryOf(environment);
       // ASSERT
       expect(actual).toBe('~/Library/Caches/hancrafted');
+    });
+  });
+
+  describe('dataDirectoryOf', () => {
+    it('lets HANCRAFTED_DATA_DIRECTORY win on every platform, and ignores an empty one', () => {
+      // ARRANGE
+      const platforms = ['darwin', 'win32', 'linux'];
+      const under = (value: string) => (platform: string) =>
+        dataDirectoryOf({ platform, home, variables: { HANCRAFTED_DATA_DIRECTORY: value } });
+      // ACT
+      const actual = [...platforms.map(under('/scratch/data')), under('')('darwin')];
+      // ASSERT
+      expect(actual).toEqual([
+        '/scratch/data',
+        '/scratch/data',
+        '/scratch/data',
+        '~/Library/Application Support/hancrafted',
+      ]);
+    });
+
+    it('ignores an XDG_DATA_HOME that is empty or relative', () => {
+      // ARRANGE
+      const values = ['', 'data', './data'];
+      // ACT
+      const actual = values.map((XDG_DATA_HOME) =>
+        dataDirectoryOf({ platform: 'linux', home, variables: { XDG_DATA_HOME } }),
+      );
+      // ASSERT
+      expect(actual).toEqual(Array(values.length).fill('~/.local/share/hancrafted'));
     });
   });
 
