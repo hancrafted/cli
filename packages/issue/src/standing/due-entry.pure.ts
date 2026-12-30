@@ -5,14 +5,15 @@ import { fallOf } from './fall.pure.ts';
 import { isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
 import type { Earned, LedgerEntry, Proof } from './ledger.types.ts';
 import { barOf, seenOf } from './part-of.pure.ts';
-import { newestScore } from './scores.pure.ts';
+import { newestScore, scoreProblem } from './scores.pure.ts';
 import type { Facts } from './standing.types.ts';
 
 type ByScore = Required<Pick<Proof, 'from' | 'score'>>;
 
 function provenByScore(facts: Facts, part: string): ByScore | undefined {
-  const newest = newestScore(facts, barOf(facts, part).score);
-  if (facts.problems.length > 0 || newest?.met !== true) return undefined;
+  const { score } = barOf(facts, part);
+  const newest = newestScore(facts, score);
+  if (scoreProblem(facts, score) !== undefined || newest?.met !== true) return undefined;
   const { at, progress } = newest;
   return Date.parse(at) > lastFall(facts, part) ? { from: at, score: { at, progress } } : undefined;
 }

@@ -77,7 +77,7 @@ describe('failure cases', () => {
     ['another score', factsOf({ bar: SCORE, facts: measured(scoreAt(day(4), { score: 'checks' })) })],
     [
       'a score file that cannot be read',
-      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), problems: ['broken'] } }),
+      factsOf({ bar: SCORE, facts: { ...measured(scoreAt(day(4))), problems: { labels: ['broken'] } } }),
     ],
     [
       'a ledger with a broken entry',
@@ -125,7 +125,7 @@ describe('failure cases', () => {
     ['a record cannot be read', switchedOn({ verdicts: twice }, { unreadable: [{ file: 'f', problem: 'broken' }] })],
     [
       'a score cannot be read, which may be a newer one',
-      switchedOn({}, { ...measured(scoreAt(day(4), { met: false })), problems: ['broken'] }),
+      switchedOn({}, { ...measured(scoreAt(day(4), { met: false })), problems: { labels: ['broken'] } }),
     ],
     ['the overrulings are of another version', switchedOn({ verdicts: twice.map(ofAnotherModel) })],
     ['as many were overruled as the bar allows', switchedOn({ verdicts: twice.slice(1) })],

@@ -12,6 +12,7 @@ import type {
 import { stringify } from 'yaml';
 import { createIssueCommand } from '../../index.ts';
 import { answerWith, evidenceOf, isAfter, replayConfig, replaySet } from './replay-set.pure.ts';
+import type { LedgerEntry } from '../../standing/ledger.types.ts';
 import type { ReplayResult } from '../replay-result.types.ts';
 import type { Moment, Replayed, ReplayWorld, Script } from './replay-world.types.ts';
 
@@ -20,6 +21,8 @@ const cwd = '/project' as AbsolutePath;
 export const SCORES = '/data/issue/octocat--tools/scores';
 
 export const SOLVED_FILE = '/project/evals/issue/checks/already-solved.json';
+
+export const STANDINGS = '/data/issue/octocat--tools/standings';
 
 const SET_FILE = '/project/evals/issue/checks/set.json';
 
@@ -37,6 +40,13 @@ function gitOf({ missing = [], fileInCommit, gitDies }: ReplayWorld) {
     const code = missing.some((commit) => object.startsWith(commit)) ? 128 : 0;
     return { code, stdout: '', stderr: '', milliseconds: 1 };
   };
+}
+
+function standingsIn({ fs }: MemoryPorts): readonly LedgerEntry[] {
+  return (fs.list(STANDINGS as AbsolutePath) ?? []).map(({ name }) => {
+    const read = fs.read(`${STANDINGS}/${name}` as AbsolutePath);
+    return JSON.parse(read.kind === 'text' ? read.text : '{}') as LedgerEntry;
+  });
 }
 
 function portsOf(world: ReplayWorld) {
@@ -159,6 +169,15 @@ function harnessOf({ answer, failing, leftBehind, evidence = () => evidenceOf(),
   return memoryAgentHarness({ run, traits });
 }
 
+function leftBy(ports: MemoryPorts): Pick<Replayed, 'stored' | 'standings' | 'textOf'> {
+  const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
+  const textOf = (suffix: string): string => {
+    const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
+    return read.kind === 'text' ? read.text : '';
+  };
+  return { stored, standings: standingsIn(ports), textOf };
+}
+
 export async function replay(world: ReplayWorld = {}): Promise<Replayed> {
   const ports = portsOf(world);
   const agentHarness = harnessOf(world);
@@ -175,12 +194,8 @@ export async function replay(world: ReplayWorld = {}): Promise<Replayed> {
   );
   const argv = world.argv ?? ['--clones', '/clones', '--model', 'm1'];
   const code = await command.run(['score', 'checks', ...argv], io, cwd);
-  const stored = (ports.fs.list(SCORES as AbsolutePath) ?? []).map((entry) => `${SCORES}/${entry.name}`).toSorted();
-  const textOf = (suffix: string): string => {
-    const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
-    return read.kind === 'text' ? read.text : '';
-  };
-  return { code, ...told, tasks: agentHarness.tasks(), ran: ports.ran(), asked, events, commands, stored, textOf };
+  const ran = { tasks: agentHarness.tasks(), ran: ports.ran(), asked, events, commands };
+  return { code, ...told, ...ran, ...leftBy(ports) };
 }
 
 const fileOf = ({ stored }: Replayed): string => stored.find((file) => file.endsWith('.json')) ?? '';

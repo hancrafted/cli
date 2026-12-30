@@ -1,12 +1,12 @@
 import { caseRunOf, hasAnswer, leftIn } from '../score/agent-run.pure.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
-import type { Bar, BugRuns, Holding, OldScripts, ReplayScored, StoredRun } from './bars.types.ts';
+import type { Bar, BugRuns, Holding, OldScripts, ReplayJudged, StoredRun } from './bars.types.ts';
 import { pendingIn, verdictOf } from './grade.pure.ts';
 import type { Graded } from './replay-result.types.ts';
 import { runsOf } from './runs.pure.ts';
 import type { PlannedRun } from './runs.types.ts';
 
-export function storedRuns({ set, result }: ReplayScored): readonly StoredRun[] {
+export function storedRuns({ set, result }: ReplayJudged): readonly StoredRun[] {
   return runsOf(set.cases)
     .filter(({ id }) => result.selected.includes(id))
     .flatMap((planned) => {
@@ -15,7 +15,7 @@ export function storedRuns({ set, result }: ReplayScored): readonly StoredRun[] 
     });
 }
 
-function verdictOfRun({ result }: ReplayScored, { id }: PlannedRun): BugRuns['verdicts'][number]['verdict'] {
+function verdictOfRun({ result }: ReplayJudged, { id }: PlannedRun): BugRuns['verdicts'][number]['verdict'] {
   const stored = caseRunOf(result, id);
   if (stored === undefined || !hasAnswer(stored)) return 'no answer';
   const { agent } = stored;
@@ -23,7 +23,7 @@ function verdictOfRun({ result }: ReplayScored, { id }: PlannedRun): BugRuns['ve
   return agent.kind === 'answered' ? 'not graded' : 'refused';
 }
 
-export function bugRunsOf(scored: ReplayScored): readonly BugRuns[] {
+export function bugRunsOf(scored: ReplayJudged): readonly BugRuns[] {
   const olds = runsOf(scored.set.cases.filter(({ bug }) => bug)).filter(({ side }) => side === 'old');
   return scored.set.cases
     .filter(({ bug }) => bug)
@@ -53,7 +53,7 @@ function offeredIn({ run }: StoredRun): readonly Offered[] {
   ];
 }
 
-export function holdingOnOld(scored: ReplayScored): readonly Holding[] {
+export function holdingOnOld(scored: ReplayJudged): readonly Holding[] {
   return storedRuns(scored).flatMap((stored) =>
     offeredIn(stored)
       .filter(({ old }) => old.result === 'holds')
@@ -65,7 +65,7 @@ export function holdingOnOld(scored: ReplayScored): readonly Holding[] {
   );
 }
 
-function oldScriptsOf(scored: ReplayScored): OldScripts {
+function oldScriptsOf(scored: ReplayJudged): OldScripts {
   const runs = storedRuns(scored).filter(({ planned }) => planned.side === 'old');
   const results = runs.flatMap(offeredIn).map(({ old }) => old.result);
   const ofResult = (result: Graded['result']): number => results.filter((each) => each === result).length;
@@ -79,15 +79,16 @@ function oldScriptsOf(scored: ReplayScored): OldScripts {
   };
 }
 
-const isJudged = ({ result }: ReplayScored): boolean =>
-  !result.standIn &&
-  !isUnknownModel(result.model) &&
-  result.notSelected.length === 0 &&
-  leftIn(result).length === 0 &&
-  pendingIn(result).length === 0;
+const hasEveryAnswer = (result: ReplayJudged['result']): boolean =>
+  !result.standIn && !isUnknownModel(result.model) && leftIn(result).length === 0 && pendingIn(result).length === 0;
 
-export function barsOf(scored: ReplayScored): readonly Bar[] {
-  const isMeasured = isJudged(scored);
+const isOfTheWholeSet = ({ set, result }: ReplayJudged): boolean =>
+  result.notSelected.length === 0 && runsOf(set.cases).every(({ id }) => result.selected.includes(id));
+
+export const isWhole = (scored: ReplayJudged): boolean => isOfTheWholeSet(scored) && hasEveryAnswer(scored.result);
+
+export function barsOf(scored: ReplayJudged): readonly Bar[] {
+  const isMeasured = isWhole(scored);
   const bugs = bugRunsOf(scored);
   const right = bugs.filter((each) => each.right).length;
   const unconfirmed = holdingOnOld(scored).filter(

@@ -18,7 +18,7 @@ export interface ScoreOfVersion {
 export interface MeasuredRead {
   readonly measured: readonly ScoreOfVersion[];
   readonly setHashes: Readonly<Partial<Record<ScoreName, string>>>;
-  readonly problems: readonly string[];
+  readonly problems: Readonly<Partial<Record<ScoreName, readonly string[]>>>;
 }
 
 export interface Counting {

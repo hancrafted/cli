@@ -74,7 +74,7 @@ const TROUBLES: Readonly<
   unread: { seen: { unread: 'ticket 7 cannot be read' } },
   record: { facts: { unreadable: [BROKEN] } },
   entry: { facts: { brokenEntries: [BROKEN] } },
-  score: { facts: { problems: ['a label score cannot be read'] } },
+  score: { facts: { problems: { labels: ['a label score cannot be read'] } } },
   unwritten: { seen: { unwritten: 'it no longer holds, which cannot be written down' } },
   lower: {},
   reopened: {
@@ -285,7 +285,7 @@ describe('edge cases', () => {
 
   it('names a file that cannot be read also for a part on step 1, and only when its bar is that score', () => {
     // ARRANGE
-    const facts = { problems: ['a label score cannot be read'] };
+    const facts = { problems: { labels: ['a label score cannot be read'] } };
     const seeds = [BARS.score, ROW].map((bar) => factsOf({ bar, part: { step: 1, since: undefined }, facts }));
     // ACT
     const actual = seeds.map((seed) => standingOf('closing', seed).why);

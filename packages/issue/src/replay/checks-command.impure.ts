@@ -1,5 +1,6 @@
 import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
 import { printable } from '../command/printable.pure.ts';
+import { writeStandings } from '../command/score-standings.impure.ts';
 import { fileToLock, underLock } from '../command/under-lock.impure.ts';
 import { barsOf } from './bars.pure.ts';
 import type { ChecksPlan, ChecksRequest } from './checks-command.types.ts';
@@ -46,6 +47,11 @@ export function scoreChecks(request: ChecksRequest): Promise<ExitCode> {
     stored: changes ? fileToLock(request, args.result) : undefined,
     starts: args.mode === 'run',
     plan: () => checksPlan(request),
-    work: async (plan) => report(request, plan, await resultOf(request, plan)),
+    async work(plan) {
+      const result = await resultOf(request, plan);
+      const code = report(request, plan, result);
+      await writeStandings(request, plan, result);
+      return code;
+    },
   });
 }

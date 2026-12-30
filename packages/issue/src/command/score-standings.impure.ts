@@ -1,6 +1,6 @@
 import { skillsSent } from '../evidence/skills-text.impure.ts';
 import type { Records } from '../record/decision.types.ts';
-import type { ScoreResult } from '../score/score.types.ts';
+import type { Version } from '../record/verdict.types.ts';
 import type { LedgerEntry } from '../standing/ledger.types.ts';
 import { onThisMachine } from '../standing/on-this-machine.impure.ts';
 import { judgeParts } from '../standing/standings.impure.ts';
@@ -16,9 +16,9 @@ const told = (entry: LedgerEntry): string =>
     : `${entry.part} fell back, written down on ${entry.at}: ${entry.why}`;
 
 export async function writeStandings(
-  { ports, cwd, io }: ScoreRequest,
-  { config, hashes }: Plan,
-  { agent, model, effort }: ScoreResult,
+  { ports, cwd, io }: Pick<ScoreRequest, 'ports' | 'cwd' | 'io'>,
+  { config, hashes }: Pick<Plan, 'config' | 'hashes'>,
+  { agent, model, effort }: Pick<Version, 'agent' | 'model' | 'effort'>,
 ): Promise<void> {
   const say = (text: string): void => io.err(`issue score: ${printable(text)}\n`);
   try {

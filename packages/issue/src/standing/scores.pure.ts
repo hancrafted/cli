@@ -4,6 +4,9 @@ import type { Facts, ScoreOfVersion } from './standing.types.ts';
 
 export const SCORE_NAMES: Readonly<Record<ScoreName, string>> = { labels: 'label score', checks: 'check score' };
 
+export const scoreProblem = ({ problems }: Pick<Facts, 'problems'>, score: ScoreName | undefined): string | undefined =>
+  score === undefined ? undefined : problems[score]?.[0];
+
 const missedLast = (left: ScoreOfVersion, right: ScoreOfVersion): number =>
   Date.parse(left.at) - Date.parse(right.at) || Number(right.met) - Number(left.met);
 

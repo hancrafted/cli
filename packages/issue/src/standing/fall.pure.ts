@@ -4,7 +4,7 @@ import { onePerTicket, overruledOfLast, sinceSwitch } from './counted.pure.ts';
 import { standingEarned, watchedFrom } from './in-ledger.pure.ts';
 import { barOf, partOf, seenOf } from './part-of.pure.ts';
 import { isSameVersion } from './same-version.pure.ts';
-import { missedScore } from './scores.pure.ts';
+import { missedScore, scoreProblem } from './scores.pure.ts';
 import type { Counted, Facts, Overruled } from './standing.types.ts';
 
 const verdictsOf = (facts: Facts, part: string): readonly PartVerdict[] =>
@@ -37,9 +37,10 @@ function overruledOnce(facts: Facts, part: string): string | undefined {
 }
 
 function missedSinceEarned(facts: Facts, part: string): string | undefined {
-  if (facts.problems.length > 0) return undefined;
+  const { score } = barOf(facts, part);
+  if (scoreProblem(facts, score) !== undefined) return undefined;
   const earned = standingEarned(facts, part);
-  return missedScore(facts, barOf(facts, part).score, earned?.proof.score?.at ?? earned?.at);
+  return missedScore(facts, score, earned?.proof.score?.at ?? earned?.at);
 }
 
 export function fallOf(facts: Facts, part: string): string | undefined {

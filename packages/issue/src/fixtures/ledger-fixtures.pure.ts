@@ -57,7 +57,7 @@ export function factsOf({ bar, part = {}, parts = {}, seen, facts = {} }: Seed):
     each.bar === undefined ? [] : [[name, barText(each.bar)] as const],
   );
   return {
-    ...{ config, version: VERSION, bars: Object.fromEntries(bars), measured: [], problems: [] },
+    ...{ config, version: VERSION, bars: Object.fromEntries(bars), measured: [], problems: {} },
     ...{ setHashes: { labels: 'set', checks: 'set' }, unreadable: [], entries: [], brokenEntries: [] },
     seen: { closing: { verdicts: [], settled: [], ...seen } },
     ...facts,

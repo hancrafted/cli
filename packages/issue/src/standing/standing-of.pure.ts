@@ -6,7 +6,7 @@ import { overruledSince } from './fall.pure.ts';
 import { newestFall, standingEarned, watchedFrom } from './in-ledger.pure.ts';
 import { barOf, partOf, seenOf, sinceOf } from './part-of.pure.ts';
 import { MOST_TICKETS } from './row.pure.ts';
-import { missedScore, missingScore, SCORE_NAMES, scoreLine } from './scores.pure.ts';
+import { missedScore, missingScore, SCORE_NAMES, scoreLine, scoreProblem } from './scores.pure.ts';
 import type { Facts, Standing, Standings } from './standing.types.ts';
 
 type Reason = string | undefined;
@@ -50,8 +50,7 @@ function ledgerReason(facts: Facts, part: string): Reason {
   return `its bar was seen as met only on ${earned.at}, which is not before ${since}, so set a new since`;
 }
 
-const scoreFileReason = (facts: Facts, part: string): Reason =>
-  barOf(facts, part).score === undefined ? undefined : facts.problems[0];
+const scoreFileReason = (facts: Facts, part: string): Reason => scoreProblem(facts, barOf(facts, part).score);
 
 function leftOverReason(leftOver: number): string {
   const tickets = leftOver === 1 ? '1 changed ticket is' : `${leftOver} changed tickets are`;

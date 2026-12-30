@@ -1,5 +1,6 @@
 import type { MemorySeed } from '@hancrafted/host/testing';
 import type { AgentAnswer, AgentTask, AgentTraits, CheckLimit, CheckRun, Fs, ProcessRequest } from '@hancrafted/kernel';
+import type { LedgerEntry } from '../../standing/ledger.types.ts';
 import type { ReplayResult } from '../replay-result.types.ts';
 
 export interface Script {
@@ -52,5 +53,6 @@ export interface Replayed {
   readonly events: readonly string[];
   readonly commands: readonly (readonly string[])[];
   readonly stored: readonly string[];
+  readonly standings: readonly LedgerEntry[];
   readonly textOf: (suffix: string) => string;
 }

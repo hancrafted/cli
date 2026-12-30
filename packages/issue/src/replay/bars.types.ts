@@ -3,12 +3,15 @@ import type { ReplayResult, ReplayRun, Verdict } from './replay-result.types.ts'
 import type { AlreadySolved, ReplayCase, ReplaySet } from './replay-set.types.ts';
 import type { PlannedRun } from './runs.types.ts';
 
-export interface ReplayScored {
+export interface ReplayJudged {
   readonly set: ReplaySet;
   readonly solved: readonly AlreadySolved[];
   readonly result: ReplayResult;
-  readonly differs: readonly string[];
   readonly hashOf: (script: string) => string;
+}
+
+export interface ReplayScored extends ReplayJudged {
+  readonly differs: readonly string[];
   readonly names: MachineNames;
 }
 

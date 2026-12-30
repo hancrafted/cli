@@ -33,6 +33,12 @@ export interface ReplayDocuments {
   readonly solved: unknown;
 }
 
+export interface LoadedReplaySet {
+  readonly set: ReplaySet;
+  readonly solved: readonly AlreadySolved[];
+  readonly text: string;
+}
+
 export type ParsedReplaySet =
   | { readonly kind: 'parsed'; readonly set: ReplaySet; readonly solved: readonly AlreadySolved[] }
   | { readonly kind: 'refused'; readonly problems: readonly string[] };
