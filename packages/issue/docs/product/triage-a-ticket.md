@@ -39,6 +39,8 @@ Without `--tickets`, the command reads and writes the repository of `tracker` wi
 
 A comment by an author without `admin`, `maintain` or `write` permission never goes to the agent, with `--all` or for a named ticket. A stranger could otherwise ask the agent for something that the agent then publishes. The output, the record and the triage comment say how many comments were left out. The command asks GitHub once for each author and run. When it gets no answer, it starts no agent.
 
+`gh` names the author of a comment only by a login. For a comment that the REST API shows as by the GitHub App `cli-triage[bot]`, it answered `cli-triage` and nothing that says App. The command asks for the permission of the user with that login. When a user with write access has the same login as an App, a comment by the App goes to the agent as one by that user.
+
 A ticket file holds the array that this command prints, so one export of a tracker works as a file:
 
 ```sh
@@ -56,11 +58,11 @@ The steps have a fixed order:
 1. When a part is on step 2, the command reads the labels of the repository. When one is missing that triage could set, it stops before any agent run and prints the `gh label create` command for each.
 2. It reads the ticket and runs the agent.
 3. It reads the ticket again. When the ticket is closed by then, is not waiting any more, or its title, body, labels or comments changed, it writes nothing and reports the dropped decision. A comment by anyone counts as a change.
-4. It saves on this machine which labels it is about to set. When that fails, it writes nothing to GitHub.
+4. It saves a note before a write on this machine, with the labels that it is about to set. When that fails, it writes nothing to GitHub.
 5. It sets the labels, then writes the comment, which says what happened to the labels.
 6. It [records the decision](read-and-overrule-decisions.md#records). When that fails, the run fails and names what was written.
 
-- **Labels:** only for a field whose part is on step 2. The command only adds labels. It adds none for a field when the ticket already carries a label of it, or when a label is gone that triage set or perhaps set before. When the write fails or gives no clear answer, it reads the ticket again and records the labels that are there.
+- **Labels:** only for a field whose part is on step 2. The command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when GitHub refused the write. After a time-out or an error that is no clear refusal, such as HTTP 502, they can still land, so the record says `unknown`.
 - **Comment:** one comment on the ticket holds the proposal with the reason and the quote of each choice. A second run updates it and overwrites your edits in it, so answer in a comment of your own. The command finds its comment by a hidden marker at its start and updates only a comment that the signed-in user wrote. When there are two, it updates the newest and says so. Its own comment is not sent to the agent.
 
 A reason is free text of an agent. It is published only when everything that the agent read of the ticket is by people who may write. For a named ticket by a stranger, the comment shows the values and the quotes, and says that the reason is in the record on the machine of the Maintainer.
@@ -69,7 +71,7 @@ Text from the ticket or the agent stands in the comment inside code spans on lin
 
 A ticket has 10 minutes for all steps together. The command begins to write only when at least 60 seconds of them are left, and begins no write after them. Otherwise the run is recorded as failed. It never stops a write in the middle.
 
-While a record of this repository cannot be read, the command sets no label on any ticket, because it does not know which labels it set. It names the file, writes the comment and fails.
+While a record of this repository cannot be read, the command sets no label on any ticket, because it does not know which labels it set. It names the file and still writes the comment. The run fails only when a label was to be written.
 
 Nothing stops two runs at once, also on two machines. When both triage the same ticket, both can set labels of one field and both can create a comment, and each of them can take the labels of the other for the word of the Maintainer. Start one run at a time.
 
@@ -149,6 +151,6 @@ A ticket can be too long. The message with the skill, the fields and the ticket 
 
 The title, the body and the text of each comment by a person who may write go to the model host of the agent, together with the fields of the config and the skill. With `--tickets`, all comments go there. The agent may read the files of the copy of the repository and send them too. Authors and labels of the ticket are not sent.
 
-With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
+With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The words of a quote are in the ticket already, but the agent chooses which words it quotes. That choice can carry a few bits to a stranger whose ticket asked for it. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
 
 A named ticket can be text from a stranger. Every ticket reaches the agent as one JSON value after a sentence that says it is data. A model can still follow an instruction in it. The sandbox limits what such an agent can do, and the check of the answer limits what gets printed and written. In text from the ticket and the agent, each control character and each invisible format character is printed as a space.

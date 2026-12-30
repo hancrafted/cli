@@ -33,12 +33,12 @@ The files are outside the repository, in a folder that no system cleans up:
 | Linux | `$XDG_DATA_HOME/hancrafted/issue/<owner>--<name>/`, or below `~/.local/share` |
 | Windows | `%LOCALAPPDATA%\hancrafted\data\issue\<owner>--<name>\` |
 
-`HANCRAFTED_DATA_DIRECTORY` names another folder instead of the one that ends in `hancrafted` or `data`.
+`HANCRAFTED_DATA_DIRECTORY` names another folder instead of the one that ends in `hancrafted` or `data`. It takes an absolute path: with a relative one, `hancrafted` runs no command.
 
 - **`decisions/`:** one file for each decision. It holds an ID, the time, the ticket, a hash of the title, the body and the comments that were sent, how many comments were left out, the agent, model and effort, hashes of the skill and the config, the step of each part, the proposal or the reasons why there is none, what the sandbox refused, what was written, the duration and the usage that the agent reported. When the command could not find out which labels it set, `written.labels` is `unknown`.
-- **`intents/`:** one file for each run that was about to set labels, with the ID of its decision, the time, the ticket and the labels. It is saved before the first label.
+- **`intents/`:** the note before a write, one file for each run that was about to set labels, with the ID of its decision, the time, the ticket and the labels. It is saved before the first label.
 
-No file is changed after it is saved. A file that cannot be read is named, and no label is set on any ticket until you repair or remove it. Without a record, triage takes its own labels for yours.
+No file is changed after it is saved. A file that cannot be read is named, and no label is set on any ticket until you repair or remove it. A run with `--write` fails because of it only when a label was to be written. Without a record, triage takes its own labels for yours.
 
 The files are on one machine. Another machine does not know them, so it triages a ticket again and cannot tell which labels triage set.
 
@@ -48,16 +48,17 @@ You work on GitHub as usual. `summary` reads the labels and the state and derive
 
 | What you see | Verdict |
 | --- | --- |
-| A label that triage set is gone | `overruled`, also when the decision proposes nothing for the field |
-| A label that triage perhaps set is gone | `unknown` |
-| The decision proposes that nothing applies | no verdict |
+| The decision proposes an empty list, so no value and not `none` | no verdict |
+| The decision proposes labels, and a label is gone that triage set in this run or an earlier one | `overruled` |
+| The decision proposes labels, and a label is gone that triage perhaps set in this run or an earlier one | `unknown` |
 | No label of the field | `open`; a proposed `none` is `confirmed` when the ticket has left the waiting state with a `type` label |
 | Only labels that triage set, in any run | `open` while the ticket waits; then `confirmed` when they are the proposed ones, else `overruled` |
 | A label that you chose | `confirmed` when the labels of the field are exactly the proposed ones, else `overruled` |
 
 - Triage never overrules itself: when a later run proposes something else and nobody touched the label, the label stays and the verdict stays `open`.
-- When you replace a label of triage, the decision that set it is `overruled`. A later decision that proposes what you chose is `confirmed`.
-- Triage perhaps set a label when its run ended before it recorded what it wrote, or when GitHub gave no clear answer. A label that is there then counts as set by triage. One that is not there is not set again, and `summary` lists it as `unknown whether triage set it`. Set the label yourself when it is right.
+- When you remove or replace a label of triage, the decision that set it is `overruled`. A later decision that proposes what you chose is `confirmed`. When you left the field without a label, a later `none` is judged as a proposed `none`, and a later empty list gets no verdict.
+- Such a later decision agrees with you. From then on, a label that is gone counts only against a decision that proposes it again.
+- Triage perhaps set a label when its run ended before it recorded what it wrote, or when GitHub gave no clear answer and the label was not there right after. It can still land later. A label that is there then counts as set by triage. One that is not there is not set again, and `summary` lists it as `unknown whether triage set it`. Set the label yourself when it is right.
 - A run that did not record its end shows as `unfinished`. That can also be a run that is still going on.
 - A part is `overruled` when one of its fields is, else `unknown`, else `open`, else `confirmed`.
 
