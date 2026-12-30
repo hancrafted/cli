@@ -258,6 +258,18 @@
         "patterns": ["evals/skills/refine/**"]
       },
       {
+        "name": "issue:test",
+        "patterns": ["packages/issue/src/**/*.test.ts"]
+      },
+      {
+        "name": "issue:pure",
+        "patterns": ["packages/issue/src/**/*.pure.ts"]
+      },
+      {
+        "name": "issue",
+        "patterns": ["packages/issue/src/**"]
+      },
+      {
         "name": "cli:pure",
         "patterns": ["packages/cli/src/**/*.pure.ts"]
       },
@@ -548,6 +560,18 @@
         "allow": ["suites:harness"]
       },
       {
+        "from": "issue:test",
+        "allow": ["kernel", "host", "host:pure", "issue", "issue:pure"]
+      },
+      {
+        "from": "issue:pure",
+        "allow": ["kernel", "issue"]
+      },
+      {
+        "from": "issue",
+        "allow": ["kernel", "issue:pure"]
+      },
+      {
         "from": "cli:pure",
         "allow": [
           "kernel",
@@ -563,6 +587,8 @@
           "slots:pure",
           "verify",
           "verify:pure",
+          "issue",
+          "issue:pure",
           "adr:packs",
           "eval",
           "eval:pure",
@@ -587,6 +613,8 @@
           "slots:pure",
           "verify",
           "verify:pure",
+          "issue",
+          "issue:pure",
           "adr:packs",
           "eval",
           "eval:pure",
@@ -703,6 +731,14 @@
         },
         {
           "from": "eval",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "issue:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "issue",
           "callee": ["process.*"]
         },
         {

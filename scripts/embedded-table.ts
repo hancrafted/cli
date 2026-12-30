@@ -7,6 +7,7 @@ export const ASSET_ROOTS = [
   'packages/eval/assets',
   'packages/host/assets',
   'packages/init/assets',
+  'packages/issue/assets',
 ] as const;
 export const GENERATED_FILE = 'packages/cli/src/embedded.generated.ts';
 

@@ -37,6 +37,10 @@ frontmatter:
         - packages/eval/docs/product/
         - packages/eval/docs/decision-records/
         - packages/eval/docs/reports/
+        - packages/issue/docs/
+        - packages/issue/docs/product/
+        - packages/issue/docs/decision-records/
+        - packages/issue/docs/reports/
       fileNames: [index.md]
       intent: >-
         An index is one step on the way from AGENTS.md to a document. Write its title, its description and any
@@ -64,6 +68,7 @@ frontmatter:
         - packages/init/docs/product/
         - packages/verify/docs/product/
         - packages/eval/docs/product/
+        - packages/issue/docs/product/
       intent: >-
         A product document says what something does today, for whom, why, and how to use it. Correct it when the
         product changes. Put measurements in reports/ and the choice between options in decision-records/.
@@ -90,6 +95,7 @@ frontmatter:
         - packages/init/docs/decision-records/
         - packages/verify/docs/decision-records/
         - packages/eval/docs/decision-records/
+        - packages/issue/docs/decision-records/
       intent: >-
         A decision record says what was decided and why. Write an ADR instead when a rule can
         enforce the decision or the decision is meant to ship. Change the record when the decision changes, and
@@ -132,6 +138,7 @@ frontmatter:
         - packages/init/docs/reports/
         - packages/verify/docs/reports/
         - packages/eval/docs/reports/
+        - packages/issue/docs/reports/
       intent: >-
         A report says what was measured or tried, and with what result. It stays true for its date only, so nobody
         corrects it when the product changes. Put what holds today in product/.
@@ -155,6 +162,7 @@ frontmatter:
         - packages/init/
         - packages/verify/
         - packages/eval/
+        - packages/issue/
         - packages/slots/
         - skills/drive/
         - skills/learnings/
@@ -247,3 +255,5 @@ indexes:
     packages/eval/docs/:
     packages/eval/docs/reports/:
       entryFields: [date]
+    packages/issue/docs/:
+    packages/issue/docs/product/:

@@ -14,6 +14,7 @@ type: glossary
 - [ADR glossary](packages/adr/GLOSSARY.md) - The words of the adr domain. Read it before you name a concept of `hancrafted adr`.
 - [Eval glossary](packages/eval/GLOSSARY.md) - The words of the eval domain. Read it before you name a concept of `hancrafted eval`.
 - [Init glossary](packages/init/GLOSSARY.md) - The words of the init domain. Read it before you name a concept of `hancrafted init`.
+- [Issue glossary](packages/issue/GLOSSARY.md) - The words of the issue domain. Read it before you name a concept of `hancrafted issue`.
 - [Markdown glossary](packages/markdown/GLOSSARY.md) - The words of the markdown command. Read it before you name a concept of `hancrafted markdown`.
 - [Slot pool glossary](packages/slots/GLOSSARY.md) - The words of the slots domain. Read it before you name a concept of the slot pool.
 - [Verify glossary](packages/verify/GLOSSARY.md) - The words of the verify domain. Read it before you name a concept of `hancrafted verify`.

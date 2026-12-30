@@ -42,6 +42,9 @@
     "packages/init": {
       "project": ["src/**/*.ts"]
     },
+    "packages/issue": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/cli": {
       "entry": ["src/main.ts"],
       "project": ["src/**/*.ts"]

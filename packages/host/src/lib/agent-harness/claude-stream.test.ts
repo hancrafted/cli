@@ -52,6 +52,20 @@ describe('failure cases', () => {
     expect(parsed.output).toContain('Credit balance is too low');
   });
 
+  it.each([
+    ['its result', { result: 'API Error: 429' }, 'API Error: 429'],
+    ['the kind of the end when there is no result', { subtype: 'error_max_turns' }, 'error_max_turns'],
+  ])('names as the failure of an error result %s', (_what, end, expected) => {
+    // ARRANGE
+    const stdout = line({ type: 'result', is_error: true, ...end });
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.failure).toBe(expected);
+  });
+
   it('returns empty output for a stream with no result, such as a run stopped at its timeout', () => {
     // ARRANGE
     const stdout = line({ type: 'assistant', message: { content: [{ type: 'text', text: 'partial' }] } });

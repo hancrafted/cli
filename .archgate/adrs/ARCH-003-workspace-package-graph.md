@@ -22,7 +22,7 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 ### 1. The edge list
 
 1. `kernel` MUST depend on no workspace package, and no package MUST depend on `cli`.
-2. `host`, `slots`, `markdown`, `adr`, `verify` and `eval` MUST depend only on `kernel`.
+2. `host`, `slots`, `markdown`, `adr`, `verify`, `eval` and `issue` MUST depend only on `kernel`.
 3. `init` MUST depend only on `kernel` and on the `contract.ts` files of `adr` and `verify`.
 4. `cli` MAY depend on every other package; it is the only package that names `host` and a domain together.
 5. A test MAY import its own package and the testing export of `host`. A package that does so MUST declare `host` in `devDependencies` and MUST carry a `<package>:test` zone that allows `host` for its `*.test.ts` files; no other zone of that package MAY allow `host`.

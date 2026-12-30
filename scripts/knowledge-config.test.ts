@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 const ENTRY = 'packages/cli/src/main.ts';
-const DOMAINS = ['markdown', 'slots', 'adr', 'init', 'verify', 'eval'].map((name) => `packages/${name}/docs/`);
+const DOMAINS = ['markdown', 'slots', 'adr', 'init', 'verify', 'eval', 'issue'].map((name) => `packages/${name}/docs/`);
 const ROOTS = ['docs/', ...DOMAINS];
 const COMMON = ['description', 'title', 'type'];
 const KINDS = [

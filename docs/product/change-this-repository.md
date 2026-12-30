@@ -14,7 +14,7 @@ The gate fails when a generated file is out of date, and names the command that 
 | a vision, a principle, a playbook, a glossary or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
-| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
+| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/`, `packages/init/assets/` or `packages/issue/assets/`: add or remove it | run `npm run gen:embedded` |
 | a file of the grader kit, listed in `packages/eval/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003 first |
 
@@ -37,7 +37,7 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `hancrafted-setup`, which the harness tests install, in `eval`.
+The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `hancrafted-setup`, which the harness tests install, in `eval`. The skill `triage` is in `packages/issue/assets/triage/`, because `hancrafted issue triage` puts its text into the message of an agent and installs it nowhere.
 
 ## Gate and exemptions
 

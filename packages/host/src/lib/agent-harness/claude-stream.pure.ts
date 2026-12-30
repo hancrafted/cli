@@ -4,6 +4,7 @@ import { isRecord } from './guards.pure.ts';
 
 interface StreamEvent {
   readonly type?: string;
+  readonly subtype?: string;
   readonly is_error?: boolean;
   readonly result?: string;
   readonly parent_tool_use_id?: string | null;
@@ -50,10 +51,15 @@ function outputOf(events: readonly StreamEvent[]): string {
   return result.is_error ? `error: ${finalMessage}` : everyMessage(events, finalMessage);
 }
 
+function failureOf(events: readonly StreamEvent[]): Pick<ParsedRun, 'failure'> {
+  const end = events.findLast((event) => event.type === 'result');
+  return end?.is_error ? { failure: end.result || end.subtype || 'the run ended with an error' } : {};
+}
+
 export function parseClaudeStream(stdout: string): ParsedRun {
   const events = stdout
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
-  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf) };
+  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf), ...failureOf(events) };
 }

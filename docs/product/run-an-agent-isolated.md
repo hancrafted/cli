@@ -6,7 +6,7 @@ type: product
 
 # Run an agent in isolation
 
-`agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. No command of `hancrafted` uses this place yet.
+`agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. [`hancrafted issue triage`](../../packages/issue/docs/product/triage-a-ticket.md) runs its agent in this place.
 
 Both CLIs work in this mode. On 2026-12-29 the live check passed once with Copilot 1.0.129 and once with Claude Code 2.1.332: each read a file of the copy, changed nothing in the source repository, brought back no secret of another checkout, and was refused by the proxy when it called the tracker.
 
@@ -85,6 +85,8 @@ A sign-in host is open only until the first connection to a model host.
 Copilot asks `api.github.com` who the token belongs to and which model host serves its plan, and it does not start without that answer. The model has not answered then, so no command of the agent can run while the host is open.
 
 The answer of an isolated run lists the refused connections in `refusedConnections`. A host that a CLI needs and does not have shows there.
+
+The answer also holds `failure` when the agent reported an error itself, such as a used-up quota. A CLI can end with code 0 after such an error, so check both. A message that starts with `-` or has more than 900,000 bytes is refused before anything starts, because it goes to the CLI as an argument.
 
 ## What it does not protect
 
