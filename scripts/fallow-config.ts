@@ -26,11 +26,11 @@ const SCHEMA = './node_modules/fallow/schema.json';
 const SCRIPTS_RUN_BY_THE_SHELL = [
   'scripts/subagent-context.ts',
   'scripts/claude-stand-in.mjs',
-  'scripts/claude-tracing/nest.mjs',
-  'scripts/claude-tracing/receiver.mjs',
+  'scripts/claude-tracing/{nest,receiver}.mjs',
   'scripts/cleanup-on-merged.ts',
   'scripts/eval-strip/eval-strip.mjs',
   'scripts/fake-cli-baseline/rows.mjs',
+  'packages/init/acceptance/support/npm-install.ts',
 ];
 const SKILL_ENTRY = [
   'skills/*/scripts/*.ts',

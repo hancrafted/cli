@@ -14,7 +14,7 @@ export const PLAIN_SHELL: Variables = {
   PATH: '/usr/bin:/bin',
 };
 
-export const SECRETS: Variables = Object.fromEntries(
+const SECRETS: Variables = Object.fromEntries(
   [
     'ANTHROPIC_API_KEY',
     'CLAUDE_CODE_OAUTH_TOKEN',
