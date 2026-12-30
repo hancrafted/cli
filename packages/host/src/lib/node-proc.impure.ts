@@ -2,6 +2,7 @@ import { spawn, spawnSync, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import { forgetGroup, isEnding, trackChildWithoutGroup, trackGroup } from './end-on-signal.impure.ts';
 import { armDeadline, signalGroup } from './process-group.impure.ts';
 import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 
@@ -10,12 +11,30 @@ function stdioOf(request: ProcessRequest): StdioOptions {
   return [request.input === undefined ? 'ignore' : 'pipe', output, output];
 }
 
+const isDetached = (request: ProcessRequest, platform: string): boolean =>
+  request.timeoutMilliseconds !== undefined && platform !== 'win32';
+
 function launch(request: ProcessRequest, platform: string) {
-  const detached = request.timeoutMilliseconds !== undefined && platform !== 'win32';
-  const options = { cwd: request.cwd, stdio: stdioOf(request), detached };
+  const options = { cwd: request.cwd, stdio: stdioOf(request), detached: isDetached(request, platform) };
   if (platform !== 'win32') return spawn(request.command, request.args, { ...options, env: request.environment });
   const env = collapseCaseVariants(request.environment);
   return spawn(shellCommandLine(request.command, request.args), { ...options, env, shell: true });
+}
+
+function launchTracked(request: ProcessRequest, platform: string) {
+  const child = launch(request, platform);
+  const { pid } = child;
+  if (pid === undefined) return { child, endGroup: () => undefined };
+  if (!isDetached(request, platform)) {
+    trackChildWithoutGroup(child);
+    return { child, endGroup: () => undefined };
+  }
+  trackGroup(pid);
+  const endGroup = (): void => {
+    signalGroup(pid, 'SIGKILL');
+    forgetGroup(pid);
+  };
+  return { child, endGroup };
 }
 
 const leaveToTheExitCode = (): void => undefined;
@@ -23,7 +42,8 @@ const leaveToTheExitCode = (): void => undefined;
 function run(request: ProcessRequest, platform: string): Promise<ProcessResult> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
-    const child = launch(request, platform);
+    if (isEnding()) return;
+    const { child, endGroup } = launchTracked(request, platform);
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout?.on('data', (chunk: Buffer) => out.push(chunk));
@@ -35,7 +55,8 @@ function run(request: ProcessRequest, platform: string): Promise<ProcessResult> 
     });
     child.on('close', (code) => {
       deadline?.clear();
-      if (deadline !== undefined) signalGroup(child.pid, 'SIGKILL');
+      if (isEnding()) return;
+      endGroup();
       resolve({
         code,
         stdout: Buffer.concat(out).toString('utf8'),

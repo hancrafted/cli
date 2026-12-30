@@ -93,6 +93,8 @@ export const mapOf =
     ];
   };
 
+export const usageShape = mapOf(aNumber);
+
 export const objectOf =
   ({ required, optional = {}, othersAllowed = false }: Keys): Check =>
   (value, path) => {

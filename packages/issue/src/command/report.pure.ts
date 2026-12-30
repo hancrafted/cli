@@ -3,12 +3,9 @@ import { leftOutText } from '../triage/reading.pure.ts';
 import type { FieldLabels, LabelState } from '../triage/write.types.ts';
 import type { TriageArgs } from './args.types.ts';
 import type { Triaged } from './issue-command.types.ts';
-
-const UNPRINTABLE = /[\p{Cc}\p{Cf}]/gu;
+import { printable } from './printable.pure.ts';
 
 const NOTHING_WRITTEN = 'Nothing was written.';
-
-export const printable = (text: string): string => text.replace(UNPRINTABLE, ' ');
 
 const hostsOf = (connections: readonly string[]): readonly string[] => [
   ...new Set(connections.map((connection) => printable(connection.replace(/^CONNECT /, '')))),

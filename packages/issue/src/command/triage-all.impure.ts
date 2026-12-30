@@ -5,14 +5,14 @@ import { PullRequestError } from '../ticket/tracker-error.pure.ts';
 import { notWaiting } from '../triage/judge-run.pure.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
+import { skillText } from '../triage/run-triage.impure.ts';
 import type { AllArgs } from './args.types.ts';
 import { decisionOf } from './decision.impure.ts';
 import type { Tracked, Triage } from './issue-command.types.ts';
 import { printTriaged } from './print-triaged.impure.ts';
-import { skillText } from './propose.impure.ts';
 import { readingOf } from './read-permissions.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { printable } from './report.pure.ts';
+import { printable } from './printable.pure.ts';
 import { triageTicket } from './triage-ticket.impure.ts';
 
 const NO_ACCESS = 'its author has no write access';
@@ -57,7 +57,7 @@ function said({ io, args }: All, id: string, { kind, reason }: Undecided): Resul
 }
 
 function wasTriaged({ ports, config, args, tracked }: All, { ticket, sent }: Reading): boolean {
-  const basis = basisOf({ ...args, hash: ports.hash, config, skill: skillText(ports) }, sent);
+  const basis = basisOf({ ...args, hash: ports.hash, config, skill: skillText(ports.assets) }, sent);
   return triagedBefore(tracked.store.read().decisions, { ...basis, ticket: ticket.id, write: args.write });
 }
 

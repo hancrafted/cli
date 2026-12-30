@@ -16,6 +16,7 @@ export interface AgentTraits {
   readonly files: Readonly<Record<string, string>>;
   readonly toolCallsObserved: boolean;
   readonly refusal?: string;
+  readonly standIn?: true;
 }
 
 export interface FolderPlace {
@@ -67,6 +68,7 @@ export interface AgentAnswer {
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;
+  readonly modelAnswered?: boolean;
   readonly refusedConnections?: readonly string[];
   readonly milliseconds: number;
   readonly usage?: AgentUsage;
@@ -80,7 +82,7 @@ export interface AgentQuestion {
   readonly environment?: Readonly<Record<string, string>>;
 }
 
-export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'failure'>;
+export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'modelAnswered' | 'failure'>;
 
 export interface AgentLaunchSettings {
   readonly binaries?: Readonly<Partial<Record<AgentName, string>>>;

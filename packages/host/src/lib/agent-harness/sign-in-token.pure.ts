@@ -3,7 +3,8 @@ import type { SignInToken } from './agent-cli.types.ts';
 
 const TOKEN = /^[\x21-\x7e]+$/;
 
-const INSTRUCTIONS = 'docs/product/run-an-agent-isolated.md';
+const INSTRUCTIONS =
+  'https://github.com/hancrafted/cli/blob/main/docs/product/run-an-agent-isolated.md#create-and-store-a-token';
 
 const TOKEN_MARKER = '[sign-in-token-removed]';
 
@@ -14,7 +15,9 @@ export function tokenIn({ code, stdout }: ProcessResult): string | undefined {
 
 export const missingToken = (agent: AgentName, { keychainService, kind }: SignInToken): string =>
   `cannot run ${agent} isolated: the keychain gave no token for the service ${keychainService}, ` +
-  `because the entry is missing or empty or access was refused; it needs ${kind} (${INSTRUCTIONS})`;
+  `because the entry is missing or empty or access was refused. It needs ${kind}. ` +
+  `Store it with \`security add-generic-password -U -a "$USER" -s ${keychainService} -w\`, which asks for the token. ` +
+  `See ${INSTRUCTIONS}`;
 
 function replaceIn(value: unknown, clean: (text: string) => string): unknown {
   if (typeof value === 'string') return clean(value);

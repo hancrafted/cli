@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
-import { parseCopilotStream } from './copilot-stream.pure.ts';
+import { copilotModelAnswered, parseCopilotStream } from './copilot-stream.pure.ts';
 import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
@@ -57,6 +57,7 @@ export const copilotSpec: CliSpec = {
   }),
   args: (context) => copilotArgs(context, ['--trust-folder']),
   parse: parseCopilotStream,
+  modelAnswered: copilotModelAnswered,
   isolated: {
     access: AGENT_ACCESS.copilot,
     signIn: {

@@ -12,7 +12,7 @@ import type { Reading } from '../triage/reading.types.ts';
 import type { LabelPlan, Written } from '../triage/write.types.ts';
 import type { Tracked, Writes } from './issue-command.types.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { tooLateToWrite, tooLong } from './time-limit.pure.ts';
+import { tooLateToWrite, tooLong } from '../triage/time-limit.pure.ts';
 
 interface Write extends Tracked {
   readonly config: TriageConfig;

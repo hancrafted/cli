@@ -10,5 +10,6 @@ export type Outcome = Judged & {
   readonly title?: string;
   readonly refusedConnections: readonly string[];
   readonly reading?: Reading;
+  readonly modelAnswered?: boolean;
   readonly usage?: AgentUsage;
 };

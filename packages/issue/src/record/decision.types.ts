@@ -27,6 +27,7 @@ export interface Decision extends Basis {
   readonly leftOutComments: number;
   readonly written: Written;
   readonly milliseconds: number;
+  readonly modelAnswered?: boolean;
   readonly usage?: AgentUsage;
 }
 

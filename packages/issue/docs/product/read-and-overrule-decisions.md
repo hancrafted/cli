@@ -35,10 +35,11 @@ The files are outside the repository, in a folder that no system cleans up:
 
 `HANCRAFTED_DATA_DIRECTORY` names another folder instead of the one that ends in `hancrafted` or `data`. It takes an absolute path: with a relative one, `hancrafted` runs no command.
 
-- **`decisions/`:** one file for each decision. It holds an ID, the time, the ticket, a hash of the title, the body and the comments that were sent, how many comments were left out, the agent, model and effort, hashes of the skill and the config, the step of each part, the proposal or the reasons why there is none, what the sandbox refused, what was written, the duration and the usage that the agent reported. When the command could not find out which labels it set, `written.labels` is `unknown`.
+- **`decisions/`:** one file for each decision. It holds an ID, the time, the ticket, a hash of the title, the body and the comments that were sent, how many comments were left out, the agent, model and effort, hashes of the skill and the config, the step of each part, the proposal or the reasons why there is none, what the sandbox refused, what was written, the duration and the usage that the agent reported. `modelAnswered` is `false` when the run failed before the model said anything, such as with a missing sign-in, and then the failure says nothing about the model. It is missing when no agent was to start or when nobody can tell. When the command could not find out which labels it set, `written.labels` is `unknown`.
 - **`intents/`:** the note before a write, one file for each run that was about to set labels, with the ID of its decision, the time, the ticket and the labels. It is saved before the first label.
+- **`scores/`:** the results of [`hancrafted issue score labels`](score-the-labels.md#result-and-report). `summary` does not read them.
 
-No file is changed after it is saved. A file that cannot be read is named, and no label is set on any ticket until you repair or remove it. A run with `--write` fails because of it only when a label was to be written. Without a record, triage takes its own labels for yours.
+No file in `decisions/` or `intents/` is changed after it is saved. One that cannot be read is named, and no label is set on any ticket until you repair or remove it. A run with `--write` fails because of it only when a label was to be written. Without a record, triage takes its own labels for yours.
 
 The files are on one machine. Another machine does not know them, so it triages a ticket again and cannot tell which labels triage set.
 
