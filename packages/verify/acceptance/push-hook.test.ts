@@ -4,11 +4,27 @@ import {
   addRemote,
   checksRun,
   commitAll,
+  configure,
   installHook,
   type Project,
   projectOnBranch,
+  pushHook,
+  pushLine,
   tryGit,
 } from './support/stand-in-project.ts';
+
+const CHECKS_OF_A_PUSH = [
+  'archgate check every-adr',
+  'boundaries-check',
+  'build-check',
+  'build-tests',
+  'docs-check',
+  'fast-tests',
+  'knip',
+  'oxfmt',
+  'oxlint',
+  'tsc',
+];
 
 const OTHER_LOCKFILE = '{"name":"project","lockfileVersion":3,"packages":{}}\n';
 
@@ -33,6 +49,9 @@ describe('success cases', () => {
   it('pushes a sound commit while the checkout holds broken work', () => {
     // ARRANGE
     const project = projectWithHook();
+    const base = git(project.folder, 'rev-parse', 'main');
+    writeFiles(project.folder, { 'src/sum.ts': 'export {};\n' });
+    commitAll(project, 'code');
     writeFiles(project.folder, { 'tsc.fails': '' });
 
     // ACT
@@ -40,7 +59,7 @@ describe('success cases', () => {
 
     // ASSERT
     expect(push.status).toBe(0);
-    expect(checksRun(project)).toContain('tsc');
+    expect(checksRun(project)).toEqual(expect.arrayContaining([...CHECKS_OF_A_PUSH, `slow-tests since ${base}`]));
     expect(pushedRefs(project)).toEqual(['topic']);
   });
 
@@ -101,6 +120,23 @@ describe('failure cases', () => {
     expect(checksRun(project)).toEqual([]);
     expect(pushedRefs(project)).toEqual([]);
   });
+
+  it('follows the config in the commit and not the one in the checkout', () => {
+    // ARRANGE
+    const project = projectWithHook();
+    const refusing = { name: 'refusing', command: 'sh', args: ['-c', 'exit 1'], plans: ['push'] };
+    configure(project, { extraChecks: [refusing] });
+    commitAll(project, 'stricter');
+    configure(project);
+
+    // ACT
+    const push = tryGit(project, 'push', 'origin', 'topic');
+
+    // ASSERT
+    expect(push.status).not.toBe(0);
+    expect(push.stdout).toContain('refusing');
+    expect(pushedRefs(project)).toEqual([]);
+  });
 });
 
 describe('edge cases', () => {
@@ -131,5 +167,19 @@ describe('edge cases', () => {
     expect(push.status).toBe(0);
     expect(checksRun(project)).toEqual([]);
     expect(pushedRefs(project)).toEqual([]);
+  });
+
+  it('builds when one of several branches with the same commit is the base branch', () => {
+    // ARRANGE
+    const project = projectOnBranch();
+    const commit = git(project.folder, 'rev-parse', 'HEAD');
+    const lines = ['topic', 'main', 'other'].map((branch) => pushLine(commit, branch)).join('');
+
+    // ACT
+    const hook = pushHook(project, lines);
+
+    // ASSERT
+    expect(hook.status).toBe(0);
+    expect(checksRun(project)).toContain('build-check');
   });
 });

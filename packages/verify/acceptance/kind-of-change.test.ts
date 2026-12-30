@@ -30,7 +30,7 @@ describe('success cases', () => {
     // ASSERT
     expect(outcome.status).toBe(0);
     expect(checksRun(project)).toContain('docs-check');
-    expect(checksRun(project)).not.toContain('fast-tests');
+    expect(checksRun(project)).not.toContain('fast-tests of changed files');
   });
 
   it.each([
@@ -47,22 +47,9 @@ describe('success cases', () => {
     const outcome = verify(project, 'unit', '--skippable');
 
     // ASSERT
-    expect(outcome).toEqual({ status: 0, stdout: `${answer}\n`, stderr: '' });
-    expect(checksRun(project)).toEqual([]);
-  });
-
-  it('builds before a push when a build input changed', () => {
-    // ARRANGE
-    const project = projectOnBranch();
-    writeFiles(project.folder, { 'src/sum.ts': 'export {};\n' });
-    commitAll(project, 'code');
-
-    // ACT
-    const outcome = verify(project, 'push');
-
-    // ASSERT
     expect(outcome.status).toBe(0);
-    expect(checksRun(project)).toEqual(expect.arrayContaining(['slow-tests', 'build-check', 'build-tests']));
+    expect(outcome.stdout).toBe(`${answer}\n`);
+    expect(checksRun(project)).toEqual([]);
   });
 });
 
@@ -122,7 +109,7 @@ describe('edge cases', () => {
   it('answers run when the plan keeps a check for documents', () => {
     // ARRANGE
     const links = { name: 'links', command: 'true', plans: ['unit'], lane: 'docs' };
-    const project = projectOnBranch({ extraVerifySteps: [links] });
+    const project = projectOnBranch({ extraChecks: [links] });
     writeFiles(project.folder, { 'docs/guide.md': 'A better guide\n' });
     commitAll(project, 'documents');
 
@@ -144,7 +131,26 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(0);
-    expect(checksRun(project)).toContain('slow-tests');
+    expect(checksRun(project)).toContain('tsc');
     expect(checksRun(project)).not.toContain('build-check');
+  });
+
+  it.each([
+    ['the remote', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk']],
+    ['the settings of git', ['config', 'init.defaultBranch', 'trunk']],
+  ])('compares with the default branch of %s when the config names none', (_source, naming) => {
+    // ARRANGE
+    const project = projectOnBranch({ baseBranch: undefined });
+    git(project.folder, 'update-ref', 'refs/remotes/origin/trunk', 'main');
+    git(project.folder, 'branch', '--quiet', '-D', 'main');
+    git(project.folder, ...naming);
+    writeFiles(project.folder, { 'docs/guide.md': 'A better guide\n' });
+    commitAll(project, 'documents');
+
+    // ACT
+    const outcome = verify(project, 'unit', '--skippable');
+
+    // ASSERT
+    expect(outcome.stdout).toBe('skip\n');
   });
 });

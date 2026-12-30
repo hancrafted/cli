@@ -5,16 +5,26 @@ import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hanc
 import {
   checksRun,
   installHook,
+  configure,
   type Project,
   projectOnBranch,
+  type Settings,
   tryGit,
   uncommittedProject,
 } from './support/stand-in-project.ts';
 
+const CHECKS_OF_A_COMMIT = [
+  'archgate check changed-adrs',
+  'docs-check',
+  'fast-tests of changed files',
+  'lint-staged',
+  'tsc',
+];
+
 const OTHER_LOCKFILE = '{"name":"project","lockfileVersion":3,"packages":{}}\n';
 
-function projectWithHook(config: object = {}): Project {
-  const project = projectOnBranch(config);
+function projectWithHook(settings: Settings = {}): Project {
+  const project = projectOnBranch(settings);
   installHook(project, 'pre-commit');
   return project;
 }
@@ -34,14 +44,14 @@ describe('success cases', () => {
     // ASSERT
     expect(commit.status).toBe(0);
     expect(lastMessage(project)).toBe('sound');
-    expect(checksRun(project)).toContain('tsc');
+    expect(checksRun(project)).toEqual(expect.arrayContaining(CHECKS_OF_A_COMMIT));
     expect(existsSync(join(project.folder, 'tsc.fails'))).toBe(true);
   });
 
   it('puts the fixes of lint-staged into the commit and checks the fixed files', () => {
     // ARRANGE
     const refusesUntidy = { name: 'tidiness', command: 'grep', args: ['-qx', 'tidy', 'untidy.txt'], plans: ['commit'] };
-    const project = projectWithHook({ extraVerifySteps: [refusesUntidy] });
+    const project = projectWithHook({ extraChecks: [refusesUntidy] });
     writeFiles(project.folder, { 'untidy.txt': 'untidy\n' });
     git(project.folder, 'add', 'untidy.txt');
 
@@ -105,6 +115,38 @@ describe('failure cases', () => {
     // ASSERT
     expect(commit.status).not.toBe(0);
     expect(commit.stderr).toContain('vitest');
+    expect(lastMessage(project)).toBe('first');
+  });
+
+  it('refuses a commit that lint-staged refuses', () => {
+    // ARRANGE
+    const project = projectWithHook();
+    writeFiles(project.folder, { 'lint-staged.fails': '', 'src/sum.ts': 'export {};\n' });
+    git(project.folder, 'add', 'src/sum.ts');
+
+    // ACT
+    const commit = tryGit(project, 'commit', '-m', 'refused');
+
+    // ASSERT
+    expect(commit.status).not.toBe(0);
+    expect(commit.stderr).toContain('lint-staged found a problem');
+    expect(lastMessage(project)).toBe('first');
+  });
+
+  it('follows the config in the commit and not the one in the checkout', () => {
+    // ARRANGE
+    const project = projectWithHook();
+    const refusing = { name: 'refusing', command: 'sh', args: ['-c', 'exit 1'], plans: ['commit'] };
+    configure(project, { extraChecks: [refusing] });
+    git(project.folder, 'add', '--all');
+    configure(project);
+
+    // ACT
+    const commit = tryGit(project, 'commit', '-m', 'refused');
+
+    // ASSERT
+    expect(commit.status).not.toBe(0);
+    expect(commit.stderr).toContain('refusing');
     expect(lastMessage(project)).toBe('first');
   });
 });

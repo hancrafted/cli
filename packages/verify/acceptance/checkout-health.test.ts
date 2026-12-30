@@ -1,4 +1,4 @@
-import { chmodSync, rmSync } from 'node:fs';
+import { chmodSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -74,7 +74,7 @@ describe('failure cases', () => {
 
   it.each([
     ['is not valid', '{"hooks": ['],
-    ['holds a wrong value', '{"extraVerifySteps":"none"}'],
+    ['is not an object', '[]'],
   ])('runs no check and names the config when it %s', (_problem, text) => {
     // ARRANGE
     const project = projectOnBranch();
@@ -86,6 +86,53 @@ describe('failure cases', () => {
     // ASSERT
     expect(outcome.status).not.toBe(0);
     expect(outcome.stderr).toContain(CONFIG_FILE);
+    expect(checksRun(project)).toEqual([]);
+  });
+
+  it('runs no check when node_modules is a link to another folder', () => {
+    // ARRANGE
+    const project = projectOnBranch();
+    const elsewhere = join(temporaryFolder(), 'node_modules');
+    renameSync(join(project.folder, 'node_modules'), elsewhere);
+    symlinkSync(elsewhere, join(project.folder, 'node_modules'));
+
+    // ACT
+    const outcome = verify(project, 'all');
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
+    expect(outcome.stderr).toContain('node_modules');
+    expect(checksRun(project)).toEqual([]);
+  });
+
+  it.each([
+    ['core.bare', 'true'],
+    ['core.symlinks', 'false'],
+  ])('runs no check when git is set to %s=%s', (setting, value) => {
+    // ARRANGE
+    const project = projectOnBranch();
+    git(project.folder, 'config', setting, value);
+
+    // ACT
+    const outcome = verify(project, 'all');
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
+    expect(outcome.stderr).toContain(setting);
+    expect(checksRun(project)).toEqual([]);
+  });
+
+  it('runs no check when an entry of .claude/rules is a copy and not a link', () => {
+    // ARRANGE
+    const project = projectOnBranch();
+    writeFiles(project.folder, { '.claude/rules/copied.md': 'Copied\n' });
+
+    // ACT
+    const outcome = verify(project, 'all');
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
+    expect(outcome.stderr).toContain('copied.md');
     expect(checksRun(project)).toEqual([]);
   });
 });

@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 import { projectOnBranch, verify } from './support/stand-in-project.ts';
 
 const bundling = (script: string) => ({
-  extraVerifySteps: [
+  extraChecks: [
     {
       name: 'bundle',
       command: 'sh',
@@ -35,6 +36,21 @@ describe('failure cases', () => {
   it('fails and names the file when a check exits with 0 and never writes it', () => {
     // ARRANGE
     const project = projectOnBranch(bundling('exit 0'));
+
+    // ACT
+    const outcome = verify(project, 'unit');
+
+    // ASSERT
+    expect(outcome.status).toBe(1);
+    expect(outcome.stdout).toContain('bundle.js');
+  });
+
+  it('fails when the file is only left over from before the run', () => {
+    // ARRANGE
+    const project = projectOnBranch(bundling('exit 0'));
+    const longAgoSeconds = 1_000_000_000;
+    writeFiles(project.folder, { 'bundle.js': 'old\n' });
+    utimesSync(join(project.folder, 'bundle.js'), longAgoSeconds, longAgoSeconds);
 
     // ACT
     const outcome = verify(project, 'unit');

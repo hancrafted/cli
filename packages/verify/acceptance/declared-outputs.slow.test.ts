@@ -18,7 +18,7 @@ const BUNDLE = { name: 'bundle', command: 'sh', args: ['-c', ALONE], plans: ['bu
 describe('edge cases', () => {
   it('never runs two checks that write the same file at the same time', async () => {
     // ARRANGE
-    const project = projectOnBranch({ buildScript: null, extraVerifySteps: [BUNDLE] });
+    const project = projectOnBranch({ buildScript: null, extraChecks: [BUNDLE] });
     const env = isolatedEnvironment();
     const [node, line] = commandLine('verify', 'build');
     const run = () =>

@@ -111,6 +111,45 @@ describe('failure cases', () => {
     expect(hook.status).toBe(0);
     expect(checksRun(project)).toContain('docs-check');
   });
+
+  it('checks again when a commit was made while the run by hand was going', () => {
+    // ARRANGE
+    const project = projectOnBranch();
+    const marker = `${project.log}.committed`;
+    const identity = '-c user.name=Test -c user.email=test@example.com';
+    const commitBroken = `touch "${marker}" tsc.fails; git add tsc.fails; git ${identity} commit --quiet -m broken`;
+    const script = `if [ ! -e "${marker}" ]; then ${commitBroken}; fi`;
+    const committing = { name: 'committing', command: 'sh', args: ['-c', script], plans: ['push'] };
+    configure(project, { extraChecks: [committing] });
+    const checked = commitAll(project, 'committing');
+    const byHand = verify(project, 'push');
+    forgetChecks(project);
+
+    // ACT
+    const hook = pushHook(project, pushLine(head(project), 'topic'));
+
+    // ASSERT
+    expect(byHand.status).toBe(0);
+    expect(head(project)).not.toBe(checked);
+    expect(hook.status).toBe(1);
+    expect(checksRun(project)).toContain('tsc');
+  });
+
+  it('checks again when the run by hand saw a change that is hidden from git status', () => {
+    // ARRANGE
+    const project = projectWithNewDocument();
+    git(project.folder, 'update-index', '--assume-unchanged', 'src/sum.ts');
+    writeFiles(project.folder, { 'src/sum.ts': 'export {};\n' });
+    const byHand = verify(project, 'push');
+    forgetChecks(project);
+
+    // ACT
+    const hook = pushHook(project, pushLine(head(project), 'topic'));
+
+    // ASSERT
+    expect([byHand.status, hook.status]).toEqual([0, 0]);
+    expect(checksRun(project)).toContain('docs-check');
+  });
 });
 
 describe('edge cases', () => {

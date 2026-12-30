@@ -11,32 +11,25 @@ import {
   temporaryFolder,
   writeFiles,
 } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { SCRIPTS, standInTools } from './stand-in-tools.ts';
 
 const NO_OBJECT = '0'.repeat(40);
 
-const PLAIN_TOOLS = [
-  'archgate',
-  'boundaries-check',
-  'build-check',
-  'docs-check',
-  'knip',
-  'mutation-check',
-  'oxfmt',
-  'oxlint',
-  'tsc',
-];
-
-const SCRIPTS = {
-  boundaries: 'boundaries-check',
-  build: 'build-check',
-  'check:docs': 'docs-check',
-  'format:check': 'oxfmt --check .',
-  knip: 'knip',
-  lint: 'oxlint .',
-  'test:mutation': 'mutation-check',
+const CONFIG_KEYS = {
+  baseBranch: 'baseBranch',
+  buildGlobs: 'buildGlobs',
+  buildScript: 'buildScript',
+  docsGlobs: 'docsGlobs',
+  extraChecks: 'extraVerifySteps',
+  hooks: 'hooks',
+  mutationMinimumScore: 'mutationMinScore',
+  mutationTimeBudgetSeconds: 'mutationTimeBudgetSeconds',
+  testBudgetMilliseconds: 'testBudgetMilliseconds',
 };
 
-const DEFAULT_CONFIG = {
+export type Settings = Readonly<Partial<Record<keyof typeof CONFIG_KEYS, unknown>>>;
+
+const DEFAULT_SETTINGS: Settings = {
   baseBranch: 'main',
   buildGlobs: ['src/**'],
   buildScript: 'build',
@@ -58,61 +51,16 @@ export interface Project {
   readonly remote: string;
 }
 
-const failsWhenAsked = (name: string): string =>
-  `if [ -e "${name}.fails" ]; then echo "${name} found a problem"; exit 1; fi`;
-
-const plainTool = (name: string, log: string): string =>
-  ['#!/bin/sh', `echo "${name}" >> "${log}"`, failsWhenAsked(name), ''].join('\n');
-
-const lintStaged = (log: string): string =>
-  [
-    '#!/bin/sh',
-    `echo "lint-staged" >> "${log}"`,
-    'if [ -e untidy.txt ]; then echo tidy > untidy.txt; git add untidy.txt; fi',
-    failsWhenAsked('lint-staged'),
-    '',
-  ].join('\n');
-
-const QUICK_NPM = [
-  '#!/bin/sh',
-  'for script in "$@"; do :; done',
-  'case "$script" in',
-  ...Object.entries(SCRIPTS).map(([script, command]) => `  ${script}) exec ${command} ;;`),
-  'esac',
-  'echo "no script $script"; exit 1',
-  '',
-].join('\n');
-
-const testRunner = (log: string): string =>
-  [
-    '#!/bin/sh',
-    'suite=fast-tests',
-    'report=',
-    'for argument in "$@"; do',
-    '  case "$argument" in',
-    '    *vitest.slow.config.ts) suite=slow-tests ;;',
-    '    *vitest.build.config.ts) suite=build-tests ;;',
-    '    --outputFile=* | --outputFile.json=*) report="${argument#*=}" ;;',
-    '  esac',
-    'done',
-    `echo "$suite" >> "${log}"`,
-    'if [ -n "$report" ]; then',
-    '  duration=1',
-    '  if [ -e test-duration.txt ]; then duration="$(cat test-duration.txt)"; fi',
-    '  printf \'{"testResults":[{"name":"%s/src/sum.test.ts","assertionResults":[{"fullName":"adds numbers","duration":%s}]}]}\' "$(pwd -P)" "$duration" > "$report"',
-    'fi',
-    'if [ -e "$suite.fails" ]; then echo "$suite found a problem"; exit 1; fi',
-    '',
-  ].join('\n');
-
 export function installTool(project: Project, name: string, script: string): void {
   const file = join(project.folder, 'node_modules/.bin', name);
   writeFiles(project.folder, { [`node_modules/.bin/${name}`]: script });
   chmodSync(file, 0o755);
 }
 
-export function configure(project: Project, config: object = {}): void {
-  writeFiles(project.folder, { [CONFIG_FILE]: `${JSON.stringify({ ...DEFAULT_CONFIG, ...config })}\n` });
+export function configure(project: Project, settings: Settings = {}): void {
+  const named = Object.entries({ ...DEFAULT_SETTINGS, ...settings });
+  const config = Object.fromEntries(named.map(([name, value]) => [CONFIG_KEYS[name as keyof Settings], value]));
+  writeFiles(project.folder, { [CONFIG_FILE]: `${JSON.stringify(config)}\n` });
 }
 
 export function commitAll(project: Project, message: string): string {
@@ -121,7 +69,7 @@ export function commitAll(project: Project, message: string): string {
   return git(project.folder, 'rev-parse', 'HEAD');
 }
 
-export function uncommittedProject(config: object = {}): Project {
+export function uncommittedProject(settings: Settings = {}): Project {
   const folder = temporaryFolder();
   const outside = temporaryFolder();
   const project = { folder, log: join(outside, 'ran.log'), remote: join(outside, 'remote.git') };
@@ -136,17 +84,14 @@ export function uncommittedProject(config: object = {}): Project {
     'vitest.build.config.ts': 'export default {};\n',
     'vitest.slow.config.ts': 'export default {};\n',
   });
-  configure(project, config);
-  for (const name of PLAIN_TOOLS) installTool(project, name, plainTool(name, project.log));
-  installTool(project, 'npm', QUICK_NPM);
-  installTool(project, 'lint-staged', lintStaged(project.log));
-  installTool(project, 'vitest', testRunner(project.log));
+  configure(project, settings);
+  for (const [name, text] of Object.entries(standInTools(project.log))) installTool(project, name, text);
   git(folder, 'init', '--quiet', '--initial-branch=main');
   return project;
 }
 
-export function projectOnBranch(config: object = {}): Project {
-  const project = uncommittedProject(config);
+export function projectOnBranch(settings: Settings = {}): Project {
+  const project = uncommittedProject(settings);
   commitAll(project, 'first');
   git(project.folder, 'checkout', '--quiet', '-b', 'topic');
   return project;
@@ -187,6 +132,8 @@ export function tryGit(project: Project, ...args: readonly string[]): Outcome {
     cwd: project.folder,
     env: isolatedEnvironment(VARIABLES),
     encoding: 'utf8',
+    timeout: 110_000,
+    killSignal: 'SIGKILL',
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
