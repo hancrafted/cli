@@ -64,6 +64,21 @@ describe('failure cases', () => {
     expect(treeOf(folder)).toEqual(before);
   });
 
+  it('fails for a file of the project where a link belongs and names it', () => {
+    // ARRANGE
+    const folder = syncedProject();
+    const link = linkTo(folder, adrDocument(folder, 'HADR-001')) ?? '';
+    rmSync(join(folder, link));
+    writeFiles(folder, { [link]: 'notes of the project' });
+
+    // ACT
+    const outcome = adr(folder, ['sync', '--check']);
+
+    // ASSERT
+    expect(outcome.status).toBe(1);
+    expect(outcome.stderr).toContain(link);
+  });
+
   it('names the files that a dropped pack left behind', () => {
     // ARRANGE
     const folder = syncedProject(choiceOf('hmod'));

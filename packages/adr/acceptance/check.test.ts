@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { git, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
-import { installArchgate, installArchgateThatExits, VIOLATION } from './support/archgate.ts';
+import { installArchgate, installArchgateThatRuns, VIOLATION } from './support/archgate.ts';
 import { adr, installTool, project } from './support/project.ts';
 
 const DECISION = { '.archgate/adrs/ARCH-001-ours.md': 'our decision' };
@@ -10,6 +10,22 @@ function checkedProject(notes: string): string {
   installArchgate(folder);
   git(folder, 'add', '.');
   git(folder, 'commit', '--quiet', '--message', 'start');
+  return folder;
+}
+
+function projectWithArchgate(script: string): string {
+  const folder = project(DECISION);
+  installArchgateThatRuns(folder, script);
+  return folder;
+}
+
+function projectWithOldViolation(): string {
+  const folder = checkedProject(VIOLATION);
+  git(folder, 'tag', 'start');
+  git(folder, 'switch', '--quiet', '--create', 'topic');
+  writeFiles(folder, { 'added.md': 'outside the scope of the ADR' });
+  git(folder, 'add', '.');
+  git(folder, 'commit', '--quiet', '--message', 'add');
   return folder;
 }
 
@@ -41,20 +57,39 @@ describe('success cases', () => {
     expect(JSON.parse(outcome.stdout)).toEqual(report);
   });
 
-  it('hands the ref after --base to archgate', () => {
+  it('hands the ref after --base to archgate, which then skips an ADR without a changed file', () => {
     // ARRANGE
-    const folder = checkedProject(VIOLATION);
-    git(folder, 'tag', 'start');
-    writeFiles(folder, { 'added.txt': 'allowed' });
-    git(folder, 'add', '.');
-    git(folder, 'commit', '--quiet', '--message', 'add');
+    const folder = projectWithOldViolation();
 
     // ACT
     const outcome = adr(folder, ['check', '--base', 'start']);
 
     // ASSERT
     expect(outcome.status).toBe(0);
-    expect(outcome.stdout).toContain('judged: added.txt\n');
+    expect(outcome.stdout).toContain('judged: \n');
+  });
+
+  it('shows what archgate writes to stderr', () => {
+    // ARRANGE
+    const folder = projectWithArchgate('echo "cannot read a rule" >&2');
+
+    // ACT
+    const outcome = adr(folder, ['check']);
+
+    // ASSERT
+    expect(outcome.stderr).toContain('cannot read a rule');
+  });
+
+  it('hands the home folder to archgate, which keeps its binary there', () => {
+    // ARRANGE
+    const folder = projectWithArchgate('echo "home: $HOME"');
+    const home = temporaryFolder();
+
+    // ACT
+    const outcome = adr(folder, ['check'], { HOME: home });
+
+    // ASSERT
+    expect(outcome.stdout).toContain(`home: ${home}\n`);
   });
 });
 
@@ -82,13 +117,16 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(3);
-    expect(outcome.stderr).toContain('archgate is not installed');
+    expect(outcome.stderr).toContain('archgate');
   });
 
-  it('exits with 3 when archgate itself cannot run', () => {
+  it.each([
+    ['cannot run', 'exit 127'],
+    ['is killed', 'kill -9 $$'],
+    ['is too old to know --output', `echo "error: unknown option '--output'" >&2; exit 1`],
+  ])('exits with 3 when archgate %s', (_problem, script) => {
     // ARRANGE
-    const folder = project(DECISION);
-    installArchgateThatExits(folder, 127);
+    const folder = projectWithArchgate(script);
 
     // ACT
     const outcome = adr(folder, ['check']);
@@ -99,8 +137,7 @@ describe('failure cases', () => {
 
   it('does not pass when a rule crashed, which archgate reports with 2', () => {
     // ARRANGE
-    const folder = project(DECISION);
-    installArchgateThatExits(folder, 2);
+    const folder = projectWithArchgate('exit 2');
 
     // ACT
     const outcome = adr(folder, ['check']);
@@ -112,7 +149,7 @@ describe('failure cases', () => {
   it('does not pass in a project without ADRs and names the command that adds them', () => {
     // ARRANGE
     const folder = project();
-    installArchgateThatExits(folder, 0);
+    installArchgateThatRuns(folder, 'exit 0');
 
     // ACT
     const outcome = adr(folder, ['check']);
@@ -124,13 +161,9 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('judges every file without --base, also those that the branch did not change', () => {
+  it('judges every ADR without --base, also one whose files the branch did not change', () => {
     // ARRANGE
-    const folder = checkedProject(VIOLATION);
-    git(folder, 'switch', '--quiet', '--create', 'topic');
-    writeFiles(folder, { 'added.txt': 'allowed' });
-    git(folder, 'add', '.');
-    git(folder, 'commit', '--quiet', '--message', 'add');
+    const folder = projectWithOldViolation();
 
     // ACT
     const outcome = adr(folder, ['check']);

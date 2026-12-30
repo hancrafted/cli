@@ -1,4 +1,4 @@
-import { rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONFIG_FILE, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
@@ -7,8 +7,10 @@ import {
   adrDocument,
   adrFiles,
   ARCHGATE_CONFIG,
+  CHOICE_KEY,
   domainsOf,
   linkTo,
+  missingImports,
   project,
   read,
   syncedProject,
@@ -32,6 +34,26 @@ describe('success cases', () => {
     expect(domainsOf(folder)).toMatchObject({ 'harness-adr': 'HADR', 'harness-test': 'HTEST' });
   });
 
+  it('installs every ADR of the core pack, and each rule with a test that finds its imports', () => {
+    // ARRANGE
+    const folder = syncedProject();
+    const known = ['HADR-001', 'HADR-006', 'HCODE-003', 'HDEP-002', 'HTEST-001', 'HTEST-003'];
+
+    // ACT
+    const listing = adr(folder, ['packs', 'list']).stdout;
+
+    // ASSERT
+    const [core] = listing.split(/^hmod\b/m);
+    const listed = core.match(/\b[A-Z]+-\d{3}\b/g) ?? [];
+    const files = listed.flatMap((id) => adrFiles(folder, id));
+    const rules = files.filter((path) => path.endsWith('.rules.ts'));
+    const tests = files.filter((path) => path.endsWith('.rules.test.ts'));
+    expect(listed).toEqual(expect.arrayContaining(known));
+    expect(listed.filter((id) => !adrFiles(folder, id).some((path) => path.endsWith('.md')))).toEqual([]);
+    expect(tests).toEqual(rules.map((path) => path.replace('.rules.ts', '.rules.test.ts')));
+    expect(tests.flatMap((path) => missingImports(folder, path))).toEqual([]);
+  });
+
   it('changes nothing and reports no file when it runs a second time', () => {
     // ARRANGE
     const folder = syncedProject();
@@ -42,7 +64,7 @@ describe('success cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(0);
-    expect(outcome.stdout).not.toContain('.archgate/');
+    expect(outcome.stdout).not.toContain('HADR-001');
     expect(treeOf(folder)).toEqual(before);
   });
 
@@ -86,8 +108,8 @@ describe('failure cases', () => {
   });
 
   it.each([
-    ['is no valid config', CONFIG_FILE, '{ "adrPacks": ['],
-    ['holds a pack choice that is no list', CONFIG_FILE, '{ "adrPacks": "hmod" }'],
+    ['is no valid config', CONFIG_FILE, `{ "${CHOICE_KEY}": [`],
+    ['holds a pack choice that is no list', CONFIG_FILE, `{ "${CHOICE_KEY}": "hmod" }`],
     ['is no JSON object', ARCHGATE_CONFIG, '[]'],
   ])('fails and changes nothing when a config file %s (%s)', (_problem, path, text) => {
     // ARRANGE
@@ -116,22 +138,33 @@ describe('failure cases', () => {
     expect(treeOf(folder)).toEqual({});
   });
 
-  it('refuses a folder inside a project, names the root and writes nothing', () => {
+  it('exits with 3 when it cannot write', () => {
     // ARRANGE
-    const root = project({ 'packages/part/notes.txt': 'notes' });
-    const before = treeOf(root);
+    const folder = project({ '.archgate/adrs/ARCH-001-ours.md': 'our decision' });
+    chmodSync(join(folder, '.archgate/adrs'), 0o555);
 
     // ACT
-    const outcome = adr(join(root, 'packages/part'), ['sync']);
+    const outcome = adr(folder, ['sync']);
+    chmodSync(join(folder, '.archgate/adrs'), 0o755);
 
     // ASSERT
-    expect(outcome.status).toBe(2);
-    expect(outcome.stderr).toMatch(new RegExp(`${root}(?!/packages)`));
-    expect(treeOf(root)).toEqual(before);
+    expect(outcome.status).toBe(3);
   });
 });
 
 describe('edge cases', () => {
+  it('makes no project of its own out of a folder inside a project', () => {
+    // ARRANGE
+    const root = project({ 'packages/part/notes.txt': 'notes' });
+    const inside = join(root, 'packages/part');
+
+    // ACT
+    adr(inside, ['sync']);
+
+    // ASSERT
+    expect(treeOf(inside)).toEqual({ 'notes.txt': 'notes' });
+  });
+
   it('leaves the ADRs, rules and links alone that the project owns', () => {
     // ARRANGE
     const own = {

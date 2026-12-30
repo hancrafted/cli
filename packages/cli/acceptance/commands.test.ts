@@ -4,20 +4,25 @@ import { runHancrafted, temporaryFolder } from '../../../tooling/suites/acceptan
 
 const COMMANDS = ['markdown', 'init', 'update', 'adr', 'verify', 'slot'];
 
+const LISTED = [...COMMANDS, 'evals?', 'version'];
+
 const notListedIn = (help: string): string[] =>
-  [...COMMANDS, 'version'].filter((name) => !new RegExp(`^\\s*${name}\\s+\\S`, 'm').test(help));
+  LISTED.filter((name) => !new RegExp(`^\\s*${name}\\s+\\w`, 'm').test(help));
 
 describe('success cases', () => {
-  it('lists every command in the help of the program', () => {
+  it('lists every command with a summary, and the options, in the help of the program', () => {
     // ARRANGE
     const cwd = temporaryFolder();
+    const options = ['--help', '--version'];
 
     // ACT
     const outcome = runHancrafted(['--help'], { cwd });
+    const missingOptions = options.filter((option) => !outcome.stdout.includes(option));
 
     // ASSERT
     expect(outcome).toEqual({ status: 0, stdout: expect.any(String), stderr: '' });
     expect(notListedIn(outcome.stdout)).toEqual([]);
+    expect(missingOptions).toEqual([]);
   });
 
   it.each(COMMANDS)('chooses %s, which answers --help with its own usage', (name) => {
@@ -32,16 +37,16 @@ describe('success cases', () => {
     expect(outcome).toEqual({ status: 0, stdout: expect.stringMatching(usageOfTheCommand), stderr: '' });
   });
 
-  it('prints a version of three numbers for -V', () => {
+  it('prints a semantic version for -V', () => {
     // ARRANGE
     const cwd = temporaryFolder();
-    const threeNumbers = /^\d+\.\d+\.\d+\n$/;
+    const semanticVersion = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?\n$/;
 
     // ACT
     const outcome = runHancrafted(['-V'], { cwd });
 
     // ASSERT
-    expect(outcome).toEqual({ status: 0, stdout: expect.stringMatching(threeNumbers), stderr: '' });
+    expect(outcome).toEqual({ status: 0, stdout: expect.stringMatching(semanticVersion), stderr: '' });
   });
 });
 

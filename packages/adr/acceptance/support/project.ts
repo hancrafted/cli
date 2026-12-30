@@ -1,5 +1,5 @@
-import { chmodSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import {
   CONFIG_FILE,
   git,
@@ -33,9 +33,13 @@ export function syncedProject(files: Tree = {}): string {
   return folder;
 }
 
-export const choiceOf = (...packs: readonly string[]): Tree => ({
-  [CONFIG_FILE]: `${JSON.stringify({ adrPacks: packs })}\n`,
+export const CHOICE_KEY = 'adrPacks';
+
+export const configOf = (settings: Readonly<Record<string, unknown>>): Tree => ({
+  [CONFIG_FILE]: `${JSON.stringify(settings, null, 2)}\n`,
 });
+
+export const choiceOf = (...packs: readonly string[]): Tree => configOf({ [CHOICE_KEY]: packs });
 
 export function treeOf(folder: string, below = ''): Record<string, string> {
   const entries = readdirSync(join(folder, below)).filter((name) => name !== '.git');
@@ -47,6 +51,13 @@ export function treeOf(folder: string, below = ''): Record<string, string> {
       const content = status.isSymbolicLink() ? readlinkSync(join(folder, path)) : read(folder, path);
       return [[path, content]];
     }),
+  );
+}
+
+export function missingImports(folder: string, path: string): string[] {
+  const targets = Array.from(read(folder, path).matchAll(/ from '(\.[^']+)'/g), ([, target]) => target);
+  return targets.filter(
+    (target) => !['', '.ts'].some((extension) => existsSync(join(folder, dirname(path), `${target}${extension}`))),
   );
 }
 

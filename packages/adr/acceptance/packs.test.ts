@@ -5,7 +5,9 @@ import {
   adrDocument,
   adrFiles,
   ARCHGATE_CONFIG,
+  CHOICE_KEY,
   choiceOf,
+  configOf,
   domainsOf,
   linkTo,
   project,
@@ -57,6 +59,19 @@ describe('success cases', () => {
     expect(adrFiles(folder, 'EVL')).toEqual([]);
   });
 
+  it('installs and keeps each pack when --pack is given twice', () => {
+    // ARRANGE
+    const folder = project();
+    adr(folder, ['sync', '--pack', 'hmod', '--pack', 'evl']);
+
+    // ACT
+    const outcome = adr(folder, ['sync', '--check']);
+
+    // ASSERT
+    expect(outcome.status).toBe(0);
+    expect([adrFiles(folder, 'HMOD').length, adrFiles(folder, 'EVL').length]).not.toContain(0);
+  });
+
   it('keeps a pack that --pack named once in every later sync', () => {
     // ARRANGE
     const folder = project();
@@ -75,6 +90,7 @@ describe('success cases', () => {
   it('removes the ADRs, links and domain of a pack that the config no longer lists', () => {
     // ARRANGE
     const folder = syncedProject(choiceOf('hmod', 'evl'));
+    const document = adrDocument(folder, 'HMOD-001');
     writeFiles(folder, choiceOf('evl'));
 
     // ACT
@@ -82,6 +98,7 @@ describe('success cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(0);
+    expect(outcome.stdout).toContain(document);
     expect([...adrFiles(folder, 'HMOD'), ...ruleLinks(folder, 'HMOD')]).toEqual([]);
     expect(domainsOf(folder)).not.toHaveProperty('harness-module');
     expect(domainsOf(folder)).toMatchObject({ 'harness-adr': 'HADR', 'harness-eval': 'EVL' });
@@ -93,7 +110,7 @@ describe('failure cases', () => {
   it.each([
     ['an unknown pack', 'no-such-pack'],
     ['the required pack', 'core'],
-  ])('refuses %s after --pack, names it and the packs to choose from, and writes nothing', (_kind, pack) => {
+  ])('refuses %s after --pack, names it and writes nothing', (_kind, pack) => {
     // ARRANGE
     const folder = project();
 
@@ -122,9 +139,23 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('records a named pack in a config that has other settings only', () => {
+    // ARRANGE
+    const folder = project(configOf({ baseBranch: 'trunk' }));
+    adr(folder, ['sync', '--pack', 'hmod']);
+
+    // ACT
+    const outcome = adr(folder, ['sync', '--check']);
+
+    // ASSERT
+    expect(outcome.status).toBe(0);
+    expect(adrFiles(folder, 'HMOD')).not.toEqual([]);
+    expect(read(folder, CONFIG_FILE)).toMatch(/baseBranch\W+trunk/);
+  });
+
   it('adds a named pack to the recorded ones and keeps the other settings of the project', () => {
     // ARRANGE
-    const folder = project({ [CONFIG_FILE]: '{\n  "baseBranch": "trunk",\n  "adrPacks": ["evl"]\n}\n' });
+    const folder = project(configOf({ baseBranch: 'trunk', [CHOICE_KEY]: ['evl'] }));
     adr(folder, ['sync', '--pack', 'hmod']);
 
     // ACT
@@ -138,7 +169,7 @@ describe('edge cases', () => {
 
   it('leaves the config alone when it already lists the named pack', () => {
     // ARRANGE
-    const choice = '{ "adrPacks": [ "hmod" ] }';
+    const choice = `{ "${CHOICE_KEY}": [ "hmod" ] }`;
     const folder = project({ [CONFIG_FILE]: choice });
 
     // ACT

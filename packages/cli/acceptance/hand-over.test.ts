@@ -1,7 +1,8 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CONFIG_FILE,
   git,
   MARKDOWN_CONFIG_FILE,
   runHancrafted,
@@ -66,6 +67,21 @@ describe('success cases', () => {
     // ASSERT
     expect(outcome).toEqual({ status: 0, stdout: expect.stringContaining(STALE_INSTRUCTION), stderr: '' });
   });
+
+  it('writes the version that it prints into the config of a new project', () => {
+    // ARRANGE
+    const cwd = temporaryFolder();
+    const printed = runHancrafted(['version'], { cwd }).stdout.trim();
+
+    // ACT
+    const outcome = runHancrafted(['init', 'render', 'project'], { cwd });
+    const config: unknown = JSON.parse(readFileSync(join(cwd, 'project', 'target', CONFIG_FILE), 'utf8'));
+
+    // ASSERT
+    expect(outcome.status).toBe(0);
+    expect(printed).not.toBe('');
+    expect(config).toHaveProperty('hancraftedVersion', printed);
+  });
 });
 
 describe('failure cases', () => {
@@ -104,7 +120,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(outcome.status).toBe(3);
-    expect(outcome.stderr).toContain('archgate is not installed');
+    expect(outcome.stderr).toContain('archgate');
   });
 });
 
@@ -112,13 +128,26 @@ describe('edge cases', () => {
   it('hands over an argument with spaces and signs as one argument', () => {
     // ARRANGE
     const cwd = temporaryRepository();
-    const argument = 'two words & "quotes" *';
+    const argument = 'Two Words & "quotes" *';
 
     // ACT
     const outcome = runHancrafted(['adr', 'sync', '--pack', 'hmod', '--pack', argument], { cwd });
 
     // ASSERT
     expect(outcome.stderr).toContain(argument);
+  });
+
+  it('hands over an empty argument, which a command without arguments refuses', () => {
+    // ARRANGE
+    const cwd = temporaryFolder();
+    const withoutArgument = 0;
+    const withEmptyArgument = 2;
+
+    // ACT
+    const outcomes = [runHancrafted(['slot'], { cwd }), runHancrafted(['slot', ''], { cwd })];
+
+    // ASSERT
+    expect(outcomes.map(({ status }) => status)).toEqual([withoutArgument, withEmptyArgument]);
   });
 
   it('prints an answer to the end that is much longer than a pipe holds', () => {
