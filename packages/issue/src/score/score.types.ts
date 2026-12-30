@@ -66,6 +66,7 @@ export interface JevAnswers {
 
 export interface Hashes {
   readonly set: string;
+  readonly reading?: string;
   readonly config: string;
   readonly skill: string;
   readonly message: string;
@@ -75,6 +76,11 @@ export interface Today {
   readonly hashes: Hashes;
   readonly hancrafted: string;
   readonly standIn: boolean;
+}
+
+export interface Column {
+  readonly field: string;
+  readonly values: readonly string[];
 }
 
 export interface LeftOut {
@@ -93,6 +99,8 @@ export interface ScoreResult {
   readonly codeAt: string;
   readonly source?: string;
   readonly rules?: Readonly<Record<string, readonly string[]>>;
+  readonly columns?: readonly Column[];
+  readonly ticketHashes?: Readonly<Record<string, string>>;
   readonly leftOut?: readonly LeftOut[];
   readonly selected: readonly string[];
   readonly complete: boolean;

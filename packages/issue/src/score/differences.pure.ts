@@ -1,6 +1,6 @@
 import type { Hashes, ScoreResult, Today } from './score.types.ts';
 
-const NAMES = ['set', 'config', 'skill', 'message'] as const satisfies readonly (keyof Hashes)[];
+const NAMES = ['set', 'reading', 'config', 'skill', 'message'] as const satisfies readonly (keyof Hashes)[];
 
 export const hashesThatDiffer = ({ hashes }: Pick<ScoreResult, 'hashes'>, today: Hashes): readonly string[] =>
   NAMES.filter((name) => hashes[name] !== today[name]);

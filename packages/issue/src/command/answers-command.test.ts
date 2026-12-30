@@ -1,6 +1,6 @@
 import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
+import { projectConfig, projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
 import { byTheRules, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
 
 const SCORE = ['score', 'labels', '--set', 'labels', '--model', 'm'];
@@ -44,6 +44,8 @@ async function storedScore() {
   const { file, text } = storedIn(first);
   return { code: first.code, file, files: { ...world.files, [file]: text } };
 }
+
+const continuing = (file: string) => ['score', 'labels', '--set', 'labels', '--continue', file];
 
 const rescoring = (file: string) => ['score', 'labels', '--set', 'labels', '--rescore', file];
 
@@ -229,6 +231,36 @@ describe('failure cases', () => {
     const actual = await inProject({ argv: rescoring(file), files: changed });
     // ASSERT
     expect([actual.code, actual.err.includes('was measured on another set')]).toEqual([2, true]);
+  });
+
+  it.each([
+    [
+      'the names in the ticket file are others',
+      {
+        changes: {
+          config: { ...projectConfig(), ticketFile: { ...projectConfig().ticketFile, body: 'subject', title: 'text' } },
+        },
+        edited: (text: string) => text,
+        problem: 'cannot continue: not the same as in the result: reading',
+      },
+    ],
+    [
+      'the agent read another text of a ticket',
+      {
+        changes: {},
+        edited: (text: string) => text.replace(/("ticketHashes": \{\s+"REQ-1": ")/, '$1f'),
+        problem: 'cannot continue: the agent would read another text than in the result: REQ-1',
+      },
+    ],
+  ])('continues nothing when %s', async (_name, { changes, edited, problem }) => {
+    // ARRANGE
+    const world = answersWorld();
+    const { file, text } = storedIn(await inProject({ ...world, answer: failingFor('Report REQ-3') }));
+    const files = { ...world.files, [file]: edited(text) };
+    // ACT
+    const actual = await inProject({ ...world, ...changes, files, argv: continuing(file) });
+    // ASSERT
+    expect([actual.code, actual.err.includes(problem), actual.tasks]).toEqual([2, true, []]);
   });
 
   it('counts an urgent ticket whose run failed as missed', async () => {

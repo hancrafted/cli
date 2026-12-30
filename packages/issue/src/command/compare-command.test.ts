@@ -1,7 +1,8 @@
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { projectConfig } from '../fixtures/project-fixtures.pure.ts';
-import { inProject } from './testing/project-world.impure.ts';
+import { projectConfig, projectTickets } from '../fixtures/project-fixtures.pure.ts';
+import { byTheRules, inProject, ticketIn } from './testing/project-world.impure.ts';
+import type { ProjectWorld } from './testing/project-world.types.ts';
 
 const LISTS = '/data/issue/local--shop/lists' as AbsolutePath;
 
@@ -19,6 +20,18 @@ function withRule(rule: string) {
   return { ...config, fields: { ...config.fields, priority } };
 }
 
+const LIST = ['triage', '--all', '--tickets', 'tickets.json', '--model', 'm'];
+
+const listed = (world: ProjectWorld = {}) => inProject({ argv: LIST, ...world });
+
+const failingFor = (title: string) => (task: AgentTask) =>
+  ticketIn(task).title === title ? { exitCode: 1, stderr: 'no \u001bquota' } : byTheRules(task);
+
+const varying = (task: AgentTask) => {
+  const choice = (value: string) => [{ value, reason: 'x', quote: ticketIn(task).title }];
+  return { output: JSON.stringify({ fields: { priority: choice('P2'), team: choice('vans') } }) };
+};
+
 async function compared(second: Actual, first: Actual, ...extra: string[]) {
   const files = { '/shop/before.json': storedBy(first), '/shop/after.json': storedBy(second) };
   return inProject({ argv: ['compare', 'before.json', 'after.json', ...extra], files });
@@ -27,8 +40,8 @@ async function compared(second: Actual, first: Actual, ...extra: string[]) {
 describe('success cases', () => {
   it('shows which decisions a changed rule changed, with the rule and both reasons', async () => {
     // ARRANGE
-    const first = await inProject();
-    const second = await inProject({ config: withRule('"sign" is P1') });
+    const first = await listed();
+    const second = await listed({ config: withRule('"sign" is P1') });
     const expected = [
       '- config: differs',
       '- set: same',
@@ -52,18 +65,10 @@ describe('success cases', () => {
 
   it('names a change without any difference as the variation of the agent, and counts it', async () => {
     // ARRANGE
-    const first = await inProject();
-    const second = await inProject({
-      answer: (task) => ({
-        output: JSON.stringify({
-          fields: {
-            priority: [{ value: 'P2', reason: 'x', quote: JSON.parse(task.message.split('\n').at(-2) ?? '').title }],
-            team: [{ value: 'vans', reason: 'x', quote: JSON.parse(task.message.split('\n').at(-2) ?? '').title }],
-          },
-        }),
-      }),
-    });
-    const expected = "Nothing differs between the runs, so this is the agent's own variation: 3 changed decisions.";
+    const first = await listed();
+    const second = await listed({ answer: varying });
+    const expected =
+      "Nothing that the agent read or ran differs for 3 changed decisions, so they are the agent's own variation.";
     // ACT
     const actual = await compared(second, first);
     // ASSERT
@@ -72,7 +77,7 @@ describe('success cases', () => {
 
   it('prints the comparison as JSON', async () => {
     // ARRANGE
-    const first = await inProject();
+    const first = await listed();
     // ACT
     const actual = await compared(first, first, '--json');
     // ASSERT
@@ -81,6 +86,67 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('shows what a ticket lost that was not triaged or is gone, before the changes, and exits 1', async () => {
+    // ARRANGE
+    const first = await listed();
+    const second = await listed({ answer: failingFor('Report REQ-3'), tickets: projectTickets().slice(1) });
+    const expected = [
+      '## Not triaged in the second result only',
+      '',
+      '- REQ-3: priority P1, team bakehouse -> not triaged: run the agent: the agent ended with code 1: no  quota',
+      '',
+      '## Disappeared',
+      '',
+      '- REQ-1: priority P3, team vans -> not in the second result',
+    ];
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    const lines = actual.out.split('\n');
+    expect([actual.code, lines.slice(lines.indexOf('## Not triaged in the second result only')).slice(0, 7)]).toEqual([
+      1,
+      expected,
+    ]);
+  });
+
+  it('gives the lost values and the problem as JSON too', async () => {
+    // ARRANGE
+    const first = await listed();
+    const second = await listed({ answer: failingFor('Report REQ-3') });
+    const before = { values: { priority: ['P1'], team: ['bakehouse'] } };
+    const after = { problem: 'run the agent: the agent ended with code 1: no  quota' };
+    // ACT
+    const actual = await compared(second, first, '--json');
+    // ASSERT
+    expect([actual.code, JSON.parse(actual.out).failedInSecond]).toEqual([1, [{ id: 'REQ-3', before, after }]]);
+  });
+
+  it('names a ticket whose text the agent read from another key, and calls no change of it variation', async () => {
+    // ARRANGE
+    const tickets = projectTickets().map((ticket) => ({ ...ticket, more: `${ticket.text} The oven is warm.` }));
+    const config = { ...projectConfig(), ticketFile: { ...projectConfig().ticketFile, body: 'more' } };
+    const first = await listed({ tickets });
+    const second = await listed({ tickets, config });
+    const expected = ['- reading: differs', '- set: same', '## The agent read another text', '- REQ-1'];
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect(actual.out.split('\n')).toEqual(expect.arrayContaining(expected));
+    expect(actual.out).not.toContain('own variation');
+  });
+
+  it('says that the default model is unknown, so that no change is called variation', async () => {
+    // ARRANGE
+    const argv = LIST.slice(0, 4);
+    const first = await listed({ argv });
+    const second = await listed({ argv, answer: varying });
+    const expected = ['- model: unknown', 'No change is called variation, because the model of the runs is not named.'];
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect(actual.out.split('\n')).toEqual(expect.arrayContaining(expected));
+  });
+
   it.each([
     ['one result', ['compare', 'a.json'], 'compare needs two results'],
     ['an option of triage', ['compare', 'a.json', 'b.json', '--write'], 'compare does not take --write'],
@@ -98,7 +164,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('refuses two results of different ticket files', async () => {
     // ARRANGE
-    const first = await inProject();
+    const first = await listed();
     const second = await inProject({
       argv: ['triage', '--all', '--tickets', 'other.json'],
       files: { '/shop/other.json': '[]' },

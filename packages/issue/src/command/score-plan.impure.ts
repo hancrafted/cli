@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import type { AbsolutePath, AgentHarness } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
-import { rulesOf } from '../list/list-result.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
 import { leftIn } from '../score/agent-run.pure.ts';
 import { refuseAnswerKey, SET_FOLDER } from '../score/answer-key.impure.ts';
+import { columnsOf, readingText, rulesOf, ticketHashesOf, ticketsReadAnew } from '../score/basis-of-result.pure.ts';
 import { differencesFrom, hashesThatDiffer } from '../score/differences.pure.ts';
 import { ANSWERS_FILE } from '../score/answers.pure.ts';
 import { loadAnswers, loadResult, loadSet } from '../score/files.impure.ts';
@@ -46,6 +46,7 @@ async function basisOf(request: ScoreRequest): Promise<Basis> {
   const skill = skillText(assets);
   const hashes = {
     set: hash.sha256(text),
+    ...(loaded.keyFile === ANSWERS_FILE ? { reading: hash.sha256(readingText(config)) } : {}),
     config: hash.sha256(fieldsText(config.fields)),
     skill: hash.sha256(skill),
     message: hash.sha256(messageWithoutTicket(skill, config.fields)),
@@ -91,6 +92,15 @@ function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
   throw new Error(`${agent} has no effort ${JSON.stringify(effort)}`);
 }
 
+const readBy = ({ ports }: ScoreRequest, { config, set }: Basis, selected: readonly string[]) => ({
+  rules: rulesOf(config),
+  columns: columnsOf(config),
+  ticketHashes: ticketHashesOf(
+    ports.hash,
+    set.cases.filter(({ id }) => selected.includes(id)),
+  ),
+});
+
 async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
   refuseExposedKey(request);
   const { ports, args, settings } = request;
@@ -111,12 +121,18 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
     effort: args.effort ?? null,
     codeAt: basis.set.codeAt,
     source: basis.folder,
-    rules: rulesOf(basis.config),
+    ...readBy(request, basis, selected),
     selected,
     complete: false,
     results: {},
   };
   return { ...basis, result, file: `${folder}/${name}` as AbsolutePath };
+}
+
+function refuseOtherText({ ports }: ScoreRequest, { set }: Basis, result: ScoreResult): void {
+  const readAnew = ticketsReadAnew(result, ticketHashesOf(ports.hash, set.cases));
+  if (readAnew.length === 0) return;
+  throw new Error(`cannot continue: the agent would read another text than in the result: ${readAnew.join(', ')}`);
 }
 
 async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan> {
@@ -128,6 +144,7 @@ async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan>
   const standIn = isStandIn(request, result.agent);
   const differs = differencesFrom(result, { hashes: basis.hashes, hancrafted: settings.version, standIn });
   if (differs.length > 0) throw new Error(`cannot continue: not the same as in the result: ${differs.join(', ')}`);
+  refuseOtherText(request, basis, result);
   if (leftIn(result).length === 0) throw new Error(`${file} has no case left to run; --rescore reports it`);
   await refuseAgent(request, basis, result);
   return { ...basis, result, file };

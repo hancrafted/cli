@@ -1,3 +1,18 @@
+export type Basis =
+  | 'config'
+  | 'reading'
+  | 'skill'
+  | 'message'
+  | 'model'
+  | 'effort'
+  | 'agent'
+  | 'standIn'
+  | 'set'
+  | 'code'
+  | 'hancrafted';
+
+export type Sameness = 'same' | 'differs' | 'unknown';
+
 export interface Change {
   readonly id: string;
   readonly field: string;
@@ -5,25 +20,47 @@ export interface Change {
   readonly to: readonly string[];
   readonly fromReason: string;
   readonly toReason: string;
+  readonly text: Sameness;
+}
+
+export type Seen =
+  | { readonly values: Readonly<Record<string, readonly string[]>> }
+  | { readonly problem: string }
+  | { readonly absent: string };
+
+export interface Shift {
+  readonly id: string;
+  readonly before: Seen;
+  readonly after: Seen;
+}
+
+export interface MovedRule {
+  readonly rule: string;
+  readonly from: number;
+  readonly to: number;
 }
 
 export interface RuleChange {
   readonly field: string;
   readonly added: readonly string[];
   readonly removed: readonly string[];
+  readonly moved: readonly MovedRule[];
 }
 
-export type Basis = 'config' | 'skill' | 'model' | 'effort' | 'agent' | 'set' | 'code' | 'hancrafted';
-
-export interface Comparison {
-  readonly differs: Readonly<Record<Basis, boolean>>;
+export interface TicketComparison {
+  readonly otherText: readonly string[];
   readonly changed: readonly Change[];
   readonly unchanged: number;
-  readonly appeared: readonly string[];
-  readonly disappeared: readonly string[];
-  readonly failedInFirst: readonly string[];
-  readonly failedInSecond: readonly string[];
-  readonly failedInBoth: readonly string[];
+  readonly appeared: readonly Shift[];
+  readonly disappeared: readonly Shift[];
+  readonly failedInFirst: readonly Shift[];
+  readonly failedInSecond: readonly Shift[];
+  readonly failedInBoth: readonly Shift[];
+}
+
+export interface Comparison extends TicketComparison {
+  readonly basis: Readonly<Record<Basis, Sameness>>;
+  readonly variation: number;
   readonly rules: readonly RuleChange[] | 'not stored';
 }
 

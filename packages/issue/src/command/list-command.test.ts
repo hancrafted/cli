@@ -109,6 +109,11 @@ describe('success cases', () => {
       model: 'default',
       selected: ['REQ-1', 'REQ-2', 'REQ-3'],
       complete: true,
+      columns: [
+        { field: 'priority', values: ['P1', 'P2', 'P3'] },
+        { field: 'team', values: ['counter', 'bakehouse', 'vans'] },
+      ],
+      ticketHashes: { 'REQ-1': expect.any(String), 'REQ-2': expect.any(String), 'REQ-3': expect.any(String) },
       rules: { priority: ['"warm" is P1', '"late" is P2'], team: ['"oven" is bakehouse', '"crate" is vans'] },
     };
     // ACT

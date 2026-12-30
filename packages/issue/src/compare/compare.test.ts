@@ -22,6 +22,11 @@ const result = (runs: Runs, changes: Partial<ScoreResult> = {}): ScoreResult => 
   codeAt: 'abc',
   source: '/shop/tickets.json',
   rules: {},
+  columns: [
+    { field: 'priority', values: ['P1', 'P2', 'P3'] },
+    { field: 'team', values: ['vans'] },
+  ],
+  ticketHashes: Object.fromEntries(Object.keys(runs).map((id) => [id, `text of ${id}`])),
   selected: Object.keys(runs),
   complete: true,
   results: Object.fromEntries(Object.entries(runs).map(([id, agent]) => [id, { agent }])),
@@ -35,20 +40,29 @@ const compared = (first: ScoreResult, second: ScoreResult) => {
 };
 
 const SAME = {
-  config: false,
-  skill: false,
-  model: false,
-  effort: false,
-  agent: false,
-  set: false,
-  code: false,
-  hancrafted: false,
+  config: 'same',
+  reading: 'same',
+  skill: 'same',
+  message: 'same',
+  model: 'same',
+  effort: 'same',
+  agent: 'same',
+  standIn: 'same',
+  set: 'same',
+  code: 'same',
+  hancrafted: 'same',
 };
+
+const HASHES = { set: 's', config: 'c', skill: 'k', message: 'm' };
+
+const CHANGED = [{ a: run(['P3']) }, { a: run(['P1']) }] as const;
 
 describe('success cases', () => {
   it('names each changed field with both values and both reasons', () => {
     // ARRANGE
-    const expected = [{ id: 'a', field: 'priority', from: ['P3'], to: ['P1'], fromReason: 'calm', toReason: 'warm' }];
+    const expected = [
+      { id: 'a', field: 'priority', from: ['P3'], to: ['P1'], fromReason: 'calm', toReason: 'warm', text: 'same' },
+    ];
     // ACT
     const { changed, unchanged } = compared(
       result({ a: run(['P3'], 'calm'), b: run(['P2']) }),
@@ -59,9 +73,12 @@ describe('success cases', () => {
   });
 
   it.each([
-    ['config', { hashes: { set: 's', config: 'd', skill: 'k', message: 'n' } }],
-    ['skill', { hashes: { set: 's', config: 'c', skill: 'l', message: 'n' } }],
-    ['set', { hashes: { set: 't', config: 'c', skill: 'k', message: 'm' } }],
+    ['config', { hashes: { ...HASHES, config: 'd' } }],
+    ['reading', { hashes: { ...HASHES, reading: 'r' } }],
+    ['skill', { hashes: { ...HASHES, skill: 'l' } }],
+    ['message', { hashes: { ...HASHES, message: 'n' } }],
+    ['set', { hashes: { ...HASHES, set: 't' } }],
+    ['standIn', { standIn: true }],
     ['model', { model: 'n' }],
     ['effort', { effort: 'high' }],
     ['agent', { agent: 'claude' as const }],
@@ -71,9 +88,9 @@ describe('success cases', () => {
     // ARRANGE
     const runs = { a: run(['P1']) };
     // ACT
-    const { differs } = compared(result(runs), result(runs, changes));
+    const { basis: actual } = compared(result(runs), result(runs, changes));
     // ASSERT
-    expect(differs).toEqual({ ...SAME, [basis]: true });
+    expect(actual).toEqual({ ...SAME, [basis]: 'differs' });
   });
 
   it('names the rules that were added and removed', () => {
@@ -84,26 +101,74 @@ describe('success cases', () => {
     const { rules } = compared(first, second);
     // ASSERT
     expect(rules).toEqual([
-      { field: 'priority', added: ['new'], removed: ['old'] },
-      { field: 'team', added: ['one'], removed: [] },
+      { field: 'priority', added: ['new'], removed: ['old'], moved: [] },
+      { field: 'team', added: ['one'], removed: [], moved: [] },
     ]);
   });
 
-  it('names the tickets that appeared, disappeared or failed', () => {
+  it('names a rule that moved with both places, and one that was doubled as added', () => {
+    // ARRANGE
+    const first = result({}, { rules: { priority: ['one', 'two', 'three'] } });
+    const second = result({}, { rules: { priority: ['two', 'one', 'three', 'three'] } });
+    const moved = [
+      { rule: 'two', from: 2, to: 1 },
+      { rule: 'one', from: 1, to: 2 },
+    ];
+    // ACT
+    const { rules } = compared(first, second);
+    // ASSERT
+    expect(rules).toEqual([{ field: 'priority', added: ['three'], removed: [], moved }]);
+  });
+
+  it('counts a changed decision as variation when nothing that the agent read or ran differs', () => {
+    // ARRANGE
+    const [before, after] = CHANGED;
+    // ACT
+    const { variation } = compared(result(before), result(after, { hashes: { ...HASHES, set: 't' } }));
+    // ASSERT
+    expect(variation).toBe(1);
+  });
+
+  it('names the tickets that appeared, disappeared or failed, each with its values and the problem', () => {
     // ARRANGE
     const first = result({ gone: run(['P1']), one: failed, two: run(['P1']), both: failed });
     const second = result({ one: run(['P1']), two: failed, both: failed, fresh: run(['P1']) });
+    const values = { values: { priority: ['P1'] } };
+    const problem = { problem: 'no quota' };
     // ACT
     const actual = compared(first, second);
     // ASSERT
     expect(actual).toMatchObject({
-      appeared: ['fresh'],
-      disappeared: ['gone'],
-      failedInFirst: ['one'],
-      failedInSecond: ['two'],
-      failedInBoth: ['both'],
+      appeared: [{ id: 'fresh', before: { absent: 'not in the first result' }, after: values }],
+      disappeared: [{ id: 'gone', before: values, after: { absent: 'not in the second result' } }],
+      failedInFirst: [{ id: 'one', before: problem, after: values }],
+      failedInSecond: [{ id: 'two', before: values, after: problem }],
+      failedInBoth: [{ id: 'both', before: problem, after: problem }],
       changed: [],
     });
+  });
+
+  it('gives the reason of a list for a ticket that it left out', () => {
+    // ARRANGE
+    const second = result({}, { leftOut: [{ id: 'a', reason: 'ticket a is closed' }] });
+    // ACT
+    const { disappeared } = compared(result({ a: run(['P1']) }), second);
+    // ASSERT
+    expect(disappeared[0]?.after).toEqual({ absent: 'ticket a is closed' });
+  });
+
+  it('puts the lost value of the first column first, among the tickets and within one', () => {
+    // ARRANGE
+    const both = (priority: string): AgentRun => {
+      const choice = (value: string) => [{ value, reason: 'r', quote: 'q' }];
+      return { kind: 'proposed', proposal: { fields: { team: choice('vans'), priority: choice(priority) } } };
+    };
+    const first = result({ a: both('P3'), b: both('P2'), c: both('P1') });
+    // ACT
+    const { failedInSecond } = compared(first, result({ a: failed, b: failed, c: failed }));
+    // ASSERT
+    expect(failedInSecond.map(({ id }) => id)).toEqual(['c', 'b', 'a']);
+    expect(JSON.stringify(failedInSecond[0]?.before)).toBe('{"values":{"priority":["P1"],"team":["vans"]}}');
   });
 });
 
@@ -131,6 +196,39 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('names a ticket whose text differs, and never counts its change as variation', () => {
+    // ARRANGE
+    const [before, after] = CHANGED;
+    const second = result(after, { ticketHashes: { a: 'another text' } });
+    // ACT
+    const actual = compared(result(before), second);
+    // ASSERT
+    expect(actual).toMatchObject({ otherText: ['a'], variation: 0, changed: [{ id: 'a', text: 'differs' }] });
+  });
+
+  it.each([
+    ['a result does not store what the agent read', { ticketHashes: undefined }],
+    ['the message differs', { hashes: { ...HASHES, message: 'n' } }],
+    ['the agent was a stand-in in one run', { standIn: true }],
+  ])('counts nothing as variation when %s', (_name, changes) => {
+    // ARRANGE
+    const [before, after] = CHANGED;
+    // ACT
+    const { variation } = compared(result(before), result(after, changes));
+    // ASSERT
+    expect(variation).toBe(0);
+  });
+
+  it('does not know whether two runs with the default model had the same one, so nothing is variation', () => {
+    // ARRANGE
+    const [before, after] = CHANGED;
+    const model = 'default';
+    // ACT
+    const { basis, variation } = compared(result(before, { model }), result(after, { model }));
+    // ASSERT
+    expect([basis.model, variation]).toEqual(['unknown', 0]);
+  });
+
   it('takes the same values in another order for no change', () => {
     // ARRANGE
     const first = result({ a: run(['x', 'y']) });
@@ -146,7 +244,7 @@ describe('edge cases', () => {
     // ACT
     const actual = compared(result({ a: run(['P1']) }), second);
     // ASSERT
-    expect(actual.failedInSecond).toEqual(['a']);
+    expect(actual.failedInSecond).toMatchObject([{ id: 'a', after: { problem: 'not run' } }]);
   });
 
   it('says that the rules are not stored when a result holds none', () => {

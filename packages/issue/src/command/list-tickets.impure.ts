@@ -1,12 +1,12 @@
 import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { notWaitingInFile } from '../list/left-out.pure.ts';
-import { rulesOf } from '../list/list-result.pure.ts';
 import { csvText, jsonListText, tableText } from '../list/list-text.pure.ts';
 import type { Listed, Printed } from '../list/list.types.ts';
 import { rowsOf } from '../list/rows.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
+import { columnsOf, DEFAULT_MODEL, readingText, rulesOf, ticketHashesOf } from '../score/basis-of-result.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
 import type { Triable } from '../score/run.types.ts';
@@ -76,17 +76,19 @@ function measuredBy(request: ListRequest, source: AbsolutePath, commit: string) 
     hancrafted: settings.version,
     hashes: {
       set: hash.sha256(read.kind === 'text' ? read.text : ''),
+      reading: hash.sha256(readingText(config)),
       config: hash.sha256(fieldsText(config.fields)),
       skill: hash.sha256(skill),
       message: hash.sha256(messageWithoutTicket(skill, config.fields)),
     },
     agent: args.agent,
     standIn: agentHarness.traits(args.agent).standIn === true,
-    model: args.model ?? 'default',
+    model: args.model ?? DEFAULT_MODEL,
     effort: args.effort ?? null,
     codeAt: commit,
     source,
     rules: rulesOf(config),
+    columns: columnsOf(config),
   };
 }
 
@@ -99,12 +101,13 @@ function keeperOf(request: ListRequest, work: Work, made: ReturnType<typeof meas
   const file = fileOf(request, made.at);
   const runs = new Map(work.unreadable);
   const selected = work.listed.map(({ id }) => id);
+  const read = { ticketHashes: ticketHashesOf(request.ports.hash, work.cases), leftOut: work.leftOut };
   const store = (): void => {
     const results = Object.fromEntries([...runs].map(([id, agent]) => [id, { agent }]));
     const complete = selected.every((id) => runs.has(id) && runs.get(id)?.kind !== 'run-failed');
     writeResult(request.ports.fs, file, {
       ...made,
-      leftOut: work.leftOut,
+      ...read,
       selected,
       complete,
       results,
