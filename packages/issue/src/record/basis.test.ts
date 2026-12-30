@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TriageConfig } from '../config/config.types.ts';
 import { configDocument, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
-import { basisOf, triagedBefore } from './basis.pure.ts';
-import type { Decision } from './decision.types.ts';
+import { basisOf } from './basis.pure.ts';
 
 const config = configDocument() as unknown as TriageConfig;
 
@@ -15,33 +14,18 @@ const given = {
   effort: 'low',
 };
 
-const decision: Decision = {
-  ...basisOf(given, waitingTicket()),
-  id: 'first',
-  time: '2026-12-30T10:00:00.000Z',
-  ticket: '12',
-  kind: 'triaged',
-  write: true,
-  steps: {},
-  reasons: [],
-  refusedConnections: [],
-  leftOutComments: 0,
-  written: { labels: [] },
-  milliseconds: 0,
-};
-
-const wanted = { ...basisOf(given, waitingTicket()), ticket: '12', write: true };
+const basis = basisOf(given, waitingTicket());
 
 const comment = { author: 'octocat', writtenAt: '2026-12-03T00:00:00Z', text: 'It is urgent.' };
 
 describe('success cases', () => {
-  it('finds the triage of the same ticket on the same basis', () => {
+  it('gives the same ticket on the same basis the same hashes', () => {
     // ARRANGE
-    const decisions = [decision];
+    const ticket = waitingTicket();
     // ACT
-    const actual = triagedBefore(decisions, wanted);
+    const actual = basisOf(given, ticket);
     // ASSERT
-    expect(actual).toBe(true);
+    expect(actual).toEqual(basis);
   });
 });
 
@@ -55,36 +39,23 @@ describe('failure cases', () => {
     ['title', {}, { title: 'other' }],
     ['body', {}, { body: 'other' }],
     ['comments', {}, { comments: [...waitingTicket().comments, comment] }],
-  ])('finds none when the %s changed', (_name, change, ticket) => {
+  ])('records another basis when the %s changed', (_name, change, ticket) => {
     // ARRANGE
-    const changed = { ...wanted, ...basisOf({ ...given, ...change }, waitingTicket(ticket)) };
+    const changed = { ...given, ...change };
     // ACT
-    const actual = triagedBefore([decision], changed);
+    const actual = basisOf(changed, waitingTicket(ticket));
     // ASSERT
-    expect(actual).toBe(false);
-  });
-
-  it.each<readonly [string, Partial<Decision>]>([
-    ['of another ticket', { ticket: '13' }],
-    ['that failed', { kind: 'failed' }],
-    ['that wrote nothing, for a run that writes', { write: false }],
-  ])('takes no decision %s for a triage of the ticket', (_name, change) => {
-    // ARRANGE
-    const decisions = [{ ...decision, ...change }];
-    // ACT
-    const actual = triagedBefore(decisions, wanted);
-    // ASSERT
-    expect(actual).toBe(false);
+    expect(actual).not.toEqual(basis);
   });
 });
 
 describe('edge cases', () => {
-  it('takes a triage that wrote for one without writes too', () => {
+  it('has no hash of a ticket when none was read', () => {
     // ARRANGE
-    const reading = { ...wanted, write: false };
+    const expected = null;
     // ACT
-    const actual = triagedBefore([decision], reading);
+    const actual = basisOf(given, undefined);
     // ASSERT
-    expect(actual).toBe(true);
+    expect(actual.textHash).toBe(expected);
   });
 });

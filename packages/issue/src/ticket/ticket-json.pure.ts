@@ -10,7 +10,7 @@ import {
 } from '../config/shape.pure.ts';
 import type { ShapeCheck } from '../config/shape.types.ts';
 import { PullRequestError } from './tracker-error.pure.ts';
-import { isTriageComment } from './triage-comment.pure.ts';
+import { isTriageComment, ticketHashIn } from './triage-comment.pure.ts';
 import type { TrackerState, TrackerTicket } from './ticket-json.types.ts';
 import type { OwnComments, Ticket, TicketState } from './ticket.types.ts';
 
@@ -36,6 +36,14 @@ type TrackerComment = TrackerTicket['comments'][number];
 const isOurs = ({ body, viewerDidAuthor }: TrackerComment): boolean =>
   viewerDidAuthor === true && isTriageComment(body);
 
+function toldBy({ author, body }: TrackerComment): Pick<OwnComments, 'author' | 'ticketHash'> {
+  const ticketHash = ticketHashIn(body);
+  return {
+    ...(author?.login === undefined ? {} : { author: author.login }),
+    ...(ticketHash === undefined ? {} : { ticketHash }),
+  };
+}
+
 function ownCommentsOf(comments: readonly TrackerComment[]): OwnComments {
   const own = comments
     .filter((each) => isOurs(each))
@@ -44,8 +52,7 @@ function ownCommentsOf(comments: readonly TrackerComment[]): OwnComments {
   if (newest === undefined) return { count: 0 };
   const id = COMMENT_ID.exec(newest.url ?? '')?.[1];
   if (id === undefined) throw new Error(`cannot read the id of the comment ${newest.url}`);
-  const { author: by } = newest;
-  return { newest: id, count: own.length, ...(by?.login === undefined ? {} : { author: by.login }) };
+  return { newest: id, count: own.length, ...toldBy(newest) };
 }
 
 const textOrNull: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));

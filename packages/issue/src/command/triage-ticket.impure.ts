@@ -30,7 +30,7 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
   const names = ports.machine.names();
   const wait = (milliseconds: number) => ports.clock.sleep(milliseconds);
   const version = versionOf(basisFor(triage, args));
-  const decided = { config, reading, proposal, finding, id, agent, model, version };
+  const decided = { config, reading, proposal, finding, id, agent, model, version, hash: ports.hash };
   const machine = () => onThisMachine({ ports, config, cwd: triage.cwd });
   return writeTriage({ ...tracked, ...decided, names, onThisMachine: machine, now, spent, wait });
 }

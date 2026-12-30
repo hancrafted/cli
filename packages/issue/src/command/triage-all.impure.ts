@@ -1,13 +1,13 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
-import { triagedBefore } from '../record/basis.pure.ts';
 import type { DecisionKind } from '../record/decision.types.ts';
+import { ticketHashOf } from '../ticket/ticket-hash.pure.ts';
 import { PullRequestError } from '../ticket/tracker-error.pure.ts';
 import { notWaiting } from '../triage/judge-run.pure.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
 import { severalStates } from '../triage/several-states.pure.ts';
 import type { AllArgs } from './args.types.ts';
-import { basisFor, decisionOf } from './decision.impure.ts';
+import { decisionOf } from './decision.impure.ts';
 import type { Tracked, Triage } from './issue-command.types.ts';
 import { printTriaged } from './print-triaged.impure.ts';
 import { readingOf } from './read-permissions.impure.ts';
@@ -56,11 +56,8 @@ function said({ io, args }: All, id: string, { kind, reason }: Undecided): Resul
   return { kind, ran: false };
 }
 
-function wasTriaged(all: All, { ticket, sent }: Reading): boolean {
-  const { args, tracked } = all;
-  const basis = basisFor(all, args, sent);
-  return triagedBefore(tracked.store.read().decisions, { ...basis, ticket: ticket.id, write: args.write });
-}
+const isUnchanged = ({ ports }: All, { ticket, sent }: Reading): boolean =>
+  ticket.ownComments.ticketHash === ticketHashOf(ports.hash, sent, ticket.labels);
 
 async function one(all: All, started: Started): Promise<Result> {
   const { config, args, io } = all;
@@ -76,7 +73,7 @@ async function one(all: All, started: Started): Promise<Result> {
     return skipped(left);
   }
   const reading = await readingOf(tracker, ticket);
-  if (!args.again && wasTriaged(all, reading)) return skipped('already triaged');
+  if (!args.again && isUnchanged(all, reading)) return skipped('already triaged');
   const triaged = await triageTicket(all, { args: { ...args, ticket: id }, startedAt, reading });
   printTriaged(io, { ...args, ticket: id }, triaged);
   return { kind: triaged.kind, ran: true };

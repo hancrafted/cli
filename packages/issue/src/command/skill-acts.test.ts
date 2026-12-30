@@ -40,11 +40,15 @@ interface Summed {
   readonly decisions: readonly { readonly verdicts: Record<string, string>; readonly why: Record<string, string> }[];
 }
 
-async function judged(subject: Subject) {
+async function decisionsOf(subject: Subject) {
   const { out } = await subject.run('summary', '--json');
   const [ticket] = (JSON.parse(out) as { readonly tickets: readonly Summed[] }).tickets;
-  return ticket?.decisions.at(-1);
+  return ticket?.decisions ?? [];
 }
+
+const judged = async (subject: Subject) => (await decisionsOf(subject)).at(-1);
+
+const verdictsOf = async (subject: Subject) => (await decisionsOf(subject)).map(({ verdicts }) => verdicts.labels);
 
 const verdictOf = async (subject: Subject) => (await judged(subject))?.verdicts.labels;
 
@@ -152,6 +156,30 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  const removedBug = (author: string, ...labels: string[]): Act => ({
+    ...{ changes: ON_STEP_2, labels, author },
+    text: mark([], ['bug']),
+  });
+
+  const REMOVED_THEN_SET_AGAIN: readonly [string, Act, string][] = [
+    ['the skill had removed it', removedBug(ME, 'needs-triage', 'domain:markdown'), 'unknown'],
+    ['a person had removed another label too', removedBug(ME, 'needs-triage'), 'overruled'],
+    ['only a stranger says so', removedBug(STRANGER, 'needs-triage', 'domain:markdown'), 'overruled'],
+  ];
+
+  it.each(REMOVED_THEN_SET_AGAIN)(
+    'judges the decision that first set a label, after triage set it again, when %s',
+    async (_name, act, expected) => {
+      // ARRANGE
+      const subject = await after(act);
+      await subject.run(...WRITE);
+      // ACT
+      const actual = await verdictsOf(subject);
+      // ASSERT
+      expect(actual).toEqual([expected, 'open']);
+    },
+  );
+
   it.each(ACTS_OF_A_PERSON_BESIDE_THE_SKILL)('%s', async (_name, act, expected) => {
     // ARRANGE
     const subject = await after(act);

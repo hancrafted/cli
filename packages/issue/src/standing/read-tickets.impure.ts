@@ -1,4 +1,7 @@
+import type { TriageConfig } from '../config/config.types.ts';
+import { stateLabel } from '../evidence/landing.pure.ts';
 import type { PartVerdict } from '../record/verdict.types.ts';
+import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { reasonOf } from '../command/reason-of.pure.ts';
 import type { SkillActs } from '../ticket/skill-comment.types.ts';
@@ -6,6 +9,7 @@ import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import { ticketVerdicts } from '../record/ticket-verdicts.pure.ts';
 import { needsEvents, ticketsDecided } from './candidates.pure.ts';
 import { withLabelActs } from './label-acts.pure.ts';
+import { ownLabelEvents } from './own-label-events.pure.ts';
 import { partOf } from './part-of.pure.ts';
 import type { TicketsAsked, Known, RowAsked, VerdictsRead } from './read-tickets.types.ts';
 import { isRowDecided, MOST_TICKETS, rowOf } from './row.pure.ts';
@@ -27,12 +31,25 @@ interface Seen {
   readonly skill?: SkillActs;
 }
 
+const stillWaiting = (config: TriageConfig, state: TicketState): TicketState => ({
+  ...state,
+  open: true,
+  labels: [...state.labels, stateLabel(config, config.waiting)],
+});
+
 function verdictsSeen(asked: TicketsAsked, part: string, { ticket, state }: Known) {
   const { config, records, version } = asked;
   return ({ events, skill }: Seen): readonly PartVerdict[] => {
-    const all = ticketVerdicts({ config, records, id: ticket, ticket: state, events, skill });
-    const own = all.filter((each) => each.part === part && isSameVersion(each.version, version));
-    return withLabelActs(config, own, events);
+    const verdictsOn = (on: TicketState): readonly PartVerdict[] =>
+      ticketVerdicts({ config, records, id: ticket, ticket: on, events, skill }).filter(
+        (each) => each.part === part && isSameVersion(each.version, version),
+      );
+    const whileWaiting = verdictsOn(stillWaiting(config, state));
+    return withLabelActs(config, verdictsOn(state), {
+      events,
+      own: ownLabelEvents(records, ticket, events),
+      whileWaiting,
+    });
   };
 }
 

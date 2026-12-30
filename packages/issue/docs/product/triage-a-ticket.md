@@ -44,7 +44,7 @@ It reads the config, then the ticket. A ticket that is closed, that does not hav
 | `--write` | Writes the triage comment, the labels of each part that [counts as step 2](read-and-overrule-decisions.md#where-each-part-stands) and the [move to another state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
-| `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
+| `--again` | With `--all`: also triages a ticket again that [did not change since its last triage](#tickets-that-did-not-change). |
 | `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` is a usage error with it, and no decision is recorded. With `--all` it [lists the tickets of the file](use-triage-in-another-project.md#list-the-tickets). |
 | `--parallel <n>`, `--csv` | Only with `--all` and `--tickets`: how many agents run at a time, and the list as CSV. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
@@ -85,8 +85,8 @@ The steps have a fixed order:
 5. It sets the labels, then writes the comment, which says what happened to the labels. A run that also moves the ticket has [another order](close-and-ready-a-ticket.md#when-triage-moves-the-ticket).
 6. It [records the decision](read-and-overrule-decisions.md#records). When that fails, the run fails and names what was written.
 
-- **Labels:** only for a field whose part counts as step 2. For the fields, the command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
-- **Comment:** one comment on the ticket holds the proposal with the reason and the quote of each choice. A second run updates it and overwrites your edits in it, so answer in a comment of your own. The command finds its comment by a hidden marker at its start and updates only a comment that the signed-in user wrote. When there are two, it updates the newest and says so. Its own comment is not sent to the agent. Neither is a comment that begins with the hidden mark of [the skill `triage-ticket`](read-and-overrule-decisions.md#labels-that-the-skill-set), readable or not, or with the words "Triage by the skill `triage-ticket`", and no quote may come from one. That holds for a ticket file too. A comment that mentions the skill further on is sent.
+- **Labels:** only for a field whose part counts as step 2. For the fields, the command only adds labels. What it adds follows from the config, the ticket and the proposal alone, and no record decides it. When the ticket carries a label of a field, that label stays and the command adds none of the field. When it carries none, the command sets the proposed labels. So a label that triage set and you removed is set again by the next run, as long as the ticket waits, the run proposes it and the part still counts as step 2. Without [`keeps`](read-and-overrule-decisions.md#where-each-part-stands), the removal itself makes the part fall back. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
+- **Comment:** one comment on the ticket holds the proposal with the reason and the quote of each choice. A second run updates it and overwrites your edits in it, so answer in a comment of your own. The command finds its comment by a hidden marker at its start and updates only a comment that the signed-in user wrote. When there are two, it updates the newest and says so. No comment that begins with this marker is sent to the agent, whoever wrote it. So two accounts that triage the same repository do not read the comments of each other. A comment is not sent either when it begins with the hidden mark of [the skill `triage-ticket`](read-and-overrule-decisions.md#labels-that-the-skill-set), readable or not, or with the words "Triage by the skill `triage-ticket`". No quote may come from any of these. That holds for a ticket file too. A comment that mentions the skill further on is sent.
 
 A reason is free text of an agent. It is published only when everything that the agent read of the ticket is by people who may write. For a named ticket by a stranger, the comment shows the values and the quotes, and says that the reason is in the record on the machine of the Maintainer.
 
@@ -94,15 +94,32 @@ Text from the ticket or the agent stands in the comment inside code spans on lin
 
 A ticket has 10 minutes for all steps together. The command begins to write only when at least 60 seconds of them are left, and begins no write after them. Otherwise the run is recorded as failed. It never stops a write in the middle.
 
-While a record of this repository cannot be read, the command sets no label on any ticket, because it does not know which labels it set. It names the file and still writes the comment. The run fails only when a label was to be written.
+While a record of this repository cannot be read, [every part counts as step 1](read-and-overrule-decisions.md#records), so the command sets no label on any ticket. The output names the file, and the command still writes the comment.
 
-When you stop the command with Ctrl-C or TERM, it ends the agent or the write that is going on and begins nothing else: no other write, also not the comment after the labels, and no further ticket of `--all`. It records no decision for that ticket. When it was stopped after step 4, the note before the write is there, so a later run does not know whether the labels were set and does not set them again.
+When you stop the command with Ctrl-C or TERM, it ends the agent or the write that is going on and begins nothing else: no other write, also not the comment after the labels, and no further ticket of `--all`. It records no decision for that ticket. When it was stopped after step 4, the note before the write stays in the records, and `summary` shows the run as `unfinished`.
 
 Nothing stops two runs at once, also on two machines. When both triage the same ticket, both can set labels of one field and both can create a comment, and each of them can take the labels of the other for the word of the Maintainer. Start one run at a time.
 
 ## All waiting tickets
 
-`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that was triaged before with the same title and body, the same comments by people who may write, those of the skill `triage-ticket` left aside, the same agent, model and effort, and the same skill and config. A run without `--write` does not count for a run with `--write`. A ticket is not looked at again when only the code changed, so a ticket that a new commit solved keeps its old decision. `--again` looks at it again. It also skips a ticket with the labels of two states, and names them. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
+`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that [did not change since its last triage](#tickets-that-did-not-change). It also skips a ticket with the labels of two states, and names them. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
+
+### Tickets that did not change
+
+The comment of triage holds a hash of the ticket, on its own line under the marker. It covers the title, the body, the comments that were sent to the agent, so no comment of triage by any account and none that was left out, and the labels that the ticket has after the write. `--all` skips a waiting ticket as `already triaged` when the hash in the newest comment of triage by the signed-in user equals the hash of the ticket now. No record counts for this, and nobody without write access can cause a skip. So a person who removes or adds a label, changes the text or comments with write access brings the ticket back.
+
+A changed config, skill, agent or model starts no new run, and neither does a change of the code. So a ticket that a new commit solved keeps its old decision, and a part that you switched on does not act on a ticket that was skipped. The same holds for a part that acts again after it was held back, such as after you repaired a record. `--again` triages such a ticket again.
+
+There is no hash, so `--all` triages the ticket each time, when:
+
+- no run wrote a comment, such as without `--write` or with `writes.comment: false`
+- the comment holds no hash
+- the run failed before it wrote the comment, or nobody knows whether it set the labels
+- the comment announces a move
+
+With `--limit`, such tickets are the same first ones again in each run, and the tickets after them are not reached.
+
+When an earlier comment still holds the hash of the ticket, `--all` skips the ticket also after a failed run, such as one with `--again` whose agent failed. Name the ticket to triage it.
 
 ## Config
 

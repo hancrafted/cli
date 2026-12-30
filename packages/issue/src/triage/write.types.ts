@@ -1,7 +1,7 @@
 import type { MoveMade } from '../evidence/move.types.ts';
 export type WriteTarget = { readonly kind: 'labels' } | { readonly kind: 'move'; readonly to: string };
 
-export type LabelState = 'add' | 'shown' | 'present' | 'earlier' | 'overruled' | 'unknown' | 'none';
+export type LabelState = 'add' | 'shown' | 'present' | 'kept' | 'none';
 
 export interface FieldLabels {
   readonly field: string;

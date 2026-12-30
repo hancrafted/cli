@@ -30,6 +30,9 @@ state that they show. A list asks for labels only.
   --parallel <n>         With --all and --tickets, how many agents run at a time. Default: 4.
   --csv                  With --all and --tickets, print the list as CSV.
   --again                With --all, also triage a ticket again that did not change since its last triage.
+                         Without it, --all skips a ticket whose text, sent comments and labels are those that the
+                         triage comment holds a hash of. A changed config, skill, agent or model starts no new run.
+                         Without --write no hash is written, so --all triages the same tickets each time.
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
                          gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments
                          prints. Without --limit it prints 30 tickets at most.

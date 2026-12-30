@@ -2,7 +2,7 @@ import type { Hash } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { fieldsText } from '../triage/message.pure.ts';
-import type { Basis, Decision } from './decision.types.ts';
+import type { Basis } from './decision.types.ts';
 
 interface Given {
   readonly hash: Hash;
@@ -27,17 +27,3 @@ export function basisOf({ hash, config, skill, agent, model, effort }: Given, ti
     fieldsHash: hash.sha256(fieldsText(config.fields)),
   };
 }
-
-const BASIS_KEYS = ['textHash', 'agent', 'model', 'effort', 'skillHash', 'configHash'] as const;
-
-export const triagedBefore = (
-  decisions: readonly Decision[],
-  wanted: Basis & { readonly ticket: string; readonly write: boolean },
-): boolean =>
-  decisions.some(
-    (decision) =>
-      decision.kind === 'triaged' &&
-      decision.ticket === wanted.ticket &&
-      (decision.write || !wanted.write) &&
-      BASIS_KEYS.every((key) => decision[key] === wanted[key]),
-  );

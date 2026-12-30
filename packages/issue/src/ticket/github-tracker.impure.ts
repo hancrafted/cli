@@ -1,11 +1,11 @@
-import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
+import type { ProcessResult } from '@hancrafted/kernel';
 import { CLOSINGS_QUERY, withChanges } from './closed-by-change.pure.ts';
 import { eventsFrom, isLogin, labelNamesFrom, mayWriteFrom, tipFrom, waitingFrom } from './github-answer-json.pure.ts';
 import { githubProblem, isClearRefusal, noAnswer } from './github-answer.pure.ts';
 import { STATE_FIELDS, statesFrom, TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
 import type { OwnComments } from './ticket.types.ts';
 import { RefusedByTrackerError } from './tracker-error.pure.ts';
-import type { TicketEvent, Tracker } from './tracker.types.ts';
+import type { TicketEvent, Tracker, TrackerPlace, TrackerPorts } from './tracker.types.ts';
 import { markedComment } from './triage-comment.pure.ts';
 
 const LIMIT_SECONDS = 60;
@@ -17,13 +17,6 @@ const MOST_STATES = '3000';
 const ALL_STATES = ['--state', 'all', '--limit', MOST_STATES, '--json', STATE_FIELDS];
 
 const NOT_FOUND = 'HTTP 404';
-
-type GithubPorts = Pick<Ports, 'machine'> & { readonly proc: Pick<Ports['proc'], 'run'> };
-
-interface Where {
-  readonly repository: string;
-  readonly cwd: AbsolutePath;
-}
 
 interface Call {
   readonly args: readonly string[];
@@ -37,7 +30,11 @@ interface Gh {
   json(call: Call): Promise<unknown>;
 }
 
-async function ran({ proc, machine }: GithubPorts, { cwd }: Where, { args, input }: Call): Promise<ProcessResult> {
+async function ran(
+  { proc, machine }: TrackerPorts,
+  { cwd }: TrackerPlace,
+  { args, input }: Call,
+): Promise<ProcessResult> {
   try {
     return await proc.run({
       command: 'gh',
@@ -63,7 +60,7 @@ function documentOf(stdout: string): unknown {
   }
 }
 
-function ghOf(ports: GithubPorts, where: Where): Gh {
+function ghOf(ports: TrackerPorts, where: TrackerPlace): Gh {
   const run = (call: Call): Promise<ProcessResult> => ran(ports, where, call);
   const checked = (result: ProcessResult, { id = '' }: Call): string => {
     const problem = githubProblem(result, { id, repository: where.repository, limitSeconds: LIMIT_SECONDS });
@@ -142,7 +139,7 @@ function stateCalls(gh: Gh, repository: string): StateCalls {
   };
 }
 
-export function githubTracker(ports: GithubPorts, where: Where): Tracker {
+export function githubTracker(ports: TrackerPorts, where: TrackerPlace): Tracker {
   const gh = ghOf(ports, where);
   const { repository } = where;
   return {

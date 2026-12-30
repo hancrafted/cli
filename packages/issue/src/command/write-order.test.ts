@@ -226,7 +226,7 @@ describe('failure cases', () => {
         subject.github.lost.clear();
       },
     ],
-  ])('sets no label again that is gone after a run that %s', async (_name, first) => {
+  ])('sets a label again that is gone after a run that %s', async (_name, first) => {
     // ARRANGE
     const subject = world();
     await first(subject);
@@ -235,16 +235,15 @@ describe('failure cases', () => {
     // ACT
     await subject.run(...WRITE);
     // ASSERT
-    expect(subject.github.writes.filter((write) => write.startsWith('label'))).toEqual([]);
-    expect(bodyOf(subject)).toContain(
-      '> It is unknown whether triage set a label of this field before, so it sets none.',
-    );
+    expect(subject.github.writes.filter((write) => write.startsWith('label'))).toEqual([
+      'label 12 bug,domain:markdown',
+    ]);
   });
 
   it.each([
     ['record', RECORDS],
     ['intent', INTENTS],
-  ])('writes no label for any ticket while a %s is unreadable, and names the file', async (_name, folder) => {
+  ])('sets no label on any ticket while a %s is unreadable, and names the file', async (_name, folder) => {
     // ARRANGE
     const subject = world();
     subject.github.add(13);
@@ -253,9 +252,11 @@ describe('failure cases', () => {
     // ACT
     const actual = await subject.run(...ALL);
     // ASSERT
-    expect([actual.code, subject.github.writes]).toEqual([1, ['comment 12', 'comment 13']]);
-    expect(actual.err).toContain(`no label was set, because ${folder}/broken.json is not valid JSON\n`);
-    expect(bodyOf(subject)).toContain('> Triage set no label, because a record of its earlier runs cannot be read.');
+    expect([actual.code, subject.github.writes]).toEqual([0, ['comment 12', 'comment 13']]);
+    expect(actual.out).toContain(
+      `labels behaves as on step 1, because ${folder}/broken.json is not valid JSON; repair or remove it.\n`,
+    );
+    expect(bodyOf(subject)).toContain('Proposed ` bug `. Triage sets no label of this field yet.');
   });
 
   it('writes no label while the folder of the records cannot be listed', async () => {

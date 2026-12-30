@@ -34,7 +34,7 @@ describe('success cases', () => {
     // ASSERT
     expect(ticketOf(subject.github)).toMatchObject({ open: true, labels: expect.arrayContaining(['needs-triage']) });
     expect(commentOf(subject.github)).toContain('Triage proposes ` done ` and leaves the state as it is');
-    expect(actual.out).toContain('The state stays, done is only proposed: the config leaves this transition to you.\n');
+    expect(actual.out).toContain('The state stays, done is only proposed: this transition is left to you.\n');
   });
 
   it('writes the comment, then the field labels and then closes a solved ticket', async () => {
@@ -166,7 +166,7 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect(ticketOf(subject.github).open).toBe(true);
-    expect(actual.out).toContain('a record of the earlier runs cannot be read');
+    expect(actual.out).toContain(`closing behaves as on step 1, because ${RECORDS}/broken.json is not valid JSON`);
   });
 
   it('holds a part back while a ticket that it moved before cannot be read', async () => {

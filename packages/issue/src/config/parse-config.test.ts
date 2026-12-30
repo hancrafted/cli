@@ -187,6 +187,7 @@ describe('failure cases', () => {
       'states.ready-for-agent: the label "\\"bug\\"" holds a comma or a quote, which gh reads as syntax',
     ],
     ['a way to choose that is unknown', set('fields.type.choose', 'two'), CHOOSE],
+    ['a tracker kind without an adapter', set('tracker.kind', 'gitlab'), 'tracker.kind: must be one of "github"'],
     [
       'a repository that is not owner/name',
       set('tracker.repository', '--web'),

@@ -148,13 +148,14 @@ const GH_STAND_IN = `#!/bin/bash
 here="\${0%/*}"
 echo "$1 $2 $3" >> "$here/calls"
 case "$1 $2 $3" in
-'issue edit 12'|'issue comment 19') echo $$ > "$here/writing"
-  sleep 60 ;;
+'issue edit 12'|'issue comment 19') test -e "$here/writing" || { echo $$ > "$here/writing"; sleep 60; } ;;
 esac
 case "$1 $2" in
 'label list') echo '[{"name":"bug"}]' ;;
 'issue list') echo '[{"number":18,"createdAt":"2026-12-01T00:00:00Z"},{"number":12,"createdAt":"2026-12-02T00:00:00Z"}]' ;;
 'issue view') cat "$here/$3.json" ;;
+'issue edit') labelled=$(sed 's/"labels":\\[/"labels":[{"name":"bug"},/' "$here/$3.json")
+  echo "$labelled" > "$here/$3.json" ;;
 'api repos/'*) echo '{"permission":"write","role_name":"write"}' ;;
 esac
 `;
@@ -463,20 +464,21 @@ describe('failure cases', () => {
     expect([actual, readdirSync(temporary)]).toEqual([{ code: 143, isAlive: false }, []]);
   });
 
-  it.runIf(onMac)('begins no other write after a stop, and does not know later whether the label was set', async () => {
+  it.runIf(onMac)('begins no other write after a stop, and a later run sets the missing label', async () => {
     // ARRANGE
     const { write, stopped, stored, calls, run } = earnedWorld();
+    const edit = 'issue edit 12';
     // ACT
     const actual = await stopped(write, 'triage', '12', ...WITH_WRITES);
     const [callsUntilTheStop, decisions, notes] = [calls(), stored('decisions'), stored('intents')];
     const later = run('triage', '12', ...WITH_WRITES);
     const summary = run('summary', '--json', '--config', 'writes.config.yaml');
     // ASSERT
-    expect([actual, callsUntilTheStop.at(-1), decisions]).toEqual([{ code: 143, isAlive: false }, 'issue edit 12', []]);
+    expect([actual, callsUntilTheStop.at(-1), decisions]).toEqual([{ code: 143, isAlive: false }, edit, []]);
     expect(notes).toHaveLength(1);
-    expect([later.status, calls().filter((call) => call.startsWith('issue edit'))]).toEqual([0, ['issue edit 12']]);
+    expect([later.status, calls().filter((call) => call.startsWith('issue edit'))]).toEqual([0, [edit, edit]]);
     expect(JSON.parse(summary.stdout)).toMatchObject({
-      tickets: [{ ticket: '12', unknownLabels: ['bug'], decisions: [{ verdicts: { labels: 'unknown' } }] }],
+      tickets: [{ ticket: '12', unknownLabels: [], decisions: [{ verdicts: { labels: 'open' } }] }],
     });
   });
 

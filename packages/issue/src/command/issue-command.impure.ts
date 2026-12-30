@@ -53,7 +53,7 @@ const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs | AllArgs |
 
 function trackedBy({ ports, cwd }: Run, config: TriageConfig): Tracked | undefined {
   if (config.tracker === undefined) return undefined;
-  return trackedOn(ports, { repository: config.tracker.repository, cwd });
+  return trackedOn(ports, { ...config.tracker, cwd });
 }
 
 async function withConfig(

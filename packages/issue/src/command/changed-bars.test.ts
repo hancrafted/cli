@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BarConfig } from '../config/config.types.ts';
+import { evidenceAnswer } from '../fixtures/evidence-fixtures.pure.ts';
 import {
   isClosed,
   kindsIn,
@@ -69,7 +70,51 @@ async function relabelledUnderAnotherBar(isScoreNewer: boolean) {
   return subject;
 }
 
+const KEEPS_ALL: BarConfig = { score: 'labels', keeps: { of: 40, least: 40 } };
+
+const labelsOn = ({ github }: Subject, number: number) => github.tickets.get(number)?.labels;
+
+async function provenAnew(subject: Subject) {
+  measure(subject, 'newer', { at: timeIn(subject) });
+  const tweak = withBars({ labels: KEEPS_ALL });
+  subject.configure({ tweak, labelsStep: 2 });
+  await subject.run('summary', '--model', 'm1');
+  subject.configure({ tweak, labelsStep: 2, labelsSince: await newSince(subject) });
+}
+
+async function provenAfterARemoval(removed: string, answerNext?: unknown) {
+  const subject = world({ moving: { step: 1 }, evidence: unsolved });
+  await triage(subject, 30);
+  subject.github.relabel(30, { remove: removed });
+  await subject.spend(MINUTE);
+  if (answerNext !== undefined) {
+    subject.answerWith(answerNext);
+    await triage(subject, 30);
+    subject.answerWith(evidenceAnswer());
+  }
+  await provenAnew(subject);
+  return subject;
+}
+
+const withoutADomain = () => {
+  const answer = evidenceAnswer();
+  const domain = answer.fields.domain.map((choice) => ({ ...choice, value: 'none' }));
+  return { ...answer, fields: { ...answer.fields, domain } };
+};
+
 describe('success cases', () => {
+  it('keeps acting on a newer score after triage set the label again that a person had removed before', async () => {
+    // ARRANGE
+    const subject = await provenAfterARemoval('bug');
+    await triage(subject, 30);
+    // ACT
+    await triage(subject, 31);
+    // ASSERT
+    expect(labelsOn(subject, 30)).toContain('bug');
+    expect(labelsOn(subject, 31)).toContain('bug');
+    expect(kindsIn(subject, 'labels')).toEqual(['earned', 'earned']);
+  });
+
   it.each(CHANGES)('acts on after a change of %s when nothing was overruled', async (_what, change) => {
     // ARRANGE
     const subject = world();
@@ -96,6 +141,49 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each([
+    ['leaves', (subject: Subject) => subject.github.relabel(30, { remove: 'needs-triage' })],
+    ['is closed', (subject: Subject) => subject.github.shut(30, 'completed')],
+  ])('falls back when a ticket %s after the newer score with a label that no decision proposed', async (_how, act) => {
+    // ARRANGE
+    const subject = await provenAfterARemoval('domain:markdown', withoutADomain());
+    await triage(subject, 30);
+    act(subject);
+    await subject.spend(MINUTE);
+    // ACT
+    const actual = await triage(subject, 31);
+    // ASSERT
+    expect(actual.out).toContain('domain: 1 of the last 1 decisions were overruled');
+  });
+
+  it('falls back when a decision after the newer score is wrong beside a label that a person set before it', async () => {
+    // ARRANGE
+    const subject = world({ labelsStep: 1, moving: { step: 1 }, evidence: unsolved });
+    subject.github.relabel(30, { add: 'domain:slots' });
+    await subject.spend(MINUTE);
+    await provenAnew(subject);
+    await triage(subject, 30);
+    // ACT
+    const actual = await triage(subject, 31);
+    // ASSERT
+    expect(labelsOn(subject, 30)).toEqual(['needs-triage', 'domain:slots', 'bug']);
+    expect(actual.out).toContain('domain: 1 of the last 1 decisions were overruled');
+    expect(labelsOn(subject, 31)).toEqual(['needs-triage']);
+  });
+
+  it('falls back when a person sets a label after the newer score that triage had set before it', async () => {
+    // ARRANGE
+    const subject = await provenAfterARemoval('domain:markdown', withoutADomain());
+    subject.github.relabel(30, { add: 'domain:markdown' });
+    subject.github.relabel(30, { remove: 'needs-triage' });
+    await subject.spend(MINUTE);
+    // ACT
+    const actual = await triage(subject, 31);
+    // ASSERT
+    expect(actual.out).toContain('domain: 1 of the last 1 decisions were overruled');
+    expect(labelsOn(subject, 31)).toEqual(['needs-triage']);
+  });
+
   it('sets no label on a score that is newer than the decision and older than its overruling', async () => {
     // ARRANGE
     const subject = await relabelledUnderAnotherBar(false);

@@ -3,13 +3,12 @@ import { triageMay } from '../triage/write-right.pure.ts';
 import type { Finding } from './finding.types.ts';
 import type { MovePlan } from './move.types.ts';
 
-const LEFT_TO_YOU = 'the config leaves this transition to you';
+const LEFT_TO_YOU = 'this transition is left to you';
 
 interface Given {
   readonly config: TriageConfig;
   readonly finding: Pick<Finding, 'state' | 'conclusion'>;
   readonly closedBefore: boolean;
-  readonly unreadable: boolean;
   readonly strangers: boolean;
 }
 
@@ -18,7 +17,6 @@ type Refusal = readonly [(given: Given) => boolean, string];
 const closes = ({ config, finding }: Given): boolean => config.states[finding.state]?.closeAs !== undefined;
 
 const REFUSALS: readonly Refusal[] = [
-  [({ unreadable }) => unreadable, 'a record of the earlier runs cannot be read'],
   [(given) => closes(given) && given.closedBefore, 'triage closed this ticket before, and never closes it again'],
   [({ strangers }) => strangers, 'the ticket or a comment on it is by somebody without write access'],
   [({ config }) => !config.writes.comment, 'the config switches comments off, and a move needs its evidence in one'],

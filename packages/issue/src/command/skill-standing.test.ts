@@ -76,7 +76,32 @@ const ONE_LABEL_OF_TWO: readonly [string, (subject: Subject, number: number) => 
   ['counts no field on a ticket whose mark nobody can read', only('<!-- hancrafted skill triage-ticket'), 0],
 ];
 
+const NO_KEEPS: WorldChanges = { tweak: withBars({ labels: { score: 'labels' } }) };
+
+async function removedAndSetAgain(author: string) {
+  const subject = await decided(onStep(2, NO_KEEPS), [20], ({ github }, number) => {
+    github.relabel(number, { remove: 'bug' });
+    const ticket = github.tickets.get(number);
+    if (ticket) github.say(ticket, author, mark([], ['bug']));
+  });
+  await triage(subject, 20, ...M1);
+  return subject;
+}
+
 describe('success cases', () => {
+  it('keeps acting after triage set a label again that the skill had removed', async () => {
+    // ARRANGE
+    const subject = await removedAndSetAgain('maintainer');
+    // ACT
+    await triage(subject, 21, ...M1);
+    // ASSERT
+    expect(subject.github.writes.filter((write) => write.startsWith('label'))).toEqual([
+      'label 20 bug,domain:markdown',
+      'label 20 bug',
+      'label 21 bug,domain:markdown',
+    ]);
+  });
+
   it.each(ONE_LABEL_OF_TWO)('%s', async (_name, act, expected) => {
     // ARRANGE
     const subject = await decided(onStep(1, KEEPS), TWO, act);
@@ -107,6 +132,16 @@ describe('failure cases', () => {
     // ASSERT
     expect(actual).toMatchObject({ overruled: 2, of: 2 });
     expect(actual.fallen).toContain('type: 2 of the last 2 decisions were overruled');
+  });
+
+  it('falls back after triage set a label again when only a stranger says that the skill had removed it', async () => {
+    // ARRANGE
+    const subject = await removedAndSetAgain('octocat');
+    // ACT
+    const actual = await triage(subject, 21, ...M1);
+    // ASSERT
+    expect(actual.out).toContain('a decision on ticket 20 was overruled');
+    expect(subject.github.tickets.get(21)?.labels).toEqual(['needs-triage']);
   });
 
   it('lets no mark of a stranger hide that a person overruled a decision', async () => {
