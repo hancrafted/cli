@@ -27,6 +27,7 @@ export interface IsolatedRepositoryPlace {
   readonly kind: 'isolated';
   readonly repository: AbsolutePath;
   readonly commit: string;
+  readonly preparedCopy?: AbsolutePath;
 }
 
 type AgentAtPlace =

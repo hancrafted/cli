@@ -1,5 +1,7 @@
 import { dirname, join } from 'node:path';
-import type { ProfilePaths } from './isolation.types.ts';
+import type { CommandLine, ProfilePaths } from './isolation.types.ts';
+
+const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
 
 const READ_CLOSED = [
   '/Library/Keychains',
@@ -106,3 +108,8 @@ export function sandboxProfile(paths: ProfilePaths): string {
   ];
   return `${lines.join('\n')}\n`;
 }
+
+export const sandboxed = (profile: string, command: string, args: readonly string[]): CommandLine => ({
+  command: SANDBOX_EXEC,
+  args: ['-p', profile, command, ...args],
+});

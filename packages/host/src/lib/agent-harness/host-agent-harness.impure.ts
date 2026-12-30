@@ -149,7 +149,7 @@ async function runInCopy(
 async function runIsolated(
   ports: AgentHarnessPorts,
   start: IsolatedStart,
-  { repository, commit }: IsolatedRepositoryPlace,
+  { repository, commit, preparedCopy }: IsolatedRepositoryPlace,
 ): Promise<AgentAnswer> {
   const { trace, agent } = start.task;
   refuseOtherPlatform(ports);
@@ -157,6 +157,7 @@ async function runIsolated(
   const copy = await openIsolation(ports, {
     repository,
     commit,
+    preparedCopy,
     access: start.isolated.access,
     loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
   });
