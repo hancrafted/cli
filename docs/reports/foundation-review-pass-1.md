@@ -10,7 +10,7 @@ date: 2026-12-29
 This is pass 1 of [hancrafted/cli#98](https://github.com/hancrafted/cli/issues/98). It tested the five foundation documents against each other, the ADRs, the documents, the code, the open tickets and the Maintainer's messages. Every `path:line` below is a place at commit `d012cc0e`.
 
 > [!IMPORTANT]
-> **Result.** 31 findings hold. 29 have a proposed text, one stays as it is by decision of the Maintainer (30), and one is done together with the signature (31). 9 of 25 claims fell in the attempt to refute them. All ten principles stay as they are. Six tenets are new: SA-07 (one structure for every package), which ticket 98 decided, and PV-08 (safety layers), PV-09 (configurable defaults), PV-10 (several machines), IA-09 (same thing, same place) and SA-08 (no opinions in the core) from the vision candidates. The Maintainer has decided all vision candidates. The documents are not signed yet.
+> **Result.** 31 findings hold. 29 have a proposed text, one stays as it is by decision of the Maintainer (30), and one was done together with the signature (31). 9 of 25 claims fell in the attempt to refute them. All ten principles stay as they are. Six tenets are new: SA-07 (one structure for every package), which ticket 98 decided, and PV-08 (safety layers), PV-09 (configurable defaults), PV-10 (several machines), IA-09 (same thing, same place) and SA-08 (no opinions in the core) from the vision candidates. The Maintainer has decided all vision candidates. The Maintainer then reviewed the texts in [hancrafted/cli#105](https://github.com/hancrafted/cli/pull/105), had some of them changed there, and signed them on 2026-12-30. Where a text or a title below differs from the documents, the documents hold.
 
 ## How the review ran
 
@@ -219,7 +219,7 @@ A GitHub Copilot session ran pass 1 of the same ticket at the same time, at the 
 **31 · No foundation document can show a signature, and no check asks for one** (A, C, O, F; second A, C, O, F)
 - Where: `AGENTS.md:1` has no front matter; `docs/vision/product.md:5`, `docs/vision/information-architecture.md:5` and `docs/vision/software-architecture.md:5` say `status: draft`; `markdown-harness.config.yaml:174-185` asks for neither `verified` nor `stale_after`. Five decision records are signed `human:han` on line 7: `docs/decision-records/0001-what-the-architecture-leaves-out.md`, `docs/decision-records/0002-platforms-with-a-release.md`, `packages/init/docs/decision-records/0001-architecture-tool-fallow.md`, `packages/slots/docs/decision-records/0001-why-the-slot-pool-works-as-it-does.md` and `packages/verify/docs/decision-records/0001-what-a-verify-run-proves.md`.
 - Reason: gap against IA-08, decided in ticket 98 (AC-9 to AC-11). Consequence: an agent cannot tell a signed text from a draft, and one person has two names.
-- Fix: the front matter, the rule and one name for the Maintainer. The second set holds a rule with tests. Both runs were repeated for this report in a separate copy of these drafts: 46 of the new cases failed without the rule, and all 133 cases passed with it. It is not applied yet, because the gate fails from then on until the Maintainer signs. The second set has corrected the five names in its own checkout and kept their times.
+- Fix: the front matter, the rule and one name for the Maintainer. The second set holds a rule with tests. Both runs were repeated for this report in a separate copy of these drafts: 46 of the new cases failed without the rule, and all 133 cases passed with it. The signature, the rule and the five names went into the same change; the times of the five records stayed.
 
 ## Attempts to refute
 
@@ -308,9 +308,9 @@ Claims of the second set that fell when their place was opened:
 | PV-05 · Trust is earned on a ladder | change | 12, 23 |
 | PV-06 · Every feature can be consumed individually | change | 14 |
 | PV-07 · Decide before the execution starts | change | 8, 13 |
-| PV-08 · Keep the safety layers on, new | add; reason: gap | candidates C1 and C19 |
+| PV-08 · Enable safety layers by default, new | add; reason: gap | candidates C1 and C19 |
 | PV-09 · Ship a default and keep it configurable, new | add; reason: gap | candidate C28 |
-| PV-10 · Prefer what works on several machines, new | add; reason: gap | candidate C9 |
+| PV-10 · Keep the path open to cloud and multi-machine runs, new | add; reason: gap | candidate C9 |
 | IA-01 · Disclose progressively | change; reason: contradiction. It left out `AGENTS.md` (C) and the shared glossary, which IA-07 now asks every agent to read | 18 |
 | IA-02 · Keep a single source of truth | keep | |
 | IA-04 · Use descriptive names | keep | |
@@ -319,16 +319,16 @@ Claims of the second set that fell when their place was opened:
 | IA-06 · Measure how knowledge is found | change | 17, 27 |
 | IA-07 · Speak the ubiquitous language | change | 8, 18 |
 | IA-08 · Follow the Open Knowledge Format | change | 19 |
-| IA-09 · Put the same thing in the same place, new | add; reason: gap | candidate C7 |
+| IA-09 · Make navigation predictable with consistent names and layouts, new | add; reason: gap | candidate C7 |
 | Software architecture vision, Direction | change | 20 |
 | SA-01 · Build a hexagon | change | 14, 21 |
 | SA-02 · Organise files so that archgate can govern them | change | 21 |
-| SA-03 · Design by domain | change | 21 |
+| SA-03 · Use domain-driven design | change | 21 |
 | SA-04 · Prefer deep modules | keep | |
 | SA-05 · Run verification regularly | keep | |
 | SA-06 · Name the pattern and its price | change | 22 |
 | SA-07 · Build every package the same way, new | add; reason: gap, decided in ticket 98 | 15 |
-| SA-08 · Keep opinions out of the core, new | add; reason: gap | candidate C28 |
+| SA-08 · Separate defaults from capabilities, new | add; reason: gap | candidate C28 |
 | `principle-backwards-reasoning` | keep | |
 | `principle-design-by-contract` | keep | 6 |
 | `principle-encode-lessons-in-structure` | keep | |
@@ -387,9 +387,9 @@ They come from the open tickets and from the messages that the Maintainer typed 
 | C28 | We ship an opinionated default, and the solution below it stays flexible | 2026-12-30 | no tenet | accept as PV-09 for the product and SA-08 for the code. No principle: the principles say how to work together, and this says how to build | wanted by the Maintainer, 2026-12-30; wording accepted, 2026-12-30 |
 | C29 | A person sees each ID with a slug | 2026-12-30 | nothing | accept in `AGENTS.md`; a skill that repeats the output rules in a long session is separate work | wanted by the Maintainer, 2026-12-30; wording accepted, 2026-12-30 |
 
-## Open question on the Trust Ladder
+## The name of layer 2 on the Trust Ladder
 
-R11 found that layer 2 of PV-05 is called "Static analysis" and holds tests, which run the code. The name comes from the source that the Maintainer chose, so the draft keeps it. The Maintainer can rename the layer to "Static analysis and tests".
+R11 found that layer 2 of PV-05 is called "Static analysis" and holds tests, which run the code. The name comes from the source that the Maintainer chose, so the draft kept it. In the review of the pull request the Maintainer renamed the layer to "Static analysis and tests".
 
 ## Leads for pass 2
 
@@ -421,15 +421,15 @@ Nobody has confirmed these, and they are a selection: pass 2 starts again and fi
 - `harness.config.json:251`: `scripts/` is one zone with loose files.
 
 **Safety and configurability**
-- hancrafted/cli#85 lets only GitHub Copilot and Claude Code run in triage, and hancrafted/cli#86 refuses an isolated run of Codex and Antigravity. PV-08 now asks for a setting that lets both take part without our isolation.
+- hancrafted/cli#85 lets only GitHub Copilot and Claude Code run in triage, and hancrafted/cli#86 refuses an isolated run of Codex and Antigravity. PV-08 now lets a person change the safety defaults in the project config.
 - `packages/markdown/README.md:541` says that the Open Knowledge Format ships as a preset, and line 498 lists it as planned. Only presets for changelogs and ADRs exist. PV-09 wants the default that the Maintainer described.
-- Names of host harnesses, models and formats in the code, against SA-08. Nobody has looked for them yet.
+- Shipped defaults that the code treats in a special way, against SA-08. Nobody has looked for them yet.
 
 **Compatibility**
 - `.archgate/adrs/ARCH-007-update-manifest-compatibility-promise.md:30` and `ARCH-011-update-on-older-repos.md:30`: promises to older projects.
 
 **Signature and knowledge**
-- `.archgate/adrs/HDOC-002-document-types-and-fields.md:42`: the table asks for no further field on a vision, and line 8 does not name `docs/vision/`. Both must follow once the signature is required.
+- `.archgate/adrs/HDOC-002-document-types-and-fields.md:42`: the table asks for no further field on a vision, and line 8 does not name `docs/vision/`. Both must follow, because the signature is now required.
 - `scripts/subagent-context.ts:3`: the start hook removes the front matter, so a subagent does not see the signature. It also does not deliver `AGENTS.md`.
 - `.archgate/adrs/HCODE-004-pointer-markers.md:27`: a marker cannot point to a decision record of a package.
 - `packages/eval/GLOSSARY.md:9`: "No accepted terms yet", although the README defines several.

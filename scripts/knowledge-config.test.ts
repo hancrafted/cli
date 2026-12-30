@@ -90,6 +90,60 @@ const checkRecord = (text: string): { code: number | null; out: string } =>
 const checkAdr = (path: string, status: string): { code: number | null; out: string } =>
   checkOnly(configAt('.archgate/markdown-harness.config.yaml'), path, `---\ntype: adr\n${status}---\n\n# Decision\n`);
 
+const FOUNDATION_PATHS = [
+  'AGENTS.md',
+  'docs/vision/information-architecture.md',
+  'docs/vision/principles.md',
+  'docs/vision/product.md',
+  'docs/vision/software-architecture.md',
+];
+const VERIFIED = 'verified: [{ by: "human:hancrafted", at: 2026-12-29T09:08:07Z }]';
+const STALE_AFTER = 'stale_after: 2027-02-01T00:00:00Z';
+
+const foundationText = (path: string, lines: readonly string[]): string => {
+  const own = path === 'AGENTS.md' ? [] : ['title: Example', 'description: An example.', 'type: vision'];
+  return `---\n${[...own, ...lines].join('\n')}\n---\n\n# Example\n`;
+};
+
+const checkFoundation = (path: string, lines: readonly string[]): { code: number | null; out: string } =>
+  checkOnly(
+    { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
+    path,
+    foundationText(path, lines),
+  );
+
+const FOUNDATION_FAULTS = [
+  { name: 'no verified', lines: [STALE_AFTER], field: 'verified' },
+  { name: 'an empty verified list', lines: ['verified: []', STALE_AFTER], field: 'verified' },
+  { name: 'no stale_after', lines: [VERIFIED], field: 'stale_after' },
+  {
+    name: 'a stale_after that is only a word',
+    lines: [VERIFIED, 'stale_after: someday'],
+    field: 'stale_after',
+  },
+  {
+    name: 'no person',
+    lines: ['verified: [{ at: 2026-12-29T09:08:07Z }]', STALE_AFTER],
+    field: 'verified[0].by',
+  },
+  {
+    name: 'an agent',
+    lines: ['verified: [{ by: "agent:builder", at: 2026-12-29T09:08:07Z }]', STALE_AFTER],
+    field: 'verified[0].by',
+  },
+  {
+    name: 'another person than the Maintainer',
+    lines: ['verified: [{ by: "human:han", at: 2026-12-29T09:08:07Z }]', STALE_AFTER],
+    field: 'verified[0].by',
+  },
+  { name: 'no time', lines: ['verified: [{ by: "human:hancrafted" }]', STALE_AFTER], field: 'verified[0].at' },
+  {
+    name: 'a time that is only a word',
+    lines: ['verified: [{ by: "human:hancrafted", at: today }]', STALE_AFTER],
+    field: 'verified[0].at',
+  },
+];
+
 const CASES = ROOTS.flatMap((root) => KINDS.map((row) => ({ ...row, folder: `${root}${row.kind}` })));
 
 describe('success cases', () => {
@@ -135,6 +189,18 @@ describe('success cases', () => {
       const actual = checkRecord(text);
       // ASSERT
       expect(actual.code).toBe(0);
+    });
+  });
+
+  describe('the foundation documents of the root markdown-harness.config.yaml', () => {
+    it.each(FOUNDATION_PATHS)('accepts %s with a verification of the Maintainer and a stale_after', (path) => {
+      // ARRANGE
+      const lines = [VERIFIED, STALE_AFTER];
+      // ACT
+      const actual = checkFoundation(path, lines);
+      // ASSERT
+      expect(actual.code).toBe(0);
+      expect(actual.out).toContain('"governedFiles": 1');
     });
   });
 
@@ -208,6 +274,22 @@ describe('failure cases', () => {
     });
   });
 
+  describe('the foundation documents of the root markdown-harness.config.yaml', () => {
+    it.each(FOUNDATION_PATHS.flatMap((path) => FOUNDATION_FAULTS.map((fault) => ({ path, ...fault }))))(
+      'refuses $path with $name and names the field',
+      ({ path, lines, field }) => {
+        // ARRANGE
+        const expectedPath = path;
+        // ACT
+        const actual = checkFoundation(path, lines);
+        // ASSERT
+        expect(actual.code).toBe(1);
+        expect(actual.out).toContain(expectedPath);
+        expect(actual.out).toContain(`"${field}"`);
+      },
+    );
+  });
+
   describe('.archgate/markdown-harness.config.yaml', () => {
     it.each(['superseded', 'obsolete', 'deprecated', 'proposed'])(
       'refuses an ADR that is %s and names it',
@@ -226,6 +308,29 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the root markdown-harness.config.yaml', () => {
+    it('does not ask a product document for a verification or a stale_after', () => {
+      // ARRANGE
+      const path = 'docs/product/example.md';
+      const text = '---\ntitle: Example\ndescription: An example.\ntype: product\n---\n\n# Example\n';
+      // ACT
+      const actual = checkOnly({ frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] }, path, text);
+      // ASSERT
+      expect(actual.code).toBe(0);
+    });
+
+    it('does not ask the agent guide in a subfolder for a verification', () => {
+      // ARRANGE
+      const path = 'packages/example/AGENTS.md';
+      // ACT
+      const actual = checkOnly(
+        { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
+        path,
+        '# Guide\n',
+      );
+      // ASSERT
+      expect(actual.out).not.toContain(path);
+    });
+
     it('leaves a document outside the knowledge folders ungoverned', () => {
       // ARRANGE
       const paths = ['docs/agents/issue-tracker.md', 'README.md'];

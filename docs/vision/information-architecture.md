@@ -2,7 +2,9 @@
 type: vision
 title: Information Architecture Vision
 description: How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
-status: draft
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
 ---
 
 # Information Architecture Vision

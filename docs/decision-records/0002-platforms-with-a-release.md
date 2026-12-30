@@ -4,7 +4,7 @@ description: Which platforms get a binary in a release, where that binary is che
 type: product-decision
 status: accepted
 verified:
-  - { by: human:han, at: 2026-12-29T15:59:57Z }
+  - { by: human:hancrafted, at: 2026-12-29T15:59:57Z }
 ---
 
 # Platforms that hancrafted is released for

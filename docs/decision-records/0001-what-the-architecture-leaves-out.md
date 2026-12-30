@@ -4,7 +4,7 @@ description: Which shared abstractions, packages and ports were considered and l
 type: technical-decision
 status: accepted
 verified:
-  - { by: human:han, at: 2026-12-29T10:49:48Z }
+  - { by: human:hancrafted, at: 2026-12-29T10:49:48Z }
 ---
 
 # What the architecture leaves out

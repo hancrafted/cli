@@ -2,7 +2,9 @@
 type: vision
 title: Software Architecture Vision
 description: How code is designed here and the SA tenets for it. They guide every design and every ADR.
-status: draft
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
 ---
 
 # Software Architecture Vision

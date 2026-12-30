@@ -2,7 +2,9 @@
 type: vision
 title: Product Vision
 description: What this repository builds and the PV tenets for it. They guide what to build, what to automate and how far to trust a result.
-status: draft
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
 ---
 
 # Product Vision

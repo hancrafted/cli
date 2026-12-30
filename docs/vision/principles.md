@@ -2,6 +2,9 @@
 type: vision
 title: Collaboration Principles
 description: The principles for working together so that a result can be trusted, each with the moment to apply it.
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
 ---
 
 # Collaboration Principles

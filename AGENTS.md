@@ -1,3 +1,9 @@
+---
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
+---
+
 # Agent guide
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
