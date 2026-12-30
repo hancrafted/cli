@@ -128,7 +128,7 @@ _Avoid_: install, init
 **Home migration**: the Maintainer's step after a refine upgrade that moves or updates the skill home on their yes, never changing a value they wrote; run only as `/refine migrate`, never from a Session; `scripts/home.sh` says when it is due.
 _Avoid_: upgrade, update
 
-**User setup**: a Refiner's first-Session setup that creates, or moves from the old home, the gitignored `local/` in the skill home; bash only.
+**User setup**: a Refiner's first-Session setup that creates, or moves from the old home, the gitignored `local/` in the skill home, in a linked git worktree that of the main checkout; bash only.
 _Avoid_: onboarding
 
 **Preflight**: `scripts/preflight.sh`, which fetches and checks out a read-only worktree for Explore to read, of the base branch or the Source's feature branch, so the Refiner never runs git.

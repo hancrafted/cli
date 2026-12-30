@@ -147,6 +147,26 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('leaves no folder behind when a linked worktree cannot get the skill', async () => {
+    // ARRANGE
+    const { root } = repoWithTwoRefs();
+    const parent = mkdtempSync(path.join(scratch, 'parent-')) as AbsolutePath;
+
+    // ACT
+    const attempt = createWorkspace(ports, {
+      repo: root as AbsolutePath,
+      skill: 'refine',
+      ref: 'no-such-ref',
+      skillDir: '.claude/skills',
+      checkout: 'linked-worktree',
+      parent,
+    });
+
+    // ASSERT
+    await expect(attempt).rejects.toThrow(/no-such-ref/);
+    expect(readdirSync(parent)).toEqual([]);
+  });
+
   it('throws for a ref the repository does not have and leaves no workspace behind', async () => {
     // ARRANGE
     const { root } = repoWithTwoRefs();
@@ -189,6 +209,48 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('starts in a linked worktree and leaves the ignored files of the fixture in the main checkout', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const parent = mkdtempSync(path.join(scratch, 'parent-')) as AbsolutePath;
+    const fixture = fixtureDir();
+    const profile = 'docs/agents/skill-home/refine/local/calibration.md';
+    writeFileSync(path.join(fixture, '.gitignore'), 'local/\n');
+    writeFileSync(path.join(fixture, 'NOTE.md'), 'committed\n');
+
+    // ACT
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      checkout: 'linked-worktree',
+      fixture,
+      parent,
+    });
+    const [main = ''] = git(workspace.root, 'worktree', 'list', '--porcelain').split('\n');
+    const mainCheckout = main.replace('worktree ', '');
+    const seen = {
+      note: existsSync(path.join(workspace.root, 'NOTE.md')),
+      skill: readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8'),
+      profileHere: existsSync(path.join(workspace.root, profile)),
+      profileInMain: existsSync(path.join(mainCheckout, profile)),
+      snapshot: Object.keys(workspace.snapshot()).sort(),
+    };
+    workspace.remove();
+
+    // ASSERT
+    expect(mainCheckout).not.toBe(workspace.root);
+    expect(seen).toEqual({
+      note: true,
+      skill: 'version two\n',
+      profileHere: false,
+      profileInMain: true,
+      snapshot: ['.gitignore', 'NOTE.md'],
+    });
+    expect(readdirSync(parent)).toEqual([]);
+  });
+
   it('lists the refs the run created in the workspace repository', async () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();

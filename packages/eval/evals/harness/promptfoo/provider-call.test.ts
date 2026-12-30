@@ -141,6 +141,20 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('refuses a checkout the harness does not know', async () => {
+    // ARRANGE
+    const call = { ...callFor('copilot', false), context: { vars: { checkout: 'worktree' } } };
+
+    // ACT
+    const attempt = answerProviderCall(withAgentHarness(memoryPorts({}), { live: true, copilotBinary: 'copilot' }), {
+      call,
+      leaseEnvironment: {},
+    });
+
+    // ASSERT
+    await expect(attempt).rejects.toThrow(/checkout "worktree".*linked-worktree/);
+  });
+
   it('refuses a run context whose trace-content flag is not a boolean', () => {
     // ARRANGE
     const call = { ...callFor('claude', true), run: { ...callFor('claude', true).run, traceContent: 'yes' } };
