@@ -13,6 +13,7 @@ const BUGS = [40, 175, 176, 188, 193].map(
 interface StoredCase {
   readonly id: string;
   readonly bug: boolean;
+  readonly seen: boolean;
   readonly ticket: { readonly title: string; readonly body: string };
   readonly source: { readonly url: string };
 }
@@ -25,10 +26,17 @@ const set = () => json(SET_FILE) as { readonly cases: readonly StoredCase[] };
 
 const urlOf = ({ repository, ticket }: TicketRow) => `https://github.com/hancrafted/${repository}/issues/${ticket}`;
 
-const row = (ticket: number): TicketRow => ({ repository: 'a', ticket, before: 'b', after: 'c', bug: false });
+const row = (ticket: number): TicketRow => ({
+  repository: 'a',
+  ticket,
+  before: 'b',
+  after: 'c',
+  bug: false,
+  seen: false,
+});
 
 const made = (cases: readonly TicketRow[]) =>
-  checkSetOf({ prepare: {}, bars: { bugs: 1, unconfirmed: 0 }, cases }, ({ ticket }) => ({
+  checkSetOf({ notes: [], prepare: {}, bars: { bugs: 1, unconfirmed: 0 }, cases }, ({ ticket }) => ({
     title: `title ${ticket}`,
     body: 'body',
     url: `url ${ticket}`,
@@ -43,6 +51,15 @@ describe('success cases', () => {
     const actual = checkSetOf(list(), (each) => texts.get(urlOf(each)) ?? { title: '', body: '', url: '' });
     // ASSERT
     expect(actual).toEqual(stored);
+  });
+
+  it('marks the 15 cases that were seen while the prompt was developed, all 5 bugs among them', () => {
+    // ARRANGE
+    const { cases } = set();
+    // ACT
+    const seen = cases.filter((each) => each.seen);
+    // ASSERT
+    expect([seen.length, seen.filter(({ bug }) => bug).length]).toEqual([15, 5]);
   });
 
   it('holds 36 cases, and the 5 bugs that the design names', () => {

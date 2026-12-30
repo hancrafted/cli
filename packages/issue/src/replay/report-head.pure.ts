@@ -1,6 +1,8 @@
 import { printable } from '../command/printable.pure.ts';
 import { leftIn } from '../score/agent-run.pure.ts';
+import { modelsText, unknownModelText } from '../score/unknown-model.pure.ts';
 import type { ReplayScored } from './bars.types.ts';
+import { pendingIn } from './grade.pure.ts';
 
 const SHOWN_CHARACTERS = 12;
 
@@ -19,8 +21,15 @@ const standInNote: Note = ({ result: { agent, standIn } }) =>
     ? `Stand-in: a script answered in place of ${agent}. This run measures no model, and no bar is met.`
     : undefined;
 
-const modelNote: Note = ({ result: { model } }) =>
-  model === null ? 'The model is unknown, because the run named none with --model. No bar is met.' : undefined;
+const modelNote: Note = ({ result: { model } }) => {
+  const text = unknownModelText(model);
+  return text === undefined ? undefined : `${text} No bar is met.`;
+};
+
+const modelsNote: Note = ({ result: { results } }) =>
+  modelsText(Object.values(results).flatMap(({ agent, earlier = [] }) => [agent, ...earlier]));
+
+const aboutTheCases: Note = ({ set: { notes = [] } }) => (notes.length === 0 ? undefined : notes.join(' '));
 
 const partialNote: Note = ({ set, result: { selected, notSelected } }) => {
   if (notSelected.length === 0) return undefined;
@@ -30,8 +39,10 @@ const partialNote: Note = ({ set, result: { selected, notSelected } }) => {
 
 const incompleteNote: Note = ({ result }) => {
   const left = leftIn(result).length;
-  if (left === 0) return undefined;
-  return `Incomplete: ${left} of ${result.selected.length} agent runs have no answer, and --continue runs them. No bar is met.`;
+  const waiting = pendingIn(result).length;
+  if (left + waiting === 0) return undefined;
+  const runs = `${left} of ${result.selected.length} agent runs have no answer, and --continue runs them`;
+  return `Incomplete: ${runs}. ${waiting} answers are stored and not graded, and --continue grades them without an agent. No bar is met.`;
 };
 
 const againNote: Note = ({ result: { results } }) => {
@@ -44,7 +55,16 @@ const differsNote: Note = ({ differs }) =>
     ? undefined
     : `Not the same as today: ${differs.join(', ')}. The result was measured with other ones.`;
 
-const NOTES: readonly Note[] = [standInNote, modelNote, partialNote, incompleteNote, againNote, differsNote];
+const NOTES: readonly Note[] = [
+  standInNote,
+  modelNote,
+  modelsNote,
+  partialNote,
+  incompleteNote,
+  againNote,
+  differsNote,
+  aboutTheCases,
+];
 
 export function headLines(scored: ReplayScored): readonly string[] {
   const notes = NOTES.flatMap((note) => note(scored) ?? []);

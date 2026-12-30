@@ -1,34 +1,55 @@
+import type { Concluded } from '../evidence/conclude.types.ts';
+import type { Evidence } from '../evidence/evidence.types.ts';
 import type { ScriptResult } from '../evidence/finding.types.ts';
-import type { AgentRun, CaseRun, Hashes } from '../score/score.types.ts';
+import type { EndedAnswer } from '../evidence/investigate.types.ts';
+import type { Hashes, Measured, Results } from '../score/score.types.ts';
+import type { Proposal } from '../triage/proposal.types.ts';
 
 export type Side = 'old' | 'new';
 
-export type Outcome = 'holds' | 'does not hold' | 'unusable';
+export type Outcome = 'holds' | 'does not hold' | 'unusable' | 'not graded';
 
-export type Graded = ScriptResult<Outcome>;
+export interface Graded extends ScriptResult<Outcome> {
+  readonly unended?: true;
+}
 
 export interface GradedCheck {
-  readonly script: string;
-  readonly covers: string;
   readonly old: Graded;
   readonly new: Graded;
 }
 
 export interface GradedGone {
-  readonly script: string;
-  readonly quote: string;
   readonly old: Graded;
+  readonly new?: Graded;
 }
 
-export interface Grading {
+interface Kept extends Measured {
+  readonly names?: 'replaced' | 'lost';
+}
+
+export interface AnsweredRun extends Kept {
+  readonly kind: 'answered';
+  readonly answer: EndedAnswer;
+  readonly problems?: readonly string[];
+}
+
+export interface FailedRun extends Kept {
+  readonly kind: 'refused' | 'run-failed' | 'not-started';
+  readonly problems: readonly string[];
+  readonly answer?: EndedAnswer;
+}
+
+export interface ProposedRun extends Kept, Partial<Concluded> {
+  readonly kind: 'proposed';
+  readonly proposal: Proposal;
+  readonly evidence: Evidence;
   readonly check?: GradedCheck;
   readonly gone?: GradedGone;
-  readonly none?: string;
 }
 
-export type ReplayRun = AgentRun & Grading;
+export type ReplayRun = AnsweredRun | FailedRun | ProposedRun;
 
-export type Verdict = 'right' | 'red after the change' | 'green before the change' | 'unusable' | 'none';
+export type Verdict = 'right' | 'red after the change' | 'green before the change' | 'unusable' | 'not graded' | 'none';
 
 export interface ReplayResult {
   readonly at: string;
@@ -41,5 +62,5 @@ export interface ReplayResult {
   readonly selected: readonly string[];
   readonly notSelected: readonly string[];
   readonly complete: boolean;
-  readonly results: Readonly<Record<string, CaseRun<ReplayRun>>>;
+  readonly results: Results<ReplayRun>;
 }

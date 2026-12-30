@@ -1,30 +1,90 @@
 import type { CheckReport } from '@hancrafted/kernel';
-import type { CheckResult, GoneResult } from '../evidence/conclude.types.ts';
-import type { ScriptResult } from '../evidence/finding.types.ts';
-import type { Graded, GradedCheck, Outcome, Verdict } from './replay-result.types.ts';
+import type { TriageConfig } from '../config/config.types.ts';
+import { conclude } from '../evidence/conclude.pure.ts';
+import type { CheckResult, Concluded, GoneResult } from '../evidence/conclude.types.ts';
+import { factsOf } from '../evidence/facts.pure.ts';
+import { scriptResult } from '../evidence/script-result.pure.ts';
+import type {
+  Graded,
+  GradedCheck,
+  Outcome,
+  ProposedRun,
+  ReplayResult,
+  ReplayRun,
+  Side,
+  Verdict,
+} from './replay-result.types.ts';
 
-const OUTCOMES: Readonly<Record<Exclude<CheckResult | GoneResult, 'none'>, Outcome>> = {
-  solved: 'holds',
-  gone: 'holds',
-  'not solved': 'does not hold',
-  'still there': 'does not hold',
-  unusable: 'unusable',
-};
+const WORDS = { holds: 'holds', doesNotHold: 'does not hold' } as const;
 
-export function gradedOf({ result, ...rest }: ScriptResult<CheckResult | GoneResult>): Graded {
-  return { ...rest, result: result === 'none' ? 'unusable' : OUTCOMES[result] };
+export const NOT_YET: Graded = { result: 'not graded', reasons: ['not graded yet'] };
+
+export const notGraded = (reason: string): Graded => ({ result: 'not graded', reasons: [reason] });
+
+function faultOf(report: CheckReport): 'script' | 'unended' | 'machine' {
+  if (report.verdict === 'trusted') return 'script';
+  const codes = new Set(report.runs.map(({ exitCode }) => exitCode).filter((code) => code !== null));
+  if (codes.size > 1 || report.runs.some(({ refusals }) => refusals.length > 0)) return 'script';
+  return report.runs.some(({ timedOut, exitCode }) => timedOut || exitCode === null) ? 'unended' : 'machine';
 }
 
-export function verdictOf(check: Pick<GradedCheck, 'old' | 'new'> | undefined): Verdict {
+export const blamesMachine = (report: CheckReport): boolean =>
+  report.verdict === 'unusable' && faultOf(report) === 'machine';
+
+export function gradedOf(report: CheckReport, before: Graded = NOT_YET): Graded {
+  const { result, ...rest } = scriptResult(report, WORDS);
+  if (result === 'holds' || result === 'does not hold') return { ...rest, result };
+  const fault = faultOf(report);
+  if (fault === 'machine') return { ...rest, result: 'not graded' };
+  const isFirst = fault === 'unended' && before.unended === undefined;
+  return isFirst ? { ...rest, result: 'not graded', unended: true } : { ...rest, result: 'unusable' };
+}
+
+export function verdictOf(check: GradedCheck | undefined): Verdict {
   if (check === undefined) return 'none';
   const { old, new: changed } = check;
   if (old.result === 'holds') return 'green before the change';
-  if (old.result === 'unusable' || changed.result === 'unusable') return 'unusable';
-  return changed.result === 'holds' ? 'right' : 'red after the change';
+  if (old.result !== 'does not hold') return old.result;
+  if (changed.result === 'holds') return 'right';
+  return changed.result === 'does not hold' ? 'red after the change' : changed.result;
 }
 
-export function blamesMachine({ verdict, runs }: CheckReport): boolean {
-  if (verdict !== 'unusable') return false;
-  const flawed = runs.some((run) => run.timedOut || run.exitCode === null || run.refusals.length > 0);
-  return !flawed && new Set(runs.map((run) => run.exitCode)).size < 2;
+const sidesOf = ({ check, gone }: ProposedRun): readonly Graded[] =>
+  [check?.old, check?.new, gone?.old, gone?.new].filter((side) => side !== undefined);
+
+export const isPending = (run: ReplayRun): boolean =>
+  run.kind === 'answered' || (run.kind === 'proposed' && sidesOf(run).some(({ result }) => result === 'not graded'));
+
+export const pendingIn = ({ selected, results }: Pick<ReplayResult, 'selected' | 'results'>): readonly string[] =>
+  selected.filter((id) => {
+    const run = Object.hasOwn(results, id) ? results[id]?.agent : undefined;
+    return run !== undefined && isPending(run);
+  });
+
+const CHECKS: Readonly<Record<Outcome, CheckResult | undefined>> = {
+  holds: 'solved',
+  'does not hold': 'not solved',
+  unusable: 'unusable',
+  'not graded': undefined,
+};
+
+const GONES: Readonly<Record<Outcome, GoneResult | undefined>> = {
+  holds: 'gone',
+  'does not hold': 'still there',
+  unusable: 'unusable',
+  'not graded': undefined,
+};
+
+interface Seen {
+  readonly config: TriageConfig;
+  readonly labels: readonly string[];
+  readonly side: Side;
+}
+
+export function concludedOf(run: ProposedRun, { config, labels, side }: Seen): Partial<Concluded> {
+  const { proposal, evidence } = run;
+  const check = run.check === undefined ? 'none' : CHECKS[run.check[side].result];
+  const gone = run.gone === undefined ? 'none' : GONES[run.gone[side]?.result ?? 'not graded'];
+  if (check === undefined || gone === undefined) return {};
+  return conclude(factsOf({ config, proposal, labels, evidence, check, gone }));
 }

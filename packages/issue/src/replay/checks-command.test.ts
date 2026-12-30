@@ -8,7 +8,17 @@ const resultOf = (actual: Replayed) => JSON.parse(actual.textOf('.json')) as Rep
 
 const reportLines = (actual: Replayed) => actual.textOf('.md').split('\n');
 
-const SOLVED_ALREADY = [{ case: 'case-02', reason: 'the old code did it', by: 'maintainer' }];
+const hashIn = ({ out }: Replayed): string => /Its hash is ([0-9a-f]{64})\./.exec(out)?.[1] ?? '';
+
+const solvedFile = (...entries: readonly object[]) => ({
+  files: {
+    [SOLVED_FILE]: JSON.stringify(
+      entries.map((each) => ({ reason: 'the old code did it', by: 'maintainer', ...each })),
+    ),
+  },
+});
+
+const PLAIN_BEFORE = 'c'.repeat(40);
 
 const holdsOnOld = (title: string) => (script: { readonly commit: string }) => ({
   exitCode: script.commit === title || isAfter(script.commit) ? 10 : 20,
@@ -23,14 +33,14 @@ describe('success cases', () => {
     // ASSERT
     expect(Object.keys(resultOf(actual).results).toSorted()).toEqual(expected);
     expect(actual.tasks.filter(({ place }) => place.kind === 'isolated')).toHaveLength(6);
-    expect(actual.err.split('\n')[0]).toBe('issue score: 6 agent runs to do');
+    expect(actual.err.split('\n')[0]).toBe('issue score: 6 agent runs and 0 gradings to do');
   });
 
   it('meets both bars when each check is red before and green after, and exits 0', async () => {
     // ARRANGE
     const expected = [
-      '| AC-22: bugs with 3 of 3 checks right | 1 of 1 | at least 1 | yes |',
-      '| AC-23: scripts that hold on the old code and are not confirmed | 0 of 4 | at most 0 | yes |',
+      '| AC-22: bugs with 3 of 3 checks right, 1 of 1 bugs were seen while the prompt was developed | 1 of 1 | at least 1 | yes |',
+      '| AC-23: scripts that hold on the old code and are not confirmed | 0 of 4 judged, 0 not graded, 0 unusable, 0 refused, 0 without a check | at most 0 | yes |',
       'Of 2 checks written on the new code, 2 are green there and red on the old code.',
     ];
     // ACT
@@ -52,10 +62,10 @@ describe('success cases', () => {
 
   it('lists a check that holds on the old code with its ticket and script, and counts it until confirmed', async () => {
     // ARRANGE
-    const run = holdsOnOld('c'.repeat(40));
+    const run = holdsOnOld(PLAIN_BEFORE);
     // ACT
     const first = await replay({ run });
-    const later = await after(first, '--rescore', { files: { [SOLVED_FILE]: JSON.stringify(SOLVED_ALREADY) } });
+    const later = await after(first, '--rescore', solvedFile({ case: 'case-02', script: hashIn(first) }));
     // ASSERT
     expect([first.code, later.code, later.tasks]).toEqual([1, 0, []]);
     expect(first.out).toContain('## Holds on the old code, not confirmed');
@@ -73,12 +83,16 @@ describe('success cases', () => {
     });
     // ACT
     const actual = await replay({ evidence, run });
-    const { gone, check } = resultOf(actual).results['case-02/new']?.agent ?? {};
     // ASSERT
-    expect(actual.out).toContain('| 4 of 4 | at most 0 | no |');
+    expect(actual.out).toContain(
+      '| 4 of 8 judged, 0 not graded, 0 unusable, 0 refused, 0 without a check | at most 0 | no |',
+    );
     expect(actual.out).toContain('the gone script, which quotes ` markdown check `.');
     expect(actual.out).toContain('## Written on the new code, holds on the old code');
-    expect([gone?.old.result, check?.old.result, check?.new.result]).toEqual(['holds', 'does not hold', 'holds']);
+    expect(resultOf(actual).results['case-02/new']?.agent).toMatchObject({
+      gone: { old: { result: 'holds' }, new: { result: 'does not hold' } },
+      check: { old: { result: 'does not hold' }, new: { result: 'holds' } },
+    });
   });
 
   it('repeats a check once that the machine made unusable, and no check that is at fault itself', async () => {
@@ -91,7 +105,7 @@ describe('success cases', () => {
     const atFault = await replay({ run: timedOut });
     // ASSERT
     expect([once.code, once.asked.length, always.asked.length, atFault.asked.length]).toEqual([0, 24, 24, 12]);
-    expect(always.out).toContain('not right (old-1 unusable, old-2 unusable, old-3 unusable)');
+    expect(always.out).toContain('not right (old-1 not graded, old-2 not graded, old-3 not graded)');
   });
 
   it('prepares a commit once more when its preparation failed', async () => {
@@ -100,7 +114,7 @@ describe('success cases', () => {
     // ACT
     const actual = await replay({ problem });
     // ASSERT
-    expect([actual.code, actual.commands.length]).toEqual([0, 16]);
+    expect([actual.code, actual.commands.length]).toEqual([0, 22]);
   });
 
   it('runs what has no answer with --continue, with the agent and model of the result', async () => {
@@ -177,7 +191,7 @@ describe('failure cases', () => {
 
   it('refuses an entry of already-solved.json for an unknown case', async () => {
     // ARRANGE
-    const solved = [{ case: 'case-09', reason: 'r', by: 'maintainer' }];
+    const solved = [{ case: 'case-09', script: 'a'.repeat(64), reason: 'r', by: 'maintainer' }];
     // ACT
     const actual = await replay({ solved });
     // ASSERT
@@ -233,13 +247,18 @@ describe('edge cases', () => {
 
   it('runs the checks of all cases one after the other, whatever --parallel says', async () => {
     // ARRANGE
-    const beforeCheck = () => new Promise<void>((resolve) => setImmediate(resolve));
+    let running = 0;
+    let most = 0;
+    const beforeCheck = async () => {
+      most = Math.max(most, (running += 1));
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      running -= 1;
+    };
     // ACT
     const actual = await replay({ beforeCheck, argv: ['--clones', '/clones', '--model', 'm', '--parallel', '6'] });
     // ASSERT
-    const holders = actual.events.filter((event) => !event.startsWith('open'));
-    const turns = holders.map((event) => event.split(' ')[0]);
-    expect(turns).toEqual(Array.from({ length: 12 }, () => ['check', 'close']).flat());
+    expect(actual.asked).toHaveLength(12);
+    expect(most).toBe(1);
   });
 
   it('writes the result and the report under the data folder of the repository', async () => {

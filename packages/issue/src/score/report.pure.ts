@@ -4,7 +4,7 @@ import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
 import { neverMissLines } from './never-miss-text.pure.ts';
 import { headLines } from './report-head.pure.ts';
-import type { AgentRun, Correction, Expectation, ScoreCase, ScoreResult, Tally } from './score.types.ts';
+import type { AgentRun, Correction, Expectation, Ran, Results, ScoreCase, ScoreResult, Tally } from './score.types.ts';
 import { agentSpendingOf, casesOf, isJudged, jevSpendingOf, talliesOf, unprovenOf } from './tally.pure.ts';
 import type { Scored, Spending } from './tally.types.ts';
 
@@ -66,7 +66,12 @@ function costLine(name: string, cost: Cost, dollars: string): string {
   return `| ${[name, ...tokens, seconds, dollars].join(' | ')} |`;
 }
 
-export function costLines({ result }: { readonly result: Pick<ScoreResult, 'results' | 'jev'> }): readonly string[] {
+interface Costed {
+  readonly results: Results<Ran>;
+  readonly jev?: ScoreResult['jev'];
+}
+
+export function costLines({ result }: { readonly result: Costed }): readonly string[] {
   const agent = agentSpendingOf(result);
   const jev = result.jev === undefined ? undefined : jevSpendingOf(result.jev);
   return [

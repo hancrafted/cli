@@ -9,6 +9,7 @@ import { loadJson } from '../score/files.impure.ts';
 import { checksBasis } from './checks-basis.impure.ts';
 import type { ChecksBasis, ChecksPlan, ChecksRequest } from './checks-command.types.ts';
 import { refuseMissingCommits } from './clones.impure.ts';
+import { pendingIn } from './grade.pure.ts';
 import type { ContinueChecksArgs, NewChecksArgs, RescoreChecksArgs } from './replay-args.types.ts';
 import { replayResultFrom } from './replay-result.pure.ts';
 import type { ReplayResult } from './replay-result.types.ts';
@@ -72,9 +73,10 @@ async function continuedPlan(request: ChecksRequest<ContinueChecksArgs>): Promis
   const differs = differencesFrom(result, today);
   if (differs.length > 0) throw new Error(`cannot continue: not the same as in the result: ${differs.join(', ')}`);
   const left = leftIn(result);
-  if (left.length === 0) throw new Error(`${file} has no run left; --rescore reports it`);
-  refuseHarness(request, result.agent);
-  await refuseClones(request, basis, left);
+  const needed = [...left, ...pendingIn(result)];
+  if (needed.length === 0) throw new Error(`${file} has no run and no grading left; --rescore reports it`);
+  if (left.length > 0) refuseHarness(request, result.agent);
+  await refuseClones(request, basis, needed);
   return { ...basis, result, file };
 }
 

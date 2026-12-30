@@ -108,13 +108,17 @@ describe('success cases', () => {
     const outage = failing(noQuota, 'Tidy the workflow');
     const refused = () => ({ output: 'I cannot decide.' });
     const answer = (task: AgentTask) => (titleIn(task.message) === 'Add an option' ? refused() : outage(task));
-    const first = await score({ argv: ['--model', 'opus', '--effort', 'high'], traits: { efforts: ['high'] }, answer });
+    const first = await score({
+      argv: ['--model', 'claude-opus-5-5', '--effort', 'high'],
+      traits: { efforts: ['high'] },
+      answer,
+    });
     const expected = 'Run again after a failure of the run itself: 1 case.';
     // ACT
     const actual = await after(first, '--continue');
     // ASSERT
     expect([titlesOf(actual), actual.code]).toEqual([['Tidy the workflow'], 0]);
-    expect(actual.tasks[0]).toMatchObject({ model: 'opus', effort: 'high' });
+    expect(actual.tasks[0]).toMatchObject({ model: 'claude-opus-5-5', effort: 'high' });
     expect(lines(actual.out)).toContain(expected);
     expect(resultOf(actual)).toMatchObject({
       complete: true,
@@ -124,6 +128,27 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each(['--continue', '--jev'] as const)('refuses %s on a result that another command works on', async (option) => {
+    // ARRANGE
+    const first = await score({ answer: failing(noQuota, 'Tidy the workflow') });
+    const file = fileOf(first);
+    const files = { [`${file}.lock-1/owner.json`]: JSON.stringify({ pid: 99, startedAt: 'then' }) };
+    const jev = jevStandIn();
+    const seed = { isAlive: () => true, starts: { 99: 'then' } };
+    // ACT
+    const actual = await after(first, option, {
+      files,
+      seed,
+      apiKey: option === '--jev' ? KEY : undefined,
+      fetch: jev.fetch,
+    });
+    // ASSERT
+    expect([actual.code, actual.tasks, jev.asked]).toEqual([2, [], []]);
+    expect(actual.err).toBe(
+      `issue score: another command, the process 99, works on ${file}; wait until it has ended\n`,
+    );
+  });
+
   it('counts a case that Jev refuses as wrong for Jev and lists it', async () => {
     // ARRANGE
     const jev = jevStandIn(() => Response.json({ answers: { q0: { type: 'refusal' } } }));
@@ -266,6 +291,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('holds a lock beside the result of a new run, and leaves none behind', async () => {
+    // ARRANGE
+    const locks: string[] = [];
+    // ACT
+    const actual = await score({ locked: (path) => void locks.push(path) });
+    // ASSERT
+    expect(locks).toEqual([expect.stringContaining(`${fileOf(actual)}.lock-`)]);
+    expect(actual.stored.filter((file) => file.includes('.lock-'))).toEqual([]);
+  });
+
   it.each([
     ['--rescore', {}],
     ['--jev', { apiKey: KEY, fetch: jevStandIn().fetch }],

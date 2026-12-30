@@ -3,22 +3,35 @@ import { costLines } from '../score/report.pure.ts';
 import { codeSpan } from '../triage/safe-text.pure.ts';
 import { barsOf, bugRunsOf, holdingOnOld, storedRuns } from './bars.pure.ts';
 import type { Bar, Holding, ReplayScored, StoredRun } from './bars.types.ts';
-import { verdictOf } from './grade.pure.ts';
-import { linkOf, resultLines, scriptLines } from './report-blocks.pure.ts';
+import { linkOf, scriptLines } from './report-blocks.pure.ts';
 import { headLines } from './report-head.pure.ts';
-
-const BAR_NAMES: Readonly<Record<Bar['name'], readonly [string, string]>> = {
-  bugs: ['AC-22: bugs with 3 of 3 checks right', 'at least'],
-  unconfirmed: ['AC-23: scripts that hold on the old code and are not confirmed', 'at most'],
-};
+import { goneWithoutResult, newCodeLines, notGradedLines, wrongLines } from './report-scripts.pure.ts';
+import { wouldHave } from './would-have.pure.ts';
 
 const section = (title: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : ['', `## ${title}`, '', ...lines];
 
+function seenText({ set }: ReplayScored): string {
+  const bugs = set.cases.filter(({ bug }) => bug);
+  const seen = bugs.filter((each) => each.seen).length;
+  return seen === 0 ? '' : `, ${seen} of ${bugs.length} bugs were seen while the prompt was developed`;
+}
+
+function measuredText({ measured, outOf, beside }: Bar): string {
+  if (beside === undefined) return `${measured} of ${outOf}`;
+  const { notGraded, unusable, refused, withoutCheck } = beside;
+  const rest = `${notGraded} not graded, ${unusable} unusable, ${refused} refused, ${withoutCheck} without a check`;
+  return `${measured} of ${outOf} judged, ${rest}`;
+}
+
 function barLines(scored: ReplayScored): readonly string[] {
-  const rows = barsOf(scored).map(({ name, measured, needs, outOf, met }) => {
-    const [title, limit] = BAR_NAMES[name];
-    return `| ${title} | ${measured} of ${outOf} | ${limit} ${needs} | ${met ? 'yes' : 'no'} |`;
+  const names: Readonly<Record<Bar['name'], readonly [string, string]>> = {
+    bugs: [`AC-22: bugs with 3 of 3 checks right${seenText(scored)}`, 'at least'],
+    unconfirmed: ['AC-23: scripts that hold on the old code and are not confirmed', 'at most'],
+  };
+  const rows = barsOf(scored).map((bar) => {
+    const [title, limit] = names[bar.name];
+    return `| ${title} | ${measuredText(bar)} | ${limit} ${bar.needs} | ${bar.met ? 'yes' : 'no'} |`;
   });
   return ['| bar | measured | needs | met |', '| --- | --- | --- | --- |', ...rows];
 }
@@ -29,13 +42,22 @@ const bugLines = (scored: ReplayScored): readonly string[] =>
     return `- [${printable(id)}](${printable(source.url)}): ${right ? 'right' : 'not right'} (${turns})`;
   });
 
+function wouldHaveLines(scored: ReplayScored): readonly string[] {
+  const { right, ready, bugsReady, bugs, wrongReady } = wouldHave(scored);
+  return [
+    `Of ${right.length} right checks for a bug on the old code, triage would have proposed ${ready} as ready. They are for ${bugsReady} of ${bugs} bugs. No bar rests on this.`,
+    ...right
+      .filter(({ run }) => run.conclusion !== 'ready')
+      .map((stored) => `- ${linkOf(stored)}: right, but not ready: ${printable((stored.run.unmet ?? []).join(', '))}`),
+    ...wrongReady.map((stored) => `- ${linkOf(stored)}: ready, although the check is not right`),
+  ];
+}
+
 function holdingLines(holding: Holding): readonly string[] {
-  const { run, kind, confirmed } = holding;
-  const offered = kind === 'check' ? run.check : run.gone;
-  if (offered === undefined) return [];
-  const said = 'covers' in offered ? `covers ${codeSpan(offered.covers)}` : `quotes ${codeSpan(offered.quote)}`;
+  const { kind, script, said, hash, confirmed } = holding;
+  const what = `${kind === 'check' ? 'covers' : 'quotes'} ${codeSpan(said)}`;
   const by = confirmed === undefined ? '' : ` Confirmed by ${codeSpan(confirmed.by)}: ${codeSpan(confirmed.reason)}.`;
-  return scriptLines(offered.script, `${linkOf(holding)}: the ${kind} script, which ${said}.${by}`);
+  return scriptLines(script, `${linkOf(holding)}: the ${kind} script, which ${what}. Its hash is ${hash}.${by}`);
 }
 
 function holdingSections(scored: ReplayScored): readonly string[] {
@@ -57,45 +79,29 @@ function holdingSections(scored: ReplayScored): readonly string[] {
   ];
 }
 
-function newCodeLines(scored: ReplayScored): readonly string[] {
-  const written = storedRuns(scored).flatMap(({ planned, run }) =>
-    planned.side === 'new' && run.check !== undefined ? [run.check] : [],
-  );
-  const green = written.filter((check) => verdictOf(check) === 'right').length;
-  return [`Of ${written.length} checks written on the new code, ${green} are green there and red on the old code.`];
-}
-
-function wrongLines(stored: StoredRun): readonly string[] {
-  const { check } = stored.run;
-  const verdict = verdictOf(check);
-  if (check === undefined || verdict === 'right') return [];
-  return [
-    ...scriptLines(check.script, `${linkOf(stored)}: ${verdict}. Covers ${codeSpan(check.covers)}.`),
-    ...resultLines('old', check.old),
-    ...resultLines('new', check.new),
-    '',
-  ];
-}
-
 function withoutCheckLines(stored: StoredRun): readonly string[] {
   const { run } = stored;
+  if (run.kind === 'answered') return [];
   if (run.kind === 'proposed') {
-    return run.none === undefined ? [] : [`- ${linkOf(stored)}: no check offered: ${codeSpan(run.none)}`];
+    const { check } = run.evidence;
+    return 'none' in check ? [`- ${linkOf(stored)}: no check offered: ${codeSpan(check.none)}`] : [];
   }
   const what = run.kind === 'refused' ? 'refused' : 'no answer';
   return [`- ${linkOf(stored)}: ${what}: ${codeSpan(run.problems.join('; '))}`];
 }
 
 export function replayReport(scored: ReplayScored): string {
-  const runs = storedRuns(scored);
   return [
     ...headLines(scored),
     ...section('Bars', barLines(scored)),
     ...section('Bugs', bugLines(scored)),
+    ...section('What triage would have done', wouldHaveLines(scored)),
+    ...section('Not graded', notGradedLines(scored)),
     ...holdingSections(scored),
     ...section('Runs on the new code', newCodeLines(scored)),
-    ...section('Wrong checks', runs.flatMap(wrongLines)),
-    ...section('Runs without a check', runs.flatMap(withoutCheckLines)),
+    ...section('Wrong checks', wrongLines(scored)),
+    ...section('Gone scripts without a result', goneWithoutResult(scored)),
+    ...section('Runs without a check', storedRuns(scored).flatMap(withoutCheckLines)),
     ...section('Cost', costLines(scored)),
     '',
   ].join('\n');

@@ -17,6 +17,13 @@ const TABLE: readonly (readonly [Outcome, Outcome, Verdict])[] = [
   ['unusable', 'holds', 'unusable'],
   ['unusable', 'does not hold', 'unusable'],
   ['unusable', 'unusable', 'unusable'],
+  ['unusable', 'not graded', 'unusable'],
+  ['holds', 'not graded', 'green before the change'],
+  ['does not hold', 'not graded', 'not graded'],
+  ['not graded', 'holds', 'not graded'],
+  ['not graded', 'does not hold', 'not graded'],
+  ['not graded', 'unusable', 'not graded'],
+  ['not graded', 'not graded', 'not graded'],
 ];
 
 const run = (changes: Partial<CheckRun> = {}): CheckRun => ({
@@ -29,6 +36,11 @@ const run = (changes: Partial<CheckRun> = {}): CheckRun => ({
 });
 
 const unusable = (...runs: readonly CheckRun[]): CheckReport => ({ verdict: 'unusable', runs, reasons: ['why'] });
+
+const trusted = (exitCode: number): CheckReport => {
+  const each = run({ exitCode, output: 'out' });
+  return { verdict: 'trusted', exitCode, runs: [each, each], reasons: [] };
+};
 
 describe('success cases', () => {
   it.each(TABLE)('takes a check that is "%s" before and "%s" after as %s', (old, changed, expected) => {
@@ -56,6 +68,24 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
+    ['a refused attempt', unusable(run({ refusals: ['network'] })), 'unusable'],
+    ['two codes', unusable(run(), run({ exitCode: 10 })), 'unusable'],
+    ['a code that is no result', trusted(0), 'unusable'],
+    ['a refused attempt that also did not end', unusable(run({ refusals: ['x'], exitCode: null })), 'unusable'],
+    ['a blind check runner', unusable(run(), run()), 'not graded'],
+    ['no run at all', unusable(), 'not graded'],
+    ['a run that a signal ended', unusable(run({ exitCode: null })), 'not graded'],
+    ['a run that ended with a code after its time', unusable(run({ timedOut: true })), 'not graded'],
+  ])('takes %s for the fault of the script or of the machine', (_what, report, expected) => {
+    // ARRANGE
+    const fresh = undefined;
+    // ACT
+    const actual = gradedOf(report, fresh);
+    // ASSERT
+    expect(actual.result).toBe(expected);
+  });
+
+  it.each([
     ['a run that did not end', unusable(run({ timedOut: true, exitCode: null }))],
     ['a run that a signal ended', unusable(run({ exitCode: null }))],
     ['a refused attempt', unusable(run({ refusals: ['network'] }))],
@@ -81,12 +111,25 @@ describe('edge cases', () => {
     expect(actual).toBe('none');
   });
 
-  it('keeps the code, the output and the reasons of a result under one word for both kinds', () => {
+  it('keeps the code, the output and the reasons of a result', () => {
     // ARRANGE
-    const result = { result: 'gone' as const, exitCode: 10, output: 'out', reasons: [] };
+    const report = trusted(10);
     // ACT
-    const actual = gradedOf(result);
+    const actual = gradedOf(report);
     // ASSERT
-    expect(actual).toEqual({ ...result, result: 'holds' });
+    expect(actual).toEqual({ result: 'holds', exitCode: 10, output: 'out', reasons: [] });
+  });
+
+  it.each([
+    ['never ended before', undefined, 'not graded'],
+    ['did not end in an earlier grading either', { result: 'not graded', reasons: [], unended: true }, 'unusable'],
+    ['was not graded for another reason', { result: 'not graded', reasons: [] }, 'not graded'],
+  ] as const)('grades a script that does not end, and that %s', (_what, before, expected) => {
+    // ARRANGE
+    const report = unusable(run({ timedOut: true }));
+    // ACT
+    const actual = gradedOf(report, before);
+    // ASSERT
+    expect([actual.result, actual.unended]).toEqual([expected, expected === 'not graded' ? true : undefined]);
   });
 });

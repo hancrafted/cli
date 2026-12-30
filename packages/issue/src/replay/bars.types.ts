@@ -7,11 +7,12 @@ export interface ReplayScored {
   readonly solved: readonly AlreadySolved[];
   readonly result: ReplayResult;
   readonly differs: readonly string[];
+  readonly hashOf: (script: string) => string;
 }
 
-export interface StoredRun {
+export interface StoredRun<Run extends ReplayRun = ReplayRun> {
   readonly planned: PlannedRun;
-  readonly run: ReplayRun;
+  readonly run: Run;
 }
 
 export interface BugRuns {
@@ -22,7 +23,18 @@ export interface BugRuns {
 
 export interface Holding extends StoredRun {
   readonly kind: 'check' | 'gone';
+  readonly script: string;
+  readonly said: string;
+  readonly hash: string;
   readonly confirmed?: AlreadySolved;
+}
+
+export interface OldScripts {
+  readonly judged: number;
+  readonly notGraded: number;
+  readonly unusable: number;
+  readonly refused: number;
+  readonly withoutCheck: number;
 }
 
 export interface Bar {
@@ -31,4 +43,13 @@ export interface Bar {
   readonly needs: number;
   readonly outOf: number;
   readonly met: boolean;
+  readonly beside?: Omit<OldScripts, 'judged'>;
+}
+
+export interface WouldHave {
+  readonly right: readonly StoredRun<Extract<ReplayRun, { readonly kind: 'proposed' }>>[];
+  readonly ready: number;
+  readonly bugsReady: number;
+  readonly bugs: number;
+  readonly wrongReady: readonly StoredRun[];
 }

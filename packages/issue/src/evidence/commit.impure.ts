@@ -18,6 +18,7 @@ export async function filesOfCommit(ports: CommitPorts, { cwd, commit, paths }: 
   const files = new Map<string, string | undefined>();
   for (const path of paths) {
     const { code, stdout } = await git(ports, cwd, ['cat-file', 'blob', `${commit}:${path}`]);
+    if (code === null) throw new Error(`git was ended before it answered for ${path}`);
     files.set(path, code === 0 ? stdout : undefined);
   }
   return files;

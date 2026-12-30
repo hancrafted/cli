@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseReplaySet } from './replay-set.pure.ts';
 import { replaySet } from './testing/replay-set.pure.ts';
 
-const entry = { case: 'case-02', reason: 'the old code did it', by: 'maintainer' };
+const entry = { case: 'case-02', script: 'a'.repeat(64), reason: 'the old code did it', by: 'maintainer' };
 
 const problemsOf = (set: unknown, solved: unknown): readonly string[] => {
   const parsed = parseReplaySet({ set, solved });
@@ -15,7 +15,7 @@ const withCase = (changes: Readonly<Record<string, unknown>>) => {
 };
 
 describe('success cases', () => {
-  it('reads a set and an entry that has a case, a reason and a name', () => {
+  it('reads a set and an entry that has a case, the hash of a script, a reason and a name', () => {
     // ARRANGE
     const documents = { set: replaySet(), solved: [entry] };
     // ACT
@@ -27,9 +27,11 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    ['without a reason', { case: 'case-02', by: 'maintainer' }, 'already-solved.json[0].reason'],
+    ['without a reason', { ...entry, reason: undefined }, 'already-solved.json[0].reason'],
     ['with a blank reason', { ...entry, reason: ' ' }, 'already-solved.json[0].reason'],
-    ['without a name', { case: 'case-02', reason: 'r' }, 'already-solved.json[0].by'],
+    ['without a name', { ...entry, by: undefined }, 'already-solved.json[0].by'],
+    ['without the hash of a script', { ...entry, script: undefined }, 'already-solved.json[0].script'],
+    ['with a short hash', { ...entry, script: 'aaaaaaaaaaaa' }, 'must be the hash of a script'],
     ['for an unknown case', { ...entry, case: 'case-09' }, 'already-solved.json: the set has no case "case-09"'],
   ])('refuses an entry %s', (_what, solved, expected) => {
     // ARRANGE
@@ -55,6 +57,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('refuses two entries for one script of a case, and takes the same script for two cases', () => {
+    // ARRANGE
+    const set = replaySet();
+    const other = { ...entry, case: 'case-01' };
+    // ACT
+    const actual = [problemsOf(set, [entry, { ...entry, by: 'another' }]), problemsOf(set, [entry, other])];
+    // ASSERT
+    expect(actual).toEqual([[`already-solved.json: case-02 has two entries for the script ${entry.script}`], []]);
+  });
+
   it('refuses two cases with one name', () => {
     // ARRANGE
     const { cases, ...rest } = replaySet();

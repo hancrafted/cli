@@ -62,6 +62,10 @@ A case without a proposal is one of two kinds:
 
 An agent whose score is close to one of the two rules has shown little, also when it meets the bar. The words of the keyword rule were written before the set was drawn and are not tuned to it.
 
+## Which model ran
+
+A bar is judged only for a model that is known. `auto`, `default`, `best`, `opusplan` and the short names `fable`, `opus`, `sonnet` and `haiku` let the CLI of the agent choose the model, and it can choose another one tomorrow. A run with one of them is stored and reported, but no bar is judged. Give the full name of the model instead. When the CLI reports which models it used, the result holds them for each case and the report names them.
+
 ## After an outage
 
 After 3 failures of the run itself in a row, no further case starts. The cases that still run end first. The result is incomplete, and its missing cases count as wrong. `--continue <result>` runs only the cases without an answer, with the agent, the model and the effort of the result, and writes into the same file. A case with a refused answer is not run again.
@@ -72,7 +76,7 @@ It refuses a result when the set, the text of a ticket, what the agent reads of 
 
 Three things to keep in mind:
 
-- **One command at a time on one result file.** `--continue` and `--jev` write the whole file, so a second command loses the answers of the first.
+- **One command at a time on one result file.** `--continue` and `--jev` write the whole file. So a command that works on a result holds a lock beside it, a folder that ends in `.lock-` and a number and that names its process. A second command is refused with that process number. A lock whose process is gone, for example after KILL, is taken over.
 - **The same checkout for a run and its `--continue`.** The version of `hancrafted` does not tell two commits apart, so the command cannot see that the code changed in between.
 - **Stop with Ctrl-C or TERM, not with KILL.** [Stopping a run](../../../../docs/product/run-an-agent-isolated.md#stop-a-run) ends its agents and removes their copies. KILL leaves both behind, and the agents go on spending tokens without a time limit.
 
@@ -126,7 +130,7 @@ The report is printed and written beside the result as Markdown. It holds each s
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The agent meets every bar. |
-| 1 | A bar is missed, or none was judged because the run was partial, incomplete or used a stand-in. |
+| 1 | A bar is missed, or none was judged because the run was partial or incomplete, used a stand-in or named a model that is not known. |
 | 130, 143, 129 | Stopped by INT, TERM or HUP. |
 | 2 | Wrong usage, a config, set or result that cannot be used, or a result that cannot be written. |
 

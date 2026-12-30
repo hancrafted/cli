@@ -3,6 +3,7 @@ import { leftIn, notRunIn } from './agent-run.pure.ts';
 import type { ScoreResult } from './score.types.ts';
 import { isPartial } from './tally.pure.ts';
 import type { Scored } from './tally.types.ts';
+import { modelsText, unknownModelText } from './unknown-model.pure.ts';
 
 const SHOWN_CHARACTERS = 12;
 
@@ -20,6 +21,14 @@ const standInNote: Note = ({ result: { agent, standIn } }) =>
   standIn
     ? `Stand-in: a script answered in place of ${agent}. This run measures no model, and no bar is judged.`
     : undefined;
+
+const modelNote: Note = ({ result: { model } }) => {
+  const text = unknownModelText(model);
+  return text === undefined ? undefined : `${text} No bar is judged.`;
+};
+
+const modelsNote: Note = ({ result: { results } }) =>
+  modelsText(Object.values(results).flatMap(({ agent, earlier = [] }) => [agent, ...earlier]));
 
 const partialNote: Note = ({ result, set }) =>
   isPartial({ result, set })
@@ -59,6 +68,8 @@ const notScoredNote: Note = ({ notScored = [] }) =>
 
 const NOTES: readonly Note[] = [
   standInNote,
+  modelNote,
+  modelsNote,
   partialNote,
   notRunNote,
   differsNote,

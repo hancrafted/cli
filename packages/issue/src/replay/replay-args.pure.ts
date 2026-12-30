@@ -18,10 +18,12 @@ A real agent needs EVALS_LIVE=1.
                          commands of set.json run outside the sandbox, so use only a set that you trust.
   --only <case,...>      Run only these cases. No bar is met.
   --bugs                 Run only the bugs. No bar is met.
-  --continue <result>    Run what has no answer in a stored result, with its agent and model.
+  --continue <result>    Grade what is not graded in a stored result, then run what has no answer, with its agent and
+                         model.
   --rescore <result>     Score a stored result again with already-solved.json of today. No agent starts.
 
-Without --model the model is unknown, and no bar is met.
+Without --model, or with a name by which the agent's CLI chooses the model itself, such as auto, the model is unknown,
+and no bar is met.
 
 Exit codes: 0 both bars are met, 1 not, 2 usage, config, set or result error.
 `;

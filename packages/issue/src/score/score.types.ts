@@ -38,7 +38,12 @@ export type ParsedSet =
 export interface Measured {
   readonly milliseconds?: number;
   readonly usage?: AgentUsage;
+  readonly models?: readonly string[];
 }
+
+export type Ran = Measured & { readonly kind: string };
+
+export type Results<Run extends Ran = AgentRun> = Readonly<Record<string, CaseRun<Run>>>;
 
 export type AgentRun = Measured &
   (
@@ -52,7 +57,7 @@ export interface JevRun extends Measured {
   readonly problems?: readonly string[];
 }
 
-export interface CaseRun<Run extends AgentRun = AgentRun> {
+export interface CaseRun<Run extends Ran = AgentRun> {
   readonly agent: Run;
   readonly earlier?: readonly Run[];
 }
@@ -105,7 +110,7 @@ export interface ScoreResult {
   readonly selected: readonly string[];
   readonly notSelected?: readonly string[];
   readonly complete: boolean;
-  readonly results: Readonly<Record<string, CaseRun>>;
+  readonly results: Results;
   readonly jev?: JevAnswers;
 }
 

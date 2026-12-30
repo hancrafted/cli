@@ -3,6 +3,7 @@ import type {
   AbsolutePath,
   AgentTask,
   CheckWorkshop,
+  Fs,
   Io,
   PreparedCommit,
   ProcessRequest,
@@ -11,7 +12,8 @@ import type {
 import { stringify } from 'yaml';
 import { createIssueCommand } from '../../index.ts';
 import { answerWith, evidenceOf, isAfter, replayConfig, replaySet } from './replay-set.pure.ts';
-import type { Replayed, ReplayWorld, Script } from './replay-world.types.ts';
+import type { ReplayResult } from '../replay-result.types.ts';
+import type { Moment, Replayed, ReplayWorld, Script } from './replay-world.types.ts';
 
 const cwd = '/project' as AbsolutePath;
 
@@ -25,9 +27,13 @@ const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 
 const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
 
-function gitOf({ missing = [] }: ReplayWorld) {
+function gitOf({ missing = [], fileInCommit, gitDies }: ReplayWorld) {
   return ({ args }: ProcessRequest): ProcessResult => {
-    const [, , object = ''] = args;
+    const [, kind, object = ''] = args;
+    if (kind === 'blob') {
+      const code = fileInCommit === undefined ? 128 : 0;
+      return { code: gitDies === true ? null : code, stdout: fileInCommit ?? '', stderr: '', milliseconds: 1 };
+    }
     const code = missing.some((commit) => object.startsWith(commit)) ? 128 : 0;
     return { code, stdout: '', stderr: '', milliseconds: 1 };
   };
@@ -35,7 +41,7 @@ function gitOf({ missing = [] }: ReplayWorld) {
 
 function portsOf(world: ReplayWorld) {
   const { set = replaySet(), solved = [], config = replayConfig(), files = {} } = world;
-  return memoryPorts({
+  const ports = memoryPorts({
     files: {
       '/project/issue-triage.config.yaml': stringify(config),
       [SET_FILE]: JSON.stringify(set),
@@ -48,9 +54,32 @@ function portsOf(world: ReplayWorld) {
     respond: gitOf(world),
     ...world.seed,
   });
+  const write: Fs['write'] = (path, text, mode) => {
+    world.beforeWrite?.(path, ports.fs);
+    ports.fs.write(path, text, mode);
+  };
+  return { ...ports, fs: { ...ports.fs, write } };
+}
+
+type MemoryPorts = ReturnType<typeof portsOf>;
+
+function momentOf({ fs, clock }: MemoryPorts): Moment {
+  const names = (fs.list(SCORES as AbsolutePath) ?? []).map(({ name }) => name);
+  const file = `${SCORES}/${names.find((name) => name.endsWith('.json')) ?? ''}`;
+  const read = fs.read(file as AbsolutePath);
+  const text = read.kind === 'text' ? read.text : '';
+  return {
+    file,
+    text,
+    result: () => JSON.parse(text) as ReplayResult,
+    async sleep(milliseconds) {
+      await clock.sleep(milliseconds);
+    },
+  };
 }
 
 interface Watched {
+  readonly ports: MemoryPorts;
   readonly world: ReplayWorld;
   readonly asked: Omit<Script, 'turn' | 'nth'>[];
   readonly events: string[];
@@ -90,7 +119,7 @@ function watching(watched: Watched, commit: string, prepared: PreparedCommit): P
     async check(script) {
       asked.push({ script, commit });
       events.push(`check ${name}`);
-      await world.beforeCheck?.(commit);
+      await world.beforeCheck?.(commit, momentOf(watched.ports));
       if (world.blind?.(commit, (looked += 1)) === true) {
         return { verdict: 'unusable', runs: [], reasons: ['the log of the system could not be read'] };
       }
@@ -99,16 +128,18 @@ function watching(watched: Watched, commit: string, prepared: PreparedCommit): P
     async close() {
       events.push(`close ${name}`);
       await prepared.close();
+      world.beforeClose?.(commit, watched.counted(`close ${commit}`));
     },
   };
 }
 
-function workshopOf(world: ReplayWorld) {
-  const watched: Watched = { world, asked: [], events: [], counted: counter() };
+function workshopOf(world: ReplayWorld, ports: MemoryPorts) {
+  const watched: Watched = { ports, world, asked: [], events: [], counted: counter() };
   const commands: (readonly string[])[] = [];
   const workshop: CheckWorkshop = {
     async prepare(place, prepare) {
       commands.push(prepare);
+      await world.beforePrepare?.(momentOf(ports));
       const prepared = await memoryOf(watched, place.commit).prepare(place, prepare);
       return watching(watched, place.commit, prepared);
     },
@@ -116,9 +147,11 @@ function workshopOf(world: ReplayWorld) {
   return { workshop, asked: watched.asked, events: watched.events, commands };
 }
 
-function harnessOf({ answer, evidence = () => evidenceOf(), traits = {} }: ReplayWorld) {
+function harnessOf({ answer, failing, leftBehind, evidence = () => evidenceOf(), traits = {} }: ReplayWorld) {
   const run = (task: AgentTask) =>
+    failing?.(task) ??
     answer?.(task) ?? {
+      ...(leftBehind === undefined ? {} : { leftBehind }),
       output: answerWith(evidence(task)),
       milliseconds: 2_000,
       usage: { inputTokens: 1_000, outputTokens: 50 },
@@ -129,7 +162,7 @@ function harnessOf({ answer, evidence = () => evidenceOf(), traits = {} }: Repla
 export async function replay(world: ReplayWorld = {}): Promise<Replayed> {
   const ports = portsOf(world);
   const agentHarness = harnessOf(world);
-  const { workshop, asked, events, commands } = workshopOf(world);
+  const { workshop, asked, events, commands } = workshopOf(world, ports);
   const told = { out: '', err: '' };
   const io: Io = {
     out: (text) => void (told.out += text),
@@ -147,7 +180,7 @@ export async function replay(world: ReplayWorld = {}): Promise<Replayed> {
     const read = ports.fs.read((stored.find((file) => file.endsWith(suffix)) ?? '/nothing') as AbsolutePath);
     return read.kind === 'text' ? read.text : '';
   };
-  return { code, ...told, tasks: agentHarness.tasks(), asked, events, commands, stored, textOf };
+  return { code, ...told, tasks: agentHarness.tasks(), ran: ports.ran(), asked, events, commands, stored, textOf };
 }
 
 const fileOf = ({ stored }: Replayed): string => stored.find((file) => file.endsWith('.json')) ?? '';

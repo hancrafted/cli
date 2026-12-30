@@ -9,7 +9,7 @@ const PLAIN_BEFORE = 'c'.repeat(40);
 
 const PLAIN_AFTER = 'd'.repeat(40);
 
-const CHECK = 'test -e fixed && exit 10\nexit 20';
+export const CHECK = 'test -e fixed && exit 10\nexit 20';
 
 export const GONE = 'test -e thing || exit 10\nexit 20';
 
@@ -18,6 +18,7 @@ const caseOf = (id: string, bug: boolean, [before, after]: readonly [string, str
   return {
     id,
     bug,
+    seen: bug,
     repository: 'tools',
     before,
     after,

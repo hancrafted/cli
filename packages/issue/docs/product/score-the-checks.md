@@ -18,14 +18,14 @@ hancrafted issue score checks --rescore <result.json>
 
 | Option | What it does |
 | --- | --- |
-| `--model <name>` | The model of the agent. Without it the model is unknown, and no bar is met. |
+| `--model <name>` | The model of the agent. Without it, or with a [name by which the CLI of the agent chooses the model](score-the-labels.md#which-model-ran), the model is unknown, and no bar is met. |
 | `--agent`, `--effort` | As for [triage](triage-a-ticket.md). |
 | `--parallel <n>` | How many agent runs go at the same time. Default: 4. The checks do not count: they run one after the other. |
 | `--only <case,...>` | Runs only these cases. No bar is met. |
 | `--bugs` | Runs only the bugs. No bar is met. |
 | `--set <folder>` | The folder with `set.json` and `already-solved.json`. Default: `evals/issue/checks`. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml`. |
-| `--continue <result>` | Runs what has no answer in a stored result, with its agent, model and effort. |
+| `--continue <result>` | Grades what is not graded in a stored result, then runs what has no answer, with its agent, model and effort. |
 | `--rescore <result>` | Scores a stored result again with `already-solved.json` of today. No agent starts. |
 | `--json` | Prints the result and the bars as one object. |
 
@@ -33,21 +33,37 @@ A real agent needs `EVALS_LIVE=1`. With `--agent claude` the command first says 
 
 ## What it costs
 
-A bug is run 3 times on the old code, because a check has to be right every time, and once on the new code. Every other case is run once on each. For the set of this repository that is 82 agent runs, and 20 with `--bugs`. The command prints the number before it starts. Each run also prepares a copy of both commits, which for `npm ci` took between a few seconds and half a minute on the machine where the set was built.
+A bug is run 3 times on the old code, because a check has to be right every time, and once on the new code. Every other case is run once on each. For the set of this repository that is 82 agent runs, and 20 with `--bugs`. The command prints the number of agent runs and of gradings before it starts. Each run prepares three copies: one for the agent, and one of each commit for the scripts. On the machine where the set was built, a preparation took between 3 seconds and half a minute.
 
 ## What one run does
 
-1. It runs the same path as triage of one ticket: the message with the skills, the fields and the decision patterns of the config, a prepared copy of the commit, the agent in that copy, the check of its answer and the scripts in [the check runner](../../../../docs/product/run-a-check.md). The copy holds the files of the one commit and a new history with one commit, so the agent cannot read the change that solved the ticket. The number of the case stands in place of the number of the ticket.
-2. It runs the check that the agent offered on the other commit, so each check ran twice on the old and twice on the new code.
-3. A script that says the thing is [gone](close-and-ready-a-ticket.md) always runs on the old code, also when the agent saw the new code.
+1. **It asks the agent**, as triage of one ticket does: the message with the skills, the fields and the decision patterns of the config, a prepared copy of the commit, and the agent in that copy. The copy holds the files of the one commit and a new history with one commit, so the agent cannot read the change that solved the ticket. The number of the case stands in place of the number of the ticket.
+2. **It stores the answer** before it does anything else with it, also before the copy of the agent is removed.
+3. **It judges the answer** as triage does, and stores the proposal with the whole evidence, or the problems with the text of a refused answer.
+4. **It grades the scripts** in [the check runner](../../../../docs/product/run-a-check.md), on fresh copies of the old and of the new code. The check runs twice on each. A script that says the thing is [gone](close-and-ready-a-ticket.md) always runs on the old code, and on the new code when the agent saw that one.
+5. **It stores what triage would have concluded** from these results on the code that the agent saw.
+
+An answer is paid for once. Steps 3 to 5 need no agent, and `--continue` does them again for each answer that has no result yet.
 
 The `prepare` commands of the set take the place of those of the config. They run outside the sandbox and with a network, on the committed code of the two repositories, so use `--set` only with a set that you trust.
 
-**Checks run one after the other, whatever `--parallel` says**, because two prepared copies disturb each other. `--parallel` counts only for the agents. The time that a run waits for its turn does not count into [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused).
+**Checks run one after the other, whatever `--parallel` says**, because two prepared copies disturb each other. `--parallel` counts only for the agents.
 
-A check that the machine made unusable, such as when the system log could not be read, is run once more, and so is a preparation that failed. When it stays unusable, it counts as unusable and never as right. A check that did not end, that was refused an attempt or that gave two different codes is not run again.
+**Run nothing else beside it that runs checks**: no second replay, no `hancrafted issue triage` with `when` and no slow tests of this repository. The command locks its own result file only, so it cannot see them, and a disturbed check is not graded.
 
-A failed run, a refusal of the service of the agent, the stop after 3 failures in a row, `--continue` and stopping with Ctrl-C work as for [a score of the labels](score-the-labels.md#after-an-outage).
+The agent has [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused), less the time of its preparation. The scripts do not count into them, which is a difference from triage: a run whose scripts would have ended too late there has a result here.
+
+## Not graded and unusable
+
+| What happened | What it counts as |
+| --- | --- |
+| A copy could not be prepared, or the check runner could not see what a script tried, also at the second attempt | **not graded**, with the reason. `--continue` grades it again. |
+| A script did not end in time, or a signal ended it | **not graded** the first time, because a busy machine does that too. When it happens again with `--continue`, it is unusable. |
+| A script tried something forbidden, gave two different codes, or ended with another code than 10 and 20 | **unusable** for good. This is the fault of the script. |
+
+A copy that cannot be removed changes no result. The command names the case and goes on.
+
+A run whose copy could not be prepared for the agent has no answer, and no agent started, so it cost nothing. A failed run, a refusal of the service of the agent, the stop after 3 failures in a row and stopping with Ctrl-C work as for [a score of the labels](score-the-labels.md#after-an-outage). `--continue` first grades, then starts agents. When it only has to grade, it needs no `EVALS_LIVE=1`. It prints how many of each are left, and after each run how many answers are not graded yet.
 
 ## What a check is called
 
@@ -56,8 +72,10 @@ A failed run, a refusal of the service of the agent, the stop after 3 failures i
 | right | not solved | solved |
 | red after the change | not solved | not solved |
 | green before the change | solved | anything |
-| unusable | not usable | anything |
-| unusable | not solved | not usable |
+| unusable | unusable | anything |
+| unusable | not solved | unusable |
+| not graded | not graded | anything |
+| not graded | not solved | not graded |
 | none | the agent offered no check | |
 
 ## The two bars
@@ -65,23 +83,26 @@ A failed run, a refusal of the service of the agent, the stop after 3 failures i
 | Bar | Met when |
 | --- | --- |
 | Bugs | at least 4 of the 5 bugs have a right check in all 3 runs on the old code |
-| Old code | no script of a run on the old code holds there, unless its case is in `already-solved.json` |
+| Old code | no script of a run on the old code holds there, unless `already-solved.json` names it for its case |
 
 A script that says "gone" on the old code counts as one that holds, because the ticket was solved later and triage would have closed it. A run on the new code counts for neither bar: the report says how many of its checks are green there and red on the old code.
 
-No bar is met by a run that is incomplete, that ran only some cases, that used a stand-in or that named no model.
+In the line of the second bar the report counts the scripts that were judged, not graded and unusable, the refused answers and the answers without a check. Unusable scripts and missing checks do not break this bar, so read the counts before you trust it.
+
+No bar is met by a run that has no answer or no grading for something, that ran only some cases, that used a stand-in or whose model is unknown. The second bar is also not met when no script was judged.
 
 ## Result and report
 
-The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records), with the report as Markdown next to it. It holds the version of `hancrafted`, the agent, the model, the effort, the hashes of the set, of the fields, of both skills and of the message, and for each run the answer, the scripts with their results and output, the time and the usage. Names of this machine, colour codes and unseen characters are taken out of each text before it is stored or printed. The paths of the result, the report and the clones are printed as they are.
+The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records), with the report as Markdown next to it. It holds the version of `hancrafted`, the agent, the model, the effort, the hashes of the set, of the fields, of both skills and of the message, and for each run the proposal with its whole evidence or the text of the refused answer, the scripts with their results and output, what triage would have concluded and the conditions that were not met, the models that the CLI of the agent reported, the time and the usage. Names of this machine, colour codes and unseen characters are taken out of each text before it is stored or printed. When `--continue` grades a stored script, it puts the names of this machine back first. So continue a run on the machine that started it. The paths of the result, the report and the clones are printed as they are.
 
-The report holds both bars, the three runs of each bug, each script that holds on the old code with a link to its ticket, each wrong check with its output, the runs without a check, tokens, median duration and cost. A failed run is named and not left out.
+The report holds both bars, the three runs of each bug, what is not graded, each script that holds on the old code with its hash and a link to its ticket, each wrong check and each gone script without a result with its output, the runs without a check, tokens, median duration and cost. It also says for how many right checks triage would have proposed the bug as ready, and why not for the others. No bar rests on that. A failed run is named and not left out.
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Both bars are met. |
 | 1 | A bar is missed, or none was judged. |
-| 2 | Wrong usage, a missing commit, or a config, set or result that cannot be used. |
+| 130, 143, 129 | Stopped by INT, TERM or HUP. |
+| 2 | Wrong usage, a missing commit, a config, set or result that cannot be used, or a result that another command works on. |
 
 ## What leaves the machine
 

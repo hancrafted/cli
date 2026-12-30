@@ -1,4 +1,8 @@
 {
+  "notes": [
+    "The cases favour small tickets whose change has a test, so for an ordinary ticket the numbers are too high.",
+    "The agent gets the title and the body of a ticket and never its comments."
+  ],
   "prepare": {
     "skills": ["npm ci --ignore-scripts --no-audit --no-fund"],
     "markdown-harness": ["npm ci --ignore-scripts --no-audit --no-fund", "npm run build"]
@@ -13,252 +17,288 @@
       "ticket": 40,
       "before": "a5db821ee1881436ea6f92388a09f9d8bca428b8",
       "after": "49bc19da702c2cff339456b204315b961770e4f4",
-      "bug": true
+      "bug": true,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 59,
       "before": "944577a16d220e235a622fb72ae4bb69303e2bcc",
       "after": "62a352b8781a7fb42e249209c732f59b1481cd53",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 175,
       "before": "ecce6a1f971c2ecfa08a93d5f5fc8455a9df6bfd",
       "after": "9fd99e5c16471bc3ef06af8468fd5ac42e73e137",
-      "bug": true
+      "bug": true,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 176,
       "before": "ecce6a1f971c2ecfa08a93d5f5fc8455a9df6bfd",
       "after": "8bd21cdb1cbb0daf483e01d7b80a817199a36fa8",
-      "bug": true
+      "bug": true,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 185,
       "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
       "after": "45937eaccfb858b398ef8151f93b8daf13e65d15",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 186,
       "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
       "after": "ae6c1663bea6aa8fc0d02a641fb8c14cc1c47e03",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 188,
       "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
       "after": "d4ee60b5ea49e62f4a3cc4b0701cb5f554c656b6",
-      "bug": true
+      "bug": true,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 189,
       "before": "aa030a4bfdad61c0d426007b6248dbe961452696",
       "after": "44ca79cf463fd48e5679a1a5325976a60fd5b48d",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 190,
       "before": "f213847b6c12cbb7748d020f55f7c3973542b667",
       "after": "da07c373d104853744bd1ab278d7e614235af861",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "markdown-harness",
       "ticket": 193,
       "before": "f213847b6c12cbb7748d020f55f7c3973542b667",
       "after": "f461a3534a11077c9dd3ac69ac04ccba97b2e84b",
-      "bug": true
+      "bug": true,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 244,
       "before": "4749d51dcf9edf1493b54def521d5369c0b940b6",
       "after": "8b43e2db066a4b3882a5dec1c8d3338e2799d763",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "markdown-harness",
       "ticket": 245,
       "before": "8b43e2db066a4b3882a5dec1c8d3338e2799d763",
       "after": "f59bac0d87951d4126656bab44f531680a8012b8",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "markdown-harness",
       "ticket": 247,
       "before": "30a8575d38aef0e3066f4fd5ac628bc99f2e54e5",
       "after": "43b3a1519950087b876a229a53f628726c16a0fe",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "markdown-harness",
       "ticket": 249,
       "before": "5579e9b935eef874e13e3868a5b2439f0c4789c8",
       "after": "6a5b70fe8cd71742121b1ba7371f11df87b4d681",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 78,
       "before": "d0f4d6d4a083033f02148b8af50cbd3a8888b9fe",
       "after": "0891fefefb36795d5ed75afed72b539a4c729cfd",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 97,
       "before": "ef5aa6d498c24f5288c9ecc98090f6191070127d",
       "after": "f0c0ad980ce74cca67178cd8e219faad5b836627",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 98,
       "before": "603298569cd54ae6a5ee3c0ecf9beaf38d72f8a5",
       "after": "be913de10e5484a2b1c2c4825d4bd7fe03582719",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "skills",
       "ticket": 105,
       "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
       "after": "28e9fd06a8c3da52c75d32daa8596ad646dd12fc",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 107,
       "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
       "after": "7547262c9b32112423d26785eaf2970f03c8f3d5",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "skills",
       "ticket": 108,
       "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
       "after": "598e10cf741a89e7036e77dd31de6967f17207ea",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "skills",
       "ticket": 114,
       "before": "7405281c1a27c163a20f9a5b9a843b33e1bccb17",
       "after": "f47b23fc521c14c08ba19631275f9237a6c27884",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "skills",
       "ticket": 119,
       "before": "2d4403b6aa5c7158d340c8bdc339ae406420a755",
       "after": "f2e5ac68d4a70da1eae1abde0cf0af9505ebdf53",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 121,
       "before": "2d4403b6aa5c7158d340c8bdc339ae406420a755",
       "after": "9c65b91c7854c60a1d0e11aee23c6a083b64d502",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 130,
       "before": "ec901434d35558f1ad7011463e7ad496d62d4da9",
       "after": "3b5886a70a788d04f61f59bb9a7b8c9b3959dabb",
-      "bug": false
+      "bug": false,
+      "seen": true
     },
     {
       "repository": "skills",
       "ticket": 144,
       "before": "6626d2a3d8e40b9eecc08741873ce6ad0748a44d",
       "after": "4d91a75e0ea5164f58e8e9a69c34febc7799587e",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 146,
       "before": "6626d2a3d8e40b9eecc08741873ce6ad0748a44d",
       "after": "775da775d912ede86d3f25d77cf2437005263188",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 153,
       "before": "1f4ef9fb698c519152f4f9dce240512d020da6c7",
       "after": "9e30628cd5b3a136dbd3f417704ae4f4473596c5",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 156,
       "before": "fd33d85e7dce0d9c7532f87f4d08295f22a8e2c8",
       "after": "7fceaf8ce6078aada6229f6be505d3f30867358b",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 183,
       "before": "570d00d8f4d311d87b9e26879cb8cd3772aabbc2",
       "after": "95ed00512439215b08368fd743e119cac2e4066b",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 187,
       "before": "f4eec45728ca2b7d7cb51f5ff083f99b9a6d0206",
       "after": "8da67f3fac5405a4250bbc8574c30b141095e8f1",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 205,
       "before": "1fdbc825b1386fb30f2527eb3dfbf499becef06d",
       "after": "63c7776c2bf213f9588b1310f429c9ab08f4b347",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 210,
       "before": "cba44e5cb361daabfd112ede76f5228aee57e46d",
       "after": "76026814654a3ccc007c7fc21e1c08aa76570a50",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 211,
       "before": "cba44e5cb361daabfd112ede76f5228aee57e46d",
       "after": "ba7040d03086426cf46df65b9f504a945c2cd00b",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 219,
       "before": "cfbab80fb5cfbd2b657cc1af5eb86ebe59732cae",
       "after": "933acd0a6fb22041e46386c555ad47463c6a8643",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 220,
       "before": "6089ecb25cc3cc0157c535cc219dc82de6c3dc73",
       "after": "266c1efe02ef4631068d8187fc955dec079a01ae",
-      "bug": false
+      "bug": false,
+      "seen": false
     },
     {
       "repository": "skills",
       "ticket": 229,
       "before": "8f75565d918852614b0c8ccaeb506ac5e826b694",
       "after": "c742dcbf4468161959d1673c309693d6c1473271",
-      "bug": false
+      "bug": false,
+      "seen": false
     }
   ]
 }

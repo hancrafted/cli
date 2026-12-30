@@ -77,7 +77,8 @@ function portsOf(world: World) {
     ...world.seed,
   });
   const write: Fs['write'] = (path, text, mode) => {
-    world.beforeWrite?.(path);
+    if (path.includes('.lock-')) world.locked?.(path);
+    else world.beforeWrite?.(path);
     ports.fs.write(path, text, mode);
   };
   return { ...ports, fs: { ...ports.fs, write } };

@@ -1,5 +1,6 @@
 import type { MemorySeed } from '@hancrafted/host/testing';
-import type { AgentAnswer, AgentTask, AgentTraits, CheckRun } from '@hancrafted/kernel';
+import type { AgentAnswer, AgentTask, AgentTraits, CheckRun, Fs, ProcessRequest } from '@hancrafted/kernel';
+import type { ReplayResult } from '../replay-result.types.ts';
 
 export interface Script {
   readonly script: string;
@@ -17,6 +18,10 @@ export interface ReplayWorld {
   readonly answer?: (task: AgentTask) => Partial<AgentAnswer> | Promise<Partial<AgentAnswer>>;
   readonly run?: (asked: Script) => Partial<CheckRun>;
   readonly problem?: (commit: string, nth: number) => string | undefined;
+  readonly failing?: (task: AgentTask) => Partial<AgentAnswer> | undefined;
+  readonly leftBehind?: string;
+  readonly fileInCommit?: string;
+  readonly gitDies?: boolean;
   readonly missing?: readonly string[];
   readonly blind?: (commit: string, nth: number) => boolean;
   readonly traits?: Partial<AgentTraits>;
@@ -24,7 +29,17 @@ export interface ReplayWorld {
   readonly seed?: MemorySeed;
   readonly skill?: string;
   readonly version?: string;
-  readonly beforeCheck?: (commit: string) => Promise<void>;
+  readonly beforePrepare?: (now: Moment) => Promise<void>;
+  readonly beforeCheck?: (commit: string, now: Moment) => Promise<void> | void;
+  readonly beforeClose?: (commit: string, nth: number) => void;
+  readonly beforeWrite?: (path: string, fs: Fs) => void;
+}
+
+export interface Moment {
+  readonly file: string;
+  readonly text: string;
+  readonly result: () => ReplayResult;
+  readonly sleep: (milliseconds: number) => Promise<void>;
 }
 
 export interface Replayed {
@@ -32,6 +47,7 @@ export interface Replayed {
   readonly out: string;
   readonly err: string;
   readonly tasks: readonly AgentTask[];
+  readonly ran: readonly ProcessRequest[];
   readonly asked: readonly Pick<Script, 'script' | 'commit'>[];
   readonly events: readonly string[];
   readonly commands: readonly (readonly string[])[];

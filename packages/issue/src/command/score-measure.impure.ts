@@ -71,7 +71,12 @@ export async function measured(request: ScoreRequest<NewRunArgs | ContinueArgs>,
   store(request, plan.file, now());
   const cases = plan.set.cases.filter((each) => left.includes(each.id));
   const triage = triageOf(request, plan);
-  const attempt = async ({ ticket }: (typeof cases)[number]) => agentRunOf(await runTriage(triage, ticket));
+  const attempt = async ({ id, ticket }: (typeof cases)[number]): Promise<AgentRun> => {
+    const judged = await runTriage(triage, ticket);
+    const { leftBehind } = judged.answer ?? {};
+    if (leftBehind !== undefined) say(request, `${id}: a copy could not be removed: ${leftBehind}`);
+    return agentRunOf(judged);
+  };
   await runCases({ attempt, width: request.args.parallel, keep, stopped }, cases);
   return now();
 }

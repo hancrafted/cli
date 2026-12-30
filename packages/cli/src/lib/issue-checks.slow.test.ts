@@ -141,6 +141,7 @@ function putSet({ before, after, blob }: { before: string; after: string; blob: 
   const caseOf = (number: number, word: string) => ({
     id: `case-0${number}`,
     bug: number === 1,
+    seen: false,
     repository: 'tools',
     before,
     after,
@@ -172,10 +173,16 @@ afterAll(() => {
   for (const cleanup of cleanups.splice(0).reverse()) cleanup();
 });
 
-interface Check {
-  readonly covers: string;
-  readonly old: { readonly result: string; readonly reasons: readonly string[] };
-  readonly new: { readonly result: string; readonly reasons: readonly string[] };
+interface Graded {
+  readonly result: string;
+  readonly reasons: readonly string[];
+}
+
+interface Agent {
+  readonly evidence?: { readonly check: { readonly covers: string } };
+  readonly check?: { readonly old: Graded; readonly new: Graded };
+  readonly conclusion?: string;
+  readonly problems?: readonly string[];
 }
 
 function scored() {
@@ -184,10 +191,13 @@ function scored() {
   const folder = join(dirname(project), 'data/issue/octocat--tools/scores');
   const file = readdirSync(folder).find((name) => name.endsWith('.json')) ?? '';
   const { results } = JSON.parse(readFileSync(join(folder, file), 'utf8')) as {
-    results: Record<string, { agent: { check?: Check; problems?: readonly string[] } }>;
+    results: Record<string, { agent: Agent }>;
   };
   const checks = Object.entries(results)
-    .map(([id, { agent }]) => [id, agent.check ?? agent.problems] as const)
+    .map(([id, { agent }]) => {
+      const { evidence, check, conclusion, problems } = agent;
+      return [id, { covers: evidence?.check.covers, ...check, conclusion, problems }] as const;
+    })
     .toSorted(([left], [right]) => left.localeCompare(right));
   return { status: run.status, stdout: run.stdout, stderr: run.stderr, checks: Object.fromEntries(checks) };
 }

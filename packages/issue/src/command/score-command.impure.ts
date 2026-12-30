@@ -10,6 +10,7 @@ import { SCORE_USAGE } from './score-args.pure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
 import { askedJev, measured } from './score-measure.impure.ts';
 import { planOf } from './score-plan.impure.ts';
+import { fileToLock, underLock } from './under-lock.impure.ts';
 
 const clean = (_key: string, value: unknown): unknown => (typeof value === 'string' ? printable(value) : value);
 
@@ -33,23 +34,14 @@ async function resultOf(request: ScoreRequest, plan: Plan): Promise<ScoreResult>
   return args.mode === 'jev' ? askedJev(request, plan) : plan.result;
 }
 
-export function failed({ io }: Pick<ScoreRequest, 'io'>, error: unknown, usage = ''): ExitCode {
-  const message = error instanceof Error ? error.message : String(error);
-  const lines = message.split('\n').map((line) => `issue score: ${printable(line)}\n`);
-  io.err(`${lines.join('')}${usage}`);
-  return 2;
-}
-
-export async function score(request: ScoreRequest): Promise<ExitCode> {
-  let plan: Plan;
-  try {
-    plan = await planOf(request);
-  } catch (error) {
-    return failed(request, error, `${SCORE_USAGE}\n`);
-  }
-  try {
-    return report(request, plan, await resultOf(request, plan));
-  } catch (error) {
-    return failed(request, error);
-  }
+export function score(request: ScoreRequest): Promise<ExitCode> {
+  const { args } = request;
+  const changes = args.mode === 'continue' || args.mode === 'jev';
+  return underLock(request, {
+    usage: SCORE_USAGE,
+    stored: changes ? fileToLock(request, args.result) : undefined,
+    starts: args.mode === 'run',
+    plan: () => planOf(request),
+    work: async (plan) => report(request, plan, await resultOf(request, plan)),
+  });
 }

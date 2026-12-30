@@ -1,6 +1,7 @@
 export interface ReplayCase {
   readonly id: string;
   readonly bug: boolean;
+  readonly seen: boolean;
   readonly repository: string;
   readonly before: string;
   readonly after: string;
@@ -14,6 +15,7 @@ export interface ReplayBars {
 }
 
 export interface ReplaySet {
+  readonly notes?: readonly string[];
   readonly prepare: Readonly<Record<string, readonly string[]>>;
   readonly bars: ReplayBars;
   readonly cases: readonly ReplayCase[];
@@ -21,6 +23,7 @@ export interface ReplaySet {
 
 export interface AlreadySolved {
   readonly case: string;
+  readonly script: string;
   readonly reason: string;
   readonly by: string;
 }

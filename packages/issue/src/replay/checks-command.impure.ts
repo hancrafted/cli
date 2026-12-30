@@ -1,6 +1,6 @@
 import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
 import { printable } from '../command/printable.pure.ts';
-import { failed } from '../command/score-command.impure.ts';
+import { fileToLock, underLock } from '../command/under-lock.impure.ts';
 import { barsOf } from './bars.pure.ts';
 import type { ChecksPlan, ChecksRequest } from './checks-command.types.ts';
 import { measuredChecks } from './checks-measure.impure.ts';
@@ -14,7 +14,13 @@ import { hashesThatDiffer } from '../score/differences.pure.ts';
 function report(request: ChecksRequest, plan: ChecksPlan, result: ReplayResult): ExitCode {
   const { io, args, ports } = request;
   const { set, solved, hashes, file } = plan;
-  const scored = { set, solved, result, differs: hashesThatDiffer(result, hashes) };
+  const scored = {
+    set,
+    solved,
+    result,
+    differs: hashesThatDiffer(result, hashes),
+    hashOf: (script: string) => ports.hash.sha256(script),
+  };
   const names = ports.machine.names();
   const text = publicText(replayReport(scored), names);
   const bars = barsOf(scored);
@@ -31,16 +37,14 @@ const resultOf = async (request: ChecksRequest, plan: ChecksPlan): Promise<Repla
   return args.mode === 'rescore' ? plan.result : measuredChecks({ ...request, args }, plan);
 };
 
-export async function scoreChecks(request: ChecksRequest): Promise<ExitCode> {
-  let plan: ChecksPlan;
-  try {
-    plan = await checksPlan(request);
-  } catch (error) {
-    return failed(request, error, `${CHECKS_USAGE}\n`);
-  }
-  try {
-    return report(request, plan, await resultOf(request, plan));
-  } catch (error) {
-    return failed(request, error);
-  }
+export function scoreChecks(request: ChecksRequest): Promise<ExitCode> {
+  const { args } = request;
+  const changes = args.mode === 'continue';
+  return underLock(request, {
+    usage: CHECKS_USAGE,
+    stored: changes ? fileToLock(request, args.result) : undefined,
+    starts: args.mode === 'run',
+    plan: () => checksPlan(request),
+    work: async (plan) => report(request, plan, await resultOf(request, plan)),
+  });
 }
