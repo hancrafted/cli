@@ -1,4 +1,5 @@
 import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
+import { notRunIn } from '../score/agent-run.pure.ts';
 import { hashesThatDiffer } from '../score/differences.pure.ts';
 import { caughtOf, neverMissMet } from '../score/never-miss.pure.ts';
 import { reportOf } from '../score/report.pure.ts';
@@ -19,11 +20,8 @@ function report({ io, args, ports }: ScoreRequest, plan: Plan, result: ScoreResu
   const scores = talliesOf(scored);
   const caught = caughtOf(scored);
   const markdown = `${file.replace(/\.json$/, '')}.md`;
-  io.out(
-    args.json
-      ? `${JSON.stringify({ file, ...result, differs: scored.differs, scores, neverMiss: caught, notScored }, clean)}\n`
-      : text,
-  );
+  const judged = { differs: scored.differs, scores, neverMiss: caught, notScored, notRun: notRunIn(result, set) };
+  io.out(args.json ? `${JSON.stringify({ file, ...result, ...judged }, clean)}\n` : text);
   ports.fs.write(markdown as AbsolutePath, text);
   io.err(`issue score: result ${printable(file)}, report ${printable(markdown)}\n`);
   return barsMet(scores) && neverMissMet(caught) ? 0 : 1;

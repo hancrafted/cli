@@ -22,10 +22,11 @@ export interface Counted {
 
 export interface Caught {
   readonly field: string;
-  readonly values: readonly string[];
+  readonly value: string;
   readonly scorer: Tally['scorer'];
   readonly before: Counted;
   readonly after: Counted;
   readonly removed: readonly Removed[];
+  readonly notRun: readonly string[];
   readonly met: boolean;
 }

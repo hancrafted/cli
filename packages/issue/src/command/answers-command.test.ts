@@ -30,6 +30,15 @@ const answersWorld = (changes: object = {}, tickets: unknown = projectTickets())
 const failingFor = (title: string) => (task: AgentTask) =>
   ticketIn(task).title === title ? { exitCode: 1 } : byTheRules(task);
 
+const naming =
+  (priorities: Readonly<Record<string, string>>) =>
+  (task: AgentTask): { readonly output: string } => {
+    const quote = ticketIn(task).title;
+    const choice = (value: string) => [{ value, reason: 'r', quote }];
+    const priority = choice(priorities[quote.replace('Report ', '')] ?? 'P3');
+    return { output: JSON.stringify({ fields: { priority, team: choice('vans') } }) };
+  };
+
 type Actual = Awaited<ReturnType<typeof inProject>>;
 
 function storedIn({ ports }: Actual): { readonly file: string; readonly text: string } {
@@ -63,7 +72,7 @@ describe('success cases', () => {
       expect.arrayContaining([
         '| priority (P1) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 0 | 0 | yes |',
         '| priority (P1) | keyword rule | 0 of 1 | 0 of 1 | 1 | 1 | 1 | 1 | no |',
-        '- REQ-1 priority: false alarm, expected P3, named P1. Keyword rule.',
+        '- REQ-1 priority (P1): false alarm, expected P3, named P1. Keyword rule.',
       ]),
     ]);
   });
@@ -100,11 +109,116 @@ describe('failure cases', () => {
   it('lists an urgent ticket that was named less urgent, with reason and quote, and exits 1', async () => {
     // ARRANGE
     const answers = { ...ANSWERS, 'REQ-2': by('P1', 'vans') };
-    const expected = '- REQ-2 priority: missed, expected P1, named P2. Reason: it is P2; quote: "Report REQ-2"';
+    const expected = '- REQ-2 priority (P1): missed, expected P1, named P2. Reason: it is P2; quote: "Report REQ-2"';
     // ACT
     const actual = await inProject(answersWorld({ answers }));
     // ASSERT
     expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining([expected])]);
+  });
+
+  it('counts a P1 that is called P2 as missed when both must not be missed, and counts each value', async () => {
+    // ARRANGE
+    const neverMiss = { priority: ['P1', 'P2'] };
+    const world = answersWorld({
+      neverMiss,
+      answers: { ...ANSWERS, 'REQ-2': by('P1', 'vans'), 'REQ-1': by('P2', 'vans') },
+    });
+    const said = { 'REQ-1': 'P2', 'REQ-2': 'P2', 'REQ-3': 'P1' };
+    const expected = [
+      '| priority (P1) | agent | 1 of 2 | 1 of 2 | 1 | 1 | 0 | 0 | no |',
+      '| priority (P2) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 1 | 1 | yes |',
+      '- REQ-2 priority (P1): missed, expected P1, named P2. Reason: r; quote: "Report REQ-2"',
+      '- REQ-2 priority (P2): false alarm, expected P1, named P2. Reason: r; quote: "Report REQ-2"',
+    ];
+    // ACT
+    const actual = await inProject({ ...world, answer: naming(said) });
+    // ASSERT
+    expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+  });
+
+  it('counts a ticket that expects two values as missed for the one that is not named', async () => {
+    // ARRANGE
+    const config = projectConfig();
+    const team = { ...config.fields.team, choose: 'some-or-none' };
+    const world = answersWorld({
+      neverMiss: { team: ['bakehouse', 'vans'] },
+      answers: { 'REQ-3': { by: 'x', expected: { team: ['bakehouse', 'vans'] } } },
+    });
+    const expected = [
+      '| team (bakehouse) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 0 | 0 | yes |',
+      '| team (vans) | agent | 0 of 1 | 0 of 1 | 1 | 1 | 0 | 0 | no |',
+      '- REQ-3 team (vans): missed, expected bakehouse, vans, named bakehouse. Reason: it is bakehouse; quote: "Report REQ-3"',
+    ];
+    // ACT
+    const actual = await inProject({ ...world, config: { ...config, fields: { ...config.fields, team } } });
+    // ASSERT
+    expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+  });
+
+  it('does not meet the bar when no ticket expects one of the values that must not be missed', async () => {
+    // ARRANGE
+    const world = answersWorld({ neverMiss: { priority: ['P1', 'P2'] }, answers: { 'REQ-3': by('P1', 'bakehouse') } });
+    const expected = [
+      '| priority (P1) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 0 | 0 | yes |',
+      '| priority (P2) | agent | 0 of 0 | 0 of 0 | 0 | 0 | 0 | 0 | nothing to catch |',
+    ];
+    // ACT
+    const actual = await inProject(world);
+    // ASSERT
+    expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+  });
+
+  it('names the tickets that a partial run left out, and never says that there was nothing to catch', async () => {
+    // ARRANGE
+    const tickets = [...projectTickets(), projectTicket('a|b', 'The oven is warm.')];
+    const answers = { ...ANSWERS, 'a|b': by('P1', 'bakehouse') };
+    const world = { ...answersWorld({ answers }, tickets), argv: [...SCORE, '--only', 'REQ-1'] };
+    const expected = [
+      'Not run: REQ-2, REQ-3, a|b.',
+      '| priority (P1) | agent | 0 of 0 | 0 of 0 | 0 | 0 | 0 | 0 | not run: REQ-3, a\\|b |',
+    ];
+    // ACT
+    const actual = await inProject(world);
+    const json = JSON.parse((await inProject({ ...world, argv: [...world.argv, '--json'] })).out);
+    // ASSERT
+    expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+    expect([json.notRun, json.neverMiss[0].notRun]).toEqual([
+      ['REQ-2', 'REQ-3', 'a|b'],
+      ['REQ-3', 'a|b'],
+    ]);
+  });
+
+  it.each([
+    { id: 'REQ-3', value: 'P3', notRun: 'REQ-3' },
+    { id: 'REQ-2', value: 'P1', notRun: 'REQ-2, REQ-3' },
+  ])('names $id that did not run when a correction says that it is $value', async ({ id, value, notRun }) => {
+    // ARRANGE
+    const { files, ...world } = answersWorld();
+    const corrections = [
+      { case: id, field: 'priority', expected: { must: [value], may: [value] }, reason: 'r', by: 'Kim' },
+    ];
+    const changed = { ...files, [`${PROJECT}/labels/corrections.json`]: JSON.stringify(corrections) };
+    // ACT
+    const actual = await inProject({ ...world, files: changed, argv: [...SCORE, '--only', 'REQ-1'] });
+    // ASSERT
+    expect(actual.out).toContain(`| priority (P1) | agent | 0 of 0 | 0 of 0 | 0 | 0 | 0 | 0 | not run: ${notRun} |`);
+  });
+
+  it('names the tickets that never started after 3 failures in a row', async () => {
+    // ARRANGE
+    const ids = ['A', 'B', 'C', 'D', 'E'];
+    const tickets = ids.map((id) => projectTicket(id, 'The oven is warm.'));
+    const answers = Object.fromEntries(ids.map((id) => [id, by('P1', 'bakehouse')]));
+    const world = { ...answersWorld({ answers }, tickets), argv: [...SCORE, '--parallel', '1'] };
+    const expected = [
+      'Not run: D, E.',
+      '| priority (P1) | agent | 0 of 5 | 0 of 5 | 5 | 5 | 0 | 0 | not run: D, E |',
+      '- E priority (P1): missed, expected P1, not triaged: not run',
+    ];
+    // ACT
+    const actual = await inProject({ ...world, answer: () => ({ exitCode: 1 }) });
+    // ASSERT
+    expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
   });
 
   it('names each ticket of the file that has no answer', async () => {
@@ -140,7 +254,7 @@ describe('failure cases', () => {
     const actual = await inProject({ argv: rescoring(file), files: changed });
     // ASSERT
     expect(actual.out).toContain('| priority (P1) | agent | 1 of 2 | 1 of 2 | 1 | 1 |');
-    expect(actual.out).toContain('- REQ-2 priority: missed, expected P1, named P2.');
+    expect(actual.out).toContain('- REQ-2 priority (P1): missed, expected P1, named P2.');
     expect(actual.out).not.toContain('removed by a correction');
   });
 
@@ -273,6 +387,15 @@ describe('failure cases', () => {
     expect(JSON.parse(storedIn(actual).text).columns).toEqual(expected);
   });
 
+  it('has one row for a value that neverMiss names twice', async () => {
+    // ARRANGE
+    const row = '| priority (P1) | agent |';
+    // ACT
+    const actual = await inProject(answersWorld({ neverMiss: { priority: ['P1', 'P1'] } }));
+    // ASSERT
+    expect(linesOf(actual.out).filter((line) => line.startsWith(row))).toHaveLength(1);
+  });
+
   it('names both files when the set folder holds neither', async () => {
     // ARRANGE
     const files = { [`${PROJECT}/labels/tickets.json`]: '[]' };
@@ -328,7 +451,8 @@ describe('failure cases', () => {
 
   it('counts an urgent ticket whose run failed as missed', async () => {
     // ARRANGE
-    const expected = '- REQ-3 priority: missed, expected P1, not triaged: run the agent: the agent ended with code 1';
+    const expected =
+      '- REQ-3 priority (P1): missed, expected P1, not triaged: run the agent: the agent ended with code 1';
     // ACT
     const actual = await inProject({ ...answersWorld(), answer: failingFor('Report REQ-3') });
     // ASSERT
@@ -388,6 +512,11 @@ describe('failure cases', () => {
       { neverMiss: { colour: ['red'] } },
       'answers.json.neverMiss.colour: the config has no field "colour"',
     ],
+    [
+      'a field of neverMiss without a value, because then no ticket could be missed',
+      { neverMiss: { priority: [] } },
+      'answers.json.neverMiss.priority: must not be empty',
+    ],
     ['no bar at all', { neverMiss: {} }, 'answers.json: names no bar: add "neverMiss" or "bars"'],
     ['no answer at all', { answers: {} }, 'answers.json.answers: must not be empty'],
     [
@@ -445,7 +574,7 @@ describe('edge cases', () => {
     ];
     const expected = [
       '| priority (P1) | agent | 1 of 2 | 1 of 1 | 1 | 0 | 0 | 0 | yes |',
-      '- REQ-2 priority: miss removed by a correction of Kim: it was calm; expected P1, named P2. Reason: it is P2; quote: "Report REQ-2"',
+      '- REQ-2 priority (P1): miss removed by a correction of Kim: it was calm; expected P1, named P2. Reason: it is P2; quote: "Report REQ-2"',
     ];
     const world = { files: { ...files, [`${PROJECT}/labels/corrections.json`]: JSON.stringify(corrections) } };
     // ACT

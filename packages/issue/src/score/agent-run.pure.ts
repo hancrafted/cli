@@ -1,7 +1,7 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import { modelAnswered } from '../triage/judge-run.pure.ts';
 import type { JudgedRun } from '../triage/run-triage.types.ts';
-import type { AgentRun, CaseRun, JevAnswers, JevRun, Measured, ScoreResult } from './score.types.ts';
+import type { AgentRun, CaseRun, JevAnswers, JevRun, Measured, ScoreResult, ScoreSet } from './score.types.ts';
 
 function runFailed(answer: AgentAnswer | undefined): boolean {
   if (answer === undefined || modelAnswered(answer) === false) return true;
@@ -34,5 +34,8 @@ export function caseRunAfter(before: CaseRun | undefined, agent: AgentRun): Case
   return before === undefined ? { agent } : { agent, earlier: [...(before.earlier ?? []), before.agent] };
 }
 
-export const leftIn = (result: ScoreResult): readonly string[] =>
+export const leftIn = (result: Pick<ScoreResult, 'selected' | 'results'>): readonly string[] =>
   result.selected.filter((id) => !hasAnswer(caseRunOf(result, id)));
+
+export const notRunIn = (result: Results, { cases }: Pick<ScoreSet, 'cases'>): readonly string[] =>
+  cases.map(({ id }) => id).filter((id) => caseRunOf(result, id) === undefined);

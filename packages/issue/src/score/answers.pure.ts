@@ -73,6 +73,9 @@ function declaredProblems({ neverMiss = {}, bars = {}, keywords = {} }: Answers,
   }
   const wordsFor = Object.fromEntries(Object.entries(keywords).map(([name, values]) => [name, Object.keys(values)]));
   return [
+    ...Object.entries(neverMiss)
+      .filter(([, values]) => values.length === 0)
+      .map(([name]) => `${ANSWERS_FILE}.neverMiss.${name}: must not be empty`),
     ...valueProblems(neverMiss, `${ANSWERS_FILE}.neverMiss`, config),
     ...valueProblems(wordsFor, `${ANSWERS_FILE}.keywords`, config),
     ...Object.keys(bars)

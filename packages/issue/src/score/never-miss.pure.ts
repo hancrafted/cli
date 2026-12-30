@@ -1,5 +1,5 @@
 import type { Choice } from '../triage/proposal.types.ts';
-import { caseRunOf } from './agent-run.pure.ts';
+import { caseRunOf, notRunIn } from './agent-run.pure.ts';
 import { corrected } from './expected.pure.ts';
 import { keywordLabels } from './keyword.pure.ts';
 import type { Caught, Counted, Removed, Wrong } from './never-miss.types.ts';
@@ -9,10 +9,8 @@ import type { Scored } from './tally.types.ts';
 
 interface Watched {
   readonly field: string;
-  readonly values: readonly string[];
+  readonly value: string;
 }
-
-const holds = ({ values }: Watched, named: readonly string[]): boolean => named.some((each) => values.includes(each));
 
 type Said = Pick<Wrong, 'named' | 'reason' | 'quote' | 'problem'>;
 
@@ -34,10 +32,10 @@ function agentSaid(scored: Scored, field: string, each: ScoreCase): Said {
   return choicesSaid(run.proposal.fields[field] ?? []);
 }
 
-function countedIn(watched: Watched, said: readonly Wrong[]): Counted {
-  const wanted = said.filter((each) => holds(watched, each.expected));
-  const missed = wanted.filter((each) => !holds(watched, each.named));
-  const falseAlarms = said.filter((each) => !holds(watched, each.expected) && holds(watched, each.named));
+function countedIn({ value }: Watched, said: readonly Wrong[]): Counted {
+  const wanted = said.filter(({ expected }) => expected.includes(value));
+  const missed = wanted.filter(({ named }) => !named.includes(value));
+  const falseAlarms = said.filter(({ expected, named }) => !expected.includes(value) && named.includes(value));
   return { caught: wanted.length - missed.length, outOf: wanted.length, missed, falseAlarms };
 }
 
@@ -50,6 +48,14 @@ function removedFrom(scored: Scored, field: string, { before, after }: Pick<Caug
         .filter((correction) => correction.case === wrong.id && correction.field === field)
         .map(({ reason, by }) => ({ ...wrong, correction: { reason, by } })),
     );
+}
+
+function notRunFor(scored: Scored, { field, value }: Watched): readonly string[] {
+  const { set, result, corrections } = scored;
+  const wanted = [...set.cases, ...corrected(set.cases, corrections)].filter((each) =>
+    each.expected[field]?.must.includes(value),
+  );
+  return notRunIn(result, set).filter((id) => wanted.some((each) => each.id === id));
 }
 
 function caughtBy(scored: Scored, watched: Watched, scorer: Caught['scorer']): Caught {
@@ -68,12 +74,15 @@ function caughtBy(scored: Scored, watched: Watched, scorer: Caught['scorer']): C
   const counts = { before: counted(cases), after: counted(corrected(cases, scored.corrections)) };
   const { outOf, missed } = counts.after;
   const met = isJudged(scored) && outOf > 0 && missed.length === 0;
-  return { ...watched, scorer, ...counts, removed: removedFrom(scored, field, counts), met };
+  const removed = removedFrom(scored, field, counts);
+  return { ...watched, scorer, ...counts, removed, notRun: notRunFor(scored, watched), met };
 }
 
 export const caughtOf = (scored: Scored): readonly Caught[] =>
   Object.entries(scored.neverMiss ?? {}).flatMap(([field, values]) =>
-    (['agent', 'keyword rule'] as const).map((scorer) => caughtBy(scored, { field, values }, scorer)),
+    [...new Set(values)].flatMap((value) =>
+      (['agent', 'keyword rule'] as const).map((scorer) => caughtBy(scored, { field, value }, scorer)),
+    ),
   );
 
 export const neverMissMet = (caught: readonly Caught[]): boolean =>

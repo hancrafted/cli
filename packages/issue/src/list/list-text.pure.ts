@@ -1,6 +1,7 @@
 import { printable } from '../command/printable.pure.ts';
 import { BY_HAND } from './rows.pure.ts';
 import type { LeftOut } from '../score/score.types.ts';
+import { tableCell } from '../text/table-cell.pure.ts';
 import type { Printed, Row } from './list.types.ts';
 
 const NOT_TRIAGED = 'not triaged';
@@ -14,8 +15,6 @@ function cellsOf(row: Row, list: readonly string[]): readonly string[] {
   if ('problem' in row) return [id, title, ...list.map(() => NOT_TRIAGED), row.problem, BY_HAND];
   return [id, title, ...list.map((name) => (row.values[name] ?? []).join(', ')), row.reason, row.next];
 }
-
-const tableCell = (text: string): string => printable(text).replaceAll('\\', '\\\\').replaceAll('|', '\\|');
 
 const tableLine = (cells: readonly string[]): string => `| ${cells.map(tableCell).join(' | ')} |`;
 
