@@ -49,9 +49,10 @@ function seenIn(run: AgentRun | undefined, columns: readonly Column[]): Seen {
   return { values: Object.fromEntries(values) };
 }
 
-const absentFrom = ({ leftOut = [] }: ScoreResult, id: string, name: 'first' | 'second'): Seen => ({
-  absent: leftOut.find((each) => each.id === id)?.reason ?? `not in the ${name} result`,
-});
+function absentFrom({ leftOut = [], notSelected = [] }: ScoreResult, id: string, name: 'first' | 'second'): Seen {
+  if (notSelected.includes(id)) return { absent: 'not run, because --only left it out' };
+  return { absent: leftOut.find((each) => each.id === id)?.reason ?? `not in the ${name} result` };
+}
 
 function rankOf({ before, after }: Shift, column: Column | undefined): number {
   const seen = [before, after].find((each) => 'values' in each);
@@ -83,7 +84,9 @@ function shiftsBetween(first: ScoreResult, second: ScoreResult, columns: readonl
       }))
       .toSorted((left, right) => rankOf(left, columns[0]) - rankOf(right, columns[0]));
   const leftOut = [first, second].flatMap((result) => result.leftOut ?? []).map(({ id }) => id);
+  const notSelected = [first, second].flatMap((result) => result.notSelected ?? []);
   return {
+    inNeither: [...new Set(notSelected)].filter((id) => !inFirst.has(id) && !inSecond.has(id)),
     leftOut: shifted([...new Set(leftOut)].filter((id) => !inFirst.has(id) && !inSecond.has(id))),
     appeared: shifted(second.selected.filter((id) => !inFirst.has(id))),
     disappeared: shifted(first.selected.filter((id) => !inSecond.has(id))),

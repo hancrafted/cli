@@ -6,11 +6,13 @@ import type { ProjectWorld } from './testing/project-world.types.ts';
 
 const LISTS = '/data/issue/local--shop/lists' as AbsolutePath;
 
+const SCORES = '/data/issue/local--shop/scores' as AbsolutePath;
+
 type Actual = Awaited<ReturnType<typeof inProject>>;
 
-function storedBy({ ports }: Actual): string {
-  const [entry] = ports.fs.list(LISTS) ?? [];
-  const read = ports.fs.read(`${LISTS}/${entry?.name}` as AbsolutePath);
+function storedBy({ ports }: Actual, folder = LISTS): string {
+  const [entry] = ports.fs.list(folder) ?? [];
+  const read = ports.fs.read(`${folder}/${entry?.name}` as AbsolutePath);
   return read.kind === 'text' ? read.text : '';
 }
 
@@ -20,7 +22,7 @@ function withRule(rule: string) {
   return { ...config, fields: { ...config.fields, priority } };
 }
 
-const LIST = ['triage', '--all', '--tickets', 'tickets.json', '--model', 'm'];
+const LIST = ['triage', '--all', '--tickets', 'tickets.json', '--model', 'm', '--effort', 'high'];
 
 const listed = (world: ProjectWorld = {}) => inProject({ argv: LIST, ...world });
 
@@ -31,6 +33,23 @@ const varying = (task: AgentTask) => {
   const choice = (value: string) => [{ value, reason: 'x', quote: ticketIn(task).title }];
   return { output: JSON.stringify({ fields: { priority: choice('P2'), team: choice('vans') } }) };
 };
+
+const comparing = (before: string, after: string, ...extra: string[]) =>
+  inProject({
+    argv: ['compare', 'before.json', 'after.json', ...extra],
+    files: { '/shop/before.json': before, '/shop/after.json': after },
+  });
+
+const changedIn = (text: string, changes: object): string => JSON.stringify({ ...JSON.parse(text), ...changes });
+
+async function scoredOnly(...ids: readonly string[]): Promise<string> {
+  const expected = { by: 'x', expected: { priority: 'P1' } };
+  const answers = Object.fromEntries(['REQ-1', 'REQ-2', 'REQ-3'].map((id) => [id, expected]));
+  const set = { tickets: '/shop/tickets.json', neverMiss: { priority: ['P1'] }, answers };
+  const only = ids.length === 0 ? [] : ['--only', ids.join(',')];
+  const argv = ['score', 'labels', '--set', '/out', '--model', 'm', ...only];
+  return storedBy(await inProject({ argv, files: { '/out/answers.json': JSON.stringify(set) } }), SCORES);
+}
 
 async function compared(second: Actual, first: Actual, ...extra: string[]) {
   const files = { '/shop/before.json': storedBy(first), '/shop/after.json': storedBy(second) };
@@ -178,6 +197,22 @@ describe('failure cases', () => {
     expect(actual.out.split('\n')).toContain(expected);
   });
 
+  it('says that an unnamed effort is unknown, so that no change is called variation', async () => {
+    // ARRANGE
+    const argv = LIST.slice(0, 6);
+    const first = await listed({ argv });
+    const second = await listed({ argv, answer: varying });
+    const expected = [
+      '- model: same',
+      '- effort: unknown',
+      'No change is called variation, because the runs do not name their effort.',
+    ];
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect(actual.out.split('\n')).toEqual(expect.arrayContaining(expected));
+  });
+
   it('does not blame the unnamed model for a change when the rules differ too', async () => {
     // ARRANGE
     const argv = LIST.slice(0, 4);
@@ -190,16 +225,94 @@ describe('failure cases', () => {
     expect(actual.out).not.toContain('variation');
   });
 
-  it('says that the default model is unknown, so that no change is called variation', async () => {
+  it('says that an unnamed model and effort are unknown, so that no change is called variation', async () => {
     // ARRANGE
     const argv = LIST.slice(0, 4);
     const first = await listed({ argv });
     const second = await listed({ argv, answer: varying });
-    const expected = ['- model: unknown', 'No change is called variation, because the model of the runs is not named.'];
+    const expected = [
+      '- model: unknown',
+      '- effort: unknown',
+      'No change is called variation, because the runs do not name their model and effort.',
+    ];
     // ACT
     const actual = await compared(second, first);
     // ASSERT
     expect(actual.out.split('\n')).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('says that both scores are partial, names the tickets that ran in neither, and exits 1', async () => {
+    // ARRANGE
+    const stored = await scoredOnly('REQ-2');
+    const expected = [
+      'The first result is partial: --only left out REQ-1, REQ-3.',
+      'The second result is partial: --only left out REQ-1, REQ-3.',
+      '## In neither result',
+      '- REQ-1',
+      '- REQ-3',
+    ];
+    // ACT
+    const actual = await comparing(stored, stored);
+    const json = await comparing(stored, stored, '--json');
+    // ASSERT
+    expect([actual.code, actual.out.split('\n')]).toEqual([1, expect.arrayContaining(expected)]);
+    expect([json.code, JSON.parse(json.out).inNeither]).toEqual([1, ['REQ-1', 'REQ-3']]);
+  });
+
+  it('says which of two scores is partial, and why its ticket is not in it', async () => {
+    // ARRANGE
+    const [whole, partial] = [await scoredOnly(), await scoredOnly('REQ-1', 'REQ-2')];
+    const expected = [
+      'The second result is partial: --only left out REQ-3.',
+      '- REQ-3: priority P1, team bakehouse -> not run, because --only left it out',
+    ];
+    // ACT
+    const actual = await comparing(whole, partial);
+    // ASSERT
+    expect([actual.code, actual.out.split('\n')]).toEqual([1, expect.arrayContaining(expected)]);
+    expect(actual.out).not.toContain('The first result is');
+  });
+
+  it('exits 0 for two whole scores without a change', async () => {
+    // ARRANGE
+    const whole = await scoredOnly();
+    // ACT
+    const actual = await comparing(whole, whole);
+    // ASSERT
+    expect([actual.code, actual.out.includes('partial')]).toEqual([0, false]);
+  });
+
+  it('says that a result is incomplete, and names each ticket without an answer', async () => {
+    // ARRANGE
+    const first = await listed();
+    const second = await listed({ answer: failingFor('Report REQ-3') });
+    const expected = 'The second result is incomplete: no answer for REQ-3.';
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect([actual.code, actual.out.split('\n')]).toEqual([1, expect.arrayContaining([expected])]);
+  });
+
+  it('does not take a result for whole that does not store what --only left out', async () => {
+    // ARRANGE
+    const whole = await scoredOnly();
+    const expected = 'The first result does not store whether --only left out a ticket.';
+    // ACT
+    const actual = await comparing(changedIn(whole, { notSelected: undefined }), whole);
+    // ASSERT
+    expect([actual.code, actual.out.split('\n')]).toEqual([1, expect.arrayContaining([expected])]);
+  });
+
+  it('says that a stand-in answered instead of blaming the agent for a change', async () => {
+    // ARRANGE
+    const standIn = { standIn: true };
+    const [first, second] = [await listed(), await listed({ answer: varying })].map((each) => storedBy(each));
+    const expected = "A stand-in answered in both results, so no change is the agent's own variation.";
+    // ACT
+    const actual = await comparing(changedIn(first ?? '', standIn), changedIn(second ?? '', standIn));
+    // ASSERT
+    expect(actual.out.split('\n')).toEqual(expect.arrayContaining(['- standIn: same', expected]));
+    expect(actual.out).not.toContain('Nothing that the agent read or ran differs');
   });
 
   it.each([

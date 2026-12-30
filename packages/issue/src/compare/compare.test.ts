@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentRun, ScoreResult } from '../score/score.types.ts';
-import { compareResults } from './compare.pure.ts';
+import { compareResults, isIncomplete } from './compare.pure.ts';
 
 const run = (priority: readonly string[], reason = 'r'): AgentRun => ({
   kind: 'proposed',
@@ -18,7 +18,7 @@ const result = (runs: Runs, changes: Partial<ScoreResult> = {}): ScoreResult => 
   agent: 'copilot',
   standIn: false,
   model: 'm',
-  effort: null,
+  effort: 'high',
   codeAt: 'abc',
   source: '/shop/tickets.json',
   rules: {},
@@ -28,6 +28,7 @@ const result = (runs: Runs, changes: Partial<ScoreResult> = {}): ScoreResult => 
   ],
   ticketHashes: Object.fromEntries(Object.keys(runs).map((id) => [id, `text of ${id}`])),
   selected: Object.keys(runs),
+  notSelected: [],
   complete: true,
   results: Object.fromEntries(Object.entries(runs).map(([id, agent]) => [id, { agent }])),
   ...changes,
@@ -80,7 +81,7 @@ describe('success cases', () => {
     ['set', { hashes: { ...HASHES, set: 't' } }],
     ['standIn', { standIn: true }],
     ['model', { model: 'n' }],
-    ['effort', { effort: 'high' }],
+    ['effort', { effort: 'low' }],
     ['agent', { agent: 'claude' as const }],
     ['code', { codeAt: 'def' }],
     ['hancrafted', { hancrafted: '1.0.1' }],
@@ -235,6 +236,7 @@ describe('edge cases', () => {
     ['a result does not store what the agent read', { ticketHashes: undefined }],
     ['the message differs', { hashes: { ...HASHES, message: 'n' } }],
     ['the agent was a stand-in in one run', { standIn: true }],
+    ['only one run names its effort', { effort: null }],
   ])('counts nothing as variation when %s', (_name, changes) => {
     // ARRANGE
     const [before, after] = CHANGED;
@@ -244,14 +246,64 @@ describe('edge cases', () => {
     expect(variation).toBe(0);
   });
 
-  it('does not know whether two runs with the default model had the same one, so nothing is variation', () => {
+  it.each([
+    ['model', { model: 'default' }],
+    ['effort', { effort: null }],
+  ] as const)(
+    'does not know whether two runs that name no %s had the same, so nothing is variation',
+    (name, unnamed) => {
+      // ARRANGE
+      const [before, after] = CHANGED;
+      // ACT
+      const { basis, variation } = compared(result(before, unnamed), result(after, unnamed));
+      // ASSERT
+      expect([basis, variation]).toEqual([{ ...SAME, [name]: 'unknown' }, 0]);
+    },
+  );
+
+  it('calls no change the variation of an agent when a stand-in answered in both runs', () => {
     // ARRANGE
     const [before, after] = CHANGED;
-    const model = 'default';
+    const standIn = true;
     // ACT
-    const { basis, variation } = compared(result(before, { model }), result(after, { model }));
+    const { basis, variation, coverage } = compared(result(before, { standIn }), result(after, { standIn }));
     // ASSERT
-    expect([basis.model, variation]).toEqual(['unknown', 0]);
+    expect([basis, variation]).toEqual([SAME, 0]);
+    expect([coverage.first.standIn, coverage.second.standIn]).toEqual([true, true]);
+  });
+
+  it('says for each result what it did not run, and names the tickets that are in neither', () => {
+    // ARRANGE
+    const first = result({ a: run(['P1']) }, { notSelected: ['b', 'c'] });
+    const second = result({ b: failed }, { selected: ['b', 'd'], notSelected: ['a', 'c'] });
+    const absent = 'not run, because --only left it out';
+    // ACT
+    const actual = compared(first, second);
+    // ASSERT
+    expect(actual).toMatchObject({
+      coverage: {
+        first: { notSelected: ['b', 'c'], withoutAnswer: [] },
+        second: { notSelected: ['a', 'c'], withoutAnswer: ['b', 'd'] },
+      },
+      inNeither: ['c'],
+      disappeared: [{ id: 'a', after: { absent } }],
+      appeared: [{ id: 'b', before: { absent } }, { id: 'd' }],
+    });
+  });
+
+  it.each([
+    ['both are whole', [{}, {}], false],
+    ['the first is partial', [{ notSelected: ['z'] }, {}], true],
+    ['the second is partial', [{}, { notSelected: ['z'] }], true],
+    ['the second does not store whether it is partial', [{}, { notSelected: undefined }], true],
+    ['the second did not run a ticket', [{}, { selected: ['a', 'b'] }], true],
+  ] as const)('knows whether something is missing when %s', (_name, [inFirst, inSecond], expected) => {
+    // ARRANGE
+    const runs = { a: run(['P1']) };
+    // ACT
+    const actual = isIncomplete(compared(result(runs, inFirst), result(runs, inSecond)));
+    // ASSERT
+    expect(actual).toBe(expected);
   });
 
   it('takes the same values in another order for no change', () => {

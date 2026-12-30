@@ -47,6 +47,12 @@ export interface RuleChange {
   readonly moved: readonly MovedRule[];
 }
 
+export interface Coverage {
+  readonly notSelected: readonly string[] | 'not stored';
+  readonly withoutAnswer: readonly string[];
+  readonly standIn: boolean;
+}
+
 export interface TicketComparison {
   readonly otherText: readonly string[];
   readonly changed: readonly Change[];
@@ -54,6 +60,7 @@ export interface TicketComparison {
   readonly appeared: readonly Shift[];
   readonly disappeared: readonly Shift[];
   readonly leftOut: readonly Shift[];
+  readonly inNeither: readonly string[];
   readonly failedInFirst: readonly Shift[];
   readonly failedInSecond: readonly Shift[];
   readonly failedInBoth: readonly Shift[];
@@ -61,6 +68,7 @@ export interface TicketComparison {
 
 export interface Comparison extends TicketComparison {
   readonly basis: Readonly<Record<Basis, Sameness>>;
+  readonly coverage: { readonly first: Coverage; readonly second: Coverage };
   readonly variation: number;
   readonly rules: readonly RuleChange[] | 'not stored';
 }

@@ -6,6 +6,7 @@ import type { Listed, Printed } from '../list/list.types.ts';
 import { rowsOf } from '../list/rows.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
+import { leftIn } from '../score/agent-run.pure.ts';
 import { columnsOf, DEFAULT_MODEL, readingText, rulesOf, ticketHashesOf } from '../score/basis-of-result.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
@@ -104,12 +105,12 @@ function keeperOf(request: ListRequest, work: Work, made: ReturnType<typeof meas
   const read = { ticketHashes: ticketHashesOf(request.ports.hash, work.cases), leftOut: work.leftOut };
   const store = (): void => {
     const results = Object.fromEntries([...runs].map(([id, agent]) => [id, { agent }]));
-    const complete = selected.every((id) => runs.has(id) && runs.get(id)?.kind !== 'run-failed');
     writeResult(request.ports.fs, file, {
       ...made,
       ...read,
       selected,
-      complete,
+      notSelected: [],
+      complete: leftIn({ selected, results }).length === 0,
       results,
     } satisfies ScoreResult);
   };

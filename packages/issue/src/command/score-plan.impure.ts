@@ -128,6 +128,7 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
     source: basis.folder,
     ...readBy(request, basis, selected),
     selected,
+    notSelected: basis.set.cases.map(({ id }) => id).filter((id) => !selected.includes(id)),
     complete: false,
     results: {},
   };

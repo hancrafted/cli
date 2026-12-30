@@ -63,7 +63,7 @@ export async function inProject(world: ProjectWorld = {}) {
     startedAt: Date.parse('2026-12-30T10:00:00Z'),
     respond: ({ args }) => ({ code: 0, stdout: gitAnswer(args, world), stderr: '', milliseconds: 1 }),
   });
-  const agentHarness = memoryAgentHarness({ run: world.answer ?? byTheRules });
+  const agentHarness = memoryAgentHarness({ traits: { efforts: ['high'] }, run: world.answer ?? byTheRules });
   const told = { out: '', err: '' };
   const io: Io = {
     out: (text) => void (told.out += text),

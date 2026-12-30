@@ -103,6 +103,7 @@ export interface ScoreResult {
   readonly ticketHashes?: Readonly<Record<string, string>>;
   readonly leftOut?: readonly LeftOut[];
   readonly selected: readonly string[];
+  readonly notSelected?: readonly string[];
   readonly complete: boolean;
   readonly results: Readonly<Record<string, CaseRun>>;
   readonly jev?: JevAnswers;

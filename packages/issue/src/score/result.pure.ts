@@ -57,6 +57,7 @@ const resultShape = objectOf({
   },
   optional: {
     source: filledText,
+    notSelected: texts,
     rules: mapOf(texts),
     columns: listOf(objectOf({ required: { field: anyText, values: texts } })),
     ticketHashes: mapOf(filledText),
