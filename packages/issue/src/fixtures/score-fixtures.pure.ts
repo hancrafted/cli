@@ -5,9 +5,16 @@ import { waitingTicket } from './triage-fixtures.pure.ts';
 const exactly = (...values: string[]): Expectation => ({ must: values, may: values });
 
 function scoreCase(number: number, title: string, { type, domain }: Expected): ScoreCase {
+  const { ownComments: _, ...ticket } = waitingTicket({
+    id: String(number),
+    title,
+    body: `Body of ${title}.`,
+    author: 'maintainer',
+    comments: [],
+  });
   return {
     id: `case-0${number}`,
-    ticket: waitingTicket({ id: String(number), title, body: `Body of ${title}.`, author: 'maintainer', comments: [] }),
+    ticket,
     expected: { type: exactly(type), domain },
     source: { url: `https://github.com/octocat/tools/issues/${number}0`, commits: ['abc1234'] },
   };

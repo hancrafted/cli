@@ -7,6 +7,7 @@ import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
 import type { AgentRun, CaseRun, JevAnswers, JevRun, ScoreResult } from '../score/score.types.ts';
 import { casesOf } from '../score/tally.pure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
+import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
 import { printable } from './printable.pure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
@@ -36,6 +37,7 @@ function triageOf(request: ScoreRequest, { config, set, result }: Plan): TriageR
     commit: set.codeAt,
     agent,
     model,
+    timeoutMilliseconds: LIMIT_MILLISECONDS,
     ...(effort === null ? {} : { effort }),
   };
 }

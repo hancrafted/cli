@@ -1,26 +1,27 @@
-import type { AgentTask, AssetId } from '@hancrafted/kernel';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { AgentTask, Assets, AssetId } from '@hancrafted/kernel';
+import type { TicketText } from '../ticket/ticket.types.ts';
 import { judgeRun } from './judge-run.pure.ts';
 import { triageMessage } from './message.pure.ts';
-import type { Triaged, TriageRun } from './run-triage.types.ts';
+import type { JudgedRun, TriageRun } from './run-triage.types.ts';
+import { LIMIT_MINUTES } from './time-limit.pure.ts';
 
-const LIMIT_MINUTES = 10;
+const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
 
-export const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
+export const skillText = (assets: Assets): string => assets.text(SKILL_ASSET);
 
-function taskOf({ assets, config, cwd, commit, agent, model, effort }: TriageRun, ticket: Ticket): AgentTask {
-  const skill = assets.text(SKILL_ASSET);
+function taskOf(run: TriageRun, ticket: TicketText): AgentTask {
+  const { assets, config, cwd, commit, agent, model, effort } = run;
   return {
     agent,
     place: { kind: 'isolated', repository: cwd, commit },
-    message: triageMessage({ skill, fields: config.fields, ticket }),
-    timeoutMilliseconds: LIMIT_MINUTES * 60_000,
+    message: triageMessage({ skill: skillText(assets), fields: config.fields, ticket }),
+    timeoutMilliseconds: run.timeoutMilliseconds,
     ...(model === undefined ? {} : { model }),
     ...(effort === undefined ? {} : { effort }),
   };
 }
 
-export async function runTriage(run: TriageRun, ticket: Ticket): Promise<Triaged> {
+export async function runTriage(run: TriageRun, ticket: TicketText): Promise<JudgedRun> {
   try {
     const answer = await run.agentHarness.run(taskOf(run, ticket));
     return { answer, judged: judgeRun({ answer, limitMinutes: LIMIT_MINUTES }, run.config, ticket) };

@@ -1,7 +1,7 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { FieldConfig } from '../config/config.types.ts';
 import { isRecord, valueAt } from '../config/shape.pure.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { TicketText } from '../ticket/ticket.types.ts';
 import type { Classification } from './classifier.types.ts';
 import type { Question, Questions } from './jev.types.ts';
 
@@ -9,7 +9,7 @@ export const JEV_MODEL = 'typesafe/jev-1.14.0';
 
 const NAMED_FROM = 0.5;
 
-const stateOf = ({ title, body, comments }: Ticket): string =>
+const stateOf = ({ title, body, comments }: TicketText): string =>
   [title, body, ...comments.map((comment) => comment.text)].join('\n\n');
 
 function questionsFor(name: string, { meaning, choose, values }: FieldConfig): readonly Question[] {
@@ -29,7 +29,7 @@ export function questionsOf(fields: Readonly<Record<string, FieldConfig>>): Ques
   return new Map(questions.map((question, index) => [`q${index}`, question]));
 }
 
-export function requestBody(ticket: Ticket, questions: Questions): string {
+export function requestBody(ticket: TicketText, questions: Questions): string {
   const asked = Object.fromEntries([...questions].map(([id, question]) => [id, question.body]));
   return JSON.stringify({ model: JEV_MODEL, state: stateOf(ticket), questions: asked });
 }

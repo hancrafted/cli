@@ -35,6 +35,7 @@ states:
   needs-triage: { label: needs-triage, meaning: waits, moves: {} }
 fields:
   type: { meaning: kind, choose: one, values: { bug: { meaning: broken, example: a crash } } }
+parts: { labels: { fields: [type], step: 1 } }
 writes: { comment: true, labels: true, close: true, description: false }
 `,
   '/project/evals/issue/labels/set.json': JSON.stringify({

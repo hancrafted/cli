@@ -6,6 +6,19 @@ export const SCORE_USAGE = `usage: hancrafted issue score labels --model <name> 
        hancrafted issue score labels --rescore <result>
        each with [--set <folder>] [--config <file>] [--json]`;
 
+export const SCORE_HELP = `${SCORE_USAGE}
+
+Runs triage over the closed tickets of a set, stores the result and scores the labels against what the history
+did. A real agent and --jev need EVALS_LIVE=1.
+
+  --continue <result>    Run the cases of a stored result that have no answer yet, with its agent and model.
+  --jev <result>         Ask the classifier Jev for the cases of a stored result. No agent starts. It needs a key
+                         in REQUESTY_API_KEY, and no agent starts while that is set.
+  --rescore <result>     Score a stored result again with the corrections of today. No agent starts.
+
+Exit codes: 0 every bar is met, 1 not, 2 usage, config, set or result error.
+`;
+
 const FILES = ['--set', '--config'];
 
 const OF_A_RUN = ['--agent', '--model', '--effort', '--parallel', '--only'];
@@ -19,6 +32,8 @@ const ALLOWED: Readonly<Record<(typeof STORED)[number], readonly string[]>> = {
 };
 
 export const SCORE_OPTIONS: readonly string[] = [...FILES, ...OF_A_RUN, ...STORED];
+
+const TAKEN: readonly string[] = [...SCORE_OPTIONS, '--json'];
 
 const WHOLE = /^[1-9][0-9]*$/;
 
@@ -55,10 +70,10 @@ function runProblem(options: Options): string | undefined {
   return agentProblem(options['--agent']);
 }
 
-function problemOf({ positionals, options }: Words): string | undefined {
+function problemOf({ positionals, options, switches }: Words): string | undefined {
   if (positionals.join(' ') !== 'score labels') return 'score takes one word: labels';
-  const foreign = Object.keys(options).find((name) => !SCORE_OPTIONS.includes(name));
-  if (foreign !== undefined) return `unknown option ${foreign}`;
+  const foreign = [...Object.keys(options), ...switches].find((name) => !TAKEN.includes(name));
+  if (foreign !== undefined) return `score labels does not take ${foreign}`;
   if (!WHOLE.test(options['--parallel'] ?? DEFAULT_PARALLEL)) return '--parallel needs a whole number above 0';
   return storedProblem(options) ?? runProblem(options);
 }
@@ -71,8 +86,8 @@ const newRunOf = (options: Options): Omit<NewRunArgs, 'json' | 'parallel'> => ({
   only: namesIn(options['--only']),
 });
 
-function argsOf({ options, json }: Words): ScoreArgs {
-  const files = { json, set: options['--set'], config: options['--config'] };
+function argsOf({ options, switches }: Words): ScoreArgs {
+  const files = { json: switches.includes('--json'), set: options['--set'], config: options['--config'] };
   const parallel = Number(options['--parallel'] ?? DEFAULT_PARALLEL);
   const [stored] = givenIn(options);
   if (stored === undefined) return { ...files, ...newRunOf(options), parallel };

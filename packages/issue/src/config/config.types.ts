@@ -35,11 +35,22 @@ export interface WriteRights {
   readonly description: boolean;
 }
 
+export type PartStep = 1 | 2;
+
+export interface PartConfig {
+  readonly fields?: readonly string[];
+  readonly moves?: readonly string[];
+  readonly step: PartStep;
+  readonly since?: string;
+  readonly after?: readonly string[];
+}
+
 export interface TriageConfig {
   readonly tracker?: TrackerConfig;
   readonly waiting: string;
   readonly states: Readonly<Record<string, StateConfig>>;
   readonly fields: Readonly<Record<string, FieldConfig>>;
+  readonly parts: Readonly<Record<string, PartConfig>>;
   readonly writes: WriteRights;
 }
 

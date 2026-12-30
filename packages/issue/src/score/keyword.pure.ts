@@ -1,5 +1,5 @@
 import type { FieldConfig } from '../config/config.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { TicketText } from '../ticket/ticket.types.ts';
 import type { Labels, ScoreSet } from './score.types.ts';
 
 interface Rule {
@@ -27,7 +27,7 @@ function valuesFor(text: string, { field, words }: Rule): readonly string[] {
 }
 
 export function keywordLabels(
-  ticket: Ticket,
+  ticket: TicketText,
   fields: Readonly<Record<string, FieldConfig>>,
   keywords: ScoreSet['keywords'],
 ): Labels {

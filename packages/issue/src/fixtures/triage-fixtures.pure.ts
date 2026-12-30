@@ -31,11 +31,19 @@ const fields = () => ({
   },
 });
 
+const parts = () => ({
+  labels: { fields: ['type', 'domain'], step: 1 },
+  concern: { fields: ['concern'], step: 1 },
+  closing: { moves: ['done'], step: 1 },
+  ready: { moves: ['ready-for-agent'], step: 1, after: ['labels'] },
+});
+
 export const configDocument = () => ({
   tracker: { kind: 'github', repository: 'octocat/tools' },
   waiting: 'needs-triage',
   states: states(),
   fields: fields(),
+  parts: parts(),
   writes: { comment: true, labels: true, close: true, description: false },
 });
 
@@ -48,6 +56,7 @@ export const waitingTicket = (changes: Partial<Ticket> = {}): Ticket => ({
   author: 'octocat',
   updatedAt: '2026-12-01T00:00:00Z',
   comments: [{ author: 'hubot', writtenAt: '2026-12-02T00:00:00Z', text: 'It also takes 40 seconds.' }],
+  ownComments: { count: 0 },
   ...changes,
 });
 

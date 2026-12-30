@@ -11,7 +11,7 @@ export type Labels = Readonly<Record<string, readonly string[]>>;
 
 export interface ScoreCase {
   readonly id: string;
-  readonly ticket: Ticket;
+  readonly ticket: Omit<Ticket, 'ownComments'>;
   readonly expected: Readonly<Record<string, Expectation>>;
   readonly source: { readonly url: string; readonly commits: readonly string[] };
 }

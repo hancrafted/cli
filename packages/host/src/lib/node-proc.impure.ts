@@ -37,6 +37,8 @@ function launchTracked(request: ProcessRequest, platform: string) {
   return { child, endGroup };
 }
 
+const leaveToTheExitCode = (): void => undefined;
+
 function run(request: ProcessRequest, platform: string): Promise<ProcessResult> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
@@ -63,6 +65,7 @@ function run(request: ProcessRequest, platform: string): Promise<ProcessResult> 
         ...(deadline === undefined ? {} : { timedOut: deadline.fired() }),
       });
     });
+    child.stdin?.on('error', leaveToTheExitCode);
     if (request.input !== undefined) child.stdin?.end(request.input);
   });
 }

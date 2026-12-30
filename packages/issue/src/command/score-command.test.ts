@@ -301,7 +301,7 @@ describe('failure cases', () => {
     ],
     ['no set', { files: { [SET_FILE]: 'not JSON' } }, 'is not valid JSON'],
     ['an unknown subcommand', { argv: ['more'] }, 'score takes one word: labels'],
-    ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'unknown option --tickets'],
+    ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'score labels does not take --tickets'],
     ['an agent that cannot run isolated', { argv: [...RUN, '--agent', 'codex'] }, 'only copilot and claude'],
     ['--parallel 0', { argv: [...RUN, '--parallel', '0'] }, '--parallel'],
     ['--rescore with --jev', { argv: ['--rescore', 'x', '--jev', 'x'] }, '--rescore and --jev do not go together'],

@@ -322,13 +322,14 @@ describe('success cases', () => {
   });
 
   describe.each(adapters)('%s machine', (_name, make) => {
-    it('reports an absolute state directory', () => {
+    it('reports an absolute state directory and an absolute data directory apart from it', () => {
       // ARRANGE
       const { machine } = make().ports;
       // ACT
-      const actual = isAbsolute(machine.stateDirectory);
+      const actual = [machine.stateDirectory, machine.dataDirectory];
       // ASSERT
-      expect(actual).toBe(true);
+      expect(actual.map((directory) => isAbsolute(directory))).toEqual([true, true]);
+      expect(new Set(actual).size).toBe(2);
     });
 
     it('hands a child the variables minus the git repository ones, then the extras', () => {

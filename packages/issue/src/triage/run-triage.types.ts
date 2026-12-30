@@ -11,9 +11,10 @@ export interface TriageRun {
   readonly agent: IsolatedAgentName;
   readonly model?: string;
   readonly effort?: string;
+  readonly timeoutMilliseconds: number;
 }
 
-export interface Triaged {
+export interface JudgedRun {
   readonly judged: Judged;
   readonly answer?: AgentAnswer;
 }

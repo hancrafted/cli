@@ -8,7 +8,7 @@ import { loadResult, loadSet, resultFolder, textOf } from '../score/files.impure
 import { exposedKeyProblem, requestyKey } from '../score/requesty-key.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
 import { messageWithoutTicket } from '../triage/message.pure.ts';
-import { SKILL_ASSET } from '../triage/run-triage.impure.ts';
+import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
 import { under } from './propose.impure.ts';
 import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
@@ -26,7 +26,7 @@ function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
   const folder = under(cwd, args.set ?? SET_FOLDER);
   const { parsed, text } = loadSet(fs, folder, config);
   if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
-  const skill = assets.text(SKILL_ASSET);
+  const skill = skillText(assets);
   const hashes = {
     set: hash.sha256(text),
     config: hash.sha256(textOf(fs, configFile)),

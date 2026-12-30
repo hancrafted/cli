@@ -95,8 +95,16 @@ function portCounter(): () => Promise<number> {
   };
 }
 
-function memoryDirectories({ stateDirectory = '/state', configDirectory = '/config' }: MemorySeed) {
-  return { stateDirectory: stateDirectory as AbsolutePath, configDirectory: configDirectory as AbsolutePath };
+function memoryDirectories({
+  stateDirectory = '/state',
+  dataDirectory = '/data',
+  configDirectory = '/config',
+}: MemorySeed) {
+  return {
+    stateDirectory: stateDirectory as AbsolutePath,
+    dataDirectory: dataDirectory as AbsolutePath,
+    configDirectory: configDirectory as AbsolutePath,
+  };
 }
 
 function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSignal) => void>): Machine {

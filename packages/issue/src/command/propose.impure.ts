@@ -1,12 +1,15 @@
 import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
-import { githubTicketSource } from '../ticket/github-source.impure.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
 import { notWaiting } from '../triage/judge-run.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
+import { privateReading } from '../triage/reading.pure.ts';
+import type { Reading } from '../triage/reading.types.ts';
 import { runTriage } from '../triage/run-triage.impure.ts';
 import type { TriageRequest } from './issue-command.types.ts';
+import { readingOf } from './read-permissions.impure.ts';
+import { reasonOf } from './reason-of.pure.ts';
 
 export const under = (cwd: AbsolutePath, file: string): AbsolutePath =>
   (isAbsolute(file) ? file : join(cwd, file)) as AbsolutePath;
@@ -15,37 +18,40 @@ async function step<Result>(name: string, work: () => Result | Promise<Result>):
   try {
     return await work();
   } catch (error) {
-    throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    throw new Error(`${name}: ${reasonOf(error)}`, { cause: error });
   }
 }
 
-function sourceOf({ ports, args, config, cwd }: TriageRequest): TicketSource {
-  if (args.tickets !== undefined) return fileTicketSource(ports, under(cwd, args.tickets));
-  return githubTicketSource(ports, { repository: config.tracker?.repository ?? '', cwd });
-}
+const sourceOf = ({ ports, args, tracked, cwd }: TriageRequest): TicketSource =>
+  tracked?.tracker ?? fileTicketSource(ports, under(cwd, args.tickets ?? ''));
 
-async function waitingTicket(request: TriageRequest): Promise<Ticket> {
-  const ticket = await step('read the ticket', () => sourceOf(request).read(request.args.ticket));
+async function waitingReading(request: TriageRequest): Promise<Reading> {
+  const { args, config, tracked } = request;
+  if (request.reading !== undefined) return request.reading;
+  const ticket = await step('read the ticket', () => sourceOf(request).read(args.ticket));
   await step('check the ticket', () => {
-    const problem = notWaiting(ticket, request.config);
+    const problem = notWaiting(ticket, config);
     if (problem !== undefined) throw new Error(problem);
   });
-  return ticket;
+  if (tracked === undefined) return privateReading(ticket);
+  return step('check who may write', () => readingOf(tracked.tracker, ticket));
 }
 
-async function proposed(request: TriageRequest): Promise<Outcome> {
-  const ticket = await waitingTicket(request);
-  const { ports, args, config, cwd } = request;
-  const run = { ...args, agentHarness: ports.agentHarness, assets: ports.assets, config, cwd, commit: 'HEAD' };
-  const { judged, answer } = await runTriage(run, ticket);
-  return { ...judged, title: ticket.title, refusedConnections: answer?.refusedConnections ?? [] };
+async function proposed({ ports, args, config, cwd, timeoutMilliseconds }: TriageRequest, sent: Ticket) {
+  const { agentHarness, assets } = ports;
+  const place = { cwd, commit: 'HEAD', timeoutMilliseconds: timeoutMilliseconds() };
+  const { judged, answer } = await runTriage({ ...args, ...place, agentHarness, assets, config }, sent);
+  return { ...judged, refusedConnections: answer?.refusedConnections ?? [], usage: answer?.usage };
 }
+
+const failed = (error: unknown): Outcome => ({ kind: 'failed', problems: [reasonOf(error)], refusedConnections: [] });
 
 export async function propose(request: TriageRequest): Promise<Outcome> {
+  let reading: Reading;
   try {
-    return await proposed(request);
+    reading = await waitingReading(request);
   } catch (error) {
-    const problem = error instanceof Error ? error.message : String(error);
-    return { kind: 'failed', problems: [problem], refusedConnections: [] };
+    return failed(error);
   }
+  return { ...(await proposed(request, reading.sent)), reading, title: reading.ticket.title };
 }

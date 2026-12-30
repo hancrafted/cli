@@ -3,7 +3,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { ghTicket, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
 import { fileTicketSource } from './file-source.impure.ts';
-import { githubTicketSource } from './github-source.impure.ts';
+import { githubTracker } from './github-tracker.impure.ts';
 import type { TicketSource } from './ticket.types.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -31,7 +31,7 @@ const SUBJECTS: readonly Subject[] = [
             : { code: 0, stdout: JSON.stringify(found), stderr: '', milliseconds: 1 };
         },
       });
-      return githubTicketSource(ports, { repository: 'octocat/tools', cwd });
+      return githubTracker(ports, { repository: 'octocat/tools', cwd });
     },
   },
 ];
@@ -53,7 +53,7 @@ describe('success cases', () => {
       timeoutMilliseconds: 60_000,
     };
     // ACT
-    await githubTicketSource(ports, { repository: 'octocat/tools', cwd }).read('12');
+    await githubTracker(ports, { repository: 'octocat/tools', cwd }).read('12');
     // ASSERT
     expect(ports.ran()).toEqual([expected]);
   });
@@ -104,7 +104,7 @@ describe('failure cases', () => {
   it('says so when gh answers with no JSON', async () => {
     // ARRANGE
     const respond = () => ({ code: 0, stdout: 'A new release of gh is available', stderr: '', milliseconds: 1 });
-    const source = githubTicketSource(memoryPorts({ respond }), { repository: 'octocat/tools', cwd });
+    const source = githubTracker(memoryPorts({ respond }), { repository: 'octocat/tools', cwd });
     // ACT
     const read = source.read('12');
     // ASSERT
@@ -134,6 +134,57 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('refuses the answer of GitHub about another ticket than the one it asked for', async () => {
+    // ARRANGE
+    const respond = () => ({ code: 0, stdout: JSON.stringify(ghTicket({ number: 7 })), stderr: '', milliseconds: 1 });
+    const tracker = githubTracker(memoryPorts({ respond }), { repository: 'octocat/tools', cwd });
+    // ACT
+    const read = tracker.read('12');
+    // ASSERT
+    await expect(read).rejects.toThrow('asked for ticket 12, but the answer is about ticket 7');
+  });
+
+  it.each(SUBJECTS)(
+    'leaves out its own triage comment of $name, and keeps a copy of it by a stranger',
+    async (subject) => {
+      // ARRANGE
+      const said = (body: string, viewerDidAuthor: boolean) => ({
+        author: { login: 'hubot' },
+        createdAt: '2026-12-02T00:00:00Z',
+        body,
+        viewerDidAuthor,
+        url: 'https://github.com/octocat/tools/issues/12#issuecomment-7',
+      });
+      const marked = '<!-- hancrafted issue triage -->\nproposal';
+      const source = subject.create([
+        ghTicket({ comments: [said(marked, true), said(marked, false), said('mine', true)] }),
+      ]);
+      // ACT
+      const ticket = await source.read('12');
+      // ASSERT
+      expect(ticket.comments.map((comment) => comment.text)).toEqual([marked, 'mine']);
+      expect(ticket.ownComments).toEqual({ newest: '7', count: 1 });
+    },
+  );
+
+  it.each(SUBJECTS)('finds the newest of its own comments of $name, whatever their order', async (subject) => {
+    // ARRANGE
+    const own = (id: number, createdAt: string) => ({
+      author: { login: 'hubot' },
+      createdAt,
+      body: '<!-- hancrafted issue triage -->\nproposal',
+      viewerDidAuthor: true,
+      url: `https://github.com/octocat/tools/issues/12#issuecomment-${id}`,
+    });
+    const source = subject.create([
+      ghTicket({ comments: [own(9, '2026-12-04T00:00:00Z'), own(7, '2026-12-03T00:00:00Z')] }),
+    ]);
+    // ACT
+    const ticket = await source.read('12');
+    // ASSERT
+    expect(ticket.ownComments).toEqual({ newest: '9', count: 2 });
+  });
+
   it.each(SUBJECTS)('reads a closed ticket of $name with no body and a deleted author', async (subject) => {
     // ARRANGE
     const source = subject.create([ghTicket({ state: 'CLOSED', body: '', author: null, comments: [] })]);

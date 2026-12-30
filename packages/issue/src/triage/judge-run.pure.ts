@@ -1,6 +1,6 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { Ticket, TicketText } from '../ticket/ticket.types.ts';
 import { readAnswer } from './answer.pure.ts';
 import type { Judged } from './outcome.types.ts';
 import { validateProposal } from './validate.pure.ts';
@@ -25,7 +25,7 @@ function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitM
   return failure === undefined ? undefined : withDetails('the agent failed', failure, stderr);
 }
 
-export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: Ticket): Judged {
+export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: TicketText): Judged {
   const problem = runProblem(answer, limitMinutes);
   if (problem !== undefined) return failed(`run the agent: ${problem}`);
   const { object, unclosed } = readAnswer(answer.output);

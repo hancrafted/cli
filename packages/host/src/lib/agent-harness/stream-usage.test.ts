@@ -151,6 +151,71 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [
+      'Claude',
+      () =>
+        parseClaudeStream(
+          claudeResult({
+            is_error: true,
+            result: 'quota exceeded',
+            modelUsage: { a: claudeModel({ input: 1, cacheRead: 2, cacheCreation: 3, output: 4 }) },
+          }),
+        ),
+      { failure: 'quota exceeded', usage: { inputTokens: 6, cachedInputTokens: 2, outputTokens: 4 } },
+    ],
+    [
+      'Copilot',
+      () =>
+        parseCopilotStream(
+          lines({ type: 'session.error', data: { message: 'quota exceeded' } }, JSON.parse(copilotResult)),
+        ),
+      { failure: 'quota exceeded', usage: { premiumRequests: 2 } },
+    ],
+    [
+      'Antigravity',
+      () =>
+        parseAntigravityStream(
+          lines(
+            { event: 'init', conversation_id: 'main' },
+            { event: 'result', result: { status: 'ERROR', error: 'quota exceeded', usage: { output_tokens: 4 } } },
+          ),
+        ),
+      { failure: 'quota exceeded', usage: { outputTokens: 4 } },
+    ],
+  ])('reports what a failed run of %s used beside its failure', (_case, parse, expected) => {
+    // ARRANGE
+    const wanted = expected;
+
+    // ACT
+    const { failure, usage } = parse();
+
+    // ASSERT
+    expect({ failure, usage }).toStrictEqual(wanted);
+  });
+
+  it.each(['1e999', '-1', 'null', '"5"'])('takes %s for no count of tokens', (count) => {
+    // ARRANGE
+    const stdout = `{"type":"turn.completed","usage":{"input_tokens":${count},"output_tokens":0}}`;
+
+    // ACT
+    const { usage } = parseCodexStream(stdout);
+
+    // ASSERT
+    expect(usage).toStrictEqual({ outputTokens: 0 });
+  });
+
+  it('leaves out a sum that is too large for a number', () => {
+    // ARRANGE
+    const huge = claudeModel({ input: 1e308, cacheRead: 1e308, cacheCreation: 0, output: 1 });
+
+    // ACT
+    const { usage } = parseClaudeStream(claudeResult({ modelUsage: { huge } }));
+
+    // ASSERT
+    expect(usage).toStrictEqual({ cachedInputTokens: 1e308, outputTokens: 1 });
+  });
+
   it('reports no usage for a Codex run with subagents, whose tokens the turn may leave out', () => {
     // ARRANGE
     const stdout = lines({ type: 'item.completed', item: { type: 'collab_tool_call' } }, codexTurn);

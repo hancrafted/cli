@@ -136,4 +136,4 @@ When gates run, each holder and each waiter gets one line with its CPU slots, it
 | `HANCRAFTED_SLOT_PROFILE` | environment | not set | Overrides `slotProfile`. |
 | `HANCRAFTED_CPU_SLOTS` | environment | from the profile | Sets the number of slots. Use the same value in every process that shares the pool. |
 | `XDG_CONFIG_HOME` | environment | `~/.config` | Moves your settings file to `$XDG_CONFIG_HOME/hancrafted/config.json`. |
-| `HANCRAFTED_STATE_DIRECTORY` | environment | user cache folder | Moves the shared state. Processes with different folders do not share a pool. |
+| `HANCRAFTED_STATE_DIRECTORY` | environment | user cache folder | Moves the shared state. It takes an absolute path: with a relative one, `hancrafted` runs no command. Processes with different folders do not share a pool. |

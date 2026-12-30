@@ -78,6 +78,8 @@ fields:
     choose: one
     values:
       bug: { meaning: a broken promise, example: a dead link passes }
+parts:
+  labels: { fields: [type], step: 1 }
 writes: { comment: true, labels: true, close: true, description: false }
 `;
 

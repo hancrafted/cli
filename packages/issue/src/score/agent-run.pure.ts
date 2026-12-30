@@ -1,5 +1,5 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
-import type { Triaged } from '../triage/run-triage.types.ts';
+import type { JudgedRun } from '../triage/run-triage.types.ts';
 import type { AgentRun, CaseRun, Measured, ScoreResult } from './score.types.ts';
 
 function runFailed(answer: AgentAnswer | undefined): boolean {
@@ -13,7 +13,7 @@ function measuredIn(answer: AgentAnswer | undefined): Measured {
   return usage === undefined ? { milliseconds } : { milliseconds, usage };
 }
 
-export function agentRunOf({ judged, answer }: Triaged): AgentRun {
+export function agentRunOf({ judged, answer }: JudgedRun): AgentRun {
   const measured = measuredIn(answer);
   if (judged.kind === 'proposed') return { kind: 'proposed', proposal: judged.proposal, ...measured };
   return { kind: runFailed(answer) ? 'run-failed' : 'refused', problems: judged.problems, ...measured };

@@ -1,12 +1,12 @@
 import type { FieldConfig } from '../config/config.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { TicketText } from '../ticket/ticket.types.ts';
 
 const FRONTMATTER = /^---\n.*?\n---\n+/s;
 
 interface Parts {
   readonly skill: string;
   readonly fields: Readonly<Record<string, FieldConfig>>;
-  readonly ticket: Ticket;
+  readonly ticket: TicketText;
 }
 
 const fieldsAsAsked = (fields: Parts['fields']) =>
@@ -14,22 +14,13 @@ const fieldsAsAsked = (fields: Parts['fields']) =>
     Object.entries(fields).map(([name, { meaning, choose, values }]) => [name, { meaning, choose, values }]),
   );
 
-const ticketAsData = ({ title, body, comments }: Ticket) => ({
+const ticketAsData = ({ title, body, comments }: TicketText) => ({
   title,
   body,
   comments: comments.map((comment) => comment.text),
 });
 
-const NO_TICKET: Ticket = {
-  id: '',
-  title: '',
-  body: '',
-  labels: [],
-  open: true,
-  author: '',
-  updatedAt: '',
-  comments: [],
-};
+const NO_TICKET: TicketText = { title: '', body: '', comments: [] };
 
 export const messageWithoutTicket = (skill: string, fields: Parts['fields']): string =>
   triageMessage({ skill, fields, ticket: NO_TICKET });

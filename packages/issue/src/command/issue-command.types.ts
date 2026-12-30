@@ -1,6 +1,11 @@
 import type { AbsolutePath, AgentHarness, Ports } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import type { DecisionKind, DecisionStore } from '../record/decision.types.ts';
 import type { JevAccess } from '../score/classifier.types.ts';
+import type { Tracker } from '../ticket/tracker.types.ts';
+import type { Outcome } from '../triage/outcome.types.ts';
+import type { Reading } from '../triage/reading.types.ts';
+import type { LabelPlan, Written } from '../triage/write.types.ts';
 import type { TriageArgs } from './args.types.ts';
 
 export type IssuePorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets' | 'clock' | 'hash'> & {
@@ -13,9 +18,35 @@ export interface IssueSettings {
   readonly version: string;
 }
 
-export interface TriageRequest {
+export interface Tracked {
+  readonly tracker: Tracker;
+  readonly store: DecisionStore;
+}
+
+export interface Triage {
   readonly ports: IssuePorts;
-  readonly args: TriageArgs;
   readonly config: TriageConfig;
   readonly cwd: AbsolutePath;
+  readonly tracked?: Tracked;
+}
+
+export interface TicketStart {
+  readonly args: TriageArgs;
+  readonly startedAt: number;
+  readonly reading?: Reading;
+}
+
+export interface TriageRequest extends Triage, TicketStart {
+  readonly timeoutMilliseconds: () => number;
+}
+
+export interface Writes {
+  readonly kind: DecisionKind;
+  readonly reasons: readonly string[];
+  readonly written: Written;
+  readonly plan?: LabelPlan;
+}
+
+export interface Triaged extends Writes {
+  readonly outcome: Outcome;
 }
