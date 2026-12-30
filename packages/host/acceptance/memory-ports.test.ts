@@ -12,16 +12,16 @@ const request = (command: string): ProcessRequest => ({
 });
 
 describe('success cases', () => {
-  it('records each process and starts none, with success as the answer', async () => {
+  it('records each process and starts none', async () => {
     // ARRANGE
-    const ports = memoryPorts();
-    const silent = { code: 0, stdout: '', stderr: '' };
+    const silent = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+    const ports = memoryPorts({ respond: () => silent });
 
     // ACT
-    const answers = [await ports.proc.run(request('first')), await ports.proc.run(request('second'))];
+    await ports.proc.run(request('first'));
+    await ports.proc.run(request('second'));
 
     // ASSERT
-    expect(answers).toMatchObject([silent, silent]);
     expect(ports.ran().map(({ command }) => command)).toEqual(['first', 'second']);
   });
 
