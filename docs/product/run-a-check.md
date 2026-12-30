@@ -43,7 +43,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 ## What nobody sees
 
 - `test -e`, `stat` and `cd` work on another checkout. They show whether a name that the script knows or guesses exists, with its size and times, but no content. macOS reports nothing, so the result stays `trusted`.
-- A refusal can get lost in the log. The forbidden act has failed even then, but the result can be `trusted` although the script tried it. With one check at a time, this happened to about 3 of 100 hidden attempts by `node`.
+- A refusal can get lost in the log. The forbidden act has failed even then, but the result can be `trusted` although the script tried it. With one check at a time, this happened to about 4 of 100 hidden attempts by `node`.
 - Refusals that harmless tools cause in each run are not reported. The decision record lists them.
 
 `launchctl` cannot start, load or remove a job from inside, and it cannot change the variables of the session. A slow test tries this with jobs of its own.

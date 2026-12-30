@@ -40,17 +40,17 @@ This code was measured on 2026-12-30, without a row, and the numbers are worse. 
 
 | Hidden attempts | Wrongly trusted |
 | --- | --- |
-| by `curl`, `cat` and `bash`, which are part of macOS | 0 of 1,107 |
-| by `node`, with two or five checks at the same time | 1 of 978 |
-| by `node`, with one check at a time | 13 of 379 |
+| by `curl`, `cat` and `bash`, which are part of macOS | 0 of 1,479 |
+| by `node`, with two or five checks at the same time | 4 of 1,233 |
+| by `node`, with one check at a time | 21 of 494 |
 | by `node`, one check at a time, beside a steady row of refusals by `perl` | 2 of 81 |
 | by `node`, one check at a time, beside a steady row of refusals by `node` | 0 of 256 |
 
-One check at a time is the normal case of triage. There, about 3 of 100 hidden attempts by `node` are trusted, because the log loses the line in both runs. With the row by `node`, no line was lost at all, so the row seems to prevent the loss and not only to notice it. Why macOS loses these lines is not known.
+One check at a time is the normal case of triage. There, about 4 of 100 hidden attempts by `node` are trusted, because the log loses the line in both runs. The losses come in spells: in the last measurement, four checks in a row lost every line within 10 seconds, and four more did so a minute later. So a pause of 2 seconds does not lead out of a spell. With the row by `node`, no line was lost at all, so the row seems to prevent the loss and not only to notice it. Why macOS loses these lines is not known.
 
-A random pause of 2 to 5 seconds between the runs was tried. It did not help: 6 of 231 attempts by `node` were trusted with it, and 7 of 148 without it. So it was removed.
+A random pause of 2 to 5 seconds between the runs was tried. It did not solve this: with one check at a time, 6 of 231 attempts by `node` were trusted with it, and 15 of 263 without it. So it was removed.
 
-In the other direction, 200 of 200 harmless checks with `node`, `grep`, `git status` and `npm test` were trusted.
+In the other direction, 400 of 400 harmless checks with `node`, `grep`, `git status` and `npm test` were trusted.
 
 `cp -c -R` needed 10 to 12 seconds to clone the `node_modules` folder of this repository, with 57,000 files. One call of `clonefile` needs 1 to 2 seconds and gave the same files, modes and links.
 
