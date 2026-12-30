@@ -23,13 +23,15 @@ Example: a pure function decides whether a ticket lease has expired. The shell r
 
 ### SA-02 · Organise files so that archgate can govern them
 
-An ADR rule finds its files by a pattern, so a file name says what the file holds. The entry file of a package has a plain name, and below it each file has one marker: `.pure` for decisions, `.impure` for effects, `.types` for contracts and `.test` for tests. Before an agent writes code, it reads the ADRs that govern the file. In Claude Code the agent profile `archgate:developer` does this by itself, so `hancrafted init` makes it the default.
+An ADR rule finds its files by a pattern, so a file name says what the file holds. The entry file of a package has a plain name. Below it, each file has one of the four markers in use today: `.pure` for decisions, `.impure` for effects, `.types` for contracts and `.test` for tests. An agent can propose a new file type together with the ADR that defines how to recognise and govern it.
+
+Before an agent writes code, it reads the ADRs that govern the file. In Claude Code the agent profile `archgate:developer` does this by itself, so `hancrafted init` makes it the default.
 
 Example: one rule for all `.pure` files forbids reading the clock. It covers every new pure file without a change to the rule.
 
-### SA-03 · Design by domain
+### SA-03 · Use domain-driven design
 
-Code, documents and words belong to the domain they serve, not to a technical layer. Each domain has its own model, and domains meet only through contracts. Each domain has a package of its own. Beside them are only the packages that all domains share: the contracts, the adapters to the outside and the entry point that puts the domains together. This is domain-driven design.
+Code, documents and words belong to the domain they serve, not to a technical layer. Each domain has its own model, and domains meet only through contracts. Each domain has a package of its own. Beside them are only the packages that all domains share: the contracts, the adapters to the outside and the entry point that puts the domains together.
 
 Example: the runner for evals, its glossary and its Acceptance suite are in `packages/evals/`, and nothing in there imports the markdown domain. The suites for the skills of this repository are in `evals/skills/`, and the graders and fixtures that several of them use are in `evals/shared/`.
 

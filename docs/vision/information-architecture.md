@@ -51,7 +51,7 @@ Example: the same questions run before and after a new index format, and the res
 
 ### IA-07 · Speak the ubiquitous language
 
-Every agent reads the shared GLOSSARY.md and the one of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
+Every agent reads the shared glossary and the glossary of its area, where one exists. It uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
 
 A new term is approved before the execution starts (PV-07 decide-before-execution). During the execution an agent invents no word: it describes a missing concept in plain words and proposes a term in its task report.
 
@@ -63,8 +63,10 @@ The documents in knowledge folders, the glossaries and AGENTS.md follow the conv
 
 Example: our index files carry a title and a description of their own, although OKF does not allow that below the root.
 
-### IA-09 · Put the same thing in the same place
+### IA-09 · Make navigation predictable with consistent names and layouts
 
-The same kind of thing has the same name, the same place and the same inner structure in every area: documents, skills, evals and config as well as code. Whoever knows one area then finds the way in all others without a search. New content follows the structure that a tenet or an ADR sets, and otherwise one that already exists. A deviation needs what `AGENTS.md` asks for. SA-07 uniform-packages applies this to packages and tooling folders.
+The same kind of thing has the same name, the same place and the same inner structure in every area: documents, skills, evals and config as well as code. Whoever knows one area then finds the way in all others without a search. SA-07 uniform-packages applies this to packages and tooling folders.
+
+Follow the structure set by a tenet or an ADR. Where neither decides, follow an established structure that fits the purpose. Where existing structures disagree, propose one before extending them. A deviation needs what `AGENTS.md` asks for.
 
 Example: `product/`, `decision-records/` and `reports/` mean the same in `docs/` and in the `docs/` folder of every domain.

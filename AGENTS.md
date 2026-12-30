@@ -54,7 +54,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Read the shared glossary and your area's, and use their words; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 ubiquitous-language says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
+Read the shared glossary and your area's glossary where one exists, and use their words; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 ubiquitous-language says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
 
 ## Work in this repository
 
@@ -66,7 +66,7 @@ Read the shared glossary and your area's, and use their words; [`GLOSSARY-MAP.md
 - **Delegation:** the task or the ticket names this file and every other document and skill that a subagent needs, because not every subagent receives them. A handoff is always a document, never only a message.
 - **Commits:** write the message with the [`commit`](.agents/skills/commit/SKILL.md) skill. `Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it.
 - **Answers:** write a chat answer or a task report in notes, not prose: keep nouns, numbers and paths, and drop filler, such as `gate green; 3 files changed; HCODE-003 comments on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
-- **IDs:** a person does not remember what an ID stands for. In everything that a person reads, such as an answer, a task report, a ticket or a pull request, write each ID with a short slug: `PV-06 consume-individually`, `HCODE-003 comments`, `#71 one-setup-skill`. This holds each time and also late in a long session.
+- **IDs:** in everything a person reads, including answers, task reports, tickets and pull requests, give each ID a short slug every time: `PV-01 engineer-for-proof`, `HCODE-003 comments`, `#71 one-setup-skill`. Use `name` from the item's front matter when present. Otherwise derive the slug from the descriptive part of the file name for a file, the glossary entry for a term or the heading for a tenet. Write the slug in kebab case.
 
 ## Playbooks
 
