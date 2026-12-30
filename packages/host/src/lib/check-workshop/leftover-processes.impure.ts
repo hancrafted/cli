@@ -18,10 +18,11 @@ ObjC.bindFunction('proc_listallpids', ['int', ['int *', 'int']]);
 ObjC.bindFunction('sandbox_check', ['int', ['int', 'char *', 'int', 'char *', 'long', 'long', 'long', 'long', 'char *']]);
 ObjC.bindFunction('kill', ['int', ['int', 'int']]);
 function run([copy, around, longest, quiet]) {
-  const deadline = Date.now() + Number(longest);
+  const now = () => $.NSProcessInfo.processInfo.systemUptime * 1000;
+  const deadline = now() + Number(longest);
   const cleared = new Set();
   const firstSeen = new Map();
-  const isSettled = (pid) => Date.now() - firstSeen.get(pid) > SETTLED_MILLISECONDS;
+  const isSettled = (pid) => now() - firstSeen.get(pid) > SETTLED_MILLISECONDS;
   const list = $.calloc(MOST_PROCESSES, 4);
   const mayNotWrite = (pid, path) =>
     $.sandbox_check(pid, 'file-write-data', PATH_WITHOUT_REPORT, path, 0, 0, 0, 0, path) !== 0;
@@ -32,15 +33,15 @@ function run([copy, around, longest, quiet]) {
     const left = pids.filter((pid) => mayNotWrite(pid, around) && !mayNotWrite(pid, copy));
     left.forEach((pid) => $.kill(pid, 9));
     for (const pid of pids.filter((pid) => !left.includes(pid))) {
-      if (!firstSeen.has(pid)) firstSeen.set(pid, Date.now());
+      if (!firstSeen.has(pid)) firstSeen.set(pid, now());
       else if (isSettled(pid)) cleared.add(pid);
     }
     return left.length;
   };
   endAll();
-  let quietSince = Date.now();
-  while (Date.now() - quietSince < Number(quiet)) {
-    if (endAll() > 0) quietSince = Date.now();
+  let quietSince = now();
+  while (now() - quietSince < Number(quiet)) {
+    if (endAll() > 0) quietSince = now();
     if (quietSince > deadline) throw new Error('processes are left');
   }
   return 'none left';

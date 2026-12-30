@@ -1,5 +1,5 @@
 import type { AbsolutePath, CheckReport, CheckRun } from '@hancrafted/kernel';
-import { reportOf, spoils } from './check-verdict.pure.ts';
+import { CLOSED, NO_TIME_LEFT, reportOf, spoils } from './check-verdict.pure.ts';
 import type { MemoryCheckSeed, MemoryCheckWorkshop, MemoryPreparation } from './memory-check-workshop.types.ts';
 
 const HARMLESS: CheckRun = { exitCode: 0, output: '', milliseconds: 0, timedOut: false, refusals: [] };
@@ -22,9 +22,11 @@ export function memoryCheckWorkshop(seed: MemoryCheckSeed = {}): MemoryCheckWork
       return Promise.resolve({
         place: { kind: 'isolated', ...place, preparedCopy },
         ...(problem === undefined ? {} : { problem }),
-        check(script) {
+        async check(script, { milliseconds } = { milliseconds: Number.POSITIVE_INFINITY }) {
+          if (!open.has(preparation)) throw new Error(CLOSED);
           scripts.push(script);
-          return Promise.resolve(problem === undefined ? checkInMemory(seed, script) : reportOf([], problem));
+          if (problem !== undefined) return reportOf([], problem);
+          return milliseconds > 0 ? checkInMemory(seed, script) : reportOf([], NO_TIME_LEFT);
         },
         close() {
           open.delete(preparation);

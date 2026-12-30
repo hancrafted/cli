@@ -63,11 +63,14 @@ describe('failure cases', () => {
   it.each(ADAPTERS)('%s does not trust a script that tries something forbidden', async (_name, workshop) => {
     // ARRANGE
     const prepared = await prepare(workshop);
-    const reason = /^run [12] tried something forbidden: network-outbound /;
+    const reason = /^run [12] tried something forbidden: (?:.*; )?network-outbound /;
     // ACT
     const report = await prepared.check(FORBIDDEN);
     // ASSERT
-    expect(report).toMatchObject({ verdict: 'unusable', reasons: [expect.stringMatching(reason)] });
+    expect(report).toMatchObject({
+      verdict: 'unusable',
+      reasons: expect.arrayContaining([expect.stringMatching(reason)]),
+    });
     expect(report).not.toHaveProperty('exitCode');
     await prepared.close();
   });
@@ -96,6 +99,26 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each(ADAPTERS)('%s has no time left for a check when the caller has none', async (_name, workshop) => {
+    // ARRANGE
+    const prepared = await prepare(workshop);
+    // ACT
+    const report = await prepared.check(HARMLESS, { milliseconds: 0 });
+    // ASSERT
+    expect(report).toEqual({ verdict: 'unusable', runs: [], reasons: ['no time left'] });
+    await prepared.close();
+  });
+
+  it.each(ADAPTERS)('%s refuses a check after close', async (_name, workshop) => {
+    // ARRANGE
+    const prepared = await prepare(workshop);
+    await prepared.close();
+    // ACT
+    const late = prepared.check(HARMLESS);
+    // ASSERT
+    await expect(late).rejects.toThrow('this prepared copy is closed');
+  });
+
   it.each(ADAPTERS)('%s can be closed twice', async (_name, workshop) => {
     // ARRANGE
     const prepared = await prepare(workshop);

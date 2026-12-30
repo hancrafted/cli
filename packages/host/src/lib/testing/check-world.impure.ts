@@ -6,7 +6,7 @@ import type { CheckWorkshopSettings } from '../check-workshop/check-workshop.typ
 import { hostCheckWorkshop } from '../check-workshop/check-workshop.impure.ts';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
-import type { CheckWorld } from './check-world.types.ts';
+import type { ChangePorts, CheckWorld } from './check-world.types.ts';
 import { madeUpRepository, temporaryFolder, writeFiles } from './made-up-repository.impure.ts';
 
 const LONG_PATH_CHARACTERS = 960;
@@ -65,11 +65,11 @@ function madeUpPlaces(
   return { root, home, other, repository, keychain: madeUpKeychain(home), longFile: join(deep, 'f') };
 }
 
-export function openCheckWorld(): CheckWorld {
+export function openCheckWorld(change: ChangePorts = (ports) => ports): CheckWorld {
   const places = madeUpPlaces(temporaryFolder('check-world-'));
   const { root, home, repository, keychain } = places;
   const folders: AbsolutePath[] = [];
-  const ports = portsNoting(folders, home);
+  const ports = change(portsNoting(folders, home));
   const opened: PreparedCommit[] = [];
   const closePrepared = async (): Promise<void> => {
     for (const prepared of opened.splice(0)) await prepared.close();

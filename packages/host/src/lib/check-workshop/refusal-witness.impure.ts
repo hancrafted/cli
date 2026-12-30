@@ -5,7 +5,7 @@ const LONGEST_ROW_WAIT_MILLISECONDS = 3000;
 
 async function showsWholeRow({ ports }: Workbench, eyes: OpenEyes, given: { watch: RowWatch; span: Span }) {
   const { watch, span } = given;
-  await ports.clock.sleep(Math.max(0, span.to - ports.clock.now()));
+  await ports.clock.sleep(Math.max(0, span.to - performance.now()));
   await waitFor(ports, () => watch.isUnbroken(span) || !isOpen(eyes), LONGEST_ROW_WAIT_MILLISECONDS);
   return watch.isUnbroken(span);
 }

@@ -26,6 +26,11 @@ export function rowNumberIn(
   return Number(pid) === source.pid && tag === source.tag ? Number(number) : undefined;
 }
 
+export const sinceStartOfRow = ({ from, to }: Span, startedAt: number): Span => ({
+  from: from - startedAt,
+  to: to - startedAt,
+});
+
 function follows(mark: RowMark, before: RowMark | undefined): boolean {
   if (before === undefined) return true;
   const pause = mark.time - before.time;
