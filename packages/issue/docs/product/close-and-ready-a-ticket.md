@@ -60,7 +60,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
 - A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
-- You took back a move of the same part that triage made since the bar of that part was met, also before the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you [lift it](read-and-overrule-decisions.md#lift-a-part-again). The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
+- You took back a move of the same part that triage made since a bar of that part was first met, also before the present `since` or before a change of the bar: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then falls back to step 1, also when you closed the ticket again or gave the label back, until its bar is met by new proof and you [lift it](read-and-overrule-decisions.md#lift-a-part-again). The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held until it does, also after a new `since`. When nobody can tell whether a move that triage had begun is its own, the part is held until you set a new `since`.
 
 To find that, triage [reads the older tickets that changed](#what-triage-reads-of-older-tickets).
 
@@ -80,11 +80,11 @@ A ticket that carries the labels of two states is not triaged. A run that names 
 
 ### What triage reads of older tickets
 
-To find what you took back, a run with `--write` lists the tickets once, with the time of the last change of each. It reads the events only of those tickets that it decided since the bar was met, that changed after its last write and that it has not read since that change. It keeps them in the folder [`events/`](read-and-overrule-decisions.md#records). With 40 own moves of which 3 changed, these are 4 to 7 calls.
+To find what you took back, a run with `--write` lists the tickets once, with the time of the last change of each. It reads the events only of those tickets that it decided since a bar of the part was first met, that changed after its last write and that it has not read since that change. It keeps them in the folder [`events/`](read-and-overrule-decisions.md#records). With 40 own moves of which 3 changed, these are 4 to 7 calls.
 
-For each ticket that it triages, a run asks GitHub at most 60 times, and at most 8 times at the same moment. Only a ticket on which more than 40 people wrote needs more, one call for each of them. When more older tickets changed than fit in, the part is held, the output says how many are still to be read, and the next run reads on. A fall that was found among those already read counts at once.
+For each ticket that it triages, a run asks GitHub at most 60 times, and at most 8 times at the same moment. Only a ticket on which more than 40 people wrote needs more, one call for each of them. When more older tickets changed than fit in, the part is held, the output says how many are still to be read, and the next run reads on. So a part on step 2 can need several runs before it acts when many tickets were decided. A fall that was found among those already read counts at once.
 
-`summary` has no such limit. It reads each ticket with a record and all events that changed, and only `summary` counts the row of a `confirmed` bar. After many tickets changed, run it once, so that the next run with `--write` finds the events read.
+`summary` has no such limit. One `summary` reads each ticket with a record and all events that changed, and only `summary` counts the row of a `confirmed` bar. After many tickets changed, run it once, so that the next run with `--write` finds the events read.
 
 The list holds the newest 3,000 tickets. An older one costs one more call in each run. GitHub changes the time of the last change with each closing, reopening, label and comment. For a pull request that is linked to a ticket only after its closing this is not certain, so triage can miss such a late link.
 
@@ -112,7 +112,7 @@ Such a text can still hold everything else that a script prints: other paths, na
 All of this has to be true first. Code checks point 2 through the [`bar` of the part](read-and-overrule-decisions.md#where-each-part-stands), point 5, that `writes.comment` is on and that `since` is not in the future. The other points are yours:
 
 1. You decided that a ticket may move on the result of a check without you. [The decision record](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) says that the Maintainer confirms every such decision, so step 2 needs a new decision there.
-2. `hancrafted issue summary --model <name>` shows `met: written down on <time>` for the part: 20 tickets confirmed in a row for closing and 10 for ready, in this repository. You read their scripts.
+2. `hancrafted issue summary --model <name>` shows `met: written down on <time>` for the part. In this repository closing needs 20 tickets confirmed in a row. Ready needs 10 of them and both bars of [the score of the checks](score-the-checks.md), which costs 82 agent runs for the whole set. The 20 runs of `--bugs` meet no bar. You read the scripts of the confirmed tickets.
 3. `since` is the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it, and later than that time.
 4. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
 5. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.

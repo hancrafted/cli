@@ -38,7 +38,7 @@ The files are outside the repository, in a folder that no system cleans up:
 
 - **`decisions/`:** one file for each decision. It holds an ID, the time, the ticket, a hash of the title, the body and the comments that were sent, how many comments were left out, the agent, model and effort, hashes of the skill and the config, the step of each part, the proposal or the reasons why there is none, what the sandbox refused, the [evidence with its results](close-and-ready-a-ticket.md), what was written, the duration and the usage that the agent reported. `modelAnswered` is `false` when the run failed before the model said anything, such as with a missing sign-in, and then the failure says nothing about the model. It is missing when no agent was to start or when nobody can tell. When the command could not find out which labels it set, `written.labels` is `unknown`.
 - **`intents/`:** the note before a write, one file for each run that was about to set labels, with the ID of its decision, the time, the ticket, the labels and the move with the agent, model, effort and hashes of the skill and the fields. It is saved before the first write. A second file, whose name ends in `-begun`, is saved just before the move is sent. Without it, triage takes no closing or ready label for its own.
-- **`scores/`:** the results of [`hancrafted issue score labels`](score-the-labels.md#result-and-report). `summary` and `triage --write` read them for the bar of a part.
+- **`scores/`:** the results of [`hancrafted issue score labels`](score-the-labels.md#result-and-report) and, with names that begin with `checks-`, of [`hancrafted issue score checks`](score-the-checks.md#result-and-report). `summary` and `triage --write` read them for the bar of a part.
 - **`standings/`:** [when a part met its bar and when it fell back](#what-is-written-down).
 - **`events/`:** one file for each ticket whose closings, reopenings and labels `summary` or `triage --write` read, with the time of its last change. GitHub is asked again only after the ticket changed. A file that is broken or has another format is ignored, so you can delete this folder at any time.
 
@@ -64,21 +64,23 @@ parts:
 
 A version is the agent, the model, the effort, the skills and `fields`. `step`, `since` and `bar` are not part of it. A run without `--model`, or with a name that lets somebody else choose the model, has no known model and never acts on step 2. A name is known only when it holds a digit and no part of it is `latest`, `auto` or `default`. A digit in brackets does not count. So `claude-sonnet-5.5` is known, and `sonnet`, `sonnet[1m]`, `gpt` and `claude-sonnet-latest` are not.
 
-A result with another set or another message, or one that is partial, stopped, incomplete or from a stand-in, earns nothing. A result whose file cannot be read is named with its path, and until you repair or remove it every part with a `score` counts as step 1. Of two results of the same moment, the one that missed counts. No command of this release measures `checks`, so `ready` with `score: checks` reads `not measured`.
+A result with another set or another message, or one that is partial, stopped, incomplete or from a stand-in, earns nothing. A result whose file cannot be read is named with its path, and until you repair or remove it every part with that `score` counts as step 1. Of two results of the same moment, the one that missed counts.
+
+`score: labels` is met when every field reaches the bar of [the set of the labels](score-the-labels.md). `score: checks` is met when [both bars of the check score](score-the-checks.md#the-two-bars) are met by a run over the whole set. A run with `--bugs` or `--only` never meets it.
 
 ### What is written down
 
 The folder `standings/` beside the [records](#records) holds one file for each time that a part met its bar and for each time that it fell back:
 
-- **`earned`:** the part, the time, the version, a hash of the bar, a hash of the set for a bar with a `score`, and the proof: the time and the numbers of the score, and the tickets of the row. It is written when all that the bar needs was read and is met, once for each version, bar and set. A `summary` writes it for every bar. `triage --write` and `hancrafted issue score labels` write it only for a bar without `confirmed`, because they do not count a row.
-- **`fallen`:** the part, the time, the version and the reason. It is written for a part that acted by itself, as soon as a run or a `summary` sees that it no longer holds, and before that run does anything else.
+- **`earned`:** the part, the time, the version, a hash of the bar, a hash of the set for a bar with a `score`, and the proof: the time and the numbers of the score, and the tickets of the row. It is written when all that the bar needs was read and is met, once for each version, bar and set. A `summary` writes it for every bar. `triage --write` and both `hancrafted issue score` commands write it only for a bar without `confirmed`, because they do not count a row.
+- **`fallen`:** the part, the time, the version and the reason. It is written as soon as a run or a `summary` sees that something broke what the part had earned, and before that run does anything else. This concerns a part that acts by itself, and a part that met only another bar or another set before.
 
 A part acts as on step 2 only when all of this is true:
 
 - The config says `step: 2`, and every part in its `after` counts as step 2 too.
 - `standings/` says `earned` for this version, bar and set, by proof from after the last fall.
 - That entry is older than `since`, so you switched the part on after you could see that the bar was met.
-- Nothing since the time of that entry breaks it, and everything that this answer needs could be read.
+- No fall is newer than its proof, and everything that this answer needs could be read. A run looks for falls from the first `earned` of this version after the last fall, whatever bar and set that entry has.
 
 Otherwise the run behaves as on step 1. The output and `summary` give the first reason that you can act on, and the comment on the ticket does not change. Triage never changes the config.
 
@@ -91,24 +93,26 @@ The entries hold for one machine. On another machine, or when the folder is lost
 ### Switch a part on
 
 1. Give the part a `bar`.
-2. For `score: labels`, run [`hancrafted issue score labels`](score-the-labels.md) with the agent, model and effort that you will use.
+2. For a `score`, run [`hancrafted issue score labels`](score-the-labels.md) or [`hancrafted issue score checks`](score-the-checks.md) with the agent, model and effort that you will use. For `checks` that is the whole set: [82 agent runs](score-the-checks.md#what-it-costs) in this repository. The 20 runs of `--bugs` meet no bar.
 3. For `confirmed`, work with the part on step 1, with the same `--agent`, `--model` and `--effort` as later, until enough tickets are confirmed in a row.
 4. Run `hancrafted issue summary` with the same `--agent`, `--model` and `--effort`. It has to show `met: written down on <time>` for the part.
 5. For `closing` and `ready`, first go through [what else has to be true](close-and-ready-a-ticket.md#before-you-switch-closing-or-ready-to-step-2). [Decision record 0004](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) asks for a new decision before a ticket moves without you.
 6. Set `step: 2` and `since` to the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it. It has to be later than the time in step 4. What you overrule of the decisions made after the time in step 4 counts, also when it was before `since`.
 7. Run `triage --write` with the same `--agent`, `--model` and `--effort`.
 
-A change of the `bar` or of the version needs steps 2 to 6 again. When you go back to a version and a bar that are written down as met and did not fall since, the part acts again with the `since` that it has.
+A part on step 2 can need several runs before it acts when many tickets were decided, because [one run reads only so many of them](close-and-ready-a-ticket.md#what-triage-reads-of-older-tickets) and holds the part until it read all. One `summary` reads them all.
+
+A change of the `bar`, of the set of a score or of the version needs steps 2 to 6 again. After a change of the bar or the set, decisions that you overruled before still count, also when no run saw them: the new bar needs proof that is newer than the time when you overruled them. When you go back to a version and a bar that are written down as met and did not fall since, the part acts again with the `since` that it has.
 
 ### Lift a part again
 
-A part that fell back stays on step 1, also when you give a label back, when newer decisions are right, or when you only set a new `since`. This also holds for a fall that no run saw before you set the new `since`, because every run looks back to the time when the bar was met. The part needs new proof first:
+A part that fell back stays on step 1, also when you give a label back, when newer decisions are right, or when you only set a new `since`. This also holds for a fall that no run saw before you set the new `since`, because every run looks back to the time when a bar was first met. A change of the bar or of the set in between changes nothing about that. The part needs new proof first:
 
-1. Meet the bar again by proof from after the fall. A bar with a `score` needs a score that started after the fall, also when the fall had another reason. That is a new paid run of `hancrafted issue score labels`, for `labels` as for every other part with that bar. A bar with `confirmed` needs a full row of tickets whose confirmation came after the fall. For a field that is the last change of one of its labels. A confirmation counts only when GitHub shows it more than 2 seconds after the newest overruling.
+1. Meet the bar again by proof from after the fall. A bar with a `score` needs a score that started after the fall, also when the fall had another reason. That is a new paid run of `hancrafted issue score labels` or, for `score: checks`, of `hancrafted issue score checks` over the whole set. A bar with `confirmed` needs a full row of tickets whose confirmation came after the fall. For a field that is the last change of one of its labels. A confirmation counts only when GitHub shows it more than 2 seconds after the newest overruling.
 2. Run `summary` until it shows `met: written down on <time>` for the part again.
 3. Set a new `since`.
 
-A part that is only held needs no new proof. When [nobody can tell who made a move](#confirm-or-overrule), a new `since` is enough. When a ticket or a record could not be read, a new `since` changes nothing. The part acts again as soon as it can be read and shows no fall. When [more tickets changed than one run may read](close-and-ready-a-ticket.md#what-triage-reads-of-older-tickets), the next runs read on, and a `summary` reads all of them at once.
+A part that is only held needs no new proof. When [nobody can tell who made a move](#confirm-or-overrule), a new `since` is enough. When a ticket or a record could not be read, a new `since` changes nothing. The part acts again as soon as it can be read and shows no fall. When [more tickets changed than one run may read](close-and-ready-a-ticket.md#what-triage-reads-of-older-tickets), the next runs read on, and one `summary` reads all of them.
 
 ### What the summary says
 
@@ -134,9 +138,10 @@ closing is on step 1, as the config says
 - **`met`** says when `standings/` got the entry that counts now. `earned` in `--json` holds that time, or `null`.
 - **`last fall`** is the newest fall of this version. It stays after the part was lifted. `fallen` in `--json` holds its `at` and `why`, or `null`.
 - **`label score: type 37 of 40 ... needs 36`** is the newest score of this version on the set of today: the cases that are right for each field, and the number that the bar of the set needs. `not measured` means that no such score exists.
+- **`check score:`** with a text such as `4 of 5 bugs with 3 of 3 checks right, needs 4; 0 of 44 scripts hold on the old code, at most 0` is the same for a part with `score: checks`.
 - **`the label score sends the triage skill alone ...`** stands there when a state of the config has a `when`. [Score the labels](score-the-labels.md#what-a-score-does-not-measure) says why that is accepted.
 - **`confirmed: 12 of 20 in a row`** counts the newest tickets of this version that are confirmed, up to the first one that is overruled, and after a fall only those of after it. Open and unknown tickets are left out. `not known beyond the newest 100` means that the count stopped after 100 tickets that had to be read one by one. `confirmed: unknown` means that the verdicts cannot be read, such as with `--offline`, or that the model is not known. It never means 0.
-- **`overruled since <time>, type: 5 of 12, at most 4`** shows for a part with `keeps` how many of the newest judged decisions since that time were overruled, for each field. The time is that of `met`, or `since` while nothing is written down as met. `countedFrom` in `--json` holds it.
+- **`overruled since <time>, type: 5 of 12, at most 4`** shows for a part with `keeps` how many of the newest judged decisions since that time were overruled, for each field. The time is that of the first `earned` of this version after the last fall, or `since` while there is none. `countedFrom` in `--json` holds it.
 - **`note:`** says for a part on step 1 why it could not be switched on as it stands.
 
 One ticket counts once for each part, also when it was triaged several times: as overruled when any of its decisions since the bar was met is, else by its newest one. A decision made before that time that you overrule later does not count against the part. A ticket that a pull request or a commit solved counts for nothing.

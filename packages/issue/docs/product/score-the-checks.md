@@ -1,6 +1,6 @@
 ---
 title: Score the checks
-description: How to run `hancrafted issue score checks`, which replays closed tickets on the code before and after their real change and says how often an agent's check is right, with its two bars, its report and its cost. Read it before a paid run.
+description: How to run `hancrafted issue score checks`, which replays closed tickets on the code before and after their real change and says how often an agent's check is right, with its two bars, its report, its cost and what it counts for. Read it before a paid run.
 type: product
 ---
 
@@ -33,7 +33,7 @@ A real agent needs `EVALS_LIVE=1`. With `--agent claude` the command first says 
 
 ## What it costs
 
-A bug is run 3 times on the old code, because a check has to be right every time, and once on the new code. Every other case is run once on each. For the set of this repository that is 82 agent runs, and 20 with `--bugs`. The command prints the number of agent runs and of gradings before it starts. Each run prepares three copies: one for the agent, and one of each commit for the scripts. On the machine where the set was built, a preparation took between 3 seconds and half a minute.
+A bug is run 3 times on the old code, because a check has to be right every time, and once on the new code. Every other case is run once on each. For the set of this repository that is 82 agent runs, and 20 with `--bugs`. Only the 82 can meet the bars, so `--bugs` is a cheap first look and no part of the way to step 2. The command prints the number of agent runs and of gradings before it starts. Each run prepares three copies: one for the agent, and one of each commit for the scripts. On the machine where the set was built, a preparation took between 3 seconds and half a minute.
 
 ## What one run does
 
@@ -51,7 +51,7 @@ The `prepare` commands of the set take the place of those of the config. They ru
 
 **Run nothing else beside it that runs checks**: no second replay, no `hancrafted issue triage` with `when` and no slow tests of this repository. The command locks its own result file only, so it cannot see them, and a disturbed check is not graded.
 
-The agent has [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused), less the time of its preparation. The scripts do not count into them, which is a difference from triage: a run whose scripts would have ended too late there has a result here.
+The agent has [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused), less the time of its preparation. Each script then has 10 minutes of its own on each commit. This is a difference from triage, where agent and scripts share the 10 minutes: a run whose scripts would have ended too late there has a result here.
 
 ## Not graded and unusable
 
@@ -89,13 +89,27 @@ A script that says "gone" on the old code counts as one that holds, because the 
 
 In the line of the second bar the report counts the scripts that were judged, not graded and unusable, the refused answers and the answers without a check. Unusable scripts and missing checks do not break this bar, so read the counts before you trust it.
 
-No bar is met by a run that has no answer or no grading for something, that ran only some cases, that used a stand-in or whose model is unknown. The second bar is also not met when no script was judged.
+No bar is met by a run that has no answer or no grading for something, that ran only some cases, that used a stand-in or whose model is unknown. The second bar is also not met when no script was judged. The numbers of both bars stand in `set.json` under `bars`.
+
+## What the score counts for
+
+A part of the config with the bar `score: checks`, such as `ready` in this repository, needs both bars met by the newest whole result of its version on the set of today. A result counts only with the agent, the model, the effort, the two skills, `fields` and the message of today. `already-solved.json` of today counts too: when you add an entry, score the result again with `--rescore`.
+
+At its end every form of the command looks at the parts, as `hancrafted issue score labels` does. It writes down which part met its bar or fell back, and says so. A bar that also asks for `confirmed` tickets is written down by the next `hancrafted issue summary`. The score switches nothing on: [switch the part on](read-and-overrule-decisions.md#switch-a-part-on) yourself. Until then it stays on step 1 and only proposes.
 
 ## Result and report
 
-The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records), with the report as Markdown next to it. It holds the version of `hancrafted`, the agent, the model, the effort, the hashes of the set, of the fields, of both skills and of the message, and for each run the proposal with its whole evidence or the text of the refused answer, the scripts with their results and output, what triage would have concluded and the conditions that were not met, the models that the CLI of the agent reported, the time and the usage. Names of this machine, colour codes and unseen characters are taken out of each text before it is stored or printed. When `--continue` grades a stored script, it puts the names of this machine back first. So continue a run on the machine that started it. The paths of the result, the report and the clones are printed as they are.
+The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records), with the report as Markdown next to it. It holds the version of `hancrafted`, the agent, the model, the effort, the hashes of the set, of the fields, of both skills and of the message, and for each run the proposal with its whole evidence or the text of the refused answer, the scripts with their results, the output of the usable ones, what triage would have concluded and the conditions that were not met, the models that the CLI of the agent reported, the time and the usage. Names of this machine, colour codes and unseen characters are taken out of each text before it is stored or printed. When `--continue` grades a stored script, it puts the names of this machine back first. So continue a run on the machine that started it. The paths of the result, the report and the clones are printed as they are.
 
-The report holds both bars, the three runs of each bug, what is not graded, each script that holds on the old code with its hash and a link to its ticket, each wrong check and each gone script without a result with its output, the runs without a check, tokens, median duration and cost. It also says for how many right checks triage would have proposed the bug as ready, and why not for the others. No bar rests on that. A failed run is named and not left out.
+The report holds both bars, the three runs of each bug, what is not graded, each script that holds on the old code with its hash and a link to its ticket, each wrong check, each gone script without a result, the runs without a check, tokens, median duration and cost. It also says for how many right checks triage would have proposed the bug as ready, and why not for the others. No bar rests on that. A failed run is named and not left out.
+
+You can publish the report, but read it first, as [the comment of triage](close-and-ready-a-ticket.md#what-the-comment-shows). It follows the same rule:
+
+- It shows the last 4,000 characters of the output of a script only when the script was usable: both runs ended with the same code of 10 or 20, and the log showed nothing forbidden.
+- Of an unusable or not graded script it shows no output, and only a reason of which the script can choose nothing but the code that it ended with. When a copy could not be prepared, it says only that, because the `prepare` commands run outside the sandbox. The whole reason stands in the JSON file on this machine, and in the output of `--json`.
+- Every text goes without the names of this machine, colour codes and characters that nobody sees.
+
+A usable script can still print what the sandbox lets it read, such as the files of the commit or a variable of the login session.
 
 | Exit code | Meaning |
 | --- | --- |
