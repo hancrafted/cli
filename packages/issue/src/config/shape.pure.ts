@@ -58,6 +58,11 @@ export const step = must((value) => value === 1 || value === 2, 'must be 1 or 2'
 
 export const aNumber = must((value) => typeof value === 'number', 'must be a number');
 
+export const ticketNumber = must(
+  (value) => typeof value === 'number' && Number.isInteger(value) && value > 0,
+  'must be the number of a ticket',
+);
+
 export const anyText = must((value) => typeof value === 'string', 'must be a text');
 
 export const listOf =

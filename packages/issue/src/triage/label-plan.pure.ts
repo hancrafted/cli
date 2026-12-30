@@ -1,4 +1,5 @@
 import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
+import type { LabelsBefore } from '../record/set-labels.types.ts';
 import { hasLabel, labelsOfChoices, labelsOfField, NONE, sameLabels } from './field-labels.pure.ts';
 import type { Choice, Proposal } from './proposal.types.ts';
 import { triageMay } from './write-right.pure.ts';
@@ -7,7 +8,7 @@ import type { FieldLabels, LabelPlan, LabelState } from './write.types.ts';
 interface Given {
   readonly proposal: Proposal;
   readonly labels: readonly string[];
-  readonly setBefore: readonly string[];
+  readonly before: LabelsBefore;
 }
 
 interface Field {
@@ -21,27 +22,49 @@ const mayLabel = (config: TriageConfig, name: string): boolean =>
     (part) => part.fields?.includes(name) === true && triageMay(config, part, { kind: 'labels' }) === 'write',
   );
 
+export const settableLabels = (config: TriageConfig): readonly string[] =>
+  Object.entries(config.fields)
+    .filter(([name]) => mayLabel(config, name))
+    .flatMap(([, { labelPrefix = '', values }]) => Object.keys(values).map((value) => `${labelPrefix}${value}`));
+
 interface Seen {
   readonly proposed: readonly string[];
   readonly kept: readonly string[];
   readonly removed: readonly string[];
-  readonly may: boolean;
+  readonly perhapsRemoved: readonly string[];
+  readonly ours: readonly string[];
 }
 
-function stateOf({ proposed, kept, removed, may }: Seen): LabelState {
+function touchedState({ proposed, kept, removed, perhapsRemoved, ours }: Seen): LabelState | undefined {
+  if (kept.length > 0 && sameLabels(kept, proposed)) return 'present';
   if (removed.length > 0) return 'overruled';
-  if (kept.length > 0) return sameLabels(kept, proposed) ? 'present' : 'overruled';
-  if (proposed.length === 0) return 'none';
-  return may ? 'add' : 'shown';
+  if (perhapsRemoved.length > 0) return 'unknown';
+  if (kept.length === 0) return undefined;
+  return kept.every((label) => hasLabel(ours, label)) ? 'earlier' : 'overruled';
 }
 
-function fieldPlan(config: TriageConfig, { labels, setBefore }: Given, { name, field, choices }: Field): FieldLabels {
-  const proposed = labelsOfChoices(field, choices);
-  const kept = labelsOfField(field, labels);
-  const removed = labelsOfField(field, setBefore).filter((label) => !hasLabel(labels, label));
-  const answered = proposed.length > 0 || choices.some(({ value }) => value === NONE);
-  const state = answered ? stateOf({ proposed, kept, removed, may: mayLabel(config, name) }) : 'none';
-  return { field: name, proposed, kept, state };
+function seenOf({ labels, before }: Given, { field, choices }: Field): Seen {
+  const gone = (set: readonly string[]) => labelsOfField(field, set).filter((label) => !hasLabel(labels, label));
+  return {
+    proposed: labelsOfChoices(field, choices),
+    kept: labelsOfField(field, labels),
+    removed: gone(before.set),
+    perhapsRemoved: gone(before.perhapsSet),
+    ours: [...before.set, ...before.perhapsSet],
+  };
+}
+
+function untouchedState(config: TriageConfig, name: string, proposed: readonly string[]): LabelState {
+  if (proposed.length === 0) return 'none';
+  return mayLabel(config, name) ? 'add' : 'shown';
+}
+
+function fieldPlan(config: TriageConfig, given: Given, asked: Field): FieldLabels {
+  const seen = seenOf(given, asked);
+  const { proposed, kept } = seen;
+  const answered = proposed.length > 0 || asked.choices.some(({ value }) => value === NONE);
+  const touched = answered ? touchedState(seen) : 'none';
+  return { field: asked.name, proposed, kept, state: touched ?? untouchedState(config, asked.name, proposed) };
 }
 
 export function planLabels(config: TriageConfig, given: Given): LabelPlan {

@@ -1,25 +1,24 @@
 import { hasLabel, sameLabels } from '../triage/field-labels.pure.ts';
 import type { FieldEvidence, Verdict } from './verdict.types.ts';
 
-function noneVerdict({ present, left, typed }: FieldEvidence): Verdict {
-  if (present.length > 0) return 'overruled';
-  return left && typed ? 'confirmed' : 'open';
+function absentVerdict({ none, left, typed }: FieldEvidence): Verdict {
+  return none && left && typed ? 'confirmed' : 'open';
 }
 
-function labelVerdict({ proposed, set, present, left }: FieldEvidence): Verdict {
-  if (present.length === 0) return 'open';
-  if (!sameLabels(present, proposed)) return 'overruled';
-  return set.length > 0 && !left ? 'open' : 'confirmed';
+function presentVerdict({ proposed, ours, present, left }: FieldEvidence): Verdict {
+  if (!left && present.every((label) => hasLabel(ours, label))) return 'open';
+  return sameLabels(present, proposed) ? 'confirmed' : 'overruled';
 }
 
 export function verdictOf(evidence: FieldEvidence): Verdict | undefined {
-  const { proposed, none, set, present } = evidence;
-  if (set.some((label) => !hasLabel(present, label))) return 'overruled';
-  if (none) return noneVerdict(evidence);
-  return proposed.length === 0 ? undefined : labelVerdict(evidence);
+  const { proposed, none, gone, perhapsGone, present } = evidence;
+  if (gone.length > 0) return 'overruled';
+  if (perhapsGone.length > 0) return 'unknown';
+  if (proposed.length === 0 && !none) return undefined;
+  return present.length === 0 ? absentVerdict(evidence) : presentVerdict(evidence);
 }
 
-const WEAKEST_FIRST: readonly Verdict[] = ['overruled', 'open', 'confirmed'];
+const WEAKEST_FIRST: readonly Verdict[] = ['overruled', 'unknown', 'open', 'confirmed'];
 
 export const partVerdict = (verdicts: readonly (Verdict | undefined)[]): Verdict | undefined =>
   WEAKEST_FIRST.find((verdict) => verdicts.includes(verdict));

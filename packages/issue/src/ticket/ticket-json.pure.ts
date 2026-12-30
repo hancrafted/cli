@@ -1,17 +1,28 @@
-import { anyText, filledText, isRecord, listOf, objectOf, valueAt } from '../config/shape.pure.ts';
+import {
+  anyText,
+  filledText,
+  isRecord,
+  listOf,
+  objectOf,
+  ticketNumber,
+  trueOrFalse,
+  valueAt,
+} from '../config/shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import { isTriageComment } from './triage-comment.pure.ts';
 import type { TrackerTicket } from './ticket-json.types.ts';
-import type { Ticket } from './ticket.types.ts';
+import type { OwnComments, Ticket } from './ticket.types.ts';
 
 export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments';
+
+const COMMENT_ID = /#issuecomment-(\d+)$/;
 
 const author: Check = (value, path) =>
   value === null ? [] : objectOf({ required: { login: anyText }, othersAllowed: true })(value, path);
 
 const comment = objectOf({
   required: { createdAt: filledText, body: anyText },
-  optional: { author },
+  optional: { author, url: filledText, viewerDidAuthor: trueOrFalse },
   othersAllowed: true,
 });
 
@@ -20,8 +31,20 @@ type TrackerComment = TrackerTicket['comments'][number];
 const isOurs = ({ body, viewerDidAuthor }: TrackerComment): boolean =>
   viewerDidAuthor === true && isTriageComment(body);
 
+function ownCommentsOf(comments: readonly TrackerComment[]): OwnComments {
+  const own = comments
+    .filter((each) => isOurs(each))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  const newest = own.at(-1);
+  if (newest === undefined) return { count: 0 };
+  const id = COMMENT_ID.exec(newest.url ?? '')?.[1];
+  if (id === undefined) throw new Error(`cannot read the id of the comment ${newest.url}`);
+  return { newest: id, count: own.length };
+}
+
 const ticketShape = objectOf({
   required: {
+    number: ticketNumber,
     title: filledText,
     body: anyText,
     labels: listOf(objectOf({ required: { name: filledText }, othersAllowed: true })),
@@ -39,8 +62,10 @@ export function ticketFrom(document: unknown, id: string): Ticket {
   const problems = isRecord(document) ? ticketShape(document, '') : ['it is no object'];
   if (problems.length > 0) throw new Error(`cannot read ticket ${id}: ${problems.join('; ')}`);
   const read = document as TrackerTicket;
+  if (String(read.number) !== id)
+    throw new Error(`asked for ticket ${id}, but the answer is about ticket ${read.number}`);
   return {
-    id,
+    id: String(read.number),
     title: read.title,
     body: read.body,
     labels: read.labels.map((label) => label.name),
@@ -54,5 +79,6 @@ export function ticketFrom(document: unknown, id: string): Ticket {
         writtenAt: each.createdAt,
         text: each.body,
       })),
+    ownComments: ownCommentsOf(read.comments),
   };
 }

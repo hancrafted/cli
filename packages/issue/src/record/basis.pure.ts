@@ -15,9 +15,9 @@ interface Given {
 const ticketText = ({ title, body, comments }: Ticket): string =>
   JSON.stringify([title, body, comments.map(({ author, text }) => [author, text])]);
 
-export function basisOf({ hash, config, skill, agent, model, effort }: Given, ticket: Ticket): Basis {
+export function basisOf({ hash, config, skill, agent, model, effort }: Given, ticket: Ticket | undefined): Basis {
   return {
-    textHash: hash.sha256(ticketText(ticket)),
+    textHash: ticket === undefined ? null : hash.sha256(ticketText(ticket)),
     agent,
     model: model ?? null,
     effort: effort ?? null,
@@ -39,7 +39,3 @@ export const triagedBefore = (
       (decision.write || !wanted.write) &&
       BASIS_KEYS.every((key) => decision[key] === wanted[key]),
   );
-
-export const labelsSetBefore = (decisions: readonly Decision[], ticket: string): readonly string[] => [
-  ...new Set(decisions.filter((each) => each.ticket === ticket).flatMap((each) => each.written.labels)),
-];

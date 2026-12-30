@@ -56,6 +56,7 @@ export const waitingTicket = (changes: Partial<Ticket> = {}): Ticket => ({
   author: 'octocat',
   updatedAt: '2026-12-01T00:00:00Z',
   comments: [{ author: 'hubot', writtenAt: '2026-12-02T00:00:00Z', text: 'It also takes 40 seconds.' }],
+  ownComments: { count: 0 },
   ...changes,
 });
 

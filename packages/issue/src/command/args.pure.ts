@@ -9,7 +9,7 @@ options: [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <
 export const HELP = `${USAGE}
 
 triage proposes labels for a waiting ticket. It writes to the tracker only with --write, and then only what the
-config allows. summary shows each recorded decision and what the Maintainer did.
+config allows. summary shows for each ticket the newest run, the newest proposal and what the Maintainer did with it.
 
   --write                Write the triage comment, and the labels of each part that is on step 2.
   --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
@@ -21,7 +21,7 @@ config allows. summary shows each recorded decision and what the Maintainer did.
   --agent <name>         copilot (default) or claude.
   --model <name>         The model of the agent. Default: the default of the agent.
   --effort <level>       The effort of the agent.
-  --since <date>         With summary, only decisions since this date, such as 2026-12-01.
+  --since <date>         With summary, only tickets whose newest run is since this date, such as 2026-12-01.
   --offline              With summary, do not read the tracker. Verdicts are then unknown.
   --json                 Print JSON.
 
@@ -31,8 +31,6 @@ Exit codes: 0 nothing failed, 1 refused or failed, 2 usage or config error.
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
 
 const AGENTS: readonly TriageAgent[] = ['copilot', 'claude'];
-
-const DIGITS = /^[0-9]+$/;
 
 const COUNT = /^[1-9][0-9]*$/;
 
@@ -70,7 +68,8 @@ function agentArgs({ options, switches }: Words): AgentArgs | string {
 
 function ticketProblem(tickets: readonly string[]): string | undefined {
   if (tickets.length !== 1) return 'triage needs one ticket';
-  return DIGITS.test(tickets[0] ?? '') ? undefined : `a ticket is a number, not ${JSON.stringify(tickets[0])}`;
+  if (COUNT.test(tickets[0] ?? '')) return undefined;
+  return `a ticket is a number such as 12, not ${JSON.stringify(tickets[0])}`;
 }
 
 function oneOf(words: Words): IssueArgs {

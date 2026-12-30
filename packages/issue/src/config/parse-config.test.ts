@@ -91,6 +91,21 @@ describe('failure cases', () => {
       set('states.ready-for-agent.label', 'Feature'),
       'fields.type.values.feature: the label "feature" is already used by states.ready-for-agent',
     ],
+    [
+      'a value with a comma, which gh would read as two labels',
+      set('fields.type.values', { 'bug,wontfix': one }),
+      'fields.type.values.bug,wontfix: the label "bug,wontfix" holds a comma or a quote, which gh reads as syntax',
+    ],
+    [
+      'a prefix with a comma',
+      set('fields.domain.labelPrefix', 'wontfix,'),
+      'fields.domain.values.slots: the label "wontfix,slots" holds a comma or a quote, which gh reads as syntax',
+    ],
+    [
+      'a state label with a quote',
+      set('states.ready-for-agent.label', '"bug"'),
+      'states.ready-for-agent: the label "\\"bug\\"" holds a comma or a quote, which gh reads as syntax',
+    ],
     ['a way to choose that is unknown', set('fields.type.choose', 'two'), CHOOSE],
     [
       'a repository that is not owner/name',

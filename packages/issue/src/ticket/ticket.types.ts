@@ -4,6 +4,11 @@ export interface TicketComment {
   readonly text: string;
 }
 
+export interface OwnComments {
+  readonly newest?: string;
+  readonly count: number;
+}
+
 export interface Ticket {
   readonly id: string;
   readonly title: string;
@@ -13,6 +18,7 @@ export interface Ticket {
   readonly author: string;
   readonly updatedAt: string;
   readonly comments: readonly TicketComment[];
+  readonly ownComments: OwnComments;
 }
 
 export interface TicketSource {

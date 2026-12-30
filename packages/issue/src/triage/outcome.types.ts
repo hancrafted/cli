@@ -1,6 +1,6 @@
 import type { AgentUsage } from '@hancrafted/kernel';
-import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Proposal } from './proposal.types.ts';
+import type { Reading } from './reading.types.ts';
 
 export type Judged =
   | { readonly kind: 'proposed'; readonly proposal: Proposal }
@@ -9,6 +9,6 @@ export type Judged =
 export type Outcome = Judged & {
   readonly title?: string;
   readonly refusedConnections: readonly string[];
-  readonly ticket?: Ticket;
+  readonly reading?: Reading;
   readonly usage?: AgentUsage;
 };

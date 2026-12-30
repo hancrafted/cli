@@ -21,6 +21,7 @@ const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTi
   body: 'Run `hancrafted markdown check`:\nit passes, although the link is dead. It takes 40 seconds.',
   labels: ['needs-triage'],
   open: true,
+  createdAt: `2026-11-01T00:00:${String(number).padStart(2, '0')}Z`,
   author: ME,
   comments: [],
   ...changes,
@@ -49,7 +50,7 @@ function jsonOf(each: StandInTicket, fields: string): Record<string, unknown> | 
     state: each.open ? 'OPEN' : 'CLOSED',
     author: { login: each.author },
     updatedAt: '2026-12-01T00:00:00Z',
-    createdAt: `2026-11-01T00:00:${String(each.number).padStart(2, '0')}Z`,
+    createdAt: each.createdAt,
     comments: each.comments.map(commentJson(each.number)),
   };
   const wanted = fields.split(',');
@@ -92,7 +93,9 @@ const VERBS: Readonly<Record<string, Verb>> = { view, comment, edit };
 function list(state: StandInState, words: readonly string[]): ProcessResult {
   const flags = flagsOf(words, ['--repo', '--state', '--label', '--limit', '--json']);
   if (flags === undefined) return refused('unknown flag');
-  const found = [...state.tickets.values()].filter((each) => each.open && each.labels.includes(flags['--label'] ?? ''));
+  const asked = (each: StandInTicket): boolean => each.open || flags['--state'] === 'all';
+  const labelled = (each: StandInTicket): boolean => each.labels.includes(flags['--label'] ?? '');
+  const found = [...state.tickets.values()].filter((each) => asked(each) && labelled(each));
   const limited = found.reverse().slice(0, Number(flags['--limit'] ?? LIMIT_OF_GH));
   return ok(JSON.stringify(limited.map((each) => jsonOf(each, flags['--json'] ?? ''))));
 }
@@ -105,10 +108,14 @@ function issue(state: StandInState, [verb = '', ...words]: readonly string[], in
   return VERBS[verb]?.(state, found, { words: rest, input }) ?? refused(`unknown command "${verb}"`);
 }
 
+const LEGACY: Readonly<Record<string, string>> = { maintain: 'write', triage: 'read' };
+
 function permission(state: StandInState, path: string): ProcessResult {
   const login = /^repos\/octocat\/tools\/collaborators\/([^/]+)\/permission$/.exec(path)?.[1];
   const granted = state.permissions.get(login ?? '');
-  return granted === undefined ? refused(NOT_FOUND) : ok(JSON.stringify({ permission: granted }));
+  return granted === undefined
+    ? refused(NOT_FOUND)
+    : ok(JSON.stringify({ permission: LEGACY[granted] ?? granted, role_name: granted }));
 }
 
 function patch(state: StandInState, words: readonly string[], input = '{}'): ProcessResult {
@@ -133,10 +140,13 @@ function labelList(state: StandInState, [verb, ...words]: readonly string[]): Pr
 const api = (state: StandInState, words: readonly string[], input?: string): ProcessResult =>
   words.length === 1 ? permission(state, words[0] ?? '') : patch(state, words, input);
 
+const isAmong = (calls: ReadonlySet<string>, args: readonly string[]): boolean =>
+  [...calls].some((each) => args.join(' ').startsWith(each));
+
 function answer(state: StandInState, { command, args, input }: ProcessRequest): ProcessResult {
   const [group = '', ...words] = args;
   if (command !== 'gh') return refused(`${command}: command not found`);
-  if ([...state.failures].some((each) => args.join(' ').startsWith(each))) return refused('HTTP 502');
+  if (isAmong(state.failures, args)) return refused('HTTP 502');
   if (group === 'issue') return issue(state, words, input);
   if (group === 'api') return api(state, words, input);
   return group === 'label' ? labelList(state, words) : refused(`unknown command "${group}"`);
@@ -150,6 +160,8 @@ function stateOf(): StandInState {
     labels: ['needs-triage', 'bug', 'feature', 'domain:markdown', 'domain:slots', 'performance', 'security'],
     writes: [],
     failures: new Set(),
+    lost: new Set(),
+    before: new Map(),
     say(on, author, body) {
       lastComment += 1;
       on.comments.push({ id: lastComment, author, body });
@@ -168,7 +180,12 @@ export function standInGithub() {
   return {
     ...state,
     add,
-    slowRead: async (): Promise<void> => undefined,
-    respond: (request: ProcessRequest): ProcessResult => answer(state, request),
+    async beforeCall(call: string): Promise<void> {
+      for (const [start, act] of state.before) if (call.startsWith(start)) await act();
+    },
+    respond(request: ProcessRequest): ProcessResult {
+      const answered = answer(state, request);
+      return isAmong(state.lost, request.args) ? { ...answered, code: null, stdout: '', timedOut: true } : answered;
+    },
   };
 }

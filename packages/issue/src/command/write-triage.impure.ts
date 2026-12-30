@@ -1,82 +1,113 @@
-import type { Proposal } from '../triage/proposal.types.ts';
+import type { TriageConfig } from '../config/config.types.ts';
+import type { Records, Unreadable } from '../record/decision.types.ts';
+import { labelsBefore, setLabelsOf } from '../record/set-labels.pure.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
-import type { Tracker } from '../ticket/tracker.types.ts';
 import { changesSince } from '../triage/changes.pure.ts';
 import { commentText } from '../triage/comment.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { planLabels } from '../triage/label-plan.pure.ts';
-import type { Written } from '../triage/write.types.ts';
-import type { TriageConfig } from '../config/config.types.ts';
-import type { Writes } from './issue-command.types.ts';
+import type { Proposal } from '../triage/proposal.types.ts';
+import type { Reading } from '../triage/reading.types.ts';
+import type { LabelPlan, Written } from '../triage/write.types.ts';
+import type { Tracked, Writes } from './issue-command.types.ts';
+import { reasonOf } from './reason-of.pure.ts';
+import { tooLateToWrite, tooLong } from './time-limit.pure.ts';
 
-export const TOO_LONG = 'longer than 10 minutes';
-
-interface Write {
-  readonly tracker: Tracker;
+interface Write extends Tracked {
   readonly config: TriageConfig;
-  readonly ticket: Ticket;
+  readonly reading: Reading;
   readonly proposal: Proposal;
-  readonly setBefore: readonly string[];
+  readonly id: string;
   readonly agent: string;
   readonly model: string | null;
-  overTime(): boolean;
+  now(): number;
+  spent(): number;
 }
+
+type Sent<Part extends keyof Written> = { readonly written: Pick<Written, Part>; readonly reasons: readonly string[] };
 
 const NOTHING: Written = { labels: [] };
 
-async function missingLabels(tracker: Tracker, add: readonly string[]): Promise<readonly string[]> {
-  if (add.length === 0) return [];
-  const known = await tracker.labels();
-  return add.filter((label) => !hasLabel(known, label));
-}
-
-const missingReason = (label: string): string =>
-  `the repository has no label ${JSON.stringify(label)}: create it with \`gh label create\``;
-
-interface Ready {
-  readonly body: string | undefined;
-  readonly add: readonly string[];
-}
-
-async function send(write: Write, { body, add }: Ready): Promise<Pick<Writes, 'written' | 'reasons'>> {
-  const { tracker, ticket } = write;
-  let written = NOTHING;
+async function afterFailedLabels(write: Write, add: readonly string[], problem: string): Promise<Sent<'labels'>> {
   try {
-    if (body !== undefined) {
-      const { action, ownComments } = await tracker.comment(ticket.id, body);
-      written = { ...written, comment: action, ownComments };
-    }
-    if (add.length > 0) {
-      await tracker.addLabels(ticket.id, add);
-      written = { ...written, labels: add };
-    }
-    return { written, reasons: [] };
+    const { labels } = await write.tracker.read(write.reading.ticket.id);
+    const there = add.filter((label) => hasLabel(labels, label));
+    return { written: { labels: there }, reasons: there.length === add.length ? [] : [problem] };
   } catch (error) {
-    return { written, reasons: [`write: ${error instanceof Error ? error.message : String(error)}`] };
+    return { written: { labels: 'unknown' }, reasons: [problem, `read the ticket again: ${reasonOf(error)}`] };
   }
 }
 
-async function written(write: Write): Promise<Writes> {
-  const { tracker, config, ticket, proposal, setBefore } = write;
-  const now = await tracker.read(ticket.id);
-  const changes = changesSince(ticket, now, config);
+async function sendLabels(write: Write, add: readonly string[]): Promise<Sent<'labels'>> {
+  const { id, store, tracker, reading } = write;
+  const ticket = reading.ticket.id;
+  if (add.length === 0) return { written: NOTHING, reasons: [] };
+  store.intend({ id, time: new Date(write.now()).toISOString(), ticket, labels: add });
+  try {
+    await tracker.addLabels(ticket, add);
+    return { written: { labels: add }, reasons: [] };
+  } catch (error) {
+    return afterFailedLabels(write, add, `write: ${reasonOf(error)}`);
+  }
+}
+
+interface Commented {
+  readonly ticket: Ticket;
+  readonly text: string;
+}
+
+async function sendComment(write: Write, { ticket, text }: Commented): Promise<Sent<'comment' | 'ownComments'>> {
+  if (!write.config.writes.comment) return { written: {}, reasons: [] };
+  const late = tooLong(write.spent());
+  if (late !== undefined) return { written: {}, reasons: [`write the comment: ${late}`] };
+  try {
+    const { action, ownComments } = await write.tracker.comment(ticket.id, text, ticket.ownComments);
+    return { written: { comment: action, ownComments }, reasons: [] };
+  } catch (error) {
+    return { written: {}, reasons: [`write: ${reasonOf(error)}`] };
+  }
+}
+
+interface Ready {
+  readonly ticket: Ticket;
+  readonly plan: LabelPlan;
+  readonly unreadable: readonly Unreadable[];
+}
+
+const blockedReason = ({ file, problem }: Unreadable): string => `no label was set, because ${file} ${problem}`;
+
+async function send(write: Write, { ticket, plan, unreadable }: Ready): Promise<Writes> {
+  const blocked = unreadable.length > 0;
+  const labels = await sendLabels(write, blocked ? [] : plan.add);
+  const { reasonsMayBePublished, leftOutComments } = write.reading;
+  const told = { reasonsMayBePublished, leftOutComments, agent: write.agent, model: write.model };
+  const text = commentText({ ...told, proposal: write.proposal, plan, blocked, labels: labels.written.labels });
+  const comment = await sendComment(write, { ticket, text });
+  const reasons = [
+    ...(plan.add.length === 0 ? [] : unreadable.map(blockedReason)),
+    ...labels.reasons,
+    ...comment.reasons,
+  ];
+  const kind = reasons.length === 0 ? 'triaged' : 'failed';
+  return { kind, reasons, written: { ...comment.written, ...labels.written }, plan };
+}
+
+async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
+  const { tracker, config, reading, proposal } = write;
+  const ticket = await tracker.read(reading.ticket.id);
+  const changes = changesSince(reading.ticket, ticket, config);
   if (changes.length > 0) return { kind: 'dropped', reasons: changes, written: NOTHING };
-  const plan = planLabels(config, { proposal, labels: now.labels, setBefore });
-  const missing = await missingLabels(tracker, plan.add);
-  if (write.overTime()) return { kind: 'failed', reasons: [TOO_LONG], written: NOTHING };
-  const body = config.writes.comment
-    ? commentText({ proposal, plan, missing, agent: write.agent, model: write.model })
-    : undefined;
-  const sent = await send(write, { body, add: missing.length === 0 ? plan.add : [] });
-  const reasons = [...sent.reasons, ...missing.map(missingReason)];
-  return { kind: reasons.length === 0 ? 'triaged' : 'failed', reasons, written: sent.written, plan, missing };
+  const late = tooLateToWrite(write.spent());
+  if (late !== undefined) return { kind: 'failed', reasons: [late], written: NOTHING };
+  const before = labelsBefore(setLabelsOf(records, ticket.id));
+  const plan = planLabels(config, { proposal, labels: ticket.labels, before });
+  return send(write, { ticket, plan, unreadable: records.unreadable });
 }
 
 export async function writeTriage(write: Write): Promise<Writes> {
   try {
-    return await written(write);
+    return await checkedAndSent(write, write.store.read());
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return { kind: 'failed', reasons: [`write: ${reason}`], written: NOTHING };
+    return { kind: 'failed', reasons: [`write: ${reasonOf(error)}`], written: NOTHING };
   }
 }

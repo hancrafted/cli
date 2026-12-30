@@ -10,6 +10,7 @@ export interface StandInTicket {
   body: string;
   labels: string[];
   open: boolean;
+  createdAt: string;
   author: string;
   comments: StandInComment[];
 }
@@ -20,5 +21,7 @@ export interface StandInState {
   readonly labels: string[];
   readonly writes: string[];
   readonly failures: Set<string>;
+  readonly lost: Set<string>;
+  readonly before: Map<string, () => unknown>;
   say(on: StandInTicket, author: string, body: string): number;
 }

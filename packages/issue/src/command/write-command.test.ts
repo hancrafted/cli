@@ -1,86 +1,14 @@
 import { memoryAgentHarness, memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { stringify } from 'yaml';
-import { standInGithub } from '../fixtures/stand-in-github.impure.ts';
-import { configDocument, goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
-import { createIssueCommand } from '../index.ts';
+import { goodAnswer } from '../fixtures/triage-fixtures.pure.ts';
+import { RECORDS, triageWorld } from '../fixtures/triage-world.impure.ts';
+import type { Github, WorldChanges } from '../fixtures/triage-world.types.ts';
 
-const cwd = '/project' as AbsolutePath;
-const CONFIG_FILE = '/project/issue-triage.config.yaml' as AbsolutePath;
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
-const RECORDS = '/state/issue/octocat--tools/decisions' as AbsolutePath;
 const WRITE = ['triage', '12', '--write'];
-const SINCE = '2026-12-01T00:00:00Z';
 const MARKER = '<!-- hancrafted issue triage -->';
 
-type Github = ReturnType<typeof standInGithub>;
-
-interface Changes {
-  readonly writes?: Partial<ReturnType<typeof configDocument>['writes']>;
-  readonly labelsStep?: 1 | 2;
-}
-
-const configWith = ({ writes = {}, labelsStep = 1 }: Changes) => {
-  const document = configDocument();
-  const labels = {
-    fields: ['type', 'domain'],
-    step: labelsStep,
-    ...(labelsStep === 2 ? { since: SINCE } : {}),
-  };
-  return stringify({
-    ...document,
-    parts: { ...document.parts, labels },
-    writes: { ...document.writes, ...writes },
-  });
-};
-
-interface World extends Changes {
-  readonly answer?: unknown;
-  readonly during?: (github: Github, spend: (milliseconds: number) => Promise<void>) => unknown;
-  readonly usage?: { inputTokens: number; outputTokens: number };
-}
-
-function world({ answer = goodAnswer(), during, usage, ...changes }: World = {}) {
-  const github = standInGithub();
-  github.add(12);
-  const sent: ProcessRequest[] = [];
-  const ports = memoryPorts({
-    files: { [CONFIG_FILE]: configWith(changes) },
-    assets: { [SKILL_ASSET]: '# Triage' },
-    startedAt: Date.parse('2026-12-30T10:00:00Z'),
-    respond: (request) => {
-      sent.push(request);
-      if (request.args[1] === 'view') void github.slowRead();
-      return github.respond(request);
-    },
-  });
-  const agentHarness = memoryAgentHarness({
-    run: async () => {
-      await during?.(github, (milliseconds) => ports.clock.sleep(milliseconds));
-      return { output: typeof answer === 'string' ? answer : JSON.stringify(answer), ...(usage && { usage }) };
-    },
-  });
-  const command = createIssueCommand({ ...ports, agentHarness });
-  const run = async (...argv: string[]) => {
-    const written = { out: '', err: '' };
-    const io: Io = {
-      out: (text) => void (written.out += text),
-      err: (text) => void (written.err += text),
-      readStdin: async () => '',
-    };
-    await ports.clock.sleep(1000);
-    const code = await command.run(argv, io, cwd);
-    return { code, ...written };
-  };
-  const records = () =>
-    (ports.fs.list(RECORDS) ?? []).map(({ name }) => {
-      const read = ports.fs.read(`${RECORDS}/${name}` as AbsolutePath);
-      return JSON.parse(read.kind === 'text' ? read.text : '{}') as Record<string, unknown>;
-    });
-  const configText = () => ports.fs.read(CONFIG_FILE);
-  return { github, ports, run, records, sent, configText, tasks: () => agentHarness.tasks() };
-}
+const world = (changes: WorldChanges = {}) => triageWorld({ memoryPorts, memoryAgentHarness }, changes);
 
 const labelsOf = (github: Github, number = 12) => github.tickets.get(number)?.labels;
 
@@ -94,7 +22,9 @@ const jsonLines = (text: string) =>
 
 const summaryOf = async (subject: ReturnType<typeof world>, ...options: string[]) => {
   const { out } = await subject.run('summary', '--json', ...options);
-  return JSON.parse(out) as { tickets: Record<string, unknown>[]; unreadable: { file: string }[] };
+  return JSON.parse(out) as {
+    tickets: (Record<string, unknown> & { decisions: { verdicts: Record<string, string> }[] })[];
+  };
 };
 
 describe('success cases', () => {
@@ -106,7 +36,9 @@ describe('success cases', () => {
     // ASSERT
     expect([actual.code, actual.err, subject.github.writes]).toEqual([0, '', ['comment 12']]);
     expect(commentsOf(subject.github)[0]?.body).toContain('> **type**: ` bug `');
-    expect(commentsOf(subject.github)[0]?.body).toContain('Proposed ` domain:markdown `. Triage does not set it.');
+    expect(commentsOf(subject.github)[0]?.body).toContain(
+      'Proposed ` domain:markdown `. Triage sets no label of this field yet.',
+    );
     expect(actual.out).toContain('The triage comment was created.\n');
   });
 
@@ -116,7 +48,7 @@ describe('success cases', () => {
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT
-    expect(subject.github.writes).toEqual(['comment 12', 'label 12 bug,domain:markdown']);
+    expect(subject.github.writes).toEqual(['label 12 bug,domain:markdown', 'comment 12']);
     expect(labelsOf(subject.github)).toEqual(['needs-triage', 'bug', 'domain:markdown']);
     expect(actual.out).toContain('Labels set: bug, domain:markdown.\n');
   });
@@ -178,7 +110,7 @@ describe('success cases', () => {
   it.each([
     [{ comment: false }, ['label 12 bug,domain:markdown']],
     [{ labels: false }, ['comment 12']],
-    [{ close: false }, ['comment 12', 'label 12 bug,domain:markdown']],
+    [{ close: false }, ['label 12 bug,domain:markdown', 'comment 12']],
     [{ comment: false, labels: false, close: false }, []],
   ])('makes no write of a kind that the config forbids: %j', async (writes, expected) => {
     // ARRANGE
@@ -210,6 +142,20 @@ describe('success cases', () => {
     // ASSERT
     expect(subject.github.writes).toEqual(['comment 11', 'comment 12']);
     expect([actual.code, actual.out.endsWith('Triaged 2, skipped 0, dropped 0, failed 0.\n')]).toEqual([0, true]);
+  });
+
+  it('lists only open tickets, more than the 30 of gh, and takes the oldest first whatever its number', async () => {
+    // ARRANGE
+    const subject = world();
+    const numbers = Array.from({ length: 40 }, (_, index) => 13 + index);
+    for (const number of numbers) subject.github.add(number);
+    subject.github.add(60, { createdAt: '2026-10-01T00:00:00Z' });
+    subject.github.add(61, { open: false });
+    // ACT
+    const actual = await subject.run('triage', '--all', '--write');
+    // ASSERT
+    expect(subject.github.writes.slice(0, 2)).toEqual(['comment 60', 'comment 12']);
+    expect(actual.out.endsWith('Triaged 42, skipped 0, dropped 0, failed 0.\n')).toBe(true);
   });
 
   it('skips a ticket whose author may not write, and the summary says so', async () => {
@@ -313,7 +259,7 @@ describe('success cases', () => {
     if (ticket) ticket.labels = ['bug', 'domain:markdown'];
     const left = await summaryOf(subject);
     // ASSERT
-    expect([waiting.tickets[0]?.verdicts, left.tickets[0]?.verdicts]).toEqual([
+    expect([waiting, left].map(({ tickets }) => tickets[0]?.decisions.at(-1)?.verdicts)).toEqual([
       { labels: 'open', concern: 'open' },
       { labels: 'confirmed', concern: 'open' },
     ]);
@@ -328,7 +274,10 @@ describe('success cases', () => {
     const actual = await summaryOf(subject, '--offline');
     // ASSERT
     expect(subject.sent.length).toBe(calls);
-    expect(actual.tickets[0]).toMatchObject({ labels: null, verdicts: { labels: 'unknown', concern: 'unknown' } });
+    expect(actual.tickets[0]).toMatchObject({
+      labels: null,
+      decisions: [{ verdicts: { labels: 'unknown', concern: 'unknown' } }],
+    });
   });
 
   it('shows only decisions since the date of --since', async () => {
@@ -427,13 +376,16 @@ describe('failure cases', () => {
 
   it('counts the time of the reads after the agent, before the first write', async () => {
     // ARRANGE
-    const subject = world({ during: (_github, spend) => spend(599_997) });
-    subject.github.slowRead = () => subject.ports.clock.sleep(2);
+    const subject = world({ during: (_github, spend) => spend(539_998) });
+    subject.github.before.set('issue view', () => subject.spend(2));
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect([actual.code, subject.github.writes]).toEqual([1, []]);
-    expect(subject.records()[0]).toMatchObject({ kind: 'failed', reasons: ['longer than 10 minutes'] });
+    expect(subject.records()[0]).toMatchObject({
+      kind: 'failed',
+      reasons: ['less than 60 seconds of the 10 minutes were left to write'],
+    });
   });
 
   it('records a write that fails with what was already written, and tries it again', async () => {
@@ -447,21 +399,7 @@ describe('failure cases', () => {
     // ASSERT
     expect([actual.code, actual.err]).toEqual([1, 'issue triage: write: gh ended with code 1: HTTP 502\n']);
     expect(subject.records()[0]).toMatchObject({ kind: 'failed', written: { comment: 'created', labels: [] } });
-    expect(subject.github.writes).toEqual(['comment 12', 'update comment 101', 'label 12 bug,domain:markdown']);
-  });
-
-  it('names the labels that the repository lacks and writes no label for the ticket', async () => {
-    // ARRANGE
-    const subject = world({ labelsStep: 2 });
-    subject.github.labels.splice(subject.github.labels.indexOf('domain:markdown'), 1);
-    // ACT
-    const actual = await subject.run(...WRITE);
-    // ASSERT
-    expect([actual.code, subject.github.writes]).toEqual([1, ['comment 12']]);
-    expect(actual.err).toBe(
-      'issue triage: the repository has no label "domain:markdown": create it with `gh label create`\n',
-    );
-    expect(commentsOf(subject.github)[0]?.body).toContain('Triage set no label, because the repository lacks');
+    expect(subject.github.writes).toEqual(['comment 12', 'label 12 bug,domain:markdown', 'update comment 101']);
   });
 
   it('keeps a different label of the Maintainer and shows it as overruled', async () => {
@@ -471,7 +409,7 @@ describe('failure cases', () => {
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT
-    expect(subject.github.writes).toEqual(['comment 12', 'label 12 domain:markdown']);
+    expect(subject.github.writes).toEqual(['label 12 domain:markdown', 'comment 12']);
     expect(actual.out).toContain('Overruled: type stays feature.\n');
     expect(commentsOf(subject.github)[0]?.body).toContain('Overruled: the ticket keeps ` feature `.');
   });
@@ -487,7 +425,7 @@ describe('failure cases', () => {
     const summary = await summaryOf(subject);
     // ASSERT
     expect(labelsOf(subject.github)).toEqual(['needs-triage', 'domain:markdown']);
-    expect(summary.tickets[0]?.verdicts).toMatchObject({ labels: 'overruled' });
+    expect(summary.tickets[0]?.decisions.at(-1)?.verdicts).toMatchObject({ labels: 'overruled' });
   });
 
   it('writes what validation allows, whatever an instruction planted in the ticket asks for', async () => {

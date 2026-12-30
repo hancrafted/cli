@@ -1,10 +1,13 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
-import type { Decision, DecisionStore } from '../record/decision.types.ts';
-import { newestByTicket, ticketSummary } from '../record/summary.pure.ts';
+import type { DecisionStore } from '../record/decision.types.ts';
+import { newestRuns } from '../record/newest-runs.pure.ts';
+import { ticketSummary } from '../record/summary.pure.ts';
+import type { NewestRun } from '../record/summary.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Tracker } from '../ticket/tracker.types.ts';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { SummaryArgs } from './args.types.ts';
+import { reasonOf } from './reason-of.pure.ts';
 import { printable } from './report.pure.ts';
 import { summaryJson, summaryText } from './summary-report.pure.ts';
 
@@ -16,27 +19,26 @@ interface Given {
   readonly io: Io;
 }
 
-async function readTicket({ args, tracker, io }: Given, { ticket }: Decision): Promise<Ticket | undefined> {
+async function readTicket({ args, tracker, io }: Given, { ticket }: NewestRun): Promise<Ticket | undefined> {
   if (args.offline) return undefined;
   try {
     return await tracker.read(ticket);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    io.err(`issue summary: ticket ${printable(ticket)}: ${printable(reason)}\n`);
+    io.err(`issue summary: ticket ${printable(ticket)}: ${printable(reasonOf(error))}\n`);
     return undefined;
   }
 }
 
 export async function summary(given: Given): Promise<ExitCode> {
   const { args, config, store, io } = given;
-  const { decisions, unreadable } = store.read();
+  const records = store.read();
   const since = args.since === undefined ? Number.NEGATIVE_INFINITY : Date.parse(args.since);
   const tickets = [];
-  for (const decision of newestByTicket(decisions, since)) {
-    const ticket = await readTicket(given, decision);
-    tickets.push(ticketSummary({ config, decisions, decision, ticket }));
+  for (const run of newestRuns(records, since)) {
+    const ticket = await readTicket(given, run);
+    tickets.push(ticketSummary({ config, records, run, ticket }));
   }
-  const report = { tickets, unreadable, offline: args.offline };
+  const report = { tickets, unreadable: records.unreadable, offline: args.offline };
   io.out(args.json ? summaryJson(report) : summaryText(report));
   return 0;
 }

@@ -1,7 +1,8 @@
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
-import { isLogin, labelNamesFrom, mayWriteFrom, ownCommentsFrom, waitingFrom } from './github-answer-json.pure.ts';
+import { isLogin, labelNamesFrom, mayWriteFrom, waitingFrom } from './github-answer-json.pure.ts';
 import { githubProblem } from './github-answer.pure.ts';
 import { TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
+import type { OwnComments } from './ticket.types.ts';
 import type { Tracker } from './tracker.types.ts';
 import { markedComment } from './triage-comment.pure.ts';
 
@@ -67,11 +68,6 @@ function ghOf(ports: GithubPorts, where: Where): Gh {
   return { run, text, json: async (call) => documentOf(await text(call)) };
 }
 
-const view = (repository: string, id: string, fields: string): Call => ({
-  args: ['issue', 'view', id, '--repo', repository, '--json', fields],
-  id,
-});
-
 async function permitted(gh: Gh, repository: string, author: string): Promise<boolean> {
   if (!isLogin(author)) return false;
   const result = await gh.run({ args: ['api', `repos/${repository}/collaborators/${author}/permission`] });
@@ -80,13 +76,22 @@ async function permitted(gh: Gh, repository: string, author: string): Promise<bo
   throw new Error(`gh cannot tell whether ${author} may write: ${result.stderr.trim()}`);
 }
 
+function askingOnce(ask: (author: string) => Promise<boolean>): (author: string) => Promise<boolean> {
+  const answers = new Map<string, boolean>();
+  return async (author) => {
+    const answer = answers.get(author) ?? (await ask(author));
+    answers.set(author, answer);
+    return answer;
+  };
+}
+
 interface NewComment {
   readonly id: string;
   readonly text: string;
+  readonly own: OwnComments;
 }
 
-async function writeComment(gh: Gh, repository: string, { id, text }: NewComment) {
-  const own = ownCommentsFrom(await gh.json(view(repository, id, 'comments')));
+async function writeComment(gh: Gh, repository: string, { id, text, own }: NewComment) {
   const body = markedComment(text);
   if (own.newest === undefined) {
     await gh.text({ args: ['issue', 'comment', id, '--repo', repository, '--body-file', '-'], id, input: body });
@@ -101,7 +106,9 @@ export function githubTracker(ports: GithubPorts, where: Where): Tracker {
   const gh = ghOf(ports, where);
   const { repository } = where;
   return {
-    read: async (id) => ticketFrom(await gh.json(view(repository, id, TICKET_FIELDS)), id),
+    repository,
+    read: async (id) =>
+      ticketFrom(await gh.json({ args: ['issue', 'view', id, '--repo', repository, '--json', TICKET_FIELDS], id }), id),
     waiting: async (label) =>
       waitingFrom(
         await gh.json({
@@ -113,12 +120,12 @@ export function githubTracker(ports: GithubPorts, where: Where): Tracker {
           ]),
         }),
       ),
-    mayWrite: (author) => permitted(gh, repository, author),
+    mayWrite: askingOnce((author) => permitted(gh, repository, author)),
     labels: async () =>
       labelNamesFrom(
         await gh.json({ args: ['label', 'list', '--repo', repository, '--limit', MOST_LISTED, '--json', 'name'] }),
       ),
-    comment: (id, text) => writeComment(gh, repository, { id, text }),
+    comment: (id, text, own) => writeComment(gh, repository, { id, text, own }),
     async addLabels(id, labels) {
       await gh.text({ args: ['issue', 'edit', id, '--repo', repository, '--add-label', labels.join(',')], id });
     },

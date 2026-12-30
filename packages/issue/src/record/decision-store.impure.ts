@@ -1,39 +1,67 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import { decisionFrom } from './decision-json.pure.ts';
-import type { Decision, DecisionStore, Records, Unreadable } from './decision.types.ts';
+import { decisionFrom, intentFrom } from './decision-json.pure.ts';
+import type { DecisionStore, Intent, Unreadable } from './decision.types.ts';
 
 const SUFFIX = '.json';
 
 type StorePorts = Pick<Ports, 'fs' | 'machine'>;
 
-function folderOf({ machine }: StorePorts, repository: string): AbsolutePath {
-  return join(machine.stateDirectory, 'issue', repository.replace('/', '--'), 'decisions') as AbsolutePath;
+type Made = Pick<Intent, 'id' | 'time' | 'ticket'>;
+
+interface Folder<Item extends Made> {
+  readonly path: AbsolutePath;
+  readonly parse: (text: string) => Item | string;
 }
 
-function save(ports: StorePorts, folder: AbsolutePath, decision: Decision): void {
-  const name = `${decision.time.replaceAll(':', '-')}-${decision.ticket}-${ports.machine.randomId()}${SUFFIX}`;
-  const temporary = join(folder, `${name}.tmp`) as AbsolutePath;
-  ports.fs.makeDirectory(folder, false);
-  ports.fs.write(temporary, `${JSON.stringify(decision)}\n`);
-  ports.fs.rename(temporary, join(folder, name) as AbsolutePath);
+interface Read<Item> {
+  readonly items: readonly Item[];
+  readonly unreadable: readonly Unreadable[];
 }
 
-function read({ fs }: StorePorts, folder: AbsolutePath): Records {
-  const decisions: Decision[] = [];
+function folderOf({ machine }: StorePorts, repository: string, name: string): AbsolutePath {
+  return join(machine.dataDirectory, 'issue', repository.replace('/', '--'), name) as AbsolutePath;
+}
+
+function save({ fs }: StorePorts, folder: AbsolutePath, item: Made): void {
+  const file = join(folder, `${item.time.replaceAll(':', '-')}-${item.ticket}-${item.id}${SUFFIX}`) as AbsolutePath;
+  const temporary = `${file}.tmp` as AbsolutePath;
+  fs.makeDirectory(folder, false);
+  fs.write(temporary, `${JSON.stringify(item)}\n`);
+  if (fs.rename(temporary, file) !== 'renamed') throw new Error(`cannot save ${file}`);
+}
+
+function namesIn({ fs }: StorePorts, folder: AbsolutePath): readonly string[] | undefined {
+  const listed = fs.list(folder);
+  if (listed === undefined) return fs.kindOf(folder, true) === undefined ? [] : undefined;
+  return listed.map(({ name }) => name).filter((name) => name.endsWith(SUFFIX));
+}
+
+function read<Item extends Made>(ports: StorePorts, { path, parse }: Folder<Item>): Read<Item> {
+  const names = namesIn(ports, path);
+  if (names === undefined) return { items: [], unreadable: [{ file: path, problem: 'cannot be listed' }] };
+  const items: Item[] = [];
   const unreadable: Unreadable[] = [];
-  const names = (fs.list(folder) ?? []).map(({ name }) => name).filter((name) => name.endsWith(SUFFIX));
   for (const name of names) {
-    const file = join(folder, name) as AbsolutePath;
-    const text = fs.read(file);
-    const decision = text.kind === 'text' ? decisionFrom(text.text) : 'cannot be read';
-    if (typeof decision === 'string') unreadable.push({ file, problem: decision });
-    else decisions.push(decision);
+    const file = join(path, name) as AbsolutePath;
+    const text = ports.fs.read(file);
+    const item = text.kind === 'text' ? parse(text.text) : 'cannot be read';
+    if (typeof item === 'string') unreadable.push({ file, problem: item });
+    else items.push(item);
   }
-  return { decisions: decisions.sort((left, right) => left.time.localeCompare(right.time)), unreadable };
+  return { items: items.sort((left, right) => Date.parse(left.time) - Date.parse(right.time)), unreadable };
 }
 
 export function decisionStore(ports: StorePorts, repository: string): DecisionStore {
-  const folder = folderOf(ports, repository);
-  return { save: (decision) => save(ports, folder, decision), read: () => read(ports, folder) };
+  const decisions = { path: folderOf(ports, repository, 'decisions'), parse: decisionFrom };
+  const intents = { path: folderOf(ports, repository, 'intents'), parse: intentFrom };
+  return {
+    intend: (intent) => save(ports, intents.path, intent),
+    save: (decision) => save(ports, decisions.path, decision),
+    read() {
+      const made = read(ports, decisions);
+      const meant = read(ports, intents);
+      return { decisions: made.items, intents: meant.items, unreadable: [...made.unreadable, ...meant.unreadable] };
+    },
+  };
 }
