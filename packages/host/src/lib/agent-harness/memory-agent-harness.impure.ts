@@ -1,7 +1,7 @@
 import type { AgentReply, AgentTask, AgentTraits } from '@hancrafted/kernel';
 import type { MemoryAgentHarness, MemoryAgentSeed } from './memory-agent-harness.types.ts';
 
-const SILENT: AgentReply = { output: '', exitCode: 0, stderr: '', timedOut: false };
+const SILENT: AgentReply = { output: '', exitCode: 0, stderr: '', timedOut: false, milliseconds: 0 };
 
 const PLAIN_TRAITS: AgentTraits = {
   efforts: [],

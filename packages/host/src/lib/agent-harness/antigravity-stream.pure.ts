@@ -1,14 +1,15 @@
-import type { ToolCall } from '@hancrafted/kernel';
+import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
+import { numberIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { jsonLines, recordAt, textAt } from './json-lines.pure.ts';
 import type { JsonRecord } from './json-lines.types.ts';
 
+const everyStep = (events: readonly JsonRecord[]): JsonRecord[] =>
+  events.filter((event) => event.event === 'step_update').map((event) => recordAt(event, 'step_update'));
+
 const stepsOf = (events: readonly JsonRecord[]): JsonRecord[] => {
   const conversation = events.find((event) => event.event === 'init')?.conversation_id;
-  return events
-    .filter((event) => event.event === 'step_update')
-    .map((event) => recordAt(event, 'step_update'))
-    .filter((step) => step.conversation_id === conversation);
+  return everyStep(events).filter((step) => step.conversation_id === conversation);
 };
 
 const isDone = (step: JsonRecord): boolean => step.state === 'DONE';
@@ -44,6 +45,17 @@ function outputOf(events: readonly JsonRecord[], steps: readonly JsonRecord[]): 
   return finalMessage === '' ? '' : everyMessage(steps, finalMessage);
 }
 
+function antigravityUsage(events: readonly JsonRecord[]): { readonly usage?: AgentUsage } {
+  if (everyStep(events).length > stepsOf(events).length) return {};
+  const end = events.findLast((event) => event.event === 'result') ?? {};
+  const usage = recordAt(recordAt(end, 'result'), 'usage');
+  return usageOf({
+    inputTokens: sumOf([usage], 'input_tokens', 'cache_read_tokens'),
+    cachedInputTokens: numberIn(usage.cache_read_tokens),
+    outputTokens: numberIn(usage.output_tokens),
+  });
+}
+
 function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
   const end = events.findLast((event) => event.event === 'result');
   const result = recordAt(end ?? {}, 'result');
@@ -55,5 +67,10 @@ function failureOf(events: readonly JsonRecord[]): Pick<ParsedRun, 'failure'> {
 export function parseAntigravityStream(stdout: string): ParsedRun {
   const events = jsonLines(stdout);
   const steps = stepsOf(events);
-  return { output: outputOf(events, steps), toolCalls: toolCallsOf(steps), ...failureOf(events) };
+  return {
+    output: outputOf(events, steps),
+    toolCalls: toolCallsOf(steps),
+    ...antigravityUsage(events),
+    ...failureOf(events),
+  };
 }

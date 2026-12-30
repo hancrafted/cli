@@ -94,7 +94,25 @@ interface Start {
   readonly task: AgentTask;
 }
 
-const argsContext = (ports: AgentHarnessPorts, start: Start, root: AbsolutePath): ArgsContext => ({
+interface RunPaths {
+  readonly root: AbsolutePath;
+  readonly usageReport: AbsolutePath | undefined;
+}
+
+const usageReportIn = (spec: CliSpec, folder: AbsolutePath): AbsolutePath | undefined =>
+  spec.usageReportName === undefined ? undefined : (path.join(folder, spec.usageReportName) as AbsolutePath);
+
+const isPlainFile = ({ fs }: AgentHarnessPorts, file: AbsolutePath): boolean =>
+  fs.kindOf(file, false) === 'file' && fs.realPath(file) === file;
+
+function textOfReport(ports: AgentHarnessPorts, file: AbsolutePath | undefined): string | undefined {
+  if (file === undefined || !isPlainFile(ports, file)) return undefined;
+  const read = ports.fs.read(file);
+  return read.kind === 'text' ? read.text : undefined;
+}
+
+const argsContext = (ports: AgentHarnessPorts, start: Start, { root, usageReport }: RunPaths): ArgsContext => ({
+  usageReport,
   skill: start.task.skill,
   message: start.task.message,
   sessionId: ports.machine.randomId(),
@@ -110,13 +128,29 @@ const launchOf = ({ spec, task }: Start): Pick<Launch, 'environment' | 'timeoutM
   timeoutMilliseconds: task.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
 });
 
-const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult): AgentAnswer => ({ ...spec.parse(stdout), ...ended });
+const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult, reportText: string | undefined): AgentAnswer => ({
+  ...spec.parse(stdout, reportText),
+  ...ended,
+});
+
+function usageFolder(ports: AgentHarnessPorts, spec: CliSpec): AbsolutePath | undefined {
+  if (spec.usageReportName === undefined) return undefined;
+  const made = ports.fs.makeTemporaryDirectory('agent-usage-');
+  return ports.fs.realPath(made) ?? made;
+}
 
 async function runInFolder(ports: AgentHarnessPorts, start: Start, root: AbsolutePath): Promise<AgentAnswer> {
   const { spec, command } = start;
   writeWorkspaceFiles(ports, spec, root);
-  const args = spec.args(argsContext(ports, start, root));
-  return answerOf(spec, await launchCli(ports, { ...launchOf(start), command, args, cwd: root }));
+  const folder = usageFolder(ports, spec);
+  try {
+    const usageReport = folder === undefined ? undefined : usageReportIn(spec, folder);
+    const args = spec.args(argsContext(ports, start, { root, usageReport }));
+    const result = await launchCli(ports, { ...launchOf(start), command, args, cwd: root });
+    return answerOf(spec, result, textOfReport(ports, usageReport));
+  } finally {
+    if (folder !== undefined) ports.fs.remove(folder);
+  }
 }
 
 interface IsolatedStart extends Start {
@@ -135,14 +169,18 @@ async function runInCopy(
 ): Promise<AgentAnswer> {
   const { spec, command, isolated } = start;
   const launch = launchOf(start);
+  const usageReport = usageReportIn(spec, copy.temporary);
   const result = await launchCli(ports, {
     ...launch,
-    ...copy.wrap(command, isolated.args(argsContext(ports, start, copy.root))),
+    ...copy.wrap(command, isolated.args(argsContext(ports, start, { root: copy.root, usageReport }))),
     cwd: copy.root,
     environment: { ...launch.environment, ...isolated.environment },
     isolation: environmentIn(copy, isolated, signIn),
   });
-  const answer = { ...answerOf(spec, result), refusedConnections: copy.refusedConnections() };
+  const answer = {
+    ...answerOf(spec, result, textOfReport(ports, usageReport)),
+    refusedConnections: copy.refusedConnections(),
+  };
   return withoutTokens(answer, Object.values(signIn));
 }
 

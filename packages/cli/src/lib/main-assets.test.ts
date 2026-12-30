@@ -20,8 +20,8 @@ function scratchProject(): AbsolutePath {
   return cwd;
 }
 
-async function runMain(args: string[], cwd = scratchProject()) {
-  const environment = ports.machine.baseEnvironment();
+async function runMain(args: string[], cwd = scratchProject(), variables: Record<string, string> = {}) {
+  const environment = ports.machine.baseEnvironment(variables);
   return ports.proc.run({ command: process.execPath, args: [ENTRY, ...args], cwd, environment, output: 'capture' });
 }
 
@@ -59,6 +59,16 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual.code).toBe(2);
       expect(actual.stderr).toContain('usage: hancrafted adr');
+    });
+
+    it('refuses a relative folder for its data with one line and exit 2', async () => {
+      // ARRANGE
+      const variables = { HANCRAFTED_DATA_DIRECTORY: 'records' };
+      // ACT
+      const actual = await runMain(['issue', 'summary'], scratchProject(), variables);
+      // ASSERT
+      const stderr = 'hancrafted: HANCRAFTED_DATA_DIRECTORY must be an absolute path, not "records"\n';
+      expect(actual).toMatchObject({ code: 2, stdout: '', stderr });
     });
 
     it('refuses the unreleased pack in another repository, even one with a file where the pack catalog is', async () => {

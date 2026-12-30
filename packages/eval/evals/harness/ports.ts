@@ -1,4 +1,4 @@
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentUsage } from '@hancrafted/kernel';
 import type { ToolCall } from './tool-call.types.ts';
 
 export type Checkout = 'main' | 'linked-worktree';
@@ -22,6 +22,8 @@ export interface AgentResult {
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;
+  readonly milliseconds?: number;
+  readonly usage?: AgentUsage;
 }
 
 export interface Agent {

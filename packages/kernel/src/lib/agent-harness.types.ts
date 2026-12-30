@@ -53,6 +53,14 @@ interface AgentTaskDetails {
 
 export type AgentTask = AgentTaskDetails & AgentAtPlace;
 
+export interface AgentUsage {
+  readonly inputTokens?: number;
+  readonly cachedInputTokens?: number;
+  readonly outputTokens?: number;
+  readonly costDollars?: number;
+  readonly premiumRequests?: number;
+}
+
 export interface AgentAnswer {
   readonly output: string;
   readonly toolCalls: readonly ToolCall[];
@@ -60,6 +68,8 @@ export interface AgentAnswer {
   readonly stderr: string;
   readonly timedOut: boolean;
   readonly refusedConnections?: readonly string[];
+  readonly milliseconds: number;
+  readonly usage?: AgentUsage;
   readonly failure?: string;
 }
 
@@ -70,7 +80,7 @@ export interface AgentQuestion {
   readonly environment?: Readonly<Record<string, string>>;
 }
 
-export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'failure'>;
+export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections' | 'usage' | 'failure'>;
 
 export interface AgentLaunchSettings {
   readonly binaries?: Readonly<Partial<Record<AgentName, string>>>;

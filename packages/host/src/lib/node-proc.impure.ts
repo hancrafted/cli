@@ -18,6 +18,8 @@ function launch(request: ProcessRequest, platform: string) {
   return spawn(shellCommandLine(request.command, request.args), { ...options, env, shell: true });
 }
 
+const leaveToTheExitCode = (): void => undefined;
+
 function run(request: ProcessRequest, platform: string): Promise<ProcessResult> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
@@ -42,6 +44,7 @@ function run(request: ProcessRequest, platform: string): Promise<ProcessResult> 
         ...(deadline === undefined ? {} : { timedOut: deadline.fired() }),
       });
     });
+    child.stdin?.on('error', leaveToTheExitCode);
     if (request.input !== undefined) child.stdin?.end(request.input);
   });
 }

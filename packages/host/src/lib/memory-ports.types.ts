@@ -16,6 +16,7 @@ export interface MemorySeed {
   interactive?: boolean;
   platform?: string;
   stateDirectory?: string;
+  dataDirectory?: string;
   configDirectory?: string;
   pid?: number;
   self?: readonly string[];

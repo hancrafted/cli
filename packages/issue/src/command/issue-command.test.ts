@@ -61,6 +61,12 @@ const ghFails = (result: { code: number | null; stderr: string; timedOut?: boole
   respond: () => ({ stdout: '', milliseconds: 1, ...result }),
 });
 
+const READS = [
+  'gh issue view',
+  'gh api repos/octocat/tools/collaborators/octocat/permission',
+  'gh api repos/octocat/tools/collaborators/hubot/permission',
+];
+
 const jsonOf = (text: string): Record<string, unknown> => JSON.parse(text) as Record<string, unknown>;
 
 const oneLine = (text: string): string[] => text.split('\n');
@@ -105,11 +111,12 @@ describe('success cases', () => {
     expect(actual.code).toBe(0);
   });
 
-  it('reads the ticket from GitHub, and that read is the only call to the tracker', async () => {
+  it('reads the ticket from GitHub, asks who may write, and calls the tracker for nothing else', async () => {
     // ARRANGE
-    const expected = ['gh issue view'];
+    const answer = { fields: { ...goodAnswer().fields, concern: [] } };
+    const expected = READS;
     // ACT
-    const actual = await triage({ argv: ['triage', '12'], seed: answered(ghTicket()) });
+    const actual = await triage({ argv: ['triage', '12'], answer, seed: answered(ghTicket()) });
     // ASSERT
     expect([actual.code, actual.calls]).toEqual([0, expected]);
   });
@@ -227,7 +234,7 @@ describe('failure cases', () => {
     // ACT
     const actual = await triage({ argv: ['triage', '12'], answer, seed });
     // ASSERT
-    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', ['gh issue view']]);
+    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', READS]);
     expect(oneLine(actual.err)).toContain(`issue triage: ${problem}`);
   });
 
@@ -238,7 +245,7 @@ describe('failure cases', () => {
     // ACT
     const actual = await triage({ argv: ['triage', '12'], answer, seed });
     // ASSERT
-    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', ['gh issue view']]);
+    expect([actual.code, actual.out, actual.calls]).toEqual([1, '', READS]);
   });
 
   it.each([
@@ -357,6 +364,10 @@ describe('failure cases', () => {
     [['triage'], 'needs one ticket'],
     [['triage', '12', '13'], 'needs one ticket'],
     [['triage', '12a'], 'a ticket is a number'],
+    [['triage', '012'], 'a ticket is a number'],
+    [['triage', '0'], 'a ticket is a number'],
+    [['triage', '-5'], 'unknown option -5'],
+    [['triage', '012', '--write'], 'a ticket is a number'],
     [['triage', '--repo'], 'unknown option --repo'],
     [['triage', '12', '--model'], '--model needs a value'],
     [['triage', '12', '--model', '--json'], '--model needs a value'],

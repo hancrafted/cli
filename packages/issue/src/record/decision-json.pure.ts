@@ -1,0 +1,73 @@
+import {
+  aNumber,
+  anyText,
+  dateTime,
+  filledText,
+  listOf,
+  mapOf,
+  objectOf,
+  oneOf,
+  step,
+  textMatching,
+  trueOrFalse,
+} from '../config/shape.pure.ts';
+import type { Check } from '../config/shape.types.ts';
+import type { Decision, Intent } from './decision.types.ts';
+
+const textOrNull: Check = (value, path) => (value === null ? [] : anyText(value, path));
+
+const texts = listOf(anyText);
+
+const choice = objectOf({ required: { value: filledText, reason: anyText, quote: anyText } });
+
+const labelsOrUnknown: Check = (value, path) => (value === 'unknown' ? [] : texts(value, path));
+
+const made = {
+  id: filledText,
+  time: dateTime,
+  ticket: textMatching(/^[1-9][0-9]*$/, 'must be a number'),
+};
+
+const intentShape = objectOf({ required: { ...made, labels: texts } });
+
+const decisionShape = objectOf({
+  required: {
+    ...made,
+    kind: oneOf('triaged', 'skipped', 'dropped', 'failed'),
+    write: trueOrFalse,
+    textHash: textOrNull,
+    agent: filledText,
+    model: textOrNull,
+    effort: textOrNull,
+    skillHash: anyText,
+    configHash: anyText,
+    steps: mapOf(step),
+    reasons: texts,
+    refusedConnections: texts,
+    leftOutComments: aNumber,
+    written: objectOf({
+      required: { labels: labelsOrUnknown },
+      optional: { comment: oneOf('created', 'updated'), ownComments: aNumber },
+    }),
+    milliseconds: aNumber,
+  },
+  optional: {
+    proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
+    usage: mapOf(aNumber),
+  },
+});
+
+function documentFrom(text: string, shape: Check): unknown {
+  let document: unknown;
+  try {
+    document = JSON.parse(text);
+  } catch {
+    return 'is not valid JSON';
+  }
+  const problems = shape(document, '');
+  return problems.length === 0 ? document : problems.join('; ');
+}
+
+export const decisionFrom = (text: string): Decision | string => documentFrom(text, decisionShape) as Decision | string;
+
+export const intentFrom = (text: string): Intent | string => documentFrom(text, intentShape) as Intent | string;

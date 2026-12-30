@@ -1,4 +1,5 @@
 import { captureNote } from './copilot-capture.pure.ts';
+import { measuresOf, usageTable, type RunMeasures } from './report-usage.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -17,6 +18,7 @@ export interface CaseReport extends Tally {
   readonly provider: string;
   readonly description: string;
   readonly graders: readonly GraderTally[];
+  readonly measures: readonly RunMeasures[];
 }
 
 interface Run {
@@ -25,6 +27,7 @@ interface Run {
   readonly description: string;
   readonly outcome: Outcome;
   readonly graders: ReadonlyMap<string, Outcome>;
+  readonly measures: RunMeasures;
 }
 
 const tally = (outcomes: readonly Outcome[]): Tally => {
@@ -65,6 +68,7 @@ function runOf(row: RunRow): Run | undefined {
     description: label,
     outcome: rowOutcome(row),
     graders: gradersOf(label, row),
+    measures: measuresOf(row.metadata),
   };
 }
 
@@ -75,6 +79,7 @@ function reportOf(runs: readonly Run[]): CaseReport {
     provider: first?.provider ?? '',
     description: first?.description ?? '',
     ...tally(runs.map((run) => run.outcome)),
+    measures: runs.map((run) => run.measures),
     graders: names.map((name) => ({
       name,
       ...tally(runs.flatMap((run) => run.graders.get(name) ?? [])),
@@ -128,6 +133,7 @@ export function reportMarkdown(report: readonly CaseReport[], options: ReportOpt
     '| --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
+    ...usageTable(report),
     ...(options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : []),
     ...((options.copilotCapture ?? []).length > 0 ? [captureNote(options.copilotCapture ?? []), ''] : []),
   ].join('\n');

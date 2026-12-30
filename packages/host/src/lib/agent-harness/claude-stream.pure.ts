@@ -1,5 +1,6 @@
-import type { ToolCall } from '@hancrafted/kernel';
+import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
+import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { isRecord } from './guards.pure.ts';
 
 interface StreamEvent {
@@ -7,6 +8,8 @@ interface StreamEvent {
   readonly subtype?: string;
   readonly is_error?: boolean;
   readonly result?: string;
+  readonly total_cost_usd?: unknown;
+  readonly modelUsage?: unknown;
   readonly parent_tool_use_id?: string | null;
   readonly message?: {
     readonly content?: readonly { type?: string; name?: string; input?: unknown; text?: string }[];
@@ -51,6 +54,18 @@ function outputOf(events: readonly StreamEvent[]): string {
   return result.is_error ? `error: ${finalMessage}` : everyMessage(events, finalMessage);
 }
 
+function claudeUsage(events: readonly StreamEvent[]): { readonly usage?: AgentUsage } {
+  const result = events.findLast((event) => event.type === 'result');
+  const models = recordsIn(result?.modelUsage);
+  if (models.length === 0) return {};
+  return usageOf({
+    inputTokens: sumOf(models, 'inputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'),
+    cachedInputTokens: sumOf(models, 'cacheReadInputTokens'),
+    outputTokens: sumOf(models, 'outputTokens'),
+    costDollars: numberIn(result?.total_cost_usd),
+  });
+}
+
 function failureOf(events: readonly StreamEvent[]): Pick<ParsedRun, 'failure'> {
   const end = events.findLast((event) => event.type === 'result');
   return end?.is_error ? { failure: end.result || end.subtype || 'the run ended with an error' } : {};
@@ -61,5 +76,10 @@ export function parseClaudeStream(stdout: string): ParsedRun {
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
-  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf), ...failureOf(events) };
+  return {
+    output: outputOf(events),
+    toolCalls: events.flatMap(toolCallsOf),
+    ...claudeUsage(events),
+    ...failureOf(events),
+  };
 }
