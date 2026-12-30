@@ -3,19 +3,36 @@ import type { PartVerdict } from '../record/verdict.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { labelsOfField } from '../triage/field-labels.pure.ts';
 
+interface LabelEvents {
+  readonly events: readonly TicketEvent[];
+  readonly own: ReadonlySet<TicketEvent>;
+  readonly whileWaiting: readonly PartVerdict[];
+}
+
+const overruledFields = ({ fields = {} }: PartVerdict): readonly string[] =>
+  Object.keys(fields).filter((name) => fields[name] === 'overruled');
+
+function isOverruledByLabels(verdict: PartVerdict, whileWaiting: readonly PartVerdict[]): boolean {
+  const waiting = whileWaiting.find(({ decision, part }) => decision === verdict.decision && part === verdict.part);
+  const already = waiting === undefined ? [] : overruledFields(waiting);
+  return verdict.verdict === 'overruled' && overruledFields(verdict).every((name) => already.includes(name));
+}
+
 export function withLabelActs(
   { fields, parts }: TriageConfig,
   verdicts: readonly PartVerdict[],
-  events: readonly TicketEvent[],
+  { events, own, whileWaiting }: LabelEvents,
 ): readonly PartVerdict[] {
-  const newest = (part: string): number | undefined => {
-    const own = (parts[part]?.fields ?? []).flatMap((name) => fields[name] ?? []);
-    return events.findLast(
-      ({ label }) => label !== undefined && own.some((each) => labelsOfField(each, [label]).length > 0),
-    )?.at;
+  const eventsOf = (part: string): readonly TicketEvent[] => {
+    const ofPart = (parts[part]?.fields ?? []).flatMap((name) => fields[name] ?? []);
+    return events.filter(
+      ({ label }) => label !== undefined && ofPart.some((each) => labelsOfField(each, [label]).length > 0),
+    );
   };
   return verdicts.map((each) => {
-    const actedAt = newest(each.part);
-    return actedAt === undefined ? each : { ...each, actedAt };
+    const all = eventsOf(each.part);
+    const byPeople = isOverruledByLabels(each, whileWaiting) ? all.filter((event) => !own.has(event)) : all;
+    const newest = byPeople.at(-1) ?? all.at(-1);
+    return newest === undefined ? each : { ...each, actedAt: newest.at };
   });
 }

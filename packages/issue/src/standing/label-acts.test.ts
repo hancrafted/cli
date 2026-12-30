@@ -13,7 +13,29 @@ const event = (number: number, kind: TicketEvent['kind'], label?: string): Ticke
 });
 
 const actedAt = (part: string, events: readonly TicketEvent[], changes = {}) =>
-  withLabelActs(config, [verdict(1, 'confirmed', { part, ...changes })], events).map((each) => each.actedAt);
+  withLabelActs(config, [verdict(1, 'confirmed', { part, ...changes })], {
+    events,
+    own: new Set(),
+    whileWaiting: [],
+  }).map((each) => each.actedAt);
+
+const SET_BY_TRIAGE = event(7, 'labeled', 'bug');
+
+const REMOVED = event(5, 'unlabeled', 'bug');
+
+const overruled = (...names: readonly string[]) =>
+  verdict(1, 'overruled', { part: 'labels', fields: Object.fromEntries(names.map((name) => [name, 'overruled'])) });
+
+interface Overruled {
+  readonly events: readonly TicketEvent[];
+  readonly whileWaiting: readonly string[];
+}
+
+const overruledOn = ({ events, whileWaiting }: Overruled) =>
+  withLabelActs(config, [overruled('type')], {
+    ...{ events, own: new Set([SET_BY_TRIAGE]) },
+    whileWaiting: whileWaiting.length === 0 ? [] : [overruled(...whileWaiting)],
+  })[0]?.actedAt;
 
 describe('success cases', () => {
   it('gives a field part the time of the newest change of one of its labels', () => {
@@ -28,6 +50,15 @@ describe('success cases', () => {
     // ASSERT
     expect(actual).toEqual([[Date.parse(day(5))], [Date.parse(day(7))]]);
   });
+
+  it('gives a decision that labels overruled the time of the newest change by a person', () => {
+    // ARRANGE
+    const events = [REMOVED, SET_BY_TRIAGE];
+    // ACT
+    const actual = overruledOn({ events, whileWaiting: ['type'] });
+    // ASSERT
+    expect(actual).toBe(REMOVED.at);
+  });
 });
 
 describe('failure cases', () => {
@@ -38,6 +69,27 @@ describe('failure cases', () => {
     const actual = actedAt('labels', events);
     // ASSERT
     expect(actual).toEqual([undefined]);
+  });
+
+  it('loses no change that a person made after triage set the label', () => {
+    // ARRANGE
+    const again = event(9, 'labeled', 'bug');
+    // ACT
+    const actual = overruledOn({ events: [REMOVED, SET_BY_TRIAGE, again], whileWaiting: ['type'] });
+    // ASSERT
+    expect(actual).toBe(again.at);
+  });
+
+  it.each([
+    ['only because the ticket left', [REMOVED, SET_BY_TRIAGE], []],
+    ['by labels of which triage set all', [SET_BY_TRIAGE], ['type']],
+  ])('keeps the time of the label of triage for a decision that was overruled %s', (_how, events, whileWaiting) => {
+    // ARRANGE
+    const given = { events, whileWaiting };
+    // ACT
+    const actual = overruledOn(given);
+    // ASSERT
+    expect(actual).toBe(SET_BY_TRIAGE.at);
   });
 });
 
