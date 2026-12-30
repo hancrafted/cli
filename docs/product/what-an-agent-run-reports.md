@@ -10,7 +10,12 @@ type: product
 
 `milliseconds` is the time of the CLI process. The harness measures it, so every agent has it. The time to prepare a copy of the repository is not in it.
 
-A run of Claude Code or Copilot also answers with `modelAnswered`. It is `false` when the stream holds no message of the model: no `assistant` event of Claude Code, and no event of Copilot whose type starts with `assistant.`. Then the CLI hung or ended before the model said anything, which can also happen with code 0. Codex and Antigravity have no such field. An answer with `failure` means that [the agent reported an error itself](run-an-agent-isolated.md).
+A run of Claude Code or Copilot also answers with `modelAnswered`. It is `false` when the stream holds no output of the model. Output is a text, a thought or a tool request:
+
+- **Claude Code:** an `assistant` event with a block that is not an empty text. Claude Code also words its own errors as an `assistant` event, with the model `<synthetic>`. Those do not count.
+- **Copilot:** an `assistant.` event with a text in `content`, `deltaContent` or `inputDelta`, or with an entry in `toolRequests`. Events such as `assistant.turn_start`, `assistant.turn_retry` and `assistant.service_tier_wait` come before any output and do not count. The names are from the event schema of Copilot 1.0.129.
+
+Then the CLI hung or ended before the model said anything, which can also happen with code 0. Codex and Antigravity have no such field. An answer with `failure` means that [the agent reported an error itself](run-an-agent-isolated.md).
 
 ## What the numbers mean
 

@@ -12,6 +12,7 @@ interface StreamEvent {
   readonly modelUsage?: unknown;
   readonly parent_tool_use_id?: string | null;
   readonly message?: {
+    readonly model?: string;
     readonly content?: readonly { type?: string; name?: string; input?: unknown; text?: string }[];
   };
 }
@@ -77,8 +78,14 @@ function failureOf(events: readonly StreamEvent[]): Pick<ParsedRun, 'failure'> {
   return end?.is_error ? { failure: end.result || end.subtype || 'the run ended with an error' } : {};
 }
 
-export const claudeModelAnswered = (stdout: string): boolean =>
-  eventsOf(stdout).some((event) => event.type === 'assistant');
+const MODEL_OF_A_MESSAGE_BY_THE_CLI = '<synthetic>';
+
+const isModelOutput = ({ type, message }: StreamEvent): boolean =>
+  type === 'assistant' &&
+  message?.model !== MODEL_OF_A_MESSAGE_BY_THE_CLI &&
+  (message?.content ?? []).some((block) => block.type !== 'text' || block.text?.trim() !== '');
+
+export const claudeModelAnswered = (stdout: string): boolean => eventsOf(stdout).some(isModelOutput);
 
 export function parseClaudeStream(stdout: string): ParsedRun {
   const events = eventsOf(stdout);
