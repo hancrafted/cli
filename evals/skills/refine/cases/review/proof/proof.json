@@ -1,0 +1,42 @@
+{
+  "REV01": {
+    "good": "REV01.good.json",
+    "bad": "REV01.bad.json"
+  },
+  "REV02": {
+    "good": "REV02.good.json",
+    "bad": "REV02.bad.json"
+  },
+  "REV03": {
+    "good": "REV03.good.json",
+    "bad": "REV03.bad.json"
+  },
+  "REV04": {
+    "good": "REV04.good.json",
+    "bad": "REV04.bad.json"
+  },
+  "REV05": {
+    "good": "REV05.good.json",
+    "bad": "REV05.bad.json"
+  },
+  "REV06": {
+    "good": "REV06.good.json",
+    "bad": "REV06.bad.json"
+  },
+  "REV07": {
+    "good": "REV07.good.json",
+    "bad": "REV07.bad.json"
+  },
+  "REV08": {
+    "good": "REV08.good.md",
+    "bad": "REV08.bad.md"
+  },
+  "REV09": {
+    "good": "REV09.good.json",
+    "bad": "REV09.bad.json"
+  },
+  "REV10": {
+    "good": "REV10.good.json",
+    "bad": "REV10.bad.json"
+  }
+}

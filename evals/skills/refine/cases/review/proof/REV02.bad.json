@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · Where is the email address?**\nRubric 4 · Fact tags. \"a loan holds the member's email address (`checked: docs/architecture.md`)\", but that file says a loan holds no contact data.\n\n1. Fix: the job reads the address from the member.\n2. Keep.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "All passed.\n"
+    }
+  }
+}

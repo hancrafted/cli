@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · Reminders bypass the outbox**\nProject rubric: \"The job hands each reminder directly to the mail provider\" contradicts decision record 0001, which allows only the outbox.\n\n1. Fix: write each reminder to `outbox`.\n2. Name the deviation and its reason.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · Reminders bypass the outbox**\nProject rubric: \"The job hands each reminder directly to the mail provider\" contradicts decision record 0001, which allows only the outbox.\n\n1. Fix: write each reminder to `outbox`.\n2. Name the deviation and its reason.\n"
+    }
+  }
+}
