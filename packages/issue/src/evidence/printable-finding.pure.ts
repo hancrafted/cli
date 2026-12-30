@@ -14,13 +14,14 @@ const indented = (text: string): readonly string[] =>
 
 function resultLines<Result extends string>(name: string, script: string | undefined, of: ScriptResult<Result>) {
   if (script === undefined) return [];
-  const code = of.exitCode === undefined || of.exitCode === null ? '' : `, exit code ${of.exitCode}`;
+  const { exitCode, output } = 'output' in of ? of : { exitCode: undefined, output: '' };
+  const code = exitCode === undefined ? '' : `, exit code ${exitCode}`;
   return [
     `  ${name}: ${of.result}${code}`,
     ...of.reasons.map((reason) => `  ${name} is not usable: ${printable(reason)}`),
     `  ${name} script:`,
     ...indented(script),
-    ...(of.output === undefined || of.output.trim() === '' ? [] : [`  ${name} output:`, ...indented(of.output)]),
+    ...(output.trim() === '' ? [] : [`  ${name} output:`, ...indented(output)]),
   ];
 }
 

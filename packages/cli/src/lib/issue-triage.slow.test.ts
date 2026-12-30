@@ -45,7 +45,7 @@ const claudeResult = (content: unknown, isError: boolean): string =>
 const SCRIPTS = {
   SOLVED: 'test -f issue-triage.config.yaml && exit 10\nexit 20',
   UNSOLVED: 'test -f no-such-file && exit 10\nexit 20',
-  HIDDEN: 'curl -s -m 2 https://hancrafted.invalid >/dev/null 2>&1 || true\nexit 10',
+  HIDDEN: 'echo printed-$((40 + 2)); curl -s -m 2 https://hancrafted.invalid >/dev/null 2>&1 || true\nexit 10',
   BROKEN: 'exit 1',
 } as const;
 
@@ -284,9 +284,9 @@ const evidenceOf = (id: string) => {
   const args = ['issue', 'triage', id, '--tickets', 'tickets.json', '--config', 'evidence.config.yaml', '--json'];
   const run = spawnSync(process.execPath, [entry, ...args], { cwd: project, env: environment(), encoding: 'utf8' });
   const { finding } = JSON.parse(run.stdout) as {
-    finding?: { conclusion: string; check: { result: string; exitCode: number | null; reasons: string[] } };
+    finding?: { conclusion: string; check: { result: string; reasons: string[] } };
   };
-  return { status: run.status, stderr: run.stderr, finding };
+  return { status: run.status, stderr: run.stderr, stdout: run.stdout, finding };
 };
 
 const score = (cwd: string, ...args: string[]) =>
@@ -510,8 +510,12 @@ describe('edge cases', () => {
   it.runIf(onMac).each([
     ['20', 'solved', { result: 'solved', exitCode: 10, reasons: [] }],
     ['21', 'ready', { result: 'not solved', exitCode: 20, reasons: [] }],
-    ['22', 'otherwise', { result: 'unusable', exitCode: 10 }],
-    ['23', 'otherwise', { result: 'unusable', exitCode: 1 }],
+    ['22', 'otherwise', { result: 'unusable', reasons: [expect.stringContaining('tried something forbidden')] }],
+    [
+      '23',
+      'otherwise',
+      { result: 'unusable', reasons: ['the script ended with code 1, and only 10 and 20 are a result'] },
+    ],
   ])(
     'concludes of ticket %s that it is %s',
     (id, conclusion, check) => {
@@ -521,6 +525,20 @@ describe('edge cases', () => {
       const actual = evidenceOf(id);
       // ASSERT
       expect(actual).toMatchObject({ status: 0, finding: expected });
+    },
+    SETUP_MILLISECONDS,
+  );
+
+  it.runIf(onMac)(
+    'does not print what a check with a hidden attempt printed',
+    () => {
+      // ARRANGE
+      const output = 'printed-42';
+      // ACT
+      const actual = evidenceOf('22');
+      // ASSERT
+      expect(actual.finding?.check.result).toBe('unusable');
+      expect(actual.stdout).not.toContain(output);
     },
     SETUP_MILLISECONDS,
   );

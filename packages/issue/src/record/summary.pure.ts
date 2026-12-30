@@ -24,7 +24,7 @@ const evidenceOf = ({ finding }: Judged): DecisionSummary['evidence'] =>
     : {
         state: finding.state,
         check: finding.check.result,
-        exitCode: finding.check.exitCode ?? null,
+        exitCode: 'exitCode' in finding.check ? finding.check.exitCode : null,
         gone: finding.gone.result,
         unmet: finding.unmet,
       };
