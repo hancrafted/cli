@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { projectConfigWithEvidence } from '../fixtures/project-fixtures.pure.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import { parseConfig } from './parse-config.pure.ts';
 
@@ -35,6 +36,15 @@ describe('success cases', () => {
   it('reads a state for each outcome, the documents that hold decisions and the commands that prepare', () => {
     // ARRANGE
     const document = withWhen(ALL, { decisions: ['docs/**/*.md'], prepare: ['npm ci'] });
+    // ACT
+    const parsed = parseConfig(document);
+    // ASSERT
+    expect(parsed).toEqual({ kind: 'parsed', config: document });
+  });
+
+  it('reads the keys of a project and those for evidence together', () => {
+    // ARRANGE
+    const document = projectConfigWithEvidence();
     // ACT
     const parsed = parseConfig(document);
     // ASSERT
@@ -92,6 +102,34 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('names each wrong key of a project and of evidence with its path', () => {
+    // ARRANGE
+    const { list, prepare, ...document } = projectConfigWithEvidence();
+    const states = { ...document.states, ready: { ...document.states.ready, wen: 'ready' } };
+    const team = { ...document.fields.team, rule: ['x'] };
+    const ticketFile = { ...document.ticketFile, titel: 'subject' };
+    const broken = {
+      ...document,
+      states,
+      fields: { ...document.fields, team },
+      ticketFile,
+      lists: list,
+      prepares: prepare,
+    };
+    // ACT
+    const problems = problemsOf(broken);
+    // ASSERT
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'config: unknown key "lists"',
+        'config: unknown key "prepares"',
+        'states.ready: unknown key "wen"',
+        'fields.team: unknown key "rule"',
+        'ticketFile: unknown key "titel"',
+      ]),
+    );
+  });
+
   it.each([
     ['no field type', { kind: configDocument().fields.type }],
     ['a type without the value bug', { type: { ...configDocument().fields.type, values: { defect: BUG } } }],

@@ -1,5 +1,6 @@
 import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import { asksForEvidence } from '../evidence/asks-for-evidence.pure.ts';
 import { notWaitingInFile } from '../list/left-out.pure.ts';
 import { csvText, jsonListText, tableText } from '../list/list-text.pure.ts';
 import type { Listed, Printed } from '../list/list.types.ts';
@@ -27,6 +28,8 @@ import { reasonOf } from './reason-of.pure.ts';
 import { under } from './propose.impure.ts';
 
 const NO_LIST = 'read the config: the config names no list: add "list" with the fields that are its columns';
+
+const LABELS_ONLY = 'a list asks for labels only: `when`, `decisions` and `prepare` of the config do nothing here';
 
 const NOTHING_LEFT = 'no ticket is left to triage';
 
@@ -135,6 +138,7 @@ async function triaged(request: ListRequest, source: AbsolutePath, work: Work) {
   const { file, runs, store, keep } = keeperOf(request, work, measuredBy(request, source, commit));
   const stopped = () => say(request, `${FAILURES_IN_A_ROW} runs failed in a row, so no further ticket starts`);
   if (args.agent === 'claude') say(request, claudeNotice(ports.fs.read(under(cwd, 'AGENTS.md'))));
+  if (asksForEvidence(config)) say(request, LABELS_ONLY);
   store();
   await runCases({ triage: triageOf(request, commit), width: args.parallel, keep, stopped }, work.cases);
   return { file, rows: rowsOf(work.listed, runs, config), leftOut: work.leftOut };

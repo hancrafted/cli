@@ -1,6 +1,6 @@
 import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { projectConfig, projectTickets } from '../fixtures/project-fixtures.pure.ts';
+import { projectConfig, projectConfigWithEvidence, projectTickets } from '../fixtures/project-fixtures.pure.ts';
 import { byTheRules, inProject, ticketIn } from './testing/project-world.impure.ts';
 import type { ProjectWorld } from './testing/project-world.types.ts';
 
@@ -92,6 +92,19 @@ describe('success cases', () => {
     const actual = await compared(second, first);
     // ASSERT
     expect(actual.out.split('\n')).toContain(expected);
+  });
+
+  it('calls nothing different between a list without and a list with the keys and the skill for evidence', async () => {
+    // ARRANGE
+    const { decisions: _decisions, prepare: _prepare, ...config } = projectConfigWithEvidence();
+    const tickets = projectTickets().map((ticket) => ({ ...ticket, tags: [] }));
+    const first = await listed({ config: { ...config, states: projectConfig().states }, tickets });
+    const second = await listed({ config: projectConfigWithEvidence(), tickets, evidenceSkill: '# Another' });
+    // ACT
+    const actual = await compared(second, first, '--json');
+    // ASSERT
+    const { basis, unchanged } = JSON.parse(actual.out) as { basis: Record<string, string>; unchanged: number };
+    expect([actual.code, new Set(Object.values(basis)), unchanged]).toEqual([0, new Set(['same']), 3]);
   });
 
   it('shows a rule that moved and one that was doubled', async () => {

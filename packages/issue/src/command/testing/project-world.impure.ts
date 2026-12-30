@@ -54,14 +54,22 @@ function gitAnswer(args: readonly string[], { commit = COMMIT, tracked = [], top
   return `${commit}\n`;
 }
 
+function answerOfGit(args: readonly string[], world: ProjectWorld) {
+  const done = { code: 0, stdout: gitAnswer(args, world), stderr: '', milliseconds: 1 };
+  return world.commit === '' ? { ...done, code: 128, stdout: '', stderr: 'fatal: no commit' } : done;
+}
+
 export async function inProject(world: ProjectWorld = {}) {
   const ports = memoryPorts({
     files: filesOf(world),
     symlinks: world.links ?? {},
-    assets: { 'packages/issue/assets/triage/SKILL.md': '# Triage' },
+    assets: {
+      'packages/issue/assets/triage/SKILL.md': '# Triage',
+      'packages/issue/assets/triage-evidence/SKILL.md': world.evidenceSkill ?? '# Evidence',
+    },
     variables: world.variables ?? {},
     startedAt: Date.parse('2026-12-30T10:00:00Z'),
-    respond: ({ args }) => ({ code: 0, stdout: gitAnswer(args, world), stderr: '', milliseconds: 1 }),
+    respond: ({ args }) => answerOfGit(args, world),
   });
   const agentHarness = memoryAgentHarness({ traits: { efforts: ['high'] }, run: world.answer ?? byTheRules });
   const told = { out: '', err: '' };
@@ -70,8 +78,8 @@ export async function inProject(world: ProjectWorld = {}) {
     err: (text) => void (told.err += text),
     readStdin: async () => '',
   };
-  const checkWorkshop = memoryCheckWorkshop();
+  const checkWorkshop = memoryCheckWorkshop({ run: () => ({ exitCode: 20 }) });
   const command = createIssueCommand({ ...ports, agentHarness, checkWorkshop }, { version: '1.2.3' });
   const code = await command.run(world.argv ?? ['triage', '--all', '--tickets', 'tickets.json'], io, PROJECT);
-  return { code, ...told, ports, tasks: agentHarness.tasks(), ran: ports.ran() };
+  return { code, ...told, ports, checkWorkshop, tasks: agentHarness.tasks(), ran: ports.ran() };
 }

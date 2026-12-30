@@ -11,6 +11,7 @@ export interface ProjectWorld {
   readonly config?: unknown;
   readonly tickets?: unknown;
   readonly answer?: (task: AgentTask) => Partial<AgentAnswer> | Promise<Partial<AgentAnswer>>;
+  readonly evidenceSkill?: string;
   readonly files?: Readonly<Record<string, string>>;
   readonly links?: Readonly<Record<string, string>>;
   readonly top?: string;

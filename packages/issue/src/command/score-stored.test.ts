@@ -1,6 +1,8 @@
 import type { AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { evidenceDocument } from '../fixtures/evidence-fixtures.pure.ts';
 import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
+import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import {
   KEY,
   RIGHT,
@@ -23,6 +25,19 @@ import {
 import type { World } from './testing/score-world.types.ts';
 
 describe('success cases', () => {
+  it('asks for labels only, with the same message and hashes, when a state of the config says when', async () => {
+    // ARRANGE
+    const config = evidenceDocument(configDocument());
+    // ACT
+    const [plain, asking] = await Promise.all([score(), score({ config })]);
+    // ASSERT
+    const read = (actual: Awaited<ReturnType<typeof score>>) => {
+      const { hashes, results } = resultOf(actual) as { hashes: object; results: object };
+      return { code: actual.code, tasks: actual.tasks, hashes, results };
+    };
+    expect(read(asking)).toEqual(read(plain));
+  });
+
   it('continues a result, and calls nothing different, when only what triage may write changed', async () => {
     // ARRANGE
     const first = await score({ answer: failing(noQuota, 'Add an option') });

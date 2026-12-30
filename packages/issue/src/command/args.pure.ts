@@ -15,7 +15,10 @@ triage proposes labels for a waiting ticket. It writes to the tracker only with 
 config allows. compare shows what changed between two stored results of the same ticket file: of a list or of a
 score. summary shows for each ticket the newest run, the newest proposal and what the Maintainer did with it.
 
-  --write                Write the triage comment, and the labels of each part that is on step 2.
+When a state of the config says "when", triage also asks for evidence, runs its scripts in a sandbox and proposes the
+state that they show. A list asks for labels only.
+
+  --write                Write the triage comment, and the labels and moves of each part that is on step 2.
   --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
                          With --tickets, list the tickets of the file, and write nothing.
   --limit <n>            With --all, run the agent for at most this many tickets.

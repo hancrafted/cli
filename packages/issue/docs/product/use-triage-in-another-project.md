@@ -60,7 +60,7 @@ Without `ticketFile`, the file holds [the array that `gh` prints](triage-a-ticke
 | `title` | yes | A text that is not empty. | |
 | `body` | yes | A text. | |
 | `comments` | no | A list of texts, or of objects with `text` or `body`. | No comments. |
-| `labels` | no | A list of texts, or of objects with `name`. They go to the agent and decide nothing. | No labels. |
+| `labels` | no | A list of texts, or of objects with `name`. They go to the agent and never decide whether a ticket is triaged. | No labels. |
 
 The command refuses the file or the config, and starts no agent, when:
 
@@ -79,6 +79,8 @@ hancrafted issue triage --all --tickets tickets.json --csv > list.csv
 hancrafted issue triage --all --tickets tickets.json --json
 hancrafted issue triage SB-101 --tickets tickets.json
 ```
+
+A list asks for labels only: when a config has both `ticketFile` and a state with [`when`](close-and-ready-a-ticket.md#config), the list says that `when`, `decisions` and `prepare` do nothing there. The last command above, for one ticket, does ask for evidence, runs the check and proposes the state. A label of the file can then keep the ticket from being called ready, as [a label of the tracker](close-and-ready-a-ticket.md#what-code-concludes) does.
 
 The list has one row for each ticket that was not left out: `id`, `title`, each field of `list`, the reason and the next action. `--json` adds the quote. It runs one agent for each ticket, 4 at a time, and `--parallel <n>` changes that. It asks no tracker, writes nothing to one and records no decision.
 
@@ -165,6 +167,6 @@ It calls a change the agent's own variation only when the agent read the same te
 
 ## What leaves the machine
 
-For each ticket, the title, the body, the comments, the labels when `ticketFile` names them, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. `next`, `list` and the names of `ticketFile` are not sent, and neither are the other keys of your tickets and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
+For each ticket, the title, the body, the comments, the labels when `ticketFile` names them, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. With `when` in the config, a run for one ticket also sends the second skill and the patterns of `decisions`. `next`, `list` and the names of `ticketFile` are not sent, and neither are the other keys of your tickets and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
 
 The stored results hold the reasons and quotes of the agent, which are words of your tickets. They stay on your machine.

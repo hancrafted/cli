@@ -31,6 +31,25 @@ export const projectConfig = () => ({
   ticketFile: { id: 'ref', title: 'subject', body: 'text' },
 });
 
+const closing = (when: string) => ({ meaning: when, closes: 'completed', when, moves: {} });
+
+const open = (when: string) => ({ label: when, meaning: when, when, moves: {} });
+
+export function projectConfigWithEvidence() {
+  const config = projectConfig();
+  const type = { meaning: 'what it is', choose: 'one', values: { wish: value('a wish'), bug: value('a fault') } };
+  const outcomes = { solved: closing('solved'), gone: closing('gone'), ready: open('ready'), other: open('otherwise') };
+  return {
+    ...config,
+    states: { ...config.states, ...outcomes },
+    fields: { ...config.fields, type },
+    parts: { all: { fields: ['priority', 'team', 'type'], step: 1 } },
+    decisions: ['docs/*.md'],
+    prepare: ['make'],
+    ticketFile: { ...config.ticketFile, labels: 'tags' },
+  };
+}
+
 export const projectTicket = (ref: string, text: string, changes: object = {}) => ({
   ref,
   subject: `Report ${ref}`,
