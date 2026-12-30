@@ -44,7 +44,7 @@ It reads the config, then the ticket. A ticket that is closed, that does not hav
 | `--write` | Writes the triage comment, the labels of each part that [counts as step 2](read-and-overrule-decisions.md#where-each-part-stands) and the [move to another state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
-| `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
+| `--again` | With `--all`: also triages a ticket again that [did not change since its last triage](#tickets-that-did-not-change). |
 | `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` is a usage error with it, and no decision is recorded. With `--all` it [lists the tickets of the file](use-triage-in-another-project.md#list-the-tickets). |
 | `--parallel <n>`, `--csv` | Only with `--all` and `--tickets`: how many agents run at a time, and the list as CSV. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
@@ -102,7 +102,22 @@ Nothing stops two runs at once, also on two machines. When both triage the same 
 
 ## All waiting tickets
 
-`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that was triaged before with the same title and body, the same comments by people who may write, those of the skill `triage-ticket` left aside, the same agent, model and effort, and the same skill and config. A run without `--write` does not count for a run with `--write`. A ticket is not looked at again when only the code changed, so a ticket that a new commit solved keeps its old decision. `--again` looks at it again. It also skips a ticket with the labels of two states, and names them. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
+`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that [did not change since its last triage](#tickets-that-did-not-change). It also skips a ticket with the labels of two states, and names them. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
+
+### Tickets that did not change
+
+The comment of triage holds a hash of the ticket, on its own line under the marker. It covers the title, the body, the comments that were sent to the agent, without the comment of triage and without those that were left out, and the labels that the ticket has after the write. `--all` skips a waiting ticket as `already triaged` when the hash in the newest comment of triage by the signed-in user equals the hash of the ticket now. No record counts for this, and nobody else can cause a skip. So a person who removes or adds a label, changes the text or comments with write access brings the ticket back.
+
+A changed config, skill, agent or model starts no new run, and neither does a change of the code. So a ticket that a new commit solved keeps its old decision, and a part that you switched on does not act on a ticket that was skipped. `--again` triages it again.
+
+There is no hash, so `--all` triages the ticket each time, when:
+
+- no run wrote a comment, such as without `--write` or with `writes.comment: false`
+- the comment is from before triage wrote a hash
+- the run failed before it wrote the comment, or nobody knows whether it set the labels
+- the comment announces a move
+
+With `--limit`, such tickets are the same first ones again in each run, and the tickets after them are not reached.
 
 ## Config
 

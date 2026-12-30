@@ -1,7 +1,7 @@
 import type { MachineNames } from '@hancrafted/kernel';
 import { evidenceBlock } from '../evidence/evidence-comment.pure.ts';
 import type { OfferedMove } from '../evidence/move.types.ts';
-import { markedComment } from '../ticket/triage-comment.pure.ts';
+import { markedComment, ticketHashLine } from '../ticket/triage-comment.pure.ts';
 import type { Comment, Longest } from './comment.types.ts';
 import { hasLabel } from './field-labels.pure.ts';
 import type { Choice, Proposal } from './proposal.types.ts';
@@ -20,6 +20,7 @@ interface Given {
   readonly names: MachineNames;
   readonly offered?: OfferedMove;
   readonly ahead?: boolean;
+  readonly ticketHash?: string;
 }
 
 const MOST_CHARACTERS = 65_536;
@@ -93,6 +94,7 @@ function textWith(given: Given, longest: Longest): string {
     'The next run overwrites edits in this comment.',
   ];
   return [
+    ...(given.ticketHash === undefined ? [] : [ticketHashLine(given.ticketHash)]),
     '### Triage proposal',
     '',
     ...given.plan.fields.flatMap((labels) => [fieldBlock(given, longest, labels), '']),

@@ -98,12 +98,13 @@ describe('failure cases', () => {
   it('publishes that the log shows something forbidden, without a text or a code that the script chose', async () => {
     // ARRANGE
     const subject = world(REFUSED);
+    const ticketHash = /<!-- ticketHash \S+ -->/;
     // ACT
     const actual = await WAYS['the comment on GitHub']?.(subject);
     // ASSERT
     expect(actual?.split(FORBIDDEN)).toHaveLength(3);
     expect(actual).toContain(CHECK_SCRIPT.replace('\n', '\n> '));
-    expect(actual).not.toMatch(/made-up|77/);
+    expect(actual?.replace(ticketHash, '')).not.toMatch(/made-up|77/);
   });
 });
 

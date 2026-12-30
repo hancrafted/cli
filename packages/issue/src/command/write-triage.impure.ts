@@ -28,7 +28,8 @@ async function labelsThenComment(write: Write, ready: Ready): Promise<Writes> {
   const { plan, ticket } = ready;
   if (plan.add.length > 0) noteWrites(write, ready);
   const labels = await sendLabels(write, plan.add);
-  const { text } = commentFor(write, { ...ready, labels: labels.written.labels, ahead: false });
+  const failed = labels.reasons.length > 0;
+  const { text } = commentFor(write, { ...ready, labels: labels.written.labels, ahead: false, failed });
   const comment = await sendComment(write, ticket, text);
   const reasons = [...labels.reasons, ...comment.reasons];
   return writesOf({ written: { ...comment.written, ...labels.written }, reasons }, ready);

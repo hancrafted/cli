@@ -24,7 +24,7 @@ hancrafted issue summary --offline
 
 ## Records
 
-Each run that reaches the agent writes one JSON file, also without `--write`. With `--all`, so does a ticket that is skipped because of its author and one that fails before its agent starts. A named ticket that is refused before the agent starts gets no record, and neither does a ticket that is skipped as already triaged, as not waiting any more or as a pull request.
+Each run that reaches the agent writes one JSON file, also without `--write`. With `--all`, so does a ticket that is skipped because of its author and one that fails before its agent starts. A named ticket that is refused before the agent starts gets no record, and neither does a ticket that is skipped as already triaged, as not waiting any more or as a pull request. The records are a log: they decide no label and [no skip](triage-a-ticket.md#tickets-that-did-not-change). `summary`, the verdicts and [where each part stands](#where-each-part-stands) read them, and triage never closes a ticket again that they say it closed.
 
 The files are outside the repository, in a folder that no system cleans up:
 
@@ -45,7 +45,7 @@ The files are outside the repository, in a folder that no system cleans up:
 
 No file in `decisions/`, `intents/` or `standings/` is changed after it is saved. One that cannot be read is named, and every part counts as step 1 until you repair or remove it, so no label is set on any ticket and no ticket moves. The run does not fail because of it. Without a record, the verdicts take the labels of triage for yours.
 
-The files are on one machine. Another machine does not know them, so it cannot tell which labels triage set.
+The files are on one machine. Another machine does not know them, so it cannot tell which labels triage set or whether triage closed a ticket before.
 
 ## Where each part stands
 

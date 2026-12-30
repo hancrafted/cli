@@ -1,3 +1,4 @@
+import { ticketHashOf } from '../ticket/ticket-hash.pure.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { RefusedByTrackerError } from '../ticket/tracker-error.pure.ts';
 import { commentText } from '../triage/comment.pure.ts';
@@ -34,11 +35,18 @@ export async function sendLabels(write: Write, add: readonly string[]): Promise<
   }
 }
 
-export function commentFor(write: Write, { plan, labels, offered, ahead }: Told): Comment {
+function ticketHashAfter(write: Write, { ticket, labels, ahead, failed }: Told): string | undefined {
+  if (ahead || failed === true || labels === 'unknown') return undefined;
+  return ticketHashOf(write.hash, write.reading.sent, [...ticket.labels, ...labels]);
+}
+
+export function commentFor(write: Write, told: Told): Comment {
+  const { plan, labels, offered, ahead } = told;
   const { proposal, agent, model, names } = write;
   const { reasonsMayBePublished, leftOutComments } = write.reading;
-  const told = { proposal, agent, model, names, reasonsMayBePublished, leftOutComments };
-  const comment = commentText({ ...told, offered, plan, labels, ahead });
+  const given = { proposal, agent, model, names, reasonsMayBePublished, leftOutComments };
+  const ticketHash = ticketHashAfter(write, told);
+  const comment = commentText({ ...given, offered, plan, labels, ahead, ticketHash });
   return shownAsTheyRan(offered, names) ? comment : { ...comment, gap: NOT_AS_IT_RAN };
 }
 

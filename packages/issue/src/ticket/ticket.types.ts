@@ -7,6 +7,7 @@ export interface TicketComment {
 export interface OwnComments {
   readonly author?: string;
   readonly newest?: string;
+  readonly ticketHash?: string;
   readonly count: number;
 }
 

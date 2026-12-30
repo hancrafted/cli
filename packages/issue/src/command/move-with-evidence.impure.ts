@@ -27,7 +27,8 @@ async function commentOnStay(write: Write, moving: Moving, { move, ...stay }: Mo
   const offered = { ...moving.offered, move };
   try {
     const now = await write.tracker.read(moving.ticket.id);
-    const { text } = commentFor(write, { ...moving, offered, labels, ahead: false });
+    const failed = stay.reasons.length > 0;
+    const { text } = commentFor(write, { ...moving, offered, labels, ahead: false, failed });
     const { reasons } = await sendComment(write, now, text);
     return { ...stay, move, reasons: [...stay.reasons, ...reasons] };
   } catch (error) {
