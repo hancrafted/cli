@@ -323,7 +323,7 @@ describe('failure cases', () => {
 
   it('searches the commit without the git variables of a hook', async () => {
     // ARRANGE
-    const variables = { GIT_CONFIG_COUNT: '1', PATH: '/bin' };
+    const variables = { GIT_CEILING_DIRECTORIES: '/project', PATH: '/bin' };
     // ACT
     const actual = await score({ seed: { variables } });
     // ASSERT
