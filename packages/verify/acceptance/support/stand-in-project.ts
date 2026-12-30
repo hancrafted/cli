@@ -10,7 +10,7 @@ import {
   runHancrafted,
   temporaryFolder,
   writeFiles,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 import { SCRIPTS, standInTools } from './stand-in-tools.ts';
 
 const NO_OBJECT = '0'.repeat(40);

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { temporaryFolder } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder } from '../../../../tooling/acceptance/hancrafted.ts';
 import { writeProgram } from './offline-run.ts';
 
 type Assertion = Readonly<Record<string, unknown>>;

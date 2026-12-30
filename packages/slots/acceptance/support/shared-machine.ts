@@ -12,7 +12,7 @@ import {
   writeFiles,
   type Outcome,
   type Variables,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 
 const POLL_MILLISECONDS = 20;
 

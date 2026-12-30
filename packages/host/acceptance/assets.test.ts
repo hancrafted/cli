@@ -3,7 +3,7 @@ import { embeddedAssets, nodePorts, sourceTreeRoot, treeAssets } from '@hancraft
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, AssetId, Assets } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 
 const FILES = {
   'packs/Upper.md': 'upper',

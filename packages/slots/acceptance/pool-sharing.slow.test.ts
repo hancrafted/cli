@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { commandLine, type Variables } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { commandLine, type Variables } from '../../../tooling/acceptance/hancrafted.ts';
 import {
   letTestsFinish,
   poolStatus,

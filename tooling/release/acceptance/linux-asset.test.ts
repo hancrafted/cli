@@ -1,8 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome } from '../../suites/acceptance/support/hancrafted.ts';
-import { runScript, smallProject } from '../../suites/acceptance/support/project.ts';
+import { type Outcome } from '../../acceptance/hancrafted.ts';
+import { runScript, smallProject } from '../../acceptance/repository.ts';
 
 const X86_64 = 0x3e;
 const ARM_64 = 0xb7;

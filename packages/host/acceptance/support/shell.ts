@@ -1,4 +1,4 @@
-import type { Variables } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import type { Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 
 export const PLANTED = 'planted-secret';
 

@@ -22,7 +22,7 @@
     ".claude/**",
     ".agents/**",
     ".worktrees/**",
-    "{skills/to-review/evals/cases,packages/*/acceptance/{cases,projects}}/**"
+    "{skills/to-review/evals/cases,{packages,tooling}/*/acceptance/{cases,projects}}/**"
   ],
   "ignoreBinaries": ["actionlint", "claude", "hancrafted"],
   "ignoreExports": [

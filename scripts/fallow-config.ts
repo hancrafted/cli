@@ -47,7 +47,7 @@ const IGNORE_PATTERNS = [
   '.claude/**',
   '.agents/**',
   '.worktrees/**',
-  '{skills/to-review/evals/cases,packages/*/acceptance/{cases,projects}}/**',
+  '{skills/to-review/evals/cases,{packages,tooling}/*/acceptance/{cases,projects}}/**',
 ];
 const IGNORE_EXPORTS = ['skills/**', 'evals/**'].map((file) => ({ file, exports: ['*'] }));
 const IGNORE_BINARIES = ['actionlint', 'claude', 'hancrafted'];

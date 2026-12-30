@@ -8,7 +8,7 @@ import {
   type Case,
 } from './support/eval-project.ts';
 import { codeGrader, graderThatSays, numberedClaude } from './support/stand-ins.ts';
-import { writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 
 const GRADER = 'is-polite';
 const LENIENT = graderThatSays(GRADER, true, 'lenient');

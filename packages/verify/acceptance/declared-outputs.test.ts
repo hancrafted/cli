@@ -1,7 +1,7 @@
 import { readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { projectOnBranch, verify } from './support/stand-in-project.ts';
 
 const bundling = (script: string) => ({

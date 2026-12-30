@@ -13,7 +13,7 @@
     ".cache/**",
     "node_modules/**",
     "packages/markdown/fixtures/**",
-    "packages/*/acceptance/{cases,projects}/**",
+    "{packages,tooling}/*/acceptance/{cases,projects}/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
     ".claude/**",

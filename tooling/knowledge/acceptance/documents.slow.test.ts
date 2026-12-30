@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type Outcome, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { ADR, newDomain, PACKAGE_GLOSSARY, VISION } from '../../suites/acceptance/support/places.ts';
-import { editText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { type Outcome, writeFiles } from '../../acceptance/hancrafted.ts';
+import { ADR, newDomain, PACKAGE_GLOSSARY, VISION } from '../../acceptance/places.ts';
+import { editText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const GLOSSARY = '---\ntitle: Zebra\ndescription: Words of the zebra.\n---\n';
 const outputOf = ({ stdout, stderr }: Outcome): string => stdout + stderr;

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { chmodSync, symlinkSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { MARKDOWN_CONFIG_FILE } from '../../../tooling/acceptance/hancrafted.ts';
 import { INDEXED_CONFIG, NOTES_CONFIG, runbookRepository, TYPED, TYPED_INTENT, UNTYPED } from './support/corpora.ts';
 import { filesUnder, markdown, repositoryWith, USAGE } from './support/markdown.ts';
 

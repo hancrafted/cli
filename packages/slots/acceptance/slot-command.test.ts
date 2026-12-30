@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_FILE, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { CONFIG_FILE, temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { poolStatus, readSettings, runOn, sharedMachine, writeSettings } from './support/shared-machine.ts';
 
 describe('success cases', () => {

@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
+import { writeFiles } from '../../acceptance/hancrafted.ts';
 import {
   type Domain,
   DOMAINS,
@@ -11,8 +11,8 @@ import {
   packageName,
   privateSourceOf,
   sourceOf,
-} from '../../suites/acceptance/support/places.ts';
-import { editText, readText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+} from '../../acceptance/places.ts';
+import { editText, readText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const BOUNDARY_FILE = '.fallowrc.json';
 const importOf = (target: string): string => `import * as other from '${target}';\nexport const zebra = other;\n`;

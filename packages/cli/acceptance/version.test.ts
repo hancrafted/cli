@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runHancrafted, temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { runHancrafted, temporaryFolder } from '../../../tooling/acceptance/hancrafted.ts';
 
 describe('success cases', () => {
   it('prints the version and exits with 0', () => {

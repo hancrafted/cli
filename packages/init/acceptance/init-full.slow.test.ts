@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { git } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git } from '../../../tooling/acceptance/hancrafted.ts';
 import { filesIn, read, repository, run, scriptsOf, toolCalls } from './support/project.ts';
 
 const ONE_FILE_OF_EACH_INTEGRATION = [

@@ -8,7 +8,7 @@ import {
   runHancrafted,
   temporaryFolder,
   writeFiles,
-} from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../tooling/acceptance/hancrafted.ts';
 
 const REQUIRED_ADR = '.archgate/adrs/HADR-001-adr-content.md';
 const STALE_INSTRUCTION = 'Run these steps against the live system first.';

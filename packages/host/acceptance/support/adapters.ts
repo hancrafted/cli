@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { nodePorts, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import { temporaryFolder, writeFiles } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 
 export interface World {
   readonly ports: Ports;

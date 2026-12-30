@@ -1,9 +1,9 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { newDomain, PRINCIPLES_PAGE, VISION } from '../../suites/acceptance/support/places.ts';
-import { editText, readText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { type Outcome, writeFiles } from '../../acceptance/hancrafted.ts';
+import { newDomain, PRINCIPLES_PAGE, VISION } from '../../acceptance/places.ts';
+import { editText, readText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const GUIDE = 'AGENTS.md';
 const GLOSSARY_MAP = 'GLOSSARY-MAP.md';

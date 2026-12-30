@@ -2,11 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
-import {
-  isolatedEnvironment,
-  REPOSITORY,
-  temporaryFolder,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { isolatedEnvironment, REPOSITORY, temporaryFolder } from '../../../../tooling/acceptance/hancrafted.ts';
 import { until } from './shared-machine.ts';
 
 const RACING_PROCESS = join(REPOSITORY, 'packages/slots/acceptance/support/racing-process.ts');

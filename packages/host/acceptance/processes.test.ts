@@ -1,7 +1,7 @@
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, ProcessEnvironment, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder } from '../../../tooling/acceptance/hancrafted.ts';
 import { ADAPTERS, EXITS_WITH_THREE, LOCAL_TOOL, realWorld } from './support/adapters.ts';
 import { runProgram } from './support/program.ts';
 

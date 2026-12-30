@@ -6,7 +6,7 @@ import {
   temporaryFolder,
   writeFiles,
   type Outcome,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 import { programFolder, runOffline, startedDecoys, writeProgram, type AgentChoice } from './offline-run.ts';
 
 export const SKILL = 'greeter';

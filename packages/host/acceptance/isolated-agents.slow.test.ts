@@ -4,7 +4,7 @@ import { hostAgentHarness } from '@hancrafted/host';
 import { hostPorts } from '@hancrafted/host/testing';
 import type { AgentTask, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { git, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import {
   answered,
   answeringServer,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { checksRun, commitAll, configure, projectOnBranch, verify } from './support/stand-in-project.ts';
 
 describe('success cases', () => {

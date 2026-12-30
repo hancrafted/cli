@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { newDomain, PACKAGE_DOCUMENTS } from '../../suites/acceptance/support/places.ts';
-import { editText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { writeFiles } from '../../acceptance/hancrafted.ts';
+import { newDomain, PACKAGE_DOCUMENTS } from '../../acceptance/places.ts';
+import { editText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const GUIDE = 'docs/zebra.md';
 const folder = newDomain('zebra', 'docs');

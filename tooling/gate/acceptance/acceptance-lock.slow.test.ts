@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REPOSITORY, runHancrafted } from '../../suites/acceptance/support/hancrafted.ts';
+import { REPOSITORY, runHancrafted } from '../../acceptance/hancrafted.ts';
 
 const CHECKS = [
   'acceptance-lock',

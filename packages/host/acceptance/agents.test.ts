@@ -2,7 +2,7 @@ import { hostAgentHarness } from '@hancrafted/host';
 import { hostPorts, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { RECORDED_AGENTS } from './support/agent-streams.ts';
 import { ORDINARY_SHELL } from './support/shell.ts';
 

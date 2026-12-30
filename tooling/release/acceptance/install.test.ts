@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome, REPOSITORY, temporaryFolder, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { readText, runShell } from '../../suites/acceptance/support/project.ts';
+import { type Outcome, REPOSITORY, temporaryFolder, writeFiles } from '../../acceptance/hancrafted.ts';
+import { readText, runShell } from '../../acceptance/repository.ts';
 
 const WORKFLOW = readFileSync(join(REPOSITORY, '.github/workflows/release.yml'), 'utf8');
 const INSTALLER = join(REPOSITORY, /[\w./-]+\/install\.sh/.exec(WORKFLOW)?.[0] ?? '');

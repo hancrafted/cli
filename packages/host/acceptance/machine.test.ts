@@ -3,7 +3,7 @@ import { nodePorts } from '@hancrafted/host';
 import { hostPorts, memoryPorts } from '@hancrafted/host/testing';
 import type { Machine } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder, type Variables } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, type Variables } from '../../../tooling/acceptance/hancrafted.ts';
 import { machineIn, runProgram } from './support/program.ts';
 
 interface Question {

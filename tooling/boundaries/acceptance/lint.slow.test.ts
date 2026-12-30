@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { DOMAINS, sourceOf, suiteOf } from '../../suites/acceptance/support/places.ts';
-import { repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { writeFiles } from '../../acceptance/hancrafted.ts';
+import { DOMAINS, sourceOf, suiteOf } from '../../acceptance/places.ts';
+import { repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const READS_A_FILE = "import { readFileSync } from 'node:fs';\n\nexport const zebra = readFileSync;\n";
 

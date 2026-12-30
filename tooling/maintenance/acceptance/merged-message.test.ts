@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome, REPOSITORY, temporaryFolder } from '../../suites/acceptance/support/hancrafted.ts';
-import { runShell, smallProject } from '../../suites/acceptance/support/project.ts';
+import { type Outcome, REPOSITORY, temporaryFolder } from '../../acceptance/hancrafted.ts';
+import { runShell, smallProject } from '../../acceptance/repository.ts';
 
 const settings = JSON.parse(readFileSync(join(REPOSITORY, '.claude/settings.json'), 'utf8')) as {
   hooks: { UserPromptSubmit: { hooks: { command: string }[] }[] };

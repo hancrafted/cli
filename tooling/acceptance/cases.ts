@@ -1,12 +1,20 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
-import { git, type Outcome, runHancrafted, temporaryFolder } from '../suites/acceptance/support/hancrafted.ts';
+import { commandLine, git, isolatedEnvironment, REPOSITORY, temporaryFolder, type Variables } from './hancrafted.ts';
 import { apply, type Layer, type Tree, treeOf } from './layers.ts';
+import { copyRepository } from './repository.ts';
+import { linesInAnyOrder, withOpenText } from './open-text.ts';
 
 export type Block = 'success' | 'failure' | 'edge';
 
-export type Setup = (project: string) => void;
+export type Setup = (project: string) => Variables | void;
+
+export interface Support {
+  readonly setups?: Readonly<Record<string, Setup>>;
+  readonly observe?: (project: string) => Tree;
+}
 
 interface Contents extends Layer {
   readonly projects?: readonly string[];
@@ -14,17 +22,21 @@ interface Contents extends Layer {
 
 interface CaseFile {
   readonly title: string;
-  readonly run: string;
+  readonly run: string | readonly string[];
   readonly exit: number;
   readonly in?: string;
   readonly git?: boolean;
   readonly setup?: string;
-  readonly env?: Readonly<Record<string, string>>;
+  readonly env?: Variables;
+  readonly lines?: 'in any order';
   readonly input?: Contents;
   readonly output?: Contents;
 }
 
-export interface Answer extends Outcome {
+export interface Answer {
+  readonly exit: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
   readonly files: Tree;
 }
 
@@ -37,15 +49,19 @@ export interface Case {
 export interface Prepared {
   readonly project: string;
   readonly case: CaseFile;
+  readonly input: string;
+  readonly env: Variables;
   readonly expected: Answer;
+  readonly observe: (project: string) => Tree;
 }
 
 const REQUIRED_KEYS = ['title', 'run', 'exit'];
-const KEYS = [...REQUIRED_KEYS, 'in', 'git', 'setup', 'env', 'input', 'output'];
+const KEYS = [...REQUIRED_KEYS, 'in', 'git', 'setup', 'env', 'lines', 'input', 'output'];
 const CONTENT_KEYS = ['projects', 'copies', 'links', 'removes'];
-const ENTRIES = ['case.yaml', 'input', 'output', 'stdout.txt', 'stderr.txt'];
-const ANY_TEXT = '{{any}}';
+const ENTRIES = ['case.yaml', 'input', 'output', 'stdin.txt', 'stdout.txt', 'stderr.txt'];
+const THIS_REPOSITORY = 'this repository';
 const SYSTEM_TOOLS = '/usr/bin:/bin';
+const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 } as const;
 
 const unknownKeys = (part: string, value: object | undefined, known: readonly string[]): string[] =>
   Object.keys(value ?? {}).flatMap((key) => (known.includes(key) ? [] : [`${part} has the unknown key ${key}`]));
@@ -63,82 +79,104 @@ function caseFileIn(folder: string): CaseFile {
   return file;
 }
 
-export function casesOf(suite: string, block: Block): Case[] {
-  const root = join(process.cwd(), suite, 'cases', block);
+export function casesOf(suite: string, block: Block, group = ''): Case[] {
+  const root = join(REPOSITORY, suite, 'cases', group, block);
   return readdirSync(root).map((name) => {
     const folder = join(root, name);
-    return { title: `${name}: ${caseFileIn(folder).title}`, suite: join(process.cwd(), suite), folder };
+    return { title: `${name}: ${caseFileIn(folder).title}`, suite: join(REPOSITORY, suite), folder };
   });
 }
 
 function sharedProject(suite: string, name: string): Layer {
   const folder = join(suite, 'projects', name);
-  return { ...(parse(readFileSync(join(folder, 'project.yaml'), 'utf8')) as Layer), folder: join(folder, 'files') };
+  const file = join(folder, 'project.yaml');
+  const layer = existsSync(file) ? (parse(readFileSync(file, 'utf8')) as Layer) : {};
+  const problems = unknownKeys('project.yaml', layer, CONTENT_KEYS);
+  if (!existsSync(folder) || problems.length > 0) throw new Error(`${folder}: ${problems.join('; ') || 'is missing'}`);
+  return { ...layer, folder: join(folder, 'files') };
 }
 
 const textIn = (folder: string, name: string): string =>
   existsSync(join(folder, name)) ? readFileSync(join(folder, name), 'utf8') : '';
 
 const filledIn = (text: string, project: string): string =>
-  text.replaceAll('{{project}}', project).replaceAll('{{PATH}}', SYSTEM_TOOLS);
+  text
+    .replaceAll('{{project}}', project)
+    .replaceAll('{{PATH}}', SYSTEM_TOOLS)
+    .replaceAll('{{node}}', dirname(process.execPath));
 
 function fill(root: string, { suite, folder }: Case, { projects = [], ...layer }: Contents): void {
-  for (const name of projects) apply(root, sharedProject(suite, name));
+  for (const name of projects)
+    if (name === THIS_REPOSITORY) copyRepository(root);
+    else apply(root, sharedProject(suite, name));
   apply(root, { ...layer, folder });
 }
 
-function expectedTree(project: string, testCase: Case, { removes = [], ...output }: Contents): Tree {
+function expectedTree(state: Tree, testCase: Case, { removes = [], ...output }: Contents): Tree {
   const written = temporaryFolder();
   fill(written, { ...testCase, folder: join(testCase.folder, 'output') }, output);
-  const before = Object.entries(treeOf(project));
-  const isRemoved = (path: string): boolean => removes.some((gone) => path === gone || path.startsWith(`${gone}/`));
-  for (const gone of removes)
-    if (!before.some(([path]) => path === gone || path.startsWith(`${gone}/`)))
-      throw new Error(`${testCase.folder}: output removes ${gone}, which the input does not hold`);
-  return { ...Object.fromEntries(before.filter(([path]) => !isRemoved(path))), ...treeOf(written) };
+  const before = Object.entries(state);
+  const isUnder = (gone: string, path: string): boolean => path === gone || path.startsWith(`${gone}/`);
+  const absent = removes.filter((gone) => !before.some(([path]) => isUnder(gone, path)));
+  if (absent.length > 0) throw new Error(`${testCase.folder}: output removes ${absent.join()}, not in the input`);
+  const kept = before.filter(([path]) => !removes.some((gone) => isUnder(gone, path)));
+  return { ...Object.fromEntries(kept), ...treeOf(written) };
 }
 
-export function prepare(testCase: Case, setups: Readonly<Record<string, Setup>> = {}): Prepared {
+function setUp(project: string, { setup }: CaseFile, setups: Support['setups'] = {}): Variables {
+  if (setup === undefined) return {};
+  if (!(setup in setups)) throw new Error(`the suite has no setup ${setup}`);
+  return setups[setup](project) ?? {};
+}
+
+export function prepare(testCase: Case, { setups, observe = () => ({}) }: Support = {}): Prepared {
   const { folder } = testCase;
   const file = caseFileIn(folder);
   const project = temporaryFolder();
   if (file.git !== false) git(project, 'init', '--quiet', '--initial-branch=main');
   fill(project, { ...testCase, folder: join(folder, 'input') }, file.input ?? {});
-  if (file.setup !== undefined) {
-    if (!(file.setup in setups)) throw new Error(`${folder}: the suite has no setup ${file.setup}`);
-    setups[file.setup](project);
-  }
-  const files = expectedTree(project, testCase, file.output ?? {});
-  const [stdout, stderr] = ['stdout.txt', 'stderr.txt'].map((name) => filledIn(textIn(folder, name), project));
-  return { project, case: file, expected: { status: file.exit, stdout, stderr, files } };
-}
-
-export function answerOf({ project, case: file, expected }: Prepared): Answer {
-  const env = Object.entries(file.env ?? {}).map(([name, value]) => [name, filledIn(value, project)]);
-  const [command, ...args] = file.run.split(' ');
-  if (command !== 'hancrafted') throw new Error(`run must start with hancrafted: ${file.run}`);
-  const outcome = runHancrafted(args, {
-    cwd: join(project, file.in ?? ''),
-    env: { PATH: SYSTEM_TOOLS, ...Object.fromEntries(env) },
-  });
+  const env = setUp(project, file, setups);
+  const [input, stdout, stderr] = ['stdin.txt', 'stdout.txt', 'stderr.txt'].map((name) =>
+    filledIn(textIn(folder, name), project),
+  );
+  const state = { ...treeOf(project), ...observe(project) };
+  const files = Object.entries(expectedTree(state, testCase, file.output ?? {}));
+  const own = Object.entries(file.env ?? {}).map(([name, value]) => [name, filledIn(value, project)]);
   return {
-    status: outcome.status,
-    stdout: withOpenLines(outcome.stdout, expected.stdout),
-    stderr: withOpenLines(outcome.stderr, expected.stderr),
-    files: treeOf(project),
+    project,
+    case: file,
+    input,
+    observe,
+    env: { ...env, ...Object.fromEntries(own) },
+    expected: {
+      exit: file.exit,
+      stdout,
+      stderr,
+      files: Object.fromEntries(files.map(([path, text]) => [path, filledIn(text, project)])),
+    },
   };
 }
 
-function lineWithAny(actual: string, expected: string): string {
-  const [before, after = ''] = expected.split(ANY_TEXT);
-  const isMatch = actual.length >= before.length + after.length && actual.startsWith(before) && actual.endsWith(after);
-  return isMatch ? expected : actual;
-}
+const programOf = (words: readonly string[]): [string, readonly string[]] =>
+  words[0] === 'hancrafted' ? commandLine(...words.slice(1)) : [words[0], words.slice(1)];
 
-function withOpenLines(actual: string, expected: string): string {
-  const lines = expected.split('\n');
-  return actual
-    .split('\n')
-    .map((line, index) => (lines[index]?.includes(ANY_TEXT) ? lineWithAny(line, lines[index]) : line))
-    .join('\n');
+export function answerOf({ project, case: file, input, env, expected, observe }: Prepared): Answer {
+  const words = typeof file.run === 'string' ? file.run.split(' ') : file.run;
+  const [program, args] = programOf(words.map((word) => filledIn(word, project)));
+  const outcome = spawnSync(program, [...args], {
+    cwd: join(project, file.in ?? ''),
+    env: isolatedEnvironment({ PATH: SYSTEM_TOOLS, ...env }),
+    encoding: 'utf8',
+    input,
+    ...HANG_LIMIT,
+  });
+  if (outcome.error !== undefined) throw outcome.error;
+  const shown = file.lines === undefined ? withOpenText : linesInAnyOrder;
+  const files = Object.entries({ ...treeOf(project), ...observe(project) });
+  return {
+    exit: outcome.status,
+    stdout: shown(outcome.stdout, expected.stdout),
+    stderr: shown(outcome.stderr, expected.stderr),
+    files: Object.fromEntries(files.map(([path, text]) => [path, withOpenText(text, expected.files[path] ?? '')])),
+  };
 }

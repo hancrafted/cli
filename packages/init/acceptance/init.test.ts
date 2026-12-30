@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { git } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git } from '../../../tooling/acceptance/hancrafted.ts';
 import {
   emptyFolder,
   filesIn,

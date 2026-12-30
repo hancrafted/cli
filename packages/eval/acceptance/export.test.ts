@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evalProject, SUITE, type SuiteDescription } from './support/eval-project.ts';
 import { runThroughProxy } from './support/offline-run.ts';
 import { recordingProxy } from './support/recording-proxy.ts';
-import { temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 
 const OFFLINE: SuiteDescription = { cases: [] };
 const OLDER = '2026-01-01T08-00-00Z-aaaaaaaa';

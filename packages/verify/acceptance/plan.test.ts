@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { checksRun, commitAll, projectOnBranch, verify } from './support/stand-in-project.ts';
 
 const STATIC_CHECKS = ['archgate check every-adr', 'boundaries-check', 'docs-check', 'knip', 'oxfmt', 'oxlint', 'tsc'];

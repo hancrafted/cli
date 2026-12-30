@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { temporaryFolder, type Variables } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 
 const LIMIT_MILLISECONDS = 20_000;
 

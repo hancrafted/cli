@@ -27,6 +27,8 @@
     "packages/markdown/fixtures/**",
     "packages/*/acceptance/cases/**",
     "packages/*/acceptance/projects/**",
+    "tooling/*/acceptance/cases/**",
+    "tooling/*/acceptance/projects/**",
     "packages/init/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",

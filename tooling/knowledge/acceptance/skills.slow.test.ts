@@ -1,8 +1,8 @@
 import { cpSync, rmSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLAYBOOK, PRINCIPLE, SKILL, SKILL_LINKS } from '../../suites/acceptance/support/places.ts';
-import { editText, readText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { PLAYBOOK, PRINCIPLE, SKILL, SKILL_LINKS } from '../../acceptance/places.ts';
+import { editText, readText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 const FOR_ONLY_A_PERSON = 'disable-model-invocation: true';
 

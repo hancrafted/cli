@@ -4,7 +4,7 @@ import { connect, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
 import { onTestFinished } from 'vitest';
-import { git, writeFiles } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 
 export const KEYCHAIN = '/usr/bin/security';
 export const SANDBOX = '/usr/bin/sandbox-exec';

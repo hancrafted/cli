@@ -6,7 +6,7 @@ import {
   isolatedEnvironment,
   type Outcome,
   temporaryFolder,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 import { type CheckAnswer, EXPECTED_FILE, FIXTURES, jsonOf, textOf, WRITTEN_BY_INDEX } from './conformance-cases.ts';
 import { filesUnder, USAGE } from './markdown.ts';
 

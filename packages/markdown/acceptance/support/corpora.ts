@@ -1,4 +1,4 @@
-import { MARKDOWN_CONFIG_FILE } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { MARKDOWN_CONFIG_FILE } from '../../../../tooling/acceptance/hancrafted.ts';
 import { repositoryWith } from './markdown.ts';
 
 export const TYPED_INTENT = 'Every note says what it is';

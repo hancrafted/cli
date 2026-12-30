@@ -1,5 +1,8 @@
 node_modules/
 !packages/*/acceptance/cases/**/node_modules/
+!packages/*/acceptance/projects/**/node_modules/
+!tooling/*/acceptance/cases/**/node_modules/
+!tooling/*/acceptance/projects/**/node_modules/
 dist/
 .cache/
 .claude/worktrees/

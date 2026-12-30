@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { MARKDOWN_CONFIG_FILE } from '../../../tooling/acceptance/hancrafted.ts';
 import {
   LONG_PAST,
   RUNBOOK_INTENT,

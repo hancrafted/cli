@@ -8,7 +8,7 @@ import {
   SKILL_FILE,
   type Case,
 } from './support/eval-project.ts';
-import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 
 const GREETS: Case = { id: 'GRT01', title: 'the agent greets', assert: [{ type: 'contains', value: 'good morning' }] };
 

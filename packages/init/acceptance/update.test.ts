@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG_FILE, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { CONFIG_FILE, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import {
   commitAll,
   commitConfig,

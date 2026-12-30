@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { git, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { git, temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
 import { filesIn, pushBranches, repository, run, toolCalls } from './support/project.ts';
 
 interface Report {

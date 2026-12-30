@@ -1,11 +1,6 @@
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  type Outcome,
-  runHancrafted,
-  temporaryFolder,
-  writeFiles,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type Outcome, runHancrafted, temporaryFolder, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 
 export const USAGE = /^usage: hancrafted markdown/;
 

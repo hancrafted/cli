@@ -24,7 +24,7 @@ import {
   standIn,
   whenAskedFor,
 } from './support/stand-ins.ts';
-import { temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder } from '../../../tooling/acceptance/hancrafted.ts';
 
 const GREETS: Case = {
   id: 'GRT01',

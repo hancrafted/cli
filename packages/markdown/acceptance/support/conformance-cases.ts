@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { MARKDOWN_CONFIG_FILE, REPOSITORY } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { MARKDOWN_CONFIG_FILE, REPOSITORY } from '../../../../tooling/acceptance/hancrafted.ts';
 
 export const FIXTURES = join(REPOSITORY, 'packages/markdown/fixtures/conformance');
 export const EXPECTED_FILE = /^expected-.*\.json$/;

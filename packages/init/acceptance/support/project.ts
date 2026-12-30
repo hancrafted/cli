@@ -24,7 +24,7 @@ import {
   temporaryFolder,
   type Variables,
   writeFiles,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 
 const SUPPORT = join(REPOSITORY, 'packages/init/acceptance/support');
 const STAND_INS = ['npm', 'npx', 'gh', 'hancrafted'];

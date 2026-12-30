@@ -7,7 +7,7 @@ import {
   runHancrafted,
   temporaryFolder,
   writeFiles,
-} from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../tooling/acceptance/hancrafted.ts';
 import { checksRun, projectOnBranch, verify } from './support/stand-in-project.ts';
 
 describe('success cases', () => {

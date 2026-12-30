@@ -49,14 +49,15 @@ CI runs the whole slow lane on every pull request that changes code. On your mac
 
 ## Acceptance suites
 
-The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/suites/acceptance/support/hancrafted.ts`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
+The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
 
-The suite of `adr` has a newer form, which the other suites get next. Each case is a folder in `packages/adr/acceptance/cases/<success|failure|edge>/`, and the core in `tooling/acceptance/` runs it. Run them with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
+Each case is a folder in `acceptance/cases/<success|failure|edge>/`, and the core in `tooling/acceptance/` runs it. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
 
-- `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files.
+- `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files. The project `this repository` is a copy of the whole checkout.
+- `stdin.txt` holds the standard input.
 - `input/` holds the files of the project before the command.
 - `output/` holds only the files that the command creates or changes. Without it, the command must change nothing.
-- `stdout.txt` and `stderr.txt` hold the exact text. Without the file, the command must print nothing there. `{{project}}` stands for the folder of the project, and `{{any}}` for text that a case leaves open.
+- `stdout.txt` and `stderr.txt` hold the exact text. Without the file, the command must print nothing there. `{{project}}` stands for the folder of the project, and `{{any}}` for text that a case leaves open. With `lines: in any order`, the order of the printed lines does not count.
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 

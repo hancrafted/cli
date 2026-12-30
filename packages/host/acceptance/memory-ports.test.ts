@@ -1,7 +1,7 @@
 import { hostPorts, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, ProcessEnvironment, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { temporaryFolder } from '../../../tooling/acceptance/hancrafted.ts';
 
 const request = (command: string): ProcessRequest => ({
   command,

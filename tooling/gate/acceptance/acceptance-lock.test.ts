@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { git, type Outcome, type Variables, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { editText, runScript, smallProject } from '../../suites/acceptance/support/project.ts';
+import { git, type Outcome, type Variables, writeFiles } from '../../acceptance/hancrafted.ts';
+import { editText, runScript, smallProject } from '../../acceptance/repository.ts';
 
 const SUITE = 'packages/pool/acceptance';
 const TEST = `${SUITE}/pool.test.ts`;

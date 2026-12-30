@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { runHancrafted, temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { runHancrafted, temporaryFolder } from '../../../tooling/acceptance/hancrafted.ts';
 
 const COMMANDS = ['markdown', 'init', 'update', 'adr', 'verify', 'slot'];
 

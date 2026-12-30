@@ -22,7 +22,7 @@ import {
   temporaryFolder,
   type Variables,
   writeFiles,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from './hancrafted.ts';
 
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
 const PACKAGE_SCOPE = '@hancrafted';
@@ -46,11 +46,15 @@ function linkDependencies(folder: string): void {
     copyEntry(join('node_modules', PACKAGE_SCOPE, name), folder);
 }
 
-export function repositoryCopy(): string {
-  const folder = temporaryFolder();
+export function copyRepository(folder: string): void {
   const listed = git(REPOSITORY, 'ls-files', '-z', '--cached', '--others', '--exclude-standard');
   for (const path of new Set(listed.split('\0').filter(Boolean))) copyEntry(path, folder);
   linkDependencies(folder);
+}
+
+export function repositoryCopy(): string {
+  const folder = temporaryFolder();
+  copyRepository(folder);
   return folder;
 }
 

@@ -57,7 +57,8 @@ export function treeOf(root: string, below = ''): Tree {
       const status = lstatSync(join(root, path));
       if (status.isDirectory()) return Object.entries(treeOf(root, path));
       if (status.isSymbolicLink()) return [[path, `link to ${readlinkSync(join(root, path))}`]];
-      return [[path, readFileSync(join(root, path), 'utf8')]];
+      const mark = (status.mode & 0o100) === 0 ? '' : ' (executable)';
+      return [[`${path}${mark}`, readFileSync(join(root, path), 'utf8')]];
     }),
   );
 }

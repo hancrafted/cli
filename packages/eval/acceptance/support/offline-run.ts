@@ -9,7 +9,7 @@ import {
   writeFiles,
   type Outcome,
   type Variables,
-} from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+} from '../../../../tooling/acceptance/hancrafted.ts';
 
 export const OPT_IN = 'EVALS_LIVE=1';
 

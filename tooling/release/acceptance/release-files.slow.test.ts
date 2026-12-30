@@ -1,9 +1,9 @@
 import { existsSync, globSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPOSITORY, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
-import { ASSET_FOLDERS, FIRST_OPTIONAL_ADR, GRADER_KIT, PACK_LIST } from '../../suites/acceptance/support/places.ts';
-import { editText, readText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
+import { REPOSITORY, writeFiles } from '../../acceptance/hancrafted.ts';
+import { ASSET_FOLDERS, FIRST_OPTIONAL_ADR, GRADER_KIT, PACK_LIST } from '../../acceptance/places.ts';
+import { editText, readText, repositoryCopy, runScript } from '../../acceptance/repository.ts';
 
 interface PackList {
   readonly packs: { adrs: string[]; unreleased?: boolean }[];

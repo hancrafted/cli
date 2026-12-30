@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MARKDOWN_CONFIG_FILE } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { MARKDOWN_CONFIG_FILE } from '../../../tooling/acceptance/hancrafted.ts';
 import { NOTES_CONFIG, TYPED_INTENT, UNTYPED } from './support/corpora.ts';
 import { filesUnder, markdown, repositoryWith, USAGE } from './support/markdown.ts';
 

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { commandLine, isolatedEnvironment } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { commandLine, isolatedEnvironment } from '../../../tooling/acceptance/hancrafted.ts';
 import { projectOnBranch } from './support/stand-in-project.ts';
 
 const ALONE = [
