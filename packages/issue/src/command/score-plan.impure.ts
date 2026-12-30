@@ -21,6 +21,8 @@ import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
 
+const SET_FILE = 'set.json';
+
 export const scoreHarness = ({ ports }: ScoreRequest): AgentHarness => ports.scoreHarness ?? ports.agentHarness;
 
 async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, config: TriageConfig) {
@@ -30,9 +32,12 @@ async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, con
     const loaded = loadAnswers(fs, { folder, config, codeAt });
     return { ...loaded, keyFile: ANSWERS_FILE };
   }
+  if (fs.kindOf(join(folder, SET_FILE) as AbsolutePath, true) === undefined) {
+    throw new Error(`${folder} holds neither ${SET_FILE} nor ${ANSWERS_FILE}`);
+  }
   const { parsed, text } = loadSet(fs, folder, config);
   if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
-  return { set: parsed.set, corrections: parsed.corrections, text, keyFile: 'set.json' };
+  return { set: parsed.set, corrections: parsed.corrections, text, keyFile: SET_FILE };
 }
 
 async function basisOf(request: ScoreRequest): Promise<Basis> {

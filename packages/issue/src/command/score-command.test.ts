@@ -24,6 +24,7 @@ import {
   correct,
   SET_BLOB,
   OTHER_BLOB,
+  CORRECTIONS_FILE,
 } from './testing/score-world.impure.ts';
 import type { Picks, World } from './testing/score-world.types.ts';
 
@@ -103,7 +104,8 @@ describe('success cases', () => {
     // ACT
     const actual = await score();
     // ASSERT
-    expect(resultOf(actual)).toMatchObject({ hancrafted: '1.2.3', standIn: false, hashes: expected });
+    expect(resultOf(actual)).toMatchObject({ hancrafted: '1.2.3', standIn: false });
+    expect(resultOf(actual)).toHaveProperty('hashes', expected);
   });
 
   it('stores the labels, reasons, quotes, time and usage of each case below the project of the tracker', async () => {
@@ -328,6 +330,11 @@ describe('failure cases', () => {
       'bad object',
     ],
     ['no set', { files: { [SET_FILE]: 'not JSON' } }, 'is not valid JSON'],
+    [
+      'a correction with a key that is there twice',
+      { files: { [CORRECTIONS_FILE]: '[{"case":"case-01","case":"case-02"}]' } },
+      'corrections.json[0]: the key "case" is there twice',
+    ],
     ['an unknown subcommand', { argv: ['more'] }, 'score takes one word: labels'],
     ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'score labels does not take --tickets'],
     ['an agent that cannot run isolated', { argv: [...RUN, '--agent', 'codex'] }, 'only copilot and claude'],

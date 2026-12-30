@@ -9,7 +9,7 @@ import type { Asked, Picks, Question, ScoredWorld, World } from './score-world.t
 export const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 export const SET_FILE = '/project/evals/issue/labels/set.json';
-const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
+export const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
 export const SCORES = '/data/issue/octocat--tools/scores';
 const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
 export const KEY = 'sk-made-up-key';

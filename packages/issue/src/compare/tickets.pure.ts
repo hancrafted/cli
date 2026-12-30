@@ -5,14 +5,18 @@ import type { Change, Sameness, Seen, Shift, TicketComparison } from './compare.
 
 type Proposed = Extract<AgentRun, { kind: 'proposed' }>;
 
-interface Pair {
+interface Pair<Run = AgentRun | undefined> {
   readonly id: string;
-  readonly first: AgentRun | undefined;
-  readonly second: AgentRun | undefined;
+  readonly first: Run;
+  readonly second: Run;
   readonly text: Sameness;
 }
 
+type Triaged = Pair<Proposed>;
+
 const isProposed = (run: AgentRun | undefined): run is Proposed => run?.kind === 'proposed';
+
+const isTriaged = (pair: Pair): pair is Triaged => isProposed(pair.first) && isProposed(pair.second);
 
 const choicesOf = ({ proposal }: Proposed, field: string): readonly Choice[] =>
   Object.hasOwn(proposal.fields, field) ? (proposal.fields[field] ?? []) : [];
@@ -29,8 +33,7 @@ function fieldsOf(runs: readonly Proposed[], columns: readonly Column[]): readon
   return [...new Set([...first, ...named])];
 }
 
-function changesOf({ id, first, second, text }: Pair, columns: readonly Column[]): readonly Change[] {
-  if (!isProposed(first) || !isProposed(second)) return [];
+function changesOf({ id, first, second, text }: Triaged, columns: readonly Column[]): readonly Change[] {
   return fieldsOf([first, second], columns).flatMap((field) => {
     const [before, after] = [choicesOf(first, field), choicesOf(second, field)];
     if (asSet(before) === asSet(after)) return [];
@@ -101,8 +104,7 @@ export function ticketsBetween(first: ScoreResult, second: ScoreResult): TicketC
       second: caseRunOf(second, id)?.agent,
       text: textBetween(first, second, id),
     }));
-  const triaged = pairs.filter((pair) => isProposed(pair.first) && isProposed(pair.second));
-  const changes = triaged.map((pair) => changesOf(pair, columns));
+  const changes = pairs.filter(isTriaged).map((pair) => changesOf(pair, columns));
   return {
     otherText: pairs.filter(({ text }) => text === 'differs').map(({ id }) => id),
     changed: changes.flat(),

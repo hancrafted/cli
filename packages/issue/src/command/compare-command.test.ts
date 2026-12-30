@@ -75,6 +75,24 @@ describe('success cases', () => {
     expect(actual.out.split('\n')).toContain(expected);
   });
 
+  it('shows a rule that moved and one that was doubled', async () => {
+    // ARRANGE
+    const config = projectConfig();
+    const [warm = '', late = ''] = config.fields.priority.rules;
+    const priority = { ...config.fields.priority, rules: [late, warm, warm] };
+    const first = await listed();
+    const second = await listed({ config: { ...config, fields: { ...config.fields, priority } } });
+    const expected = [
+      '- priority, added: "warm" is P1',
+      '- priority, moved from 2 to 1: "late" is P2',
+      '- priority, moved from 1 to 2: "warm" is P1',
+    ];
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect(actual.out.split('\n')).toEqual(expect.arrayContaining(expected));
+  });
+
   it('prints the comparison as JSON', async () => {
     // ARRANGE
     const first = await listed();

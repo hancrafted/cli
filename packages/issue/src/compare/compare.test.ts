@@ -220,6 +220,17 @@ describe('edge cases', () => {
     expect(actual).toMatchObject({ otherText: ['a'], variation: 0, changed: [{ id: 'a', text: 'differs' }] });
   });
 
+  it.each(['__proto__', 'constructor'])('compares a ticket with the name %s like any other', (id) => {
+    // ARRANGE
+    const runs = (priority: string) => Object.fromEntries([[id, run([priority])]]);
+    const untold = result(runs('P1'), { ticketHashes: {} });
+    // ACT
+    const [told, unknown] = [result(runs('P1')), untold].map((second) => compared(result(runs('P3')), second));
+    // ASSERT
+    expect(told?.changed).toMatchObject([{ id, from: ['P3'], to: ['P1'], text: 'same' }]);
+    expect([told?.variation, unknown?.changed[0]?.text]).toEqual([1, 'unknown']);
+  });
+
   it.each([
     ['a result does not store what the agent read', { ticketHashes: undefined }],
     ['the message differs', { hashes: { ...HASHES, message: 'n' } }],
