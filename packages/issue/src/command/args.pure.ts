@@ -5,13 +5,15 @@ import { wordsOf } from './words.pure.ts';
 export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--tickets <file.json>] [options]
        hancrafted issue triage --all [--write] [--limit <n>] [--again] [options]
        hancrafted issue triage --all --tickets <file.json> [--parallel <n>] [--csv] [options]
+       hancrafted issue compare <result> <result> [--json]
        hancrafted issue summary [--since <date>] [--offline] [--config <file>] [--json]
 options: [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]`;
 
 export const HELP = `${USAGE}
 
 triage proposes labels for a waiting ticket. It writes to the tracker only with --write, and then only what the
-config allows. summary shows for each ticket the newest run, the newest proposal and what the Maintainer did with it.
+config allows. compare shows what changed between two stored results of the same ticket file: of a list or of a
+score. summary shows for each ticket the newest run, the newest proposal and what the Maintainer did with it.
 
   --write                Write the triage comment, and the labels of each part that is on step 2.
   --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
@@ -152,9 +154,18 @@ function triageOf(words: Words): IssueArgs {
   return words.options['--tickets'] === undefined ? allOf(words) : listOf(words);
 }
 
+function compareOf(words: Words): IssueArgs {
+  const [, first, second, ...more] = words.positionals;
+  if (first === undefined || second === undefined || more.length > 0) return usage('compare needs two results');
+  const foreign = [...Object.keys(words.options), ...words.switches].find((name) => name !== '--json');
+  if (foreign !== undefined) return usage(`compare does not take ${foreign}`);
+  return { kind: 'compare', args: { first, second, json: words.switches.includes('--json') } };
+}
+
 const SUBCOMMANDS: ReadonlyMap<string, (words: Words) => IssueArgs> = new Map([
   ['triage', triageOf],
   ['summary', summaryOf],
+  ['compare', compareOf],
   ['score', scoreOf],
   ['refine', () => usage('refine is a reserved name: it has no command yet')],
 ]);
@@ -164,5 +175,5 @@ export function parseArgs(argv: readonly string[]): IssueArgs {
   const words = wordsOf(argv);
   if (typeof words === 'string') return usage(words);
   const [subcommand = ''] = words.positionals;
-  return SUBCOMMANDS.get(subcommand)?.(words) ?? usage('name the subcommand: triage, summary or score');
+  return SUBCOMMANDS.get(subcommand)?.(words) ?? usage('name the subcommand: triage, compare, summary or score');
 }

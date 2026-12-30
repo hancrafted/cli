@@ -60,6 +60,12 @@ export interface SummaryArgs {
   readonly config?: string;
 }
 
+export interface CompareArgs {
+  readonly first: string;
+  readonly second: string;
+  readonly json: boolean;
+}
+
 export interface Words {
   readonly positionals: readonly string[];
   readonly options: Readonly<Record<string, string>>;
@@ -73,4 +79,5 @@ export type IssueArgs =
   | { readonly kind: 'score'; readonly args: ScoreArgs }
   | { readonly kind: 'all'; readonly args: AllArgs }
   | { readonly kind: 'list'; readonly args: ListArgs }
+  | { readonly kind: 'compare'; readonly args: CompareArgs }
   | { readonly kind: 'summary'; readonly args: SummaryArgs };
