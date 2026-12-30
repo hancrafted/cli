@@ -1,8 +1,14 @@
+---
+verified:
+  - { by: human:hancrafted, at: 2026-12-30T10:18:03Z }
+stale_after: 2027-02-01T00:00:00Z
+---
+
 # Agent guide
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
 
-This repository builds one binary from npm workspaces under `packages/`.
+This repository builds one binary from npm workspaces under `packages/`, and the skills and tools around it. SA-07 uniform-packages says how a package or a tooling folder is built.
 
 ## Read first
 
@@ -13,7 +19,7 @@ Before you start any task, read each of these files in full. They hold in every 
 - [Information Architecture Vision](docs/vision/information-architecture.md) - How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
 - [Collaboration Principles](docs/vision/principles.md) - The principles for working together so that a result can be trusted, each with the moment to apply it.
 - [Product Vision](docs/vision/product.md) - What this repository builds and the PV tenets for it. They guide what to build, what to automate and how far to trust a result.
-- [Software Architecture Vision](docs/vision/software-architecture.md) - How code is designed here and the SA tenets for it. They guide each design where no ADR decides.
+- [Software Architecture Vision](docs/vision/software-architecture.md) - How code is designed here and the SA tenets for it. They guide every design and every ADR.
 
 <!-- visions:end -->
 
@@ -22,14 +28,20 @@ Before you start any task, read each of these files in full. They hold in every 
 A higher level beats a lower one:
 
 1. The product vision.
-2. The software architecture and information architecture visions.
-3. Product documents.
-4. Decision records and ADRs.
+2. The software architecture and information architecture visions, the collaboration principles and this guide.
+3. ADRs and decision records.
+4. Product documents.
 5. Code.
 
-When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer.
+The principles are skills and stand on level 2. No other skill overrides levels 1 to 4.
 
-A document can name a deviation as a deviation and give its reason. Follow such a deviation and do not report it. An ADR that merely contradicts a tenet is not one: report it.
+When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer. When two texts of one level contradict each other, or the gate enforces the lower level, do not choose and do not weaken the check: stop the work that depends on it, report the conflict and go on with the rest.
+
+An ADR on `main`, or a decision record with `verified`, can name a deviation from a tenet and give its reason. Follow such a deviation and do not report it. Ask the Maintainer before you write a new one, and name the approval in the commit message. Anything else that contradicts a tenet is a conflict, also when it calls itself a deviation: report it.
+
+## Who signs
+
+The four documents in `docs/vision/` and this guide are the foundation documents. `verified` in their front matter says that the Maintainer signed the text, and `stale_after` says when it is due for a review. Only the Maintainer signs. Whoever changes what a foundation document says, or what a principle skill demands under Invariants or Behaviour, removes `verified` in the same change: for a skill, from `docs/vision/principles.md`. The correction of a typing error and a regenerated list do not count. After `stale_after` the text still holds; say in your task report that the review is due.
 
 ## Find what governs your task
 
@@ -48,21 +60,23 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
+Read the shared glossary and your area's glossary where one exists, and use their words; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 ubiquitous-language says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
 
 ## Work in this repository
 
 - **Changes:** read [Change this repository](docs/product/change-this-repository.md) before you touch a document, an ADR, a skill or a config, or add a package, a dependency edge, a port or a command. It names the source of each generated file and the command to run afterwards.
 - **Commands:** run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it.
-- **Checks:** `npm run gate` runs the whole gate. Any check can pass over nothing: before you trust one that passed, break what it guards and watch it fail.
-- **Evals:** run live evals, the judge included, on GitHub Copilot, and on Claude only when the user asks for it, because Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere. Read [`evals/README.md`](evals/README.md) first.
-- **Delegation:** the task or the ticket names this file and every other document and skill that a subagent needs, because not every subagent receives them. A handover is always a document, never only a message.
+- **Checks:** run `node packages/cli/src/main.ts verify quick` after each small step and `npm run gate`, the whole gate, before you hand over. Any check can pass over nothing: before you trust one that is new, changed or aimed at files that moved, break what it guards and watch it fail once.
+- **Compatibility:** none. Old names, paths and commands may break without an alias or a migration, because no other project uses the CLI yet. The Maintainer accepts this.
+- **Evals:** run live evals, the judge included, on GitHub Copilot, and on Claude only when the Maintainer asks for it, because Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere. Read [`evals/README.md`](evals/README.md) first.
+- **Delegation:** the task or the ticket names this file and every other document and skill that a subagent needs, because not every subagent receives them. A handoff is always a document, never only a message.
 - **Commits:** write the message with the [`commit`](.agents/skills/commit/SKILL.md) skill. `Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it.
-- **Reports:** answer in notes, not prose: keep nouns, numbers and paths, and drop filler, such as `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
+- **Answers:** write a chat answer or a task report in notes, not prose: keep nouns, numbers and paths, and drop filler, such as `gate green; 3 files changed; HCODE-003 comments on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
+- **IDs:** in everything a person reads, including answers, task reports, tickets and pull requests, give each ID a short slug every time: `PV-01 engineer-for-proof`, `HCODE-003 comments`, `#71 one-setup-skill`. Use `name` from the item's front matter when present. Otherwise derive the slug from the descriptive part of the file name for a file, the glossary entry for a term or the heading for a tenet. Write the slug in kebab case.
 
 ## Playbooks
 
-A playbook is a skill that says how to run a procedure of this repository, and its text is in `skills/playbook/<name>/SKILL.md`. When only the Maintainer starts one, name it to the Maintainer and do not run its steps yourself.
+A playbook is a skill that says how to run a procedure of this repository, and its text is in `skills/playbook/<name>/SKILL.md`. When only the Maintainer starts one, never start it on your own: name it to the Maintainer, and run its steps only after the Maintainer has called it by name.
 
 <!-- playbooks:start -->
 

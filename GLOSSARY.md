@@ -34,8 +34,16 @@ _Avoid_: agreement, brief
 a check that a result must pass before the work goes on. A command, an agent or a person decides it. Analogous to an inspection between two operations.
 _Avoid_: checkpoint, approval step
 
+**Acceptance suite**:
+the tests that prove the intended behaviour of a package or a tooling folder through its public interface, written before the implementation, as mechanical checks or agent evals, in its folder `acceptance/`. Analogous to the acceptance test of a machine before it goes into production.
+_Avoid_: end-to-end suite
+
+**Maintainer**:
+the person who decides about this repository: approves terms, ADRs and decision records, and signs the foundation documents. A skill that is used in other repositories can define the word for itself.
+_Avoid_: owner, admin
+
 **Trust Ladder**:
-how far one kind of **Workflow Job** can do without the expensive layers of checking, above all without human review (PV-05). Analogous to inspecting fewer parts once a production process has proven itself.
+how far one kind of **Workflow Job** can do without the expensive layers of checking, above all without human review (PV-05 trust-ladder). Analogous to inspecting fewer parts once a production process has proven itself.
 _Avoid_: autonomy level, maturity level
 
 **Tenet**:
