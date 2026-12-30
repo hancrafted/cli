@@ -7,14 +7,14 @@ interface Member {
 }
 
 interface Membership {
-  readonly key: 'fields' | 'moves';
+  readonly key: 'fields' | 'transitions';
   readonly kind: 'field' | 'state';
   readonly known: 'fields' | 'states';
 }
 
 const FIELDS: Membership = { key: 'fields', kind: 'field', known: 'fields' };
 
-const MOVES: Membership = { key: 'moves', kind: 'state', known: 'states' };
+const TRANSITIONS: Membership = { key: 'transitions', kind: 'state', known: 'states' };
 
 const partsOf = (document: unknown) => entriesOf(valueAt(document, 'parts'));
 
@@ -84,7 +84,7 @@ function barProblems(document: unknown): readonly string[] {
 
 export const partProblems = (document: unknown): readonly string[] => [
   ...membershipProblems(document, FIELDS),
-  ...membershipProblems(document, MOVES),
+  ...membershipProblems(document, TRANSITIONS),
   ...homelessFields(document),
   ...sinceProblems(document),
   ...orderProblems(document),

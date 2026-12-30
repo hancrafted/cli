@@ -25,7 +25,7 @@ const closed = (seconds: number, more: Partial<TicketEvent> = {}): TicketEvent =
 const reopened = (seconds: number): TicketEvent => ({ kind: 'reopened', at: at(seconds), actor: 'maintainer' });
 
 const unknownEnd = (id: string, seconds: number, ticket = '12'): OwnMove => ({
-  ...{ id, ticket, to: 'done', when: 'solved', at: time(seconds), seenAt: time(seconds) },
+  ...{ id, ticket, to: 'done', guard: 'solved', at: time(seconds), seenAt: time(seconds) },
   ...{ by: 'maintainer', made: 'unknown' },
 });
 

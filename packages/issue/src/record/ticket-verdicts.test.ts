@@ -93,7 +93,7 @@ describe('edge cases', () => {
     // ARRANGE
     const version = { agent: 'copilot', model: null, effort: null, skillHash: 'skill' };
     const at = '2026-12-30T10:00:00Z';
-    const move = { to: 'done', when: 'solved', at, version, begun: true } as const;
+    const move = { to: 'done', guard: 'solved', at, version, begun: true } as const;
     const records = {
       decisions: [],
       intents: [{ id: 'one', time: at, ticket: '12', labels: [], move }],

@@ -33,4 +33,4 @@ export function ownMoves(records: Records): readonly OwnMove[] {
 }
 
 export const closedByTriage = (records: Records, ticket: string): boolean =>
-  ownMoves(records).some((move) => move.ticket === ticket && (move.when === 'solved' || move.when === 'gone'));
+  ownMoves(records).some((move) => move.ticket === ticket && (move.guard === 'solved' || move.guard === 'gone'));

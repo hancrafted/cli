@@ -113,7 +113,7 @@ describe('failure cases', () => {
   });
 
   const one = { meaning: 'm', example: 'e' };
-  const closing = { meaning: 'm', closes: 'completed', moves: {} };
+  const closing = { meaning: 'm', closeAs: 'completed', transitions: [] };
   const field = { meaning: 'm', choose: 'one', values: { other: one } };
   const BAD_NAMES: readonly (readonly [string, string])[] = [
     ['is empty', ''],
@@ -135,14 +135,14 @@ describe('failure cases', () => {
       'fields.type.values.bug: unknown key "weight"',
     ],
     [
-      'a move to a state that does not exist',
-      set('states.needs-triage.moves', { shipped: 'human' }),
-      'states.needs-triage.moves.shipped: there is no state "shipped"',
+      'a transition to a state that does not exist',
+      set('states.needs-triage.transitions', [{ to: 'shipped', by: 'human' }]),
+      'states.needs-triage.transitions[0].to: there is no state "shipped"',
     ],
     [
-      'a mover that is neither triage nor human',
-      set('states.needs-triage.moves', { done: 'anyone' }),
-      'states.needs-triage.moves.done: must be one of "triage", "human"',
+      'somebody who makes a transition and is neither triage nor human',
+      set('states.needs-triage.transitions', [{ to: 'done', by: 'anyone' }]),
+      'states.needs-triage.transitions[0].by: must be one of "triage", "human"',
     ],
     ['a waiting state that is no state', set('waiting', 'inbox'), 'waiting: there is no state "inbox"'],
     [
@@ -205,9 +205,9 @@ describe('failure cases', () => {
       'parts.concern.fields[1]: there is no field "priority"',
     ],
     [
-      'a part with a move to a state that does not exist',
-      set('parts.closing.moves', ['shipped']),
-      'parts.closing.moves[0]: there is no state "shipped"',
+      'a part with a transition to a state that does not exist',
+      set('parts.closing.transitions', ['shipped']),
+      'parts.closing.transitions[0]: there is no state "shipped"',
     ],
     [
       'a part after a part that does not exist',
@@ -222,8 +222,8 @@ describe('failure cases', () => {
     ],
     [
       'a state in two parts',
-      set('parts.ready.moves', ['done']),
-      'parts.ready.moves[0]: the state "done" is already in parts.closing',
+      set('parts.ready.transitions', ['done']),
+      'parts.ready.transitions[0]: the state "done" is already in parts.closing',
     ],
     ['step 2 without since', set('parts.labels.step', 2), 'parts.labels.since: step 2 needs since'],
     [
@@ -263,7 +263,12 @@ describe('failure cases', () => {
     ],
     [
       'the switch of ready while type and domains are on their first step',
-      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since: '2026-12-30T10:00:00Z', after: ['labels'] }),
+      set('parts.ready', {
+        transitions: ['ready-for-agent'],
+        step: 2,
+        since: '2026-12-30T10:00:00Z',
+        after: ['labels'],
+      }),
       'parts.ready.step: it cannot be 2 while parts.labels is on step 1',
     ],
     ['no state at all', set('states', {}), 'states: must not be empty'],
@@ -280,8 +285,8 @@ describe('failure cases', () => {
     ['a key named as an object key', set('toString', 1), 'config: unknown key "toString"'],
     [
       'a way to close that is unknown',
-      set('states.done.closes', 'merged'),
-      'states.done.closes: must be one of "completed", "not planned"',
+      set('states.done.closeAs', 'merged'),
+      'states.done.closeAs: must be one of "completed", "not planned"',
     ],
     [
       'an empty prefix of a label',
@@ -319,7 +324,7 @@ describe('edge cases', () => {
     // ARRANGE
     const since = '2026-12-30T10:00:00+01:00';
     const change: Change = (document) =>
-      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since, after: ['labels'] })(
+      set('parts.ready', { transitions: ['ready-for-agent'], step: 2, since, after: ['labels'] })(
         set('parts.labels', { fields: ['type', 'domain'], step: 2, since })(document) as Record<string, unknown>,
       );
     // ACT

@@ -12,8 +12,8 @@ const EVERY_TIME = Number.NEGATIVE_INFINITY;
 type Decided = Omit<TicketsAsked, 'reader'>;
 
 function decisionsOf({ config, records }: Decided, ticket: string, part: string): readonly JudgedDecision[] {
-  const { moves, fields = [] } = partOf({ config }, part);
-  if (moves !== undefined) return decidedMoves(records, ticket).filter(({ to }) => moves.includes(to));
+  const { transitions, fields = [] } = partOf({ config }, part);
+  if (transitions !== undefined) return decidedMoves(records, ticket).filter(({ to }) => transitions.includes(to));
   return judgedOf(records, ticket)
     .filter(({ proposal }) => fields.some((name) => proposal.fields[name] !== undefined))
     .map((decision) => ({ id: decision.id, time: decision.time, version: versionOf(decision) }));
@@ -37,6 +37,6 @@ function isMoveUnclear(asked: Decided, part: string, state: TicketState): boolea
 }
 
 export function needsEvents(asked: Decided, part: string, state: TicketState): boolean {
-  if (partOf(asked, part).moves === undefined) return asked.fell !== undefined && asked.fell > EVERY_TIME;
+  if (partOf(asked, part).transitions === undefined) return asked.fell !== undefined && asked.fell > EVERY_TIME;
   return isMoveUnclear(asked, part, state);
 }

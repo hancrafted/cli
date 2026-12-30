@@ -31,7 +31,7 @@ interface Attempt {
 
 async function change({ tracker, config }: Sender, { ticket, move }: Attempt): Promise<void> {
   const state = config.states[move.to];
-  if (state?.closes !== undefined) return tracker.close(ticket.id, state.closes);
+  if (state?.closeAs !== undefined) return tracker.close(ticket.id, state.closeAs);
   const remove = config.states[config.waiting]?.label ?? '';
   return tracker.moveLabel(ticket.id, { add: state?.label ?? '', remove });
 }

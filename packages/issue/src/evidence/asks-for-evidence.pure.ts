@@ -1,4 +1,9 @@
-import type { TriageConfig } from '../config/config.types.ts';
+import type { Conclusion, Transition, TriageConfig } from '../config/config.types.ts';
 
-export const asksForEvidence = ({ states }: TriageConfig): boolean =>
-  Object.values(states).some((state) => state.when !== undefined);
+const fromWaiting = ({ states, waiting }: TriageConfig): readonly Transition[] => states[waiting]?.transitions ?? [];
+
+export const asksForEvidence = (config: TriageConfig): boolean =>
+  fromWaiting(config).some(({ guard }) => guard !== undefined);
+
+export const stateGuardedBy = (config: TriageConfig, conclusion: Conclusion): string | undefined =>
+  fromWaiting(config).find(({ guard }) => guard === conclusion)?.to;

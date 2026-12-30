@@ -53,7 +53,7 @@ The `prepare` commands of the set take the place of those of the config. They ru
 
 **Checks run one after the other, whatever `--parallel` says**, because two prepared copies disturb each other. `--parallel` counts only for the agents.
 
-**Run nothing else beside it that runs checks**: no second replay, no `hancrafted issue triage` with `when` and no slow tests of this repository. The command locks its own result file only, so it cannot see them, and a disturbed check is not graded.
+**Run nothing else beside it that runs checks**: no second replay, no `hancrafted issue triage` with guards and no slow tests of this repository. The command locks its own result file only, so it cannot see them, and a disturbed check is not graded.
 
 The agent has [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused), less the time of its preparation. Each script then has 10 minutes of its own on each commit. This is a difference from triage, where agent and scripts share the 10 minutes: a run whose scripts would have ended too late there has a result here.
 

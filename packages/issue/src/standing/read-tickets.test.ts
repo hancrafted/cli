@@ -156,7 +156,7 @@ describe('edge cases', () => {
   ])('asks for events of a ticket left as its move made it, decided %s', async (_name, decided, expected) => {
     // ARRANGE
     const at = { at: day(1), landedAt: day(1), leftAt: day(2) };
-    const own: MoveMade = { to: 'done', when: 'solved', by: 'maintainer', made: true, ...at };
+    const own: MoveMade = { to: 'done', guard: 'solved', by: 'maintainer', made: true, ...at };
     const { subject, events } = given({ 1: { decided, closed: day(2), own } });
     // ACT
     await readRow(subject, row(1));

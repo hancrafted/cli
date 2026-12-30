@@ -14,5 +14,5 @@ export function standsMovedByTriage({ config, records, ticket }: Given): boolean
   const move = ownMoves(records).findLast((each) => each.ticket === ticket.id);
   if (move === undefined) return false;
   const state = config.states[move.to];
-  return state?.closes === undefined ? hasLabel(ticket.labels, state?.label ?? '') : !ticket.open;
+  return state?.closeAs === undefined ? hasLabel(ticket.labels, state?.label ?? '') : !ticket.open;
 }

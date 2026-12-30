@@ -16,6 +16,7 @@ import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
 import { findingShape } from '../evidence/finding-shape.pure.ts';
 import type { ShapeCheck } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
+import { decisionAsRead, intentAsRead } from './stored-names.pure.ts';
 
 const textOrNull: ShapeCheck = (value, path) => (value === null ? [] : anyText(value, path));
 
@@ -31,7 +32,7 @@ const made = {
   ticket: textMatching(/^[1-9][0-9]*$/, 'must be a number'),
 };
 
-const target = { to: filledText, when: oneOf(...CONCLUSIONS), at: dateTime };
+const target = { to: filledText, guard: oneOf(...CONCLUSIONS), at: dateTime };
 
 const whereFrom = { since: dateTime, seenAt: dateTime, by: filledText };
 
@@ -89,10 +90,10 @@ const decisionShape = objectOf({
   },
 });
 
-export function documentFrom(text: string, shape: ShapeCheck): unknown {
+export function documentFrom(text: string, shape: ShapeCheck, asRead = (document: unknown) => document): unknown {
   let document: unknown;
   try {
-    document = JSON.parse(text);
+    document = asRead(JSON.parse(text));
   } catch {
     return 'is not valid JSON';
   }
@@ -100,6 +101,8 @@ export function documentFrom(text: string, shape: ShapeCheck): unknown {
   return problems.length === 0 ? document : problems.join('; ');
 }
 
-export const decisionFrom = (text: string): Decision | string => documentFrom(text, decisionShape) as Decision | string;
+export const decisionFrom = (text: string): Decision | string =>
+  documentFrom(text, decisionShape, decisionAsRead) as Decision | string;
 
-export const intentFrom = (text: string): Intent | string => documentFrom(text, intentShape) as Intent | string;
+export const intentFrom = (text: string): Intent | string =>
+  documentFrom(text, intentShape, intentAsRead) as Intent | string;

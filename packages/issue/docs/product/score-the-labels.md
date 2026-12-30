@@ -34,7 +34,7 @@ A run against a real agent CLI spends one agent run for each case, so it needs `
 | `--only <case,...>` | Runs only these cases. No bar is judged, and the report names the cases that did not run. |
 | `--json` | Prints the result and the scores as one object. |
 
-Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage` with a config that has no [`when`](close-and-ready-a-ticket.md#config). With `when`, a score [still asks for labels only](#what-a-score-does-not-measure), so a paid result stays comparable. The agent works on a copy of the commit that the set names, not of `HEAD`.
+Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage` with a config that has no [`guard`](close-and-ready-a-ticket.md#config). With guards, a score [still asks for labels only](#what-a-score-does-not-measure), so a paid result stays comparable. The agent works on a copy of the commit that the set names, not of `HEAD`.
 
 Before any agent starts, the command searches the whole tree of that commit for the answer key: for a file with the content of `set.json`, and for any file below a folder whose path ends with `evals/issue/labels` or with the path of the `--set` folder. It compares paths without the case of letters. It refuses a commit that holds one, because the agent could read the answers there. A copy under another name with other spacing is not found.
 
@@ -64,7 +64,7 @@ An agent whose score is close to one of the two rules has shown little, also whe
 
 ## What a score does not measure
 
-With `when` in the config, triage sends the evidence skill together with the triage skill, and the agent answers with labels and a check. A score sends the triage skill alone. So it does not show whether the second skill changes the labels.
+With a `guard` in the config, triage sends the evidence skill together with the triage skill, and the agent answers with labels and a check. A score sends the triage skill alone. So it does not show whether the second skill changes the labels.
 
 This is accepted. A score with both skills would need a check for each closed ticket, at the commit of its time, and it would run that check. Two things limit the risk: a change of the evidence skill makes a new version, which needs a new `since`, and decisions that you overrule make the part fall back. `summary` says it in one line for each part with `score: labels`.
 

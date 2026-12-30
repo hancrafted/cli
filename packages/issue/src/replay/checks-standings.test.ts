@@ -10,7 +10,7 @@ const RUN = ['--clones', '/clones', '--model', 'm1'];
 
 const configWith = (changes: object = {}, bar: object = { score: 'checks' }) => {
   const config = replayConfig();
-  const ready = { moves: ['ready-for-agent'], step: 2, since: '2026-12-30T00:00:00Z', bar };
+  const ready = { transitions: ['ready-for-agent'], step: 2, since: '2026-12-30T00:00:00Z', bar };
   return { ...config, parts: { ...config.parts, ready }, ...changes };
 };
 

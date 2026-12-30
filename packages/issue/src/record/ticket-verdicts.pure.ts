@@ -33,7 +33,7 @@ function knownVerdict({ fields = [] }: PartConfig, history: History): Judgement 
 function labelsVerdict({ config, records, ticket, id }: TicketRead, part: PartConfig, index: number) {
   const judged = judgedOf(records, id);
   const decision = judged[index];
-  if (decision === undefined || part.moves !== undefined) return undefined;
+  if (decision === undefined || part.transitions !== undefined) return undefined;
   if (ticket !== undefined)
     return knownVerdict(part, historyOf({ config, records, ticket }, judged.slice(0, index), proposedAt(decision)));
   const verdict = unknownVerdict(part, decision);
@@ -75,8 +75,8 @@ function verdictOfMove({ config, records, ticket, events }: TicketRead, decided:
 function verdictsOfMoves(given: TicketRead): readonly PartVerdict[] {
   const { config, records, id: ticket } = given;
   return decidedMoves(records, ticket).flatMap((decided) =>
-    Object.entries(config.parts).flatMap(([part, { moves = [] }]) => {
-      if (!moves.includes(decided.to)) return [];
+    Object.entries(config.parts).flatMap(([part, { transitions = [] }]) => {
+      if (!transitions.includes(decided.to)) return [];
       const { id: decision, version, time } = decided;
       return [{ decision, ticket, part, version, time, ...verdictOfMove(given, decided) }];
     }),

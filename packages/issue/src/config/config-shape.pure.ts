@@ -18,9 +18,14 @@ const tracker = objectOf({
   required: { kind: oneOf('github'), repository: textMatching(REPOSITORY, 'must be owner/name') },
 });
 
+const transition = objectOf({
+  required: { to: filledText, by: oneOf('triage', 'human') },
+  optional: { guard: oneOf(...CONCLUSIONS) },
+});
+
 const state = objectOf({
-  required: { meaning: filledText, moves: mapOf(oneOf('triage', 'human')) },
-  optional: { label: filledText, closes: oneOf('completed', 'not planned'), when: oneOf(...CONCLUSIONS) },
+  required: { meaning: filledText, transitions: listOf(transition) },
+  optional: { label: filledText, closeAs: oneOf('completed', 'not planned') },
 });
 
 const value = objectOf({ required: { meaning: filledText, example: filledText }, optional: { next: filledText } });
@@ -49,7 +54,13 @@ const bar = objectOf({
 
 const part = objectOf({
   required: { step },
-  optional: { fields: listOf(filledText), moves: listOf(filledText), since: dateTime, after: listOf(filledText), bar },
+  optional: {
+    fields: listOf(filledText),
+    transitions: listOf(filledText),
+    since: dateTime,
+    after: listOf(filledText),
+    bar,
+  },
 });
 
 const ticketFile = objectOf({

@@ -204,7 +204,7 @@ describe('success cases', () => {
     expect(actual.out).toContain('gh issue list --limit 10000 --json');
     expect(actual.out).toContain('usage: hancrafted issue score labels --model <name>');
     expect(actual.out).toMatch(/With ticketFile in the config[\s\S]*--set <folder>[\s\S]*answers\.json/);
-    expect(actual.out).toMatch(/When a state of the config says "when"[\s\S]*A list asks for labels only/);
+    expect(actual.out).toMatch(/When a transition of the config has a guard[\s\S]*A list asks for labels only/);
     expect(actual.out).toMatch(/--write {2,}.*moves of each part that is on step 2/);
   });
 });

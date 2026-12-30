@@ -160,7 +160,7 @@ const overruledAt = (actedAt: number, numbers = [7]) =>
 
 const reversedAt = (at: number) => [
   {
-    move: { id: 'move', ticket: '7', to: 'done', when: 'solved' as const, at: day(3), made: true as const },
+    move: { id: 'move', ticket: '7', to: 'done', guard: 'solved' as const, at: day(3), made: true as const },
     landed: Date.parse(day(3)),
     reversal: { at, what: 'was reopened' },
   },
@@ -175,7 +175,7 @@ const FALLS_AT: readonly (readonly [string, (at: number) => PartFacts])[] = [
 describe('edge cases', () => {
   const fieldPart = (type: Verdict, domain: Verdict) => {
     const verdicts = [1, 2].map((ticket) => verdict(ticket, 'overruled', { fields: { type, domain } }));
-    const part = { moves: undefined, fields: ['type', 'domain'] } as Partial<TriageConfig['parts'][string]>;
+    const part = { transitions: undefined, fields: ['type', 'domain'] } as Partial<TriageConfig['parts'][string]>;
     return partFactsOf({ bar: KEPT, part, seen: { verdicts }, facts: { entries: [earnedAt(day(5), KEPT)] } });
   };
 

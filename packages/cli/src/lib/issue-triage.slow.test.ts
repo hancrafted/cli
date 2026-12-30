@@ -93,7 +93,7 @@ esac
 const CONFIG = `tracker: { kind: github, repository: octocat/tools }
 waiting: needs-triage
 states:
-  needs-triage: { label: needs-triage, meaning: waits, moves: {} }
+  needs-triage: { label: needs-triage, meaning: waits, transitions: [] }
 fields:
   type:
     meaning: the kind of change
@@ -106,12 +106,13 @@ writes: { comment: true, labels: true, close: true, description: false }
 `;
 
 const EVIDENCE_CONFIG = CONFIG.replace(
-  'needs-triage: { label: needs-triage, meaning: waits, moves: {} }',
-  `needs-triage: { label: needs-triage, meaning: waits, moves: {} }
-  needs-refinement: { label: needs-refinement, meaning: more, when: otherwise, moves: {} }
-  ready-for-agent: { label: ready-for-agent, meaning: ready, when: ready, moves: {} }
-  done: { meaning: solved, closes: completed, when: solved, moves: {} }
-  gone: { meaning: gone, closes: not planned, when: gone, moves: {} }`,
+  'needs-triage: { label: needs-triage, meaning: waits, transitions: [] }',
+  `needs-triage: { label: needs-triage, meaning: waits, transitions: [{ to: needs-refinement, by: human, guard: otherwise },
+      { to: ready-for-agent, by: human, guard: ready }, { to: done, by: human, guard: solved }, { to: gone, by: human, guard: gone }] }
+  needs-refinement: { label: needs-refinement, meaning: more, transitions: [] }
+  ready-for-agent: { label: ready-for-agent, meaning: ready, transitions: [] }
+  done: { meaning: solved, closeAs: completed, transitions: [] }
+  gone: { meaning: gone, closeAs: not planned, transitions: [] }`,
 );
 
 const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-01T00:00:00Z, bar: { score: labels }');

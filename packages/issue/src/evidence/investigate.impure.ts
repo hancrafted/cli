@@ -1,3 +1,4 @@
+import { stateGuardedBy } from './asks-for-evidence.pure.ts';
 import type { AgentAnswer, AgentTask, CheckReport, PreparedCommit } from '@hancrafted/kernel';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { headCommit } from '../triage/commit.impure.ts';
@@ -62,7 +63,7 @@ async function findingOf(run: Investigation, prepared: PreparedCommit, offer: Of
   const gone = scriptResult(goneReport, { holds: 'gone', doesNotHold: 'still there' } as const);
   const results = { check: check.result, gone: gone.result };
   const concluded = conclude(factsOf({ config: run.config, proposal, labels: ticket.labels, evidence, ...results }));
-  const state = Object.entries(run.config.states).find(([, each]) => each.when === concluded.conclusion)?.[0] ?? '';
+  const state = stateGuardedBy(run.config, concluded.conclusion) ?? '';
   return { evidence, check, gone, ...concluded, state, commit };
 }
 

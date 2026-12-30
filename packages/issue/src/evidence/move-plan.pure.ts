@@ -3,7 +3,7 @@ import { triageMay } from '../triage/write-right.pure.ts';
 import type { Finding } from './finding.types.ts';
 import type { MovePlan } from './move.types.ts';
 
-const LEFT_TO_YOU = 'the config leaves this move to you';
+const LEFT_TO_YOU = 'the config leaves this transition to you';
 
 interface Given {
   readonly config: TriageConfig;
@@ -15,7 +15,7 @@ interface Given {
 
 type Refusal = readonly [(given: Given) => boolean, string];
 
-const closes = ({ config, finding }: Given): boolean => config.states[finding.state]?.closes !== undefined;
+const closes = ({ config, finding }: Given): boolean => config.states[finding.state]?.closeAs !== undefined;
 
 const REFUSALS: readonly Refusal[] = [
   [({ unreadable }) => unreadable, 'a record of the earlier runs cannot be read'],
@@ -25,17 +25,17 @@ const REFUSALS: readonly Refusal[] = [
 ];
 
 export function partOfMove({ parts }: TriageConfig, state: string): string | undefined {
-  return Object.keys(parts).find((name) => parts[name]?.moves?.includes(state) === true);
+  return Object.keys(parts).find((name) => parts[name]?.transitions?.includes(state) === true);
 }
 
 export const shownOnly = (to: string, ...why: readonly string[]): MovePlan => ({ kind: 'shown', to, why });
 
 export function movePlan(given: Given): MovePlan {
   const { config, finding } = given;
-  const { state: to, conclusion: when } = finding;
+  const { state: to, conclusion: guard } = finding;
   const part = config.parts[partOfMove(config, to) ?? ''];
   if (part === undefined || triageMay(config, part, { kind: 'move', to }) !== 'write')
     return shownOnly(to, LEFT_TO_YOU);
   const why = REFUSALS.filter(([applies]) => applies(given)).map(([, reason]) => reason);
-  return why.length === 0 ? { kind: 'move', to, when } : shownOnly(to, ...why);
+  return why.length === 0 ? { kind: 'move', to, guard } : shownOnly(to, ...why);
 }

@@ -3,7 +3,7 @@
 waiting: new
 
 states:
-  new: { label: new, meaning: Nobody has sorted the report yet., moves: {} }
+  new: { label: new, meaning: Nobody has sorted the report yet., transitions: [] }
 
 fields:
   priority:

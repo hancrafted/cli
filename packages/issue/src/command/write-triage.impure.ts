@@ -40,9 +40,9 @@ async function labelsThenComment(write: Write, ready: Ready): Promise<Writes> {
 
 function targetOf(write: Write, { ticket }: Ready, { finding }: OfferedMove): MoveTarget {
   const { config } = write;
-  const { state: to, conclusion: when } = finding;
+  const { state: to, conclusion: guard } = finding;
   const since = config.parts[partOfMove(config, to) ?? '']?.since;
-  return { to, when, at: new Date(write.now()).toISOString(), since, seenAt: ticket.updatedAt };
+  return { to, guard, at: new Date(write.now()).toISOString(), since, seenAt: ticket.updatedAt };
 }
 
 async function send(write: Write, ready: Ready): Promise<Writes> {

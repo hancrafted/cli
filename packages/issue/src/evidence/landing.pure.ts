@@ -34,14 +34,14 @@ export const otherStatesOn = (config: TriageConfig, to: string, labels: readonly
     .filter((label) => label !== '' && hasLabel(labels, label));
 
 export function isLanding(config: TriageConfig, to: string, { kind, label = '', reason }: TicketEvent): boolean {
-  const closes = config.states[to]?.closes;
-  if (closes !== undefined) return kind === 'closed' && reason === closes;
+  const closeAs = config.states[to]?.closeAs;
+  if (closeAs !== undefined) return kind === 'closed' && reason === closeAs;
   return kind === 'labeled' && hasLabel([stateLabel(config, to)], label);
 }
 
 function hasStateOf({ config, move, ticket }: Left): boolean {
-  const closes = config.states[move.to]?.closes;
-  if (closes !== undefined) return !ticket.open && ticket.closedAs === closes;
+  const closeAs = config.states[move.to]?.closeAs;
+  if (closeAs !== undefined) return !ticket.open && ticket.closedAs === closeAs;
   const others = otherStatesOn(config, move.to, ticket.labels);
   return ticket.open && others.length === 0 && hasLabel(ticket.labels, stateLabel(config, move.to));
 }

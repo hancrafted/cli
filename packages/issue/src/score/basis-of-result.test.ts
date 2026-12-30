@@ -7,7 +7,7 @@ const config = projectConfig() as unknown as TriageConfig;
 
 const base = { id: 'ref', title: 'subject', body: 'text' };
 
-const waitingState = (label: string) => ({ new: { label, meaning: 'waits', moves: {} } });
+const waitingState = (label: string) => ({ new: { label, meaning: 'waits', transitions: [] } });
 
 describe('success cases', () => {
   it('is the same when the names of the ticket file stand in another order', () => {

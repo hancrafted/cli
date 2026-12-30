@@ -224,7 +224,7 @@ describe('failure cases', () => {
   it('leaves out a ticket of a file of gh with the labels of two states, and names them', async () => {
     // ARRANGE
     const { config, tickets } = ghWorld({}, { labels: [{ name: 'new' }, { name: 'later' }] });
-    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', moves: {} } };
+    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', transitions: [] } };
     const reason = 'ticket 2 has the labels of 2 states, "new" and "later": remove all but one';
     // ACT
     const actual = await inProject({ config: { ...config, states }, tickets, argv: [...LIST, '--json'] });

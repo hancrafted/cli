@@ -37,11 +37,11 @@ const closedByAnother = ({ closedAs = 'something else' }: Ticket): MoveEnd => ({
   what: `the ticket was closed as ${closedAs} meanwhile`,
 });
 
-function closingEnd(after: After, closes: string): MoveEnd {
+function closingEnd(after: After, closeAs: string): MoveEnd {
   const { ticket } = after;
   if (ticket.open) return { kind: 'absent' };
   const closing = ownLandings(after).at(-1);
-  if (closing === undefined) return ticket.closedAs === closes ? { kind: 'unclear' } : closedByAnother(ticket);
+  if (closing === undefined) return ticket.closedAs === closeAs ? { kind: 'unclear' } : closedByAnother(ticket);
   const isOwn = sameLogin(closing.actor, ticket.ownComments.author);
   if (isOwn === undefined) return { kind: 'unclear' };
   return isOwn ? wholeMove(after, closing) : { kind: 'foreign', what: `${closing.actor} closed the ticket meanwhile` };
@@ -63,6 +63,6 @@ function labelEnd(after: After): MoveEnd {
 }
 
 export function endOfMove(after: After): MoveEnd {
-  const closes = after.config.states[after.move.to]?.closes;
-  return closes === undefined ? labelEnd(after) : closingEnd(after, closes);
+  const closeAs = after.config.states[after.move.to]?.closeAs;
+  return closeAs === undefined ? labelEnd(after) : closingEnd(after, closeAs);
 }

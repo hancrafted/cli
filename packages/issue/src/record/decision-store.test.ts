@@ -60,7 +60,7 @@ describe('edge cases', () => {
   it('reads both notes of one run, and refuses a note of a move that does not name its version', () => {
     // ARRANGE
     const store = storeOn(memoryPorts());
-    const target = { to: 'done', when: 'solved', at: '2026-12-30T10:00:00Z' } as const;
+    const target = { to: 'done', guard: 'solved', at: '2026-12-30T10:00:00Z' } as const;
     const move = { ...target, version: { agent: 'copilot', model: null, effort: null, skillHash: 'skill' } };
     // ACT
     store.intend({ ...intent('a'), move });

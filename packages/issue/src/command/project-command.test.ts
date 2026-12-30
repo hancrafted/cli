@@ -39,7 +39,7 @@ describe('failure cases', () => {
   it('starts no agent for a ticket of a file of gh with the labels of two states', async () => {
     // ARRANGE
     const { ticketFile: _ticketFile, ...config } = projectConfig();
-    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', moves: {} } };
+    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', transitions: [] } };
     const tickets = [ghTicket({ labels: [{ name: 'new' }, { name: 'later' }] })];
     // ACT
     const actual = await inProject({ argv: one('12'), config: { ...config, states }, tickets });
@@ -61,7 +61,7 @@ describe('edge cases', () => {
   it('triages a ticket of the file of the project whose labels are those of two states', async () => {
     // ARRANGE
     const config = projectConfig();
-    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', moves: {} } };
+    const states = { ...config.states, later: { label: 'later', meaning: 'waits for later', transitions: [] } };
     const ticketFile = { ...config.ticketFile, labels: 'tags' };
     const tickets = [projectTicket('REQ-1', 'x', { tags: ['new', 'later'] })];
     // ACT

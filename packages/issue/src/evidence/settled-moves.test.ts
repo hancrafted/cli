@@ -15,11 +15,11 @@ const KEPT = { read: () => undefined, save: () => undefined };
 
 const config = {
   ...evidenceDocument(configDocument()),
-  parts: { closing: { moves: ['done'], step: 2, since: SINCE } },
+  parts: { closing: { transitions: ['done'], step: 2, since: SINCE } },
 } as unknown as TriageConfig;
 
 const move = (id: string): OwnMove => ({
-  ...{ id, ticket: '12', to: 'done', when: 'solved', at: SINCE, by: 'maintainer', made: true, landedAt: SINCE },
+  ...{ id, ticket: '12', to: 'done', guard: 'solved', at: SINCE, by: 'maintainer', made: true, landedAt: SINCE },
 });
 
 function askedOf() {
@@ -62,7 +62,7 @@ describe('failure cases', () => {
     const reopened = { kind: 'closed' as const, reason: 'not planned', at, actor: 'maintainer' };
     const later = { ...move('two'), to: 'gone', made: 'unknown' as const, at: '2026-12-30T10:00:04Z' };
     const reader = ticketReader({ tracker: { ...tracker, eventsWithChanges: async () => [reopened] }, kept: KEPT });
-    const states = { ...config.states, gone: { meaning: 'gone', closes: 'not planned' as const, moves: {} } };
+    const states = { ...config.states, gone: { meaning: 'gone', closeAs: 'not planned' as const, transitions: [] } };
     const records = {
       intents: [],
       unreadable: [],

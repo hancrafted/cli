@@ -37,7 +37,7 @@ export const fallenAt = (at: string, changes: Partial<Fallen> = {}): Fallen => (
 });
 
 const closingPart = (bar: BarConfig | undefined, changes: Partial<PartConfig>): PartConfig => ({
-  ...{ moves: ['done'], step: 2, since: SINCE },
+  ...{ transitions: ['done'], step: 2, since: SINCE },
   ...(bar === undefined ? {} : { bar }),
   ...changes,
 });

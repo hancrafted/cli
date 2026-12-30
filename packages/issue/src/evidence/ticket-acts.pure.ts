@@ -27,10 +27,10 @@ function mayBe(config: TriageConfig, move: OwnMove, act: Act): boolean {
 }
 
 function landingThatGithubHides(config: TriageConfig, move: OwnMove): Act {
-  const closes = config.states[move.to]?.closes;
-  const closing = { kind: 'closed' as const, reason: closes };
+  const closeAs = config.states[move.to]?.closeAs;
+  const closing = { kind: 'closed' as const, reason: closeAs };
   const label = { kind: 'labeled' as const, label: stateLabel(config, move.to) };
-  return { ...(closes === undefined ? label : closing), at: timeOfMove(move), doneBy: 'triage', move: move.id };
+  return { ...(closeAs === undefined ? label : closing), at: timeOfMove(move), doneBy: 'triage', move: move.id };
 }
 
 const withKnownLanding =

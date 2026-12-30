@@ -35,7 +35,7 @@ const WRONG_CHECK = 'if test -e never-made; then exit 10; fi\nexit 20';
 const CONFIG = `tracker: { kind: github, repository: octocat/tools }
 waiting: needs-triage
 states:
-  needs-triage: { label: needs-triage, meaning: waits, moves: {} }
+  needs-triage: { label: needs-triage, meaning: waits, transitions: [] }
 fields:
   type:
     meaning: the kind of change

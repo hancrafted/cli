@@ -60,7 +60,7 @@ function movingParts(parts: ReturnType<typeof configDocument>['parts'], moving: 
   if (moving === undefined) return {};
   const { step = 2, since } = moving;
   return {
-    closing: { ...parts.closing, moves: ['done', 'no-longer-applicable'], ...stepped(step, since) },
+    closing: { ...parts.closing, transitions: ['done', 'no-longer-applicable'], ...stepped(step, since) },
     ready: { ...parts.ready, ...stepped(step, since) },
   } as Pick<typeof parts, 'closing' | 'ready'>;
 }

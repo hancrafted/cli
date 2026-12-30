@@ -34,7 +34,7 @@ describe('success cases', () => {
     // ASSERT
     expect(ticketOf(subject.github)).toMatchObject({ open: true, labels: expect.arrayContaining(['needs-triage']) });
     expect(commentOf(subject.github)).toContain('Triage proposes ` done ` and leaves the state as it is');
-    expect(actual.out).toContain('The state stays, done is only proposed: the config leaves this move to you.\n');
+    expect(actual.out).toContain('The state stays, done is only proposed: the config leaves this transition to you.\n');
   });
 
   it('writes the comment, then the field labels and then closes a solved ticket', async () => {
@@ -81,7 +81,7 @@ describe('success cases', () => {
     // ASSERT
     const { agent, model, effort, skillHash, fieldsHash } = subject.records()[0] ?? {};
     const version = { agent, model, effort, skillHash, fieldsHash };
-    const move = { to: 'done', when: 'solved', at: '2026-12-30T10:00:01.000Z', since: '2026-12-01T00:00:00Z' };
+    const move = { to: 'done', guard: 'solved', at: '2026-12-30T10:00:01.000Z', since: '2026-12-01T00:00:00Z' };
     const sent = { ...move, seenAt: '2026-12-30T10:00:01Z', by: 'maintainer' };
     const end = { made: true, landedAt: '2026-12-30T10:00:03.000Z', leftAt: '2026-12-30T10:00:01Z' };
     const notes = subject.intents().map(({ move: noted }) => noted);

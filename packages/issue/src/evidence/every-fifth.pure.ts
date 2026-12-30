@@ -8,7 +8,7 @@ import { ownMoves } from './own-moves.pure.ts';
 const EVERY = 5;
 
 function readySince(config: TriageConfig, records: Records): readonly OwnMove[] {
-  const ready = ownMoves(records).filter(({ when, made }) => when === 'ready' && made !== 'half');
+  const ready = ownMoves(records).filter(({ guard, made }) => guard === 'ready' && made !== 'half');
   const newest = ready.flatMap(({ since }) => (since === undefined ? [] : [Date.parse(since)]));
   return ready.filter((move) => {
     const { since } = config.parts[partOfMove(config, move.to) ?? ''] ?? {};

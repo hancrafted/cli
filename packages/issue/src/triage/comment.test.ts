@@ -29,7 +29,7 @@ const offeredWith = (script: string): NonNullable<Given['offered']> => ({
     gone: { result: 'none', reasons: [] },
     ...{ conclusion: 'solved', unmet: [], state: 'done', commit: 'c0ffee' },
   },
-  move: { kind: 'move', to: 'done', when: 'solved' },
+  move: { kind: 'move', to: 'done', guard: 'solved' },
   publishable: true,
   repository: 'octocat/tools',
 });

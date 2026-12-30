@@ -17,9 +17,9 @@ const after = (minutes: number): number => Date.parse(AT) + minutes * MINUTE;
 
 const time = (minutes: number): string => new Date(after(minutes)).toISOString();
 
-const DONE: MoveMade = { to: 'done', when: 'solved', at: AT, seenAt: AT, by: 'maintainer', made: 'unknown' };
+const DONE: MoveMade = { to: 'done', guard: 'solved', at: AT, seenAt: AT, by: 'maintainer', made: 'unknown' };
 
-const READY: MoveMade = { ...DONE, to: 'ready-for-agent', when: 'ready' };
+const READY: MoveMade = { ...DONE, to: 'ready-for-agent', guard: 'ready' };
 
 const landed = (move: MoveMade, minutes: number): MoveMade => ({ ...move, made: true, landedAt: time(minutes) });
 

@@ -8,7 +8,7 @@ const LIST = ['triage', '--all', '--tickets', 'tickets.json'];
 const ONE = ['triage', 'REQ-1', '--tickets', 'tickets.json', '--json'];
 
 const LABELS_ONLY =
-  'issue triage: a list asks for labels only: `when`, `decisions` and `prepare` of the config do nothing here';
+  'issue triage: a list asks for labels only: the guards, `decisions` and `prepare` of the config do nothing here';
 
 const READ_THE_COMMIT = ['git', 'rev-parse', '--verify', 'HEAD^{commit}'];
 

@@ -19,8 +19,8 @@ function foundIn(rules: Rules, turn: Turn): Found | undefined {
 
 export function weighActs(question: MoveQuestion, acts: readonly Act[]): readonly Weighed[] {
   const { config, to } = question;
-  const closes = config.states[to]?.closes;
-  const rules = closes === undefined ? labelRules(stateLabel(config, to)) : closingRules(closes);
+  const closeAs = config.states[to]?.closeAs;
+  const rules = closeAs === undefined ? labelRules(stateLabel(config, to)) : closingRules(closeAs);
   return acts.flatMap((act, index) => {
     const found = foundIn(rules, { ...question, act, before: acts.slice(0, index) });
     return found === undefined ? [] : [{ ...found, at: act.at }];

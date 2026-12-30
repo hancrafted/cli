@@ -6,19 +6,19 @@ type: product
 
 # Close a ticket or make it ready
 
-When a state of the config has `when`, `hancrafted issue triage` asks the agent for evidence beside the labels: scripts and quotes. Code [runs the scripts](../../../../docs/product/run-a-check.md), checks the quotes and concludes what is true of the ticket. The agent never names a state. It works on macOS only, and not on Linux or Windows.
+When a transition of the waiting state has a `guard`, `hancrafted issue triage` asks the agent for evidence beside the labels: scripts and quotes. Code [runs the scripts](../../../../docs/product/run-a-check.md), checks the quotes and concludes what is true of the ticket. The agent never names a state. It works on macOS only, and not on Linux or Windows.
 
 ## Config
 
 | Key | What it holds |
 | --- | --- |
-| `states.<name>.when` | `solved`, `gone`, `ready` or `otherwise`. Once one state has it, each of the four stands on exactly one state. The waiting state has none. A state with `solved` or `gone` also needs `closes`, the other two must not have it, and `ready` needs the value `bug` in the field `type`. |
+| `states.<waiting>.transitions[].guard` | `solved`, `gone`, `ready` or `otherwise`: the conclusion of code under which triage proposes the state in `to`. Once one transition has a guard, each of the four stands on exactly one. No other state has one, and `to` is never the waiting state. The state that `solved` or `gone` leads to needs `closeAs`, the states of the other two must not have it, and `ready` needs the value `bug` in the field `type`. |
 | `decisions` | Patterns of the files that hold decisions, such as `docs/decision-records/*.md`. The agent reads them to find what a wanted behaviour contradicts. |
 | `prepare` | Commands that run in the copy of the commit before the agent and before the checks, such as `npm ci --ignore-scripts --no-audit --no-fund`. They run outside the sandbox and with a network, without a token in the environment, so give only commands that run no code of the commit. |
 
-Without `when`, triage only labels a ticket, and `decisions` and `prepare` have no use.
+Without a `guard`, triage only labels a ticket, and `decisions` and `prepare` have no use.
 
-One ticket of a [ticket file](triage-a-ticket.md#where-the-ticket-comes-from) gets the same evidence, checks and proposed state as a ticket of the tracker, but it never moves and nothing is recorded. A [list](use-triage-in-another-project.md#list-the-tickets) and the [score of the labels](score-the-labels.md) ask for labels only, also with `when`: they send no second skill, prepare nothing, run no check and move nothing.
+One ticket of a [ticket file](triage-a-ticket.md#where-the-ticket-comes-from) gets the same evidence, checks and proposed state as a ticket of the tracker, but it never moves and nothing is recorded. A [list](use-triage-in-another-project.md#list-the-tickets) and the [score of the labels](score-the-labels.md) ask for labels only, also with guards: they send no second skill, prepare nothing, run no check and move nothing.
 
 ## What the agent offers
 
@@ -47,11 +47,11 @@ The first line that fits counts:
 | `ready` | The check says not solved, there is no gone script or it says that the thing is still there, the ticket is a bug, a line says the wanted behaviour, no decision contradicts it, the change is easy to revert, and neither the ticket nor the proposal says `security`, also not under the prefix of its field. A bug means that the proposal says `bug` and the ticket carries no other label of the field `type`. |
 | `otherwise` | Everything else. The output and the comment name each condition of `ready` that is not met. |
 
-The ticket then gets the state that has this `when` as a proposal.
+Triage then proposes the state of the transition that has this conclusion as its `guard`. It moves the ticket itself only when that transition says `by: triage`.
 
 ## When triage moves the ticket
 
-A move needs all of this: `--write`, the move as `triage` in the config, its part on step 2, `writes.comment`, and `writes.close` or `writes.labels`. Otherwise the comment only proposes the state. A move to a state that closes closes the ticket with its reason. Another move adds the label of the state and removes the label of the waiting state.
+A move needs all of this: `--write`, its transition with `by: triage` in the config, its part on step 2, `writes.comment`, and `writes.close` or `writes.labels`. Otherwise the comment only proposes the state. A move to a state that closes closes the ticket with its reason. Another move adds the label of the state and removes the label of the waiting state.
 
 These stop a move that the config allows. The output, the comment and `--json` give each reason:
 

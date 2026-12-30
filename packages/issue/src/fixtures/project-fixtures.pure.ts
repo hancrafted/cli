@@ -6,7 +6,7 @@ const value = (meaning: string, next?: string) => ({
 
 export const projectConfig = () => ({
   waiting: 'new',
-  states: { new: { label: 'new', meaning: 'waits', moves: {} } },
+  states: { new: { label: 'new', meaning: 'waits', transitions: [] } },
   fields: {
     priority: {
       meaning: 'how soon somebody has to act',
@@ -31,9 +31,13 @@ export const projectConfig = () => ({
   ticketFile: { id: 'ref', title: 'subject', body: 'text' },
 });
 
-const closing = (when: string) => ({ meaning: when, closes: 'completed', when, moves: {} });
+const closing = (meaning: string) => ({ meaning, closeAs: 'completed', transitions: [] });
 
-const open = (when: string) => ({ label: when, meaning: when, when, moves: {} });
+const open = (meaning: string) => ({ label: meaning, meaning, transitions: [] });
+
+const GUARDS = ['solved', 'gone', 'ready', 'otherwise'] as const;
+
+const toOutcomes = () => GUARDS.map((guard) => ({ to: guard === 'otherwise' ? 'other' : guard, by: 'human', guard }));
 
 export function projectConfigWithEvidence() {
   const config = projectConfig();
@@ -41,7 +45,7 @@ export function projectConfigWithEvidence() {
   const outcomes = { solved: closing('solved'), gone: closing('gone'), ready: open('ready'), other: open('otherwise') };
   return {
     ...config,
-    states: { ...config.states, ...outcomes },
+    states: { new: { ...config.states.new, transitions: toOutcomes() }, ...outcomes },
     fields: { ...config.fields, type },
     parts: { all: { fields: ['priority', 'team', 'type'], step: 1 } },
     decisions: ['docs/*.md'],

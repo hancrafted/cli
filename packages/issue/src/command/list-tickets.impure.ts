@@ -30,7 +30,7 @@ import { under } from './propose.impure.ts';
 
 const NO_LIST = 'read the config: the config names no list: add "list" with the fields that are its columns';
 
-const LABELS_ONLY = 'a list asks for labels only: `when`, `decisions` and `prepare` of the config do nothing here';
+const LABELS_ONLY = 'a list asks for labels only: the guards, `decisions` and `prepare` of the config do nothing here';
 
 const NOTHING_LEFT = 'no ticket is left to triage';
 

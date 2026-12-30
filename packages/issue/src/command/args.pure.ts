@@ -20,7 +20,7 @@ score. summary shows for each part the step that counts and why, and for each ti
 and what the Maintainer did with it. It judges the steps for --agent, --model and --effort, or without them for those of
 the newest recorded run.
 
-When a state of the config says "when", triage also asks for evidence, runs its scripts in a sandbox and proposes the
+When a transition of the config has a guard, triage also asks for evidence, runs its scripts in a sandbox and proposes the
 state that they show. A list asks for labels only.
 
   --write                Write the triage comment, and the labels and moves of each part that is on step 2.

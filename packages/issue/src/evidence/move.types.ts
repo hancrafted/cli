@@ -5,7 +5,7 @@ import type { Finding } from './finding.types.ts';
 
 export interface MoveTarget {
   readonly to: string;
-  readonly when: Conclusion;
+  readonly guard: Conclusion;
   readonly at: string;
   readonly since?: string;
   readonly seenAt?: string;
@@ -24,7 +24,7 @@ export interface MoveMade extends MoveTarget {
 }
 
 export type MovePlan =
-  | { readonly kind: 'move'; readonly to: string; readonly when: Conclusion }
+  | { readonly kind: 'move'; readonly to: string; readonly guard: Conclusion }
   | { readonly kind: 'shown'; readonly to: string; readonly why: readonly string[] };
 
 export interface OwnMove extends MoveMade {

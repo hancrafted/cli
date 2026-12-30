@@ -32,7 +32,7 @@ const LABELS_FILES = {
   '/project/issue-triage.config.yaml': `tracker: { kind: github, repository: octocat/tools }
 waiting: needs-triage
 states:
-  needs-triage: { label: needs-triage, meaning: waits, moves: {} }
+  needs-triage: { label: needs-triage, meaning: waits, transitions: [] }
 fields:
   type: { meaning: kind, choose: one, values: { bug: { meaning: broken, example: a crash } } }
 parts: { labels: { fields: [type], step: 1 } }

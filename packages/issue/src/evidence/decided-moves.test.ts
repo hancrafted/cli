@@ -11,7 +11,7 @@ const DECISION = {
 
 const noteOf = (id: string, changes: Partial<NonNullable<Intent['move']>> = {}, ticket = '12'): Intent => ({
   ...{ id, time: '2026-12-30T10:00:00Z', ticket, labels: [] },
-  move: { to: 'done', when: 'solved', at: '2026-12-30T10:02:00Z', version: VERSION, ...changes },
+  move: { to: 'done', guard: 'solved', at: '2026-12-30T10:02:00Z', version: VERSION, ...changes },
 });
 
 const recordsOf = (decisions: readonly Decision[], intents: readonly Intent[]): Records => ({

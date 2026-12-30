@@ -1,4 +1,5 @@
 import { entriesOf, valueAt } from './shape.pure.ts';
+import { transitionsAt } from './transitions.pure.ts';
 
 const RESERVED_VALUE = 'none';
 
@@ -22,16 +23,23 @@ function waitingProblems(document: unknown): readonly string[] {
   return [`waiting: the state ${JSON.stringify(waiting)} has no label, so no ticket can be in it`];
 }
 
-const moveProblems = (document: unknown): readonly string[] =>
-  statesOf(document).flatMap(([name, state]) =>
-    entriesOf(valueAt(state, 'moves'))
-      .filter(([target]) => !stateExists(document, target))
-      .map(([target]) => `states.${name}.moves.${target}: there is no state ${JSON.stringify(target)}`),
-  );
+function targetProblems(document: unknown, state: string): readonly string[] {
+  const targets = transitionsAt(document, state).map((transition) => valueAt(transition, 'to'));
+  const path = (index: number) => `states.${state}.transitions[${index}]`;
+  return targets.flatMap((to, index) => {
+    if (typeof to !== 'string') return [];
+    if (!stateExists(document, to)) return [`${path(index)}.to: there is no state ${JSON.stringify(to)}`];
+    const first = targets.indexOf(to);
+    return first === index ? [] : [`${path(index)}.to: ${JSON.stringify(to)} is already the target of ${path(first)}`];
+  });
+}
+
+const transitionProblems = (document: unknown): readonly string[] =>
+  statesOf(document).flatMap(([name]) => targetProblems(document, name));
 
 const missingLabelProblems = (document: unknown): readonly string[] =>
   statesOf(document)
-    .filter(([, state]) => valueAt(state, 'label') === undefined && valueAt(state, 'closes') === undefined)
+    .filter(([, state]) => valueAt(state, 'label') === undefined && valueAt(state, 'closeAs') === undefined)
     .map(([name]) => `states.${name}.label: a state that does not close needs a label`);
 
 const valuesOf = (document: unknown) =>
@@ -102,7 +110,7 @@ function ticketFileProblems(document: unknown): readonly string[] {
 export const referenceProblems = (document: unknown): readonly string[] =>
   [
     waitingProblems,
-    moveProblems,
+    transitionProblems,
     missingLabelProblems,
     reservedProblems,
     repeatedLabelProblems,

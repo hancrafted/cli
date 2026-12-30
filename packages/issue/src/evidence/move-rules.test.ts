@@ -25,17 +25,17 @@ const document = evidenceDocument(configDocument());
 
 const config = {
   ...document,
-  parts: { ...document.parts, ready: { moves: ['ready-for-agent'], step: 2, since: SINCE } },
+  parts: { ...document.parts, ready: { transitions: ['ready-for-agent'], step: 2, since: SINCE } },
 } as unknown as TriageConfig;
 
 const CLOSING: MoveMade = {
-  ...{ to: 'done', when: 'solved', at: AT, seenAt: AT, by: 'maintainer' },
+  ...{ to: 'done', guard: 'solved', at: AT, seenAt: AT, by: 'maintainer' },
   ...{ made: true, landedAt: AT, leftAt: AT },
 };
 
 const VERSION = { agent: 'copilot', model: null, effort: null, skillHash: 'skill' };
 
-const READY: MoveMade = { ...CLOSING, to: 'ready-for-agent', when: 'ready' };
+const READY: MoveMade = { ...CLOSING, to: 'ready-for-agent', guard: 'ready' };
 
 const recordsOf = (moves: readonly (readonly [string, MoveMade])[]): Records => ({
   decisions: moves.map(([ticket, move], index) => {
@@ -77,7 +77,7 @@ describe('success cases', () => {
 
   it('orders its own moves by the time of GitHub, with the ones of runs without an end', () => {
     // ARRANGE
-    const { to, when, at } = CLOSING;
+    const { to, guard, at } = CLOSING;
     const records = recordsOf([
       ['12', { ...CLOSING, at: time(9), landedAt: time(2) }],
       ['13', { ...CLOSING, landedAt: time(1) }],
@@ -88,7 +88,7 @@ describe('success cases', () => {
         time: at,
         ticket: '14',
         labels: [],
-        move: { to, when, at, version: VERSION, begun: true as const },
+        move: { to, guard, at, version: VERSION, begun: true as const },
       },
     ];
     // ACT
@@ -101,9 +101,9 @@ describe('success cases', () => {
     ]);
   });
 
-  it.each(['solved', 'gone'] as const)('remembers that it closed a ticket as %s', (when) => {
+  it.each(['solved', 'gone'] as const)('remembers that it closed a ticket as %s', (guard) => {
     // ARRANGE
-    const records = recordsOf([['12', { ...CLOSING, when }]]);
+    const records = recordsOf([['12', { ...CLOSING, guard }]]);
     // ACT
     const actual = [closedByTriage(records, '12'), closedByTriage(records, '13')];
     // ASSERT

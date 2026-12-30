@@ -6,7 +6,7 @@ type: product
 
 # Triage a ticket
 
-`hancrafted issue triage <ticket>` asks an agent which labels one waiting ticket should carry, checks the answer and prints it. It writes to the tracker only with `--write`, and then only what the config allows. It never writes to the repository. With a config that names states by their outcome, it also [closes a ticket or makes it ready](close-and-ready-a-ticket.md).
+`hancrafted issue triage <ticket>` asks an agent which labels one waiting ticket should carry, checks the answer and prints it. It writes to the tracker only with `--write`, and then only what the config allows. It never writes to the repository. With a config whose transitions have guards, it also [closes a ticket or makes it ready](close-and-ready-a-ticket.md).
 
 ```sh
 hancrafted issue triage 87
@@ -20,7 +20,7 @@ It reads the config, then the ticket. A ticket that is closed, that does not hav
 
 | Option | What it does |
 | --- | --- |
-| `--write` | Writes the triage comment, the labels of each part that [counts as step 2](read-and-overrule-decisions.md#where-each-part-stands) and the [move of a state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
+| `--write` | Writes the triage comment, the labels of each part that [counts as step 2](read-and-overrule-decisions.md#where-each-part-stands) and the [move to another state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
 | `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
@@ -91,10 +91,13 @@ The config holds what differs from project to project. The procedure of the agen
 | --- | --- |
 | `tracker.kind`, `tracker.repository` | `github` and `owner/name`. A run with `--tickets` needs no `tracker`. |
 | `waiting` | The state that triage picks up. It needs a label. |
-| `states.<name>.label` | The label that puts a ticket into the state. A state with `closes` needs none. |
+| `states.<name>.label` | The label that puts a ticket into the state. A state with `closeAs` needs none. |
 | `states.<name>.meaning` | What the state says about a ticket. |
-| `states.<name>.closes` | `completed` or `not planned`, for a state that closes the ticket. |
-| `states.<name>.moves.<state>` | Who may move a ticket there: `triage` or `human`. |
+| `states.<name>.closeAs` | `completed` or `not planned`, for a state that closes the ticket. |
+| `states.<name>.transitions` | Where a ticket can go from this state, one `{ to, by, guard }` for each state, or `[]`. |
+| `states.<name>.transitions[].to` | The state that the ticket goes to. |
+| `states.<name>.transitions[].by` | Who moves it: `triage` or `human`. Code enforces only `triage`, as [Who a transition binds](#who-a-transition-binds) says. |
+| `states.<name>.transitions[].guard` | Optional, and only in the waiting state. See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |
 | `fields.<name>.meaning` | What the field asks. The agent reads it. |
 | `fields.<name>.choose` | `one` value, `some-or-none` (at least one value, or `none`), or `where-it-applies` (any number, also none). |
 | `fields.<name>.labelPrefix` | What stands before a value in its label, such as `domain:`. |
@@ -103,16 +106,22 @@ The config holds what differs from project to project. The procedure of the agen
 | `fields.<name>.rules` | Optional. What the project decides about the field, one text for each rule. The agent gets them with the field. |
 | `list` | Optional. The fields that are columns of a list, in this order. Only a list needs it. |
 | `ticketFile` | Optional. [The names of the values in a ticket file](use-triage-in-another-project.md#your-tickets) that `gh` did not write. |
-| `parts.<name>.fields`, `.moves` | The fields, and the states that triage can move a ticket to, that switch to the next step together. Each field is in exactly one part, and a state in at most one. |
+| `parts.<name>.fields`, `.transitions` | The fields, and the states that triage can move a ticket to, that switch to the next step together. Each field is in exactly one part, and a state in at most one. |
 | `parts.<name>.step` | `1` shows the proposal, `2` lets `--write` write it. |
 | `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, with a time zone, such as `2026-12-30T10:00:00Z`. One in the future is refused, and the message gives the present time in UTC. |
 | `parts.<name>.bar` | Optional. [What has to hold for the part to act on step 2](read-and-overrule-decisions.md#where-each-part-stands): `score`, `confirmed` and `keeps`. A part without it never acts on step 2. |
 | `parts.<name>.after` | Parts that have to be on step 2 before this one can be. |
-| `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. `close` covers each state with `closes`. |
-| `states.<name>.when`, `decisions`, `prepare` | See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |
+| `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. `close` covers each state with `closeAs`. |
+| `decisions`, `prepare` | See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |
 | `writes.description` | Nothing reads this key yet. |
 
-The command refuses the whole config, with each problem and its path, for an unknown key, a move to a state that does not exist, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, a `list` that is empty, names a field twice or names no field, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case.
+The command refuses the whole config, with each problem and its path, for an unknown key, a transition to a state that does not exist, two transitions of one state to the same target, a guard outside the waiting state, a `waiting` that is no state or has no label, a state without a label that does not close, a value named `none`, a field without values, a `list` that is empty, names a field twice or names no field, two states or values with the same label, and a label with a comma or a double quote, which `gh` reads as syntax. It refuses a key that is there twice, where `1` and `"1"` are the same key, and a name that is blank or holds a control or bidirectional character. It also refuses a part on step 2 that comes `after` a part on step 1, a field in no part or in two, and an unknown name. Labels are compared without case.
+
+Three keys have another name than before: `moves` is now `transitions`, `closes` is now `closeAs` and `when` is now the `guard` of a transition of the waiting state. The command refuses an old key with its path and the new name, and reads no config that holds one. A [record](read-and-overrule-decisions.md#records) from before is still read: it holds the guard of a move as `when`, and code reads it as `guard`. No record is rewritten.
+
+### Who a transition binds
+
+Code enforces only `by: triage`: triage moves a ticket by itself along such a transition out of the waiting state, and along no other. A `by: human` transition is documentation, because GitHub lets a person change any label and close or reopen any ticket. List the ways back that you want, such as `needs-refinement` to the waiting state, so that the config says what you do. Nothing stops another way.
 
 You switch a part on in the config file. Triage never changes that file:
 

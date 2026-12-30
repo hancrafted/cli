@@ -65,7 +65,7 @@ interface Situation {
   readonly trouble: 'none' | 'unread' | 'record' | 'entry' | 'score' | 'unwritten' | 'lower' | 'reopened' | 'doubt';
 }
 
-const MOVE = { id: 'move', ticket: '900', to: 'done', when: 'solved' as const, at: day(15), made: true as const };
+const MOVE = { id: 'move', ticket: '900', to: 'done', guard: 'solved' as const, at: day(15), made: true as const };
 
 const BROKEN = { file: '/data/x.json', problem: 'is not valid JSON' };
 
@@ -317,7 +317,7 @@ describe('edge cases', () => {
     const part = { step: 2 as const, since: SINCE, bar: BARS.score };
     const facts = partFactsOf({
       ...{ bar: BARS.score, part: { after: ['ready'] } },
-      parts: { ready: { ...part, moves: ['ready-for-agent'], after: ['closing'] } },
+      parts: { ready: { ...part, transitions: ['ready-for-agent'], after: ['closing'] } },
       facts: { entries: ['closing', 'ready'].map((name) => earnedAt(day(5), BARS.score, { part: name })) },
     });
     // ACT
@@ -413,7 +413,7 @@ describe('edge cases', () => {
 
   it('counts a part that no standing knows as step 1', () => {
     // ARRANGE
-    const config = { parts: { closing: { moves: ['done'], step: 2 } } } as unknown as TriageConfig;
+    const config = { parts: { closing: { transitions: ['done'], step: 2 } } } as unknown as TriageConfig;
     // ACT
     const actual = withStepsNow(config, {});
     // ASSERT

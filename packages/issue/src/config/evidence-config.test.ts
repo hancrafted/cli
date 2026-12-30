@@ -7,14 +7,16 @@ type Document = ReturnType<typeof configDocument>;
 
 type States = Record<string, Record<string, unknown>>;
 
-const withWhen = (when: Readonly<Record<string, string>>, extra: object = {}): object => {
+const withGuards = (guards: Readonly<Record<string, string>>, extra: object = {}): object => {
   const document: Document = configDocument();
+  const given = document.states as unknown as States;
+  const transitions = Object.entries(guards).map(([to, guard]) => ({ to, by: 'human', guard }));
   const states: States = {
-    ...(document.states as unknown as States),
-    'needs-refinement': { label: 'needs-refinement', meaning: 'm', moves: {} },
-    'no-longer-applicable': { meaning: 'm', closes: 'not planned', moves: {} },
+    ...given,
+    'needs-triage': { ...given['needs-triage'], transitions },
+    'needs-refinement': { label: 'needs-refinement', meaning: 'm', transitions: [] },
+    'no-longer-applicable': { meaning: 'm', closeAs: 'not planned', transitions: [] },
   };
-  for (const [name, outcome] of Object.entries(when)) states[name] = { ...states[name], when: outcome };
   return { ...document, states, ...extra };
 };
 
@@ -33,9 +35,9 @@ const problemsOf = (document: object): readonly string[] => {
 };
 
 describe('success cases', () => {
-  it('reads a state for each outcome, the documents that hold decisions and the commands that prepare', () => {
+  it('reads a transition for each outcome, the documents that hold decisions and the commands that prepare', () => {
     // ARRANGE
-    const document = withWhen(ALL, { decisions: ['docs/**/*.md'], prepare: ['npm ci'] });
+    const document = withGuards(ALL, { decisions: ['docs/**/*.md'], prepare: ['npm ci'] });
     // ACT
     const parsed = parseConfig(document);
     // ASSERT
@@ -51,9 +53,9 @@ describe('success cases', () => {
     expect(parsed).toEqual({ kind: 'parsed', config: document });
   });
 
-  it('reads a config in which no state says when, so that triage asks for no evidence', () => {
+  it('reads a config in which no transition has a guard, so that triage asks for no evidence', () => {
     // ARRANGE
-    const document = withWhen({});
+    const document = withGuards({});
     // ACT
     const problems = problemsOf(document);
     // ASSERT
@@ -62,26 +64,29 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  const at = (index: number) => `states.needs-triage.transitions[${index}]`;
+  const leadsTo = (state: string, guard: string) =>
+    `states.${state}.closeAs: a state that a transition with guard: ${guard} leads to`;
   it.each([
-    [{ ...ALL, done: 'finished' }, 'states.done.when: must be one of "solved", "gone", "ready", "otherwise"'],
-    [{ done: 'solved' }, 'states: no state says when: gone'],
-    [{ ...ALL, done: 'gone' }, 'states.no-longer-applicable.when: "gone" is already said by states.done'],
-    [{ ...ALL, 'needs-triage': 'otherwise' }, 'states.needs-triage.when: the waiting state is no outcome'],
+    [{ ...ALL, done: 'finished' }, `${at(0)}.guard: must be one of "solved", "gone", "ready", "otherwise"`],
+    [{ done: 'solved' }, 'states.needs-triage.transitions: no transition has guard: gone'],
+    [{ ...ALL, done: 'gone' }, `${at(1)}.guard: "gone" is already the guard of ${at(0)}`],
+    [{ ...ALL, 'needs-triage': 'otherwise' }, `${at(4)}.guard: the waiting state is no outcome`],
     [
       { ...ALL, done: 'otherwise', 'needs-refinement': 'solved' },
-      'states.needs-refinement.closes: a state with when: solved closes the ticket, so it needs closes',
+      `${leadsTo('needs-refinement', 'solved')} closes the ticket, so it needs closeAs`,
     ],
     [
       { ...ALL, 'no-longer-applicable': 'ready', 'ready-for-agent': 'gone' },
-      'states.ready-for-agent.closes: a state with when: gone closes the ticket, so it needs closes',
+      `${leadsTo('ready-for-agent', 'gone')} closes the ticket, so it needs closeAs`,
     ],
     [
       { ...ALL, 'no-longer-applicable': 'ready', 'ready-for-agent': 'gone' },
-      'states.no-longer-applicable.closes: a state with when: ready closes no ticket',
+      `${leadsTo('no-longer-applicable', 'ready')} closes no ticket`,
     ],
-  ])('refuses %j', (when, expected) => {
+  ])('refuses %j', (guards, expected) => {
     // ARRANGE
-    const document = withWhen(when);
+    const document = withGuards(guards);
     // ACT
     const problems = problemsOf(document);
     // ASSERT
@@ -93,7 +98,7 @@ describe('failure cases', () => {
     [{ prepare: [''] }, 'prepare[0]: must be a text that is not empty'],
   ])('refuses %j beside the states', (extra, expected) => {
     // ARRANGE
-    const document = withWhen(ALL, extra);
+    const document = withGuards(ALL, extra);
     // ACT
     const problems = problemsOf(document);
     // ASSERT
@@ -135,19 +140,24 @@ describe('edge cases', () => {
     ['a type without the value bug', { type: { ...configDocument().fields.type, values: { defect: BUG } } }],
   ])('refuses a state for ready bugs with %s', (_name, fields) => {
     // ARRANGE
-    const document = withWhen(ALL, { fields: { ...configDocument().fields, type: undefined, ...fields } });
+    const document = withGuards(ALL, { fields: { ...configDocument().fields, type: undefined, ...fields } });
     // ACT
     const problems = problemsOf(document);
     // ASSERT
-    expect(problems).toContain('fields.type.values.bug: missing, and states.ready-for-agent.when: ready needs it');
+    expect(problems).toContain(
+      'fields.type.values.bug: missing, and states.needs-triage.transitions[2].guard: ready needs it',
+    );
   });
 
-  it('names each outcome that no state says, once one state says one', () => {
+  it('names each outcome that no transition has, once one transition has one', () => {
     // ARRANGE
-    const document = withWhen({ done: 'solved', 'ready-for-agent': 'ready' });
+    const document = withGuards({ done: 'solved', 'ready-for-agent': 'ready' });
     // ACT
     const problems = problemsOf(document);
     // ASSERT
-    expect(problems).toEqual(['states: no state says when: gone', 'states: no state says when: otherwise']);
+    expect(problems).toEqual([
+      'states.needs-triage.transitions: no transition has guard: gone',
+      'states.needs-triage.transitions: no transition has guard: otherwise',
+    ]);
   });
 });

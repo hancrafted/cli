@@ -10,8 +10,8 @@ interface Given {
 }
 
 export function movesThatCount({ config, records }: Given, part: string, from: string): readonly OwnMove[] {
-  const { moves = [] } = config.parts[part] ?? {};
-  return ownMoves(records).filter((move) => moves.includes(move.to) && lastTime(move) >= wholeSecond(from));
+  const { transitions = [] } = config.parts[part] ?? {};
+  return ownMoves(records).filter((move) => transitions.includes(move.to) && lastTime(move) >= wholeSecond(from));
 }
 
 const hasLandedSince = ({ landed }: Settled, time: string): boolean =>
