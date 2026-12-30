@@ -64,9 +64,9 @@ An agent whose score is close to one of the two rules has shown little, also whe
 
 ## What a score does not measure
 
-With a `guard` in the config, triage sends the evidence skill together with the triage skill, and the agent answers with labels and a check. A score sends the triage skill alone. So it does not show whether the second skill changes the labels.
+With a `guard` in the config, triage sends the evidence prompt together with the triage skill, and the agent answers with labels and a check. A score sends the triage skill alone. So it does not show whether the evidence prompt changes the labels.
 
-This is accepted. A score with both skills would need a check for each closed ticket, at the commit of its time, and it would run that check. Two things limit the risk: a change of the evidence skill makes a new version, which needs a new `since`, and decisions that you overrule make the part fall back. `summary` says it in one line for each part with `score: labels`.
+This is accepted. A score with both texts would need a check for each closed ticket, at the commit of its time, and it would run that check. Two things limit the risk: a change of the evidence prompt makes a new version, which needs a new `since`, and decisions that you overrule make the part fall back. `summary` says it in one line for each part with `score: labels`.
 
 ## Which model ran
 

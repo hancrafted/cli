@@ -68,7 +68,7 @@ export async function inProject(world: ProjectWorld = {}) {
     symlinks: world.links ?? {},
     assets: {
       'skills/triage-ticket/references/label-ticket.md': '# Triage',
-      'packages/issue/assets/triage-evidence/SKILL.md': world.evidenceSkill ?? '# Evidence',
+      'packages/issue/assets/prompts/triage-evidence.md': world.evidenceSkill ?? '# Evidence',
     },
     variables: world.variables ?? {},
     startedAt: Date.parse('2026-12-30T10:00:00Z'),

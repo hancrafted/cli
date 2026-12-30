@@ -11,7 +11,7 @@ const assetsWith = (evidence: string): Assets => ({
 });
 
 describe('success cases', () => {
-  it('counts a change of the evidence skill as another skill', () => {
+  it('counts a change of the evidence prompt as another skill', () => {
     // ARRANGE
     const config = evidenceDocument(configDocument()) as unknown as TriageConfig;
     // ACT
@@ -36,7 +36,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('ignores the evidence skill with a config in which no state says when', () => {
+  it('ignores the evidence prompt with a config in which no state says when', () => {
     // ARRANGE
     const config = configDocument() as unknown as TriageConfig;
     // ACT

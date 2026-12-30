@@ -14,14 +14,14 @@ const CONFIGS = [join(sourceTreeRoot(), 'issue-triage.config.yaml'), EXAMPLE];
 
 const WORDS_OF_THE_TOOL: readonly string[] = ['issue', 'type'];
 
-const SKILLS_OF_THE_PACKAGE = ['triage-evidence'];
+const PROMPTS = ['triage-evidence.md'];
 
 const TICKET_SKILL = join(sourceTreeRoot(), 'skills/triage-ticket');
 
 const REFERENCES = ['label-ticket.md'];
 
 const SKILLS = [
-  ...SKILLS_OF_THE_PACKAGE.map((name) => join(PACKAGE, 'assets', name, 'SKILL.md')),
+  ...PROMPTS.map((name) => join(PACKAGE, 'assets/prompts', name)),
   join(TICKET_SKILL, 'SKILL.md'),
   ...REFERENCES.map((name) => join(TICKET_SKILL, 'references', name)),
 ];
@@ -96,11 +96,12 @@ describe('edge cases', () => {
     expect(files).toEqual(expect.arrayContaining(expected));
   });
 
-  it('looks through every skill of the package', () => {
+  it('looks through every text that the package sends to an agent', () => {
     // ARRANGE
-    const expected = [SKILLS_OF_THE_PACKAGE, REFERENCES];
+    const expected = [['prompts'], PROMPTS, REFERENCES];
     // ACT
-    const found = [join(PACKAGE, 'assets'), join(TICKET_SKILL, 'references')].map((folder) => readdirSync(folder));
+    const folders = [join(PACKAGE, 'assets'), join(PACKAGE, 'assets/prompts'), join(TICKET_SKILL, 'references')];
+    const found = folders.map((folder) => readdirSync(folder));
     // ASSERT
     expect(found).toEqual(expected);
   });

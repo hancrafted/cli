@@ -88,7 +88,7 @@ function investigated({ script, gone }: Scripts, timeLeft: number) {
   const { assets } = memoryPorts({
     assets: {
       'skills/triage-ticket/references/label-ticket.md': '',
-      'packages/issue/assets/triage-evidence/SKILL.md': '',
+      'packages/issue/assets/prompts/triage-evidence.md': '',
     },
   });
   const given = {

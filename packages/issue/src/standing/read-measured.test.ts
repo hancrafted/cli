@@ -31,7 +31,7 @@ function measuredWith(files: Readonly<Record<string, string>>, others: Readonly<
     files: { ...base, ...stored, ...others },
     assets: {
       'skills/triage-ticket/references/label-ticket.md': '# Triage',
-      'packages/issue/assets/triage-evidence/SKILL.md': '# Evidence',
+      'packages/issue/assets/prompts/triage-evidence.md': '# Evidence',
     },
   });
   return readMeasured({ ports, config, cwd: '/project' as AbsolutePath });

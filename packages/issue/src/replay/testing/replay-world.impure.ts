@@ -25,7 +25,7 @@ const SET_FILE = '/project/evals/issue/checks/set.json';
 
 const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 
-const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/prompts/triage-evidence.md';
 
 function gitOf({ missing = [], fileInCommit, gitDies }: ReplayWorld) {
   return ({ args }: ProcessRequest): ProcessResult => {

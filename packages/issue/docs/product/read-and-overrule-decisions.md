@@ -128,7 +128,7 @@ labels behaves as on step 1, because it fell back on 2026-12-30T10:05:06.000Z: t
   met: not written down for this version, bar and set
   last fall: 2026-12-30T10:05:06.000Z, type: 5 of the last 12 decisions were overruled since 2026-11-30T09:12:00.000Z, more than 4
   label score: type 37 of 40, domain 36 of 40, needs 36
-  the label score sends the triage skill alone; triage sends the evidence skill with it
+  the label score sends the triage skill alone; triage sends the evidence prompt with it
   overruled since 2026-12-01T00:00:00Z, type: 5 of 12, at most 4
   overruled since 2026-12-01T00:00:00Z, domain: 0 of 12, at most 4
 closing is on step 1, as the config says

@@ -167,6 +167,6 @@ It calls a change the agent's own variation only when the agent read the same te
 
 ## What leaves the machine
 
-For each ticket, the title, the body, the comments, the labels when `ticketFile` names them, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. With a `guard` in the config, a run for one ticket also sends the second skill and the patterns of `decisions`. `next`, `list` and the names of `ticketFile` are not sent, and neither are the other keys of your tickets and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
+For each ticket, the title, the body, the comments, the labels when `ticketFile` names them, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. With a `guard` in the config, a run for one ticket also sends the evidence prompt and the patterns of `decisions`. `next`, `list` and the names of `ticketFile` are not sent, and neither are the other keys of your tickets and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
 
 The stored results hold the reasons and quotes of the agent, which are words of your tickets. They stay on your machine.

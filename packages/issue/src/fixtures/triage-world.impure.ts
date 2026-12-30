@@ -18,7 +18,7 @@ const SINCE = '2026-12-01T00:00:00Z';
 
 export const COMMIT = 'c0ffee';
 
-const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/prompts/triage-evidence.md';
 
 export const RECORDS = '/data/issue/octocat--tools/decisions' as AbsolutePath;
 

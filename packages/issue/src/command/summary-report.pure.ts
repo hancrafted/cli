@@ -99,7 +99,7 @@ function headLine({ part, configured, now, why }: Standing): readonly string[] {
   return [`${part} behaves as on step 1, because ${why.join('; and ')}`];
 }
 
-const ONE_SKILL = '  the label score sends the triage skill alone; triage sends the evidence skill with it';
+const ONE_SKILL = '  the label score sends the triage skill alone; triage sends the evidence prompt with it';
 
 function rowLine({ bar, fallen, confirmed, confirmedNote }: Standing): readonly string[] {
   if (confirmed === null) return [];

@@ -7,7 +7,7 @@ import { LIMIT_MINUTES } from './time-limit.pure.ts';
 
 const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md' as AssetId;
 
-const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md' as AssetId;
+const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/prompts/triage-evidence.md' as AssetId;
 
 export const skillText = (assets: Assets): string => assets.text(SKILL_ASSET);
 

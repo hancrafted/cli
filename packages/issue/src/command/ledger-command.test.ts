@@ -108,7 +108,7 @@ describe('success cases', () => {
 
   it('says that the label score sends one skill where triage sends two', async () => {
     // ARRANGE
-    const line = 'the label score sends the triage skill alone; triage sends the evidence skill with it';
+    const line = 'the label score sends the triage skill alone; triage sends the evidence prompt with it';
     const subjects = [world(), world({ evidence: undefined, moving: undefined })];
     // ACT
     const actual = await Promise.all(subjects.map((subject) => subject.run('summary', ...M1)));
@@ -347,12 +347,12 @@ describe('edge cases', () => {
     ]);
   });
 
-  it('needs a new since after a change of the evidence skill', async () => {
+  it('needs a new since after a change of the evidence prompt', async () => {
     // ARRANGE
     const subject = world();
     const { assets } = subject.ports;
     const text = assets.text.bind(assets);
-    assets.text = (id) => (id.includes('evidence') ? '# Another evidence skill' : text(id));
+    assets.text = (id) => (id.includes('evidence') ? '# Another evidence prompt' : text(id));
     // ACT
     const actual = await agreed(subject, 12);
     // ASSERT

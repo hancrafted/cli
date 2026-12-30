@@ -18,11 +18,11 @@ When a transition of the waiting state has a `guard`, `hancrafted issue triage` 
 
 Without a `guard`, triage only labels a ticket, and `decisions` and `prepare` have no use.
 
-One ticket of a [ticket file](triage-a-ticket.md#where-the-ticket-comes-from) gets the same evidence, checks and proposed state as a ticket of the tracker, but it never moves and nothing is recorded. A [list](use-triage-in-another-project.md#list-the-tickets) and the [score of the labels](score-the-labels.md) ask for labels only, also with guards: they send no second skill, prepare nothing, run no check and move nothing.
+One ticket of a [ticket file](triage-a-ticket.md#where-the-ticket-comes-from) gets the same evidence, checks and proposed state as a ticket of the tracker, but it never moves and nothing is recorded. A [list](use-triage-in-another-project.md#list-the-tickets) and the [score of the labels](score-the-labels.md) ask for labels only, also with guards: they do not send the prompt for evidence, prepare nothing, run no check and move nothing.
 
 ## What the agent offers
 
-A second skill, `triage-evidence`, goes to the agent with the skill that labels. Its answer holds `evidence` beside `fields`:
+A second text, the prompt `packages/issue/assets/prompts/triage-evidence.md`, goes to the agent with the text that labels. It is no skill, because its checks need the command. Its answer holds `evidence` beside `fields`:
 
 | Key | What it holds |
 | --- | --- |
