@@ -1,0 +1,516 @@
+{
+  "prepare": {
+    "skills": ["npm ci --ignore-scripts --no-audit --no-fund"],
+    "markdown-harness": ["npm ci --ignore-scripts --no-audit --no-fund", "npm run build"]
+  },
+  "bars": {
+    "bugs": 4,
+    "unconfirmed": 0
+  },
+  "cases": [
+    {
+      "id": "case-01",
+      "bug": true,
+      "repository": "markdown-harness",
+      "before": "a5db821ee1881436ea6f92388a09f9d8bca428b8",
+      "after": "49bc19da702c2cff339456b204315b961770e4f4",
+      "ticket": {
+        "title": "An empty value must not read as a shape collision",
+        "body": "## Parent\n\nPart of #29.\n\n## What to build\n\nA field written with no value is currently blamed on the Operator. Given a rule with `presence: optional` and `maxLength`, a document carrying `description:` with nothing after it reports `CONSTRAINT_SHAPE_MISMATCH` with `value: null`. Spec line 656 reserves that code as **\"the one code addressed to the Operator — no markdown edit can fix a misapplied config.\"** Here a markdown edit fixes it in one keystroke, so the violation is addressed to the wrong audience.\n\nWith `presence: required` the same document reports **two** violations for one defect — `EMPTY_REQUIRED_FIELD` and `CONSTRAINT_SHAPE_MISMATCH` — because the presence tier and the collision tier both speak about the same emptiness.\n\nThe presence tier owns emptiness. The collision tier must not speak about a value that is absent in substance.\n\nReproduced against the current tree, not inferred.\n\n## Acceptance criteria\n\n- [ ] An optional field written empty, under a rule carrying string or list constraints, reports no violation\n- [ ] A required field written empty reports `EMPTY_REQUIRED_FIELD` and nothing else\n- [ ] A genuine shape collision (a length constraint met by a list) still reports `CONSTRAINT_SHAPE_MISMATCH`\n- [ ] Conformance fixtures cover both the optional-empty and required-empty cases\n- [ ] The frozen kit verdict still reproduces: 24 governed / 15 invalid / 22 violations, 18 of 18 codes reached\n\n## Blocked by\n\nNone (can start immediately).\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/40"
+      }
+    },
+    {
+      "id": "case-02",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "944577a16d220e235a622fb72ae4bb69303e2bcc",
+      "after": "62a352b8781a7fb42e249209c732f59b1481cd53",
+      "ticket": {
+        "title": "Ship the assess hook so the team can install it and report back",
+        "body": "Part of #54. Graduated from that map's **Not yet specified** on 2026-09-09, when the Operator named the consumer: *\"wiring it to claude code so that my team can actively use it and give feedback is what I'm most interested in.\"*\n\n## Question\n\nShip the Claude Code hook that calls `mh --assess` in a form **the team can install into their own repositories**, so the run-time steering gets real usage and returns feedback.\n\n**Blocked by #56** — the hook has nothing to call until `mh --assess <path> --now <iso>` exists.\n\n## Why this stopped being fog\n\nThe map recorded *Productising the hook* as unsettled: the Wednesday hook was to live in one consuming repo's `.claude/settings.json`, and *\"whether it ships on the skills channel, and how it stays host-agnostic under tenet 11, is unsettled.\"*\n\nA named second consumer settles the speculative half. The team is that consumer. A hook that only exists inside `ai-coaching-hub`'s settings file cannot be installed by anyone else, so distribution is now a requirement rather than a maybe.\n\n## What this is not\n\n- **Not** [ai-coaching-hub#9](https://github.com/hancrafted/ai-coaching-hub/issues/9). That ticket wires the hook into *that* repository, for the workshop. This one makes the same behaviour installable elsewhere.\n- **Not** a second surface. Still a hook, never MCP — map #54 decision 3, on issue #1 D2's reasoning: *\"MCP tool calls and skills are both model-elected — neither is a reliable channel.\"*\n\n## Constraints inherited\n\n- **Tenet 11's condition.** A hook is sanctioned as *\"an optional, host-specific layer whose absence leaves the floor intact\"* — so the document must still carry `stale_after` in plain sight for a reader who never installed the hook. The hook amplifies; it is never the only way to reach the signal.\n- **Tenet 8 — reads only.** The hook reports; it never edits frontmatter.\n- **Silence on ungoverned paths.** Tenet 6: a file no Rule names is invisible. A hook that chatters on every unrelated file gets switched off, which costs the steering channel entirely.\n- **Never block the agent's own work.** If the CLI exits 2, fail quietly.\n- **The skills channel, not the npm tarball.** #46 §10's three reasons: a Host-harness-shaped asset inside the portable artefact works against tenet 11's floor; hooks change far more often than built output; the channel already exists and is already hashed.\n\n## Open inside this ticket\n\n- Whether the hook ships beside the config-authoring skill (#52) or as its own channel entry.\n- How the feedback actually returns — issue tracker, a channel, or a session note."
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/59"
+      }
+    },
+    {
+      "id": "case-03",
+      "bug": true,
+      "repository": "markdown-harness",
+      "before": "ecce6a1f971c2ecfa08a93d5f5fc8455a9df6bfd",
+      "after": "9fd99e5c16471bc3ef06af8468fd5ac42e73e137",
+      "ticket": {
+        "title": "Reject an unrecognised key inside an exclusion, so one typo cannot silently ungovern a folder",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nAn Operator who misspells a key inside an exclusion is told so by name, exactly as they are told at every other level of the config.\n\nA top-level key no declared Module claims is rejected by name. A key a rule does not define is rejected by name. A key a constraint does not define is rejected by name, down to individual entries of an `allowed` list. An assess block rejects its unknown keys by name. Exclusion entries are the one place in the config language where an unrecognised key is read, ignored, and never mentioned.\n\nThe consequence is not a cosmetic one, because an exclusion that admits an ignored key does not narrow — it widens. The entry keeps whichever axis was spelled correctly and loses the one that was not, so the exclusion reaches every file the surviving axis names. Under first match, a widened exclusion does not make files exempt; it makes them ungoverned. The rule that should have governed them never claims them, no later rule is reached, and the checking command reports a clean corpus.\n\nThis was measured on the epic branch, two-sided, with one lowercase letter as the whole difference. The same misspelling one level up is refused outright:\n\n| Where `filenames` was written instead of `fileNames` | What the checking command answered |\n| --- | --- |\n| on the rule | `CONFIG_UNRECOGNISED_KEY` at `frontmatter.rules[0].filenames`, exit 2 |\n| inside that rule's `excludeFiles` entry | `governedFiles: 0`, `invalidFiles: 0`, `totalViolations: 0`, exit 0 |\n\nThree governed files became zero governed files and the run stayed green. The steering command answers `invisible` for each of them, and the audit command is the only one that shows anything at all — the rule reports `won: 0` and `excluded: 3`, which is a reading an Operator has to already suspect something to go looking for.\n\nThe fix belongs beside the checks that already exist for the two axes, and it should report at the same address those checks report at, so an exclusion earns one fault rather than one per entry.\n\nThis ticket also owes the file a colocated test. The selector validator is the one file in its folder without a same-name sibling suite, and it is the file this epic rewrote: five neighbours in the same directory each have one. The prototype on `test-implement-one-shot` carries a usable starting point at its own `selector-faults.test.ts`, written against the wider grammar — take the cases, drop the ones about recursion, and split them across the three exports this branch has rather than the one the prototype had.\n\n## Acceptance criteria\n\n- [ ] A key no exclusion axis defines is reported, by name, with the same code the rest of the config language uses for an unrecognised key.\n- [ ] The fault's address follows the rule this file already states for exclusions — it names the key as written rather than an offending index.\n- [ ] The two-sided canary above is reproduced in a test: the misspelled exclusion is refused, and the corrected one governs the same files it governed before.\n- [ ] The selector validator gains a colocated test covering every export, with success, failure and edge cases, and the test is watched red before it is trusted.\n- [ ] No existing Conformance case changes its stated outcome. If one does, it is called out as the contract change it is.\n- [ ] The rejected-config tier's coverage and closure properties still hold, and the fault catalog's code count is unchanged.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- None (can start immediately).\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/175"
+      }
+    },
+    {
+      "id": "case-04",
+      "bug": true,
+      "repository": "markdown-harness",
+      "before": "ecce6a1f971c2ecfa08a93d5f5fc8455a9df6bfd",
+      "after": "8bd21cdb1cbb0daf483e01d7b80a817199a36fa8",
+      "ticket": {
+        "title": "Refuse a wildcard inside a selector token, so a pasted glob is not accepted as a literal that matches nothing",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nAn Operator who pastes a glob into the new grammar is told that the config language no longer admits one, at the token that carries it.\n\nThe epic retired globs and promised the migrating Operator would not be left guessing why a pattern stopped matching. The release note half of that promise is a document. The tool half is missing: a wildcard written inside a token is accepted as a literal name, matches nothing, and the run exits clean.\n\nMeasured on the epic branch:\n\n| Token | What the checking command answered |\n| --- | --- |\n| `folders: ['docs/*/']` with `fileNames: ['*.md']` | accepted, `governedFiles: 0`, exit 0 |\n| `folders: ['docs/**/*.md']` | `CONFIG_INVALID_VALUE`, exit 2 |\n\nThe second is refused, but not for the right reason and not reliably. It fails only because it does not end in a separator, which is the folder-token spelling rule doing accidental work. Any glob that happens to end in a separator passes, and a wildcard in a file name is never examined at all. The audit command reports the rule as having won nothing, which is the only visible trace, and it is a trace an Operator has to already suspect something to go looking for.\n\nThe original Phase 0 spec asked for this explicitly — a token carrying a wildcard, a character class or a brace raises an invalid-value fault at the token — and the reduced spec dropped the sentence without moving it to the Out of Scope list. That makes it an undeclared drop rather than a decision, which is why it comes back as a ticket rather than as a note.\n\nTwo things to settle while here, both small and both in the same file. The set of refused characters should be written down once and justified, rather than inferred from whichever glob syntax the retired matcher happened to support. And the axis vocabulary types exported from the config contract have no consumer outside their own Package — the tooling that would normally report an unused export cannot see them, because the selector type uses them internally, so they need a decision rather than a default.\n\n## Acceptance criteria\n\n- [ ] A folder token or a file name carrying a wildcard is refused with an invalid-value fault addressed at the axis, in the same shape the other token faults use.\n- [ ] The refused character set is stated in the file, with the reason it is that set and not a wider or narrower one.\n- [ ] A test proves the refusal two-sidedly: each refused spelling is named, and the literal token it would be mistaken for still loads and still selects what it selected before.\n- [ ] The corpus and witness translation comparisons stay green, and the witness half is watched red at least once during the work.\n- [ ] The axis vocabulary types exported from the config contract are either given a consumer, kept with the reason written down, or removed.\n- [ ] The fault catalog's code count is unchanged.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- None. Shares a file with #175; whichever lands second rebases onto the first.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/176"
+      }
+    },
+    {
+      "id": "case-05",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
+      "after": "45937eaccfb858b398ef8151f93b8daf13e65d15",
+      "ticket": {
+        "title": "Declare a Conformance tier once, instead of coding it in eight places",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nA Conformance tier is declared once, and the runner, the fixture tree and the enrolment check all read that declaration.\n\nA tier is spelled in eight distinct code locations today and declared in none: a runner filename following a suffix convention, a tier constant inside that runner, a second tier constant at the Package root, a hand-written list of tiers inside the enrolment suite, a hand-stated case count, a pinned assessment instant, a config filename hard-coded in two runners, and the fixture directory itself. No two read from each other.\n\nThat makes the enrolment check weaker than it looks. Nothing ties a runner's name to the tier it actually reads — repoint a runner at another tier's root and enrolment stays green, because enrolment compares two directory listings and the runner's own target is a local constant. An empty runner satisfies enrolment, since the only backstop is the hand-stated count that lives inside the runner that would be empty. The fixture side is an unfiltered directory listing, so any helper folder under the conformance fixtures reads as a tier demanding a runner named after it. And the constructive half of the tier-name pair has no production caller at all, so the two directions cannot fail together.\n\nThe four runners are also one loop written four times. Three of them — the frontmatter tier, the rejected-config tier and the selector translation guard — are the same shape: read a frozen or marked expectation off the tier, run the implementation over the tier, compare per case and in bulk, assert a hand-stated count, assert no branch went vacuous. They differ only in how one case's expectation is read and which call produces the reported value. The enrolment suite is genuinely different and should not be folded in — it runs no harness code and compares derivations of the tree.\n\nCoverage paired with closure appears six times longhand. The runners record says neither may stand without the other, and nothing enforces the pairing: each is an independent hand-written filter, and the declared code list is widened to plain strings at both call sites, so a caller that writes only the coverage half is legal. That is the failure the pairing exists to prevent.\n\nLand one declared list of tier records — name, case kind, config filename, declared count, and a pinned instant where the tier has an assessment half — and one module that answers coverage and closure together so a caller cannot take one half. Enrolment then compares the fixture tree and the tests folder against the declaration rather than against each other and a third hand list.\n\nThe integrated tier is already named as pending in the enrolment suite, and it is the only place a cross-Module disagreement is expressible. This is the seam it would land on; do not create it here.\n\n## Acceptance criteria\n\n- [ ] A tier's name, case count, config filename and pinned instant are declared in one place, and the runner reads its own record rather than re-declaring them.\n- [ ] Enrolment compares the fixture tree and the runner set against the declaration, and a runner reading a tier other than its own fails.\n- [ ] An empty or trivially-passing runner cannot satisfy enrolment.\n- [ ] The fixture-side listing ignores anything that is not a declared tier, or a non-tier directory is proven to fail loudly.\n- [ ] Coverage and closure are answered together by one module, and calling only one half is not expressible.\n- [ ] The declared-code list is no longer widened to plain strings at its call sites.\n- [ ] The tier-name pair's unused direction is given a caller or removed.\n- [ ] Every existing Conformance case still passes against its original stated outcome, and no frozen expectation is modified.\n- [ ] Each new guard is proven by breaking it: repoint a runner, empty a runner, drop a covered code — watch each fire, then restore.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- #171, which governs the translation guard this touches. Land after it so the record and the code move together.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/185"
+      }
+    },
+    {
+      "id": "case-06",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
+      "after": "ae6c1663bea6aa8fc0d02a641fb8c14cc1c47e03",
+      "ticket": {
+        "title": "Publish the two-axis token grammar once, so a token cannot pass validation and match nothing",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nOne grammar decides both whether a selector token is well formed and which files it reaches, so a token cannot pass validation and match nothing.\n\nTwo files spell the grammar privately today. The validator declares its own separator and its own root-folder constants and decides admissibility; the matcher declares the same two constants and decides reach. Neither imports the other, and nothing pins the round trip.\n\nThey already disagree, measurably. Paths are normalised before any selector sees them, and normalising strips a leading `./`. The validator special-cases the bare root token and otherwise admits any non-empty dot segment. So `folders: ['./docs/']` loads clean and can never select a file: the token keeps its `./` and the path has lost it. The Operator writes a rule, gets exit 0, and reads compliance out of a rule that governs nothing — which is the harm the missing-selector fault exists to prevent, arriving through a token that was accepted.\n\nThis is the same failure shape as #175 and #176 and a third cause. Those two close a typo'd exclusion key and a pasted wildcard; this closes the case where admissibility and reach are two implementations of one grammar. Fixing them one at a time leaves the fourth case to be found by an Operator.\n\nPublish the grammar once, from Core. The validator's own docblock already says why: the two literal axes are the config language's way of naming files and are what a second Module reaches for unchanged. Core already publishes the normalised spelling from the same place and for the same reason — two copies of it are how two Modules end up disagreeing about what path a report is about. The token grammar belongs beside it: is this a well-formed folder token, is this a well-formed file name, which folder does this path sit in, which basename. The Module's fault file keeps only the reporting — which axis, which address, which code.\n\nSettle the `./` question while consolidating, rather than around it. Either the leading dot segment is admitted and normalised on the way in so both halves agree, or it is refused with a fault naming the token. Say which and why in the pull request; silently allowing both spellings is what produced this.\n\nFold in the corpus-membership predicate if it fits. Whether the walk would have collected a path is the same grammar question asked on the file-name axis, and it currently sits in its own file with no colocated suite and a documented residue nothing asserts.\n\n## Acceptance criteria\n\n- [ ] The separator and root-folder constants are declared once, and the folder and file-name token decisions have one implementation.\n- [ ] A test proves the round trip: every token the validator admits is a value the matcher can emit and match.\n- [ ] `./docs/` either matches what `docs/` matches or is refused by name. The chosen answer and its reason are in the pull request.\n- [ ] The selector validator gains a colocated suite covering every export, watched red before it is trusted.\n- [ ] The corpus and witness translation comparisons stay green, and the witness half is watched red at least once during the work.\n- [ ] Exports that exist only so a colocated test can reach them are named, and either given a production caller or made private as the consolidation allows.\n- [ ] No existing Conformance case changes its stated outcome. If one does, it is called out as the contract change it is.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- #175 and #176, which both edit the selector validator. This rebases onto whichever lands last.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/186"
+      }
+    },
+    {
+      "id": "case-07",
+      "bug": true,
+      "repository": "markdown-harness",
+      "before": "b9eff2e17c907f5408f27de4bb88a0bcda810da6",
+      "after": "d4ee60b5ea49e62f4a3cc4b0701cb5f554c656b6",
+      "ticket": {
+        "title": "Decide what a failed read means once, at the gate's edge",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nWhat a failed read means is decided once, at the edge where the Module meets the gate, and an unreadable file is never reported as a file that simply had nothing to say.\n\nThe gate answers in three states and says plainly why the third exists: a path with nothing at it is a file someone may be about to write, a path holding something that will not open is a file that exists and cannot be reported on, and collapsing them would tell a caller to proceed against a file that is really there.\n\nThe assess command collapses them. It maps any non-text answer to no freshness at all, and the result builder then recovers only the absent arm. An unreadable file falls through to the same answer as a governed file that wrote no stale-after: unassessable, with the same agent action. The distinction the gate preserves for three hops is lost at the fourth. The branch is documented as uncovered by test, which is true and is also why this went unnoticed.\n\nThe refusal is also declared three times for one fact, at three tiers, and the two commands reach the gate at two depths — the assess command imports it directly, the checking command reads through a batch edge two hops down. The batch edge then rebuilds the joined host path that the gate already computed, by importing a second Core entry point, against that entry point's own advice that a caller who never assembles a path cannot assemble a wrong one.\n\nTwo things to settle while here, both Interface that exists only in a private docblock.\n\nReads are memoised for the life of the process, failures and absence included, and keyed by the path exactly as written rather than by a normalised spelling. So two spellings of one file are two questions and, on a changing tree, two answers about one file — which is the disagreement the memo's own docblock says a single gate exists to make impossible. Decide whether the key normalises, and write the answer where a caller meets it.\n\nThe memo's lifetime is a constraint on every caller and every test author: a file that changes on disk after its first read keeps its first answer, so a suite planting a real tree must plant it under a unique root. That sentence exists in one private file and in no record, no glossary entry and no ADR.\n\n## Acceptance criteria\n\n- [ ] The absent-versus-unreadable decision is made once, at the Module's read edge, and an unreadable governed file no longer answers the same as a file with no stale-after.\n- [ ] The two commands reach the gate at the same depth, and no file outside the gate assembles a host path in order to name one the gate already joined.\n- [ ] The refusal has one representation rather than three declarations of one fact.\n- [ ] The memo's key is decided — normalised or as written — and the reason is recorded.\n- [ ] The memo's lifetime and keying reach a record or the glossary, where a caller meets them rather than only where they are implemented.\n- [ ] The assess response's frozen Conformance expectations are updated as a contract change if the unreadable answer changes, and that is stated rather than adjusted to match output.\n- [ ] The uncovered branch is either reached by a test or its uncoverability is re-measured and restated, rather than inherited.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- None (can start immediately).\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/188"
+      }
+    },
+    {
+      "id": "case-08",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "aa030a4bfdad61c0d426007b6248dbe961452696",
+      "after": "44ca79cf463fd48e5679a1a5325976a60fd5b48d",
+      "ticket": {
+        "title": "Give --audit and --assess the Module dimension, and stop --assess claiming ungoverned for the whole config",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nAll four commands report per Module, and no command makes a whole-config claim out of one Module's knowledge.\n\n#162 nested a file's findings under the Module that made them, for two commands. The checking and steering responses each carry a per-Module level; the audit and assess responses carry none. `audit.types.ts` does not contain the word Module, and `assess.types.ts` contains it only as a value meaning something else.\n\nWhat breaks on the second Module, concretely.\n\nThe audit response is a flat list of rule rows keyed by `ruleId`. Duplicate rule ids are refused within a section, not across sections, so two Modules may both declare `reference` and produce two rows nothing tells apart — the exact reading the checking response's own docblock was written to prevent. The rows are documented as being in config order, and two sections have no single config order. The shadowing field names winning rule ids, and first match is per Module, so concatenating two tallies makes that field ambiguous. And the row carries a selector in the frontmatter grammar, so the response assumes every Module resolves by path at all — which the glossary explicitly says a Module need not.\n\nThe assess response is worse than incomplete. It answers `ungoverned` when *this* Module's first match misses. The steering command refuses the mirror decision at the Module level on purpose — its docblock says the invisible verdict is a statement about the whole config that only the composing Package can make — and the composer makes it there. The assess types even name the two as the same claim without noting the asymmetry. With a second Module, one Module answers `ungoverned` for a path another governs, and the envelope says so. The stale instruction and its source hold one Operator sentence with no precedence rule for two, and the agent action is documented as fully derivable from a single state.\n\nThen the collision. The prompt source is `rule` or `module`, where `module` names a location inside one Module's section — the Module-wide block beside the rules. The checking and steering responses both use `module` as a Module's identity, the top-level key the Operator typed. A two-Module assess response wants both words in one object, where the second denies the first. The value is already frozen in a Conformance case, so renaming it is a contract change — cheaper now than after a second Module ships.\n\nDecide and record whether the audit response gains a per-Module level the way the checking response did, or whether a Module that governs without rules is simply not admitted; #181 owns the second half of that question and this ticket should not pre-empt it silently.\n\n## Acceptance criteria\n\n- [ ] The audit and assess responses carry the Module dimension, in declared Module order, in the shape the checking and steering responses already use.\n- [ ] A Module never answers `ungoverned`; the whole-config claim is made by the composing Package, the way the invisible verdict already is.\n- [ ] The prompt source value that means \"the Module-wide block\" no longer reads as a Module identity, and the rename is declared as the contract change it is.\n- [ ] Every affected Conformance case's frozen expectation is updated as a stated contract change rather than adjusted to match output.\n- [ ] A test proves two Modules' audit rows stay told apart when both declare the same rule id.\n- [ ] It is recorded how a Module that governs without rules names itself in the audit response, or that no such Module is admitted.\n- [ ] The fault catalog's code count is unchanged.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- None (can start immediately). Overlaps #181's first and second shapes; whichever lands second reconciles.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/189"
+      }
+    },
+    {
+      "id": "case-09",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "f213847b6c12cbb7748d020f55f7c3973542b667",
+      "after": "da07c373d104853744bd1ab278d7e614235af861",
+      "ticket": {
+        "title": "Let the response contract build the envelope it names",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nThe Package that names the wire format also builds it, so nothing outside has to write the shape again.\n\nThe response contract exports about forty-eight names and constructs nothing. Eight envelope literals are assembled in the composition site behind two private helpers — one that mints the rejection payload and one that serialises — and because both are private, every other caller that needs the same shape writes it a second time.\n\nTwo already have. The rejected-config Conformance runner rewrites the rejection payload, and its header states the choice: the payload is what every command reports identically and the envelope is each command's own business. The consequence is that nothing in the Conformance suite freezes an envelope or a serialised byte — the command key, the echoed invocation fields, the two-space indent and the trailing newline are pinned only by the suite that spawns the built binary, which may be measuring a previous build. The selector translation runner rewrites the steering composer's invisible-versus-governed decision, and its frozen file types that field as a bare string, so the frozen bytes are tied to nothing. The frontmatter tier runner bypasses both composers and re-derives the two corpus counts from the Module's own tally.\n\nThe literal that names a rejected config is spelled in six places.\n\nThe two runtime exports the Package does publish have no production caller. The narrowing helper is documented as the way a reader discriminates the envelope, and the one Package that builds the envelope discriminates on an absent field instead. The violation-code table is read only at the type level; the emitters spell the same eighteen strings by hand, so the table's stated purpose — one list, so the catalog and the contract cannot drift — holds for the type and not for the code that produces the values.\n\nGive the Package four narrow envelope constructors, one rejection constructor and one serialiser. The composition site keeps routing and exit-code policy. The Conformance suite can then freeze a whole envelope without spawning a process, which is what the golden-expectation vocabulary already describes.\n\nDecide, and record, whether the audit result type stays in this Package. Its four names have four importers and all four are inside the Module — it is a Module's type sitting in the Core's Package today, and the sibling ticket on the audit dimension is what would make the composed shape belong here.\n\n## Acceptance criteria\n\n- [ ] Envelope construction and serialisation live in the response contract Package, and the composition site builds no envelope literal of its own.\n- [ ] The rejected-config literal has one spelling.\n- [ ] A rejected-config Conformance case freezes a whole envelope, serialised, without spawning a process.\n- [ ] The narrowing helper has a production caller, or it is moved below the Package root as implementation with the reason written down.\n- [ ] The violation-code emitters read the published table rather than re-spelling its values, or the table's docblock stops claiming they cannot drift.\n- [ ] It is decided and recorded whether the audit result type stays in this Package.\n- [ ] No response byte changes. The process-boundary suite passes unaltered, and that is stated as the evidence.\n- [ ] The whole verification chain is green, with a build before the process-boundary suite.\n\n## Blocked by\n\n- The composition-site split, which this shrinks further.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/190"
+      }
+    },
+    {
+      "id": "case-10",
+      "bug": true,
+      "repository": "markdown-harness",
+      "before": "f213847b6c12cbb7748d020f55f7c3973542b667",
+      "after": "f461a3534a11077c9dd3ac69ac04ccba97b2e84b",
+      "ticket": {
+        "title": "Repair three guards that cannot see their own subject",
+        "body": "## Parent\n\n#154\n\n## What to build\n\nThree guards that currently cannot see the thing they are meant to watch are repaired, and each is proven by breaking it.\n\n**The dead-export check cannot report a dead entry point.** Its entry globs name every Package root file, and a Package's root files are exactly its published Interface. So the check is scoped to private implementation and can never report a published symbol nobody consumes; an option that ignores exports used within their own file narrows it further. Four published symbols have no consumer outside the Package that publishes them: the gate's single-location read, the response contract's envelope-narrowing helper, the frontmatter Module's section validator, and the conformance root locator. Two of those are argued for on their own terms and may stay — the point is that the tool cannot tell anyone, so the decision is never presented.\n\n**The runtime floor's stated reason names a file this epic deleted.** The workflow pins one Node version with no matrix and justifies it by a glob matcher that delegated to a platform builtin whose segment-aware behaviour was measured. That file is gone. The source already re-derived the real, still-true reason — widening the supported range is a public contract change — and the workflow still gives the dead one. Nobody re-derived the supported range after its only cause was removed, so the pin currently rests on nothing a reader can check.\n\n**An enforcer carve-out argues from a count that is two orders of magnitude out.** The lint configuration's carve-out for governance rule tests is still correct and still load-bearing, and the sentence justifying it describes four of six test files where the tree holds five of sixty-one. A future reader weighing whether to drop the carve-out is weighing a fabricated ratio.\n\nNote the neighbouring ticket: #178 corrects the same rot in design records and agent guides and stops there. These three are tooling configuration and CI, which #178 explicitly does not cover.\n\nDo not simply widen the dead-export check and delete whatever it reports. Point it at the real entry points — the binary and the governance rules files — then read what it names, and for each published symbol decide keep-with-reason, give-a-caller, or remove. The answer for a portable contract's affordance may well be keep.\n\n## Acceptance criteria\n\n- [ ] The dead-export check reports a published symbol with no consumer, proven by planting one and watching it be named.\n- [ ] Each of the four symbols it names is kept with a written reason, given a caller, or removed.\n- [ ] The runtime floor's supported range is re-derived from a reason that is true today, and the workflow comment states that reason rather than the retired one.\n- [ ] If the range itself should change now that its original cause is gone, that is decided explicitly rather than left inherited.\n- [ ] The lint carve-out's justification is re-measured and re-dated, and the carve-out itself is unchanged unless the new measurement argues otherwise.\n- [ ] No source file changes except where a symbol is removed or given a caller.\n- [ ] The whole verification chain is green.\n\n## Blocked by\n\n- None (can start immediately).\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/193"
+      }
+    },
+    {
+      "id": "case-11",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "4749d51dcf9edf1493b54def521d5369c0b940b6",
+      "after": "8b43e2db066a4b3882a5dec1c8d3338e2799d763",
+      "ticket": {
+        "title": "Add one-request batch Steering query contract",
+        "body": "## Parent\n\nPart of #243\n\n## What to build\n\nAn Operator can explicitly request batch-mode Steering for one path and receive the documented batch response, while ordinary single-path querying keeps its existing response and exit behavior. This establishes the batch contract before accepting multiple paths; multi-path input remains refused until the follow-up ticket lands.\n\n## Acceptance criteria\n\n- [ ] `--batch` is accepted exactly once for `query`, including one path, and invalid placements or combinations remain usage refusals.\n- [ ] One-path batch mode returns the specified batch envelope and existing query result, config rejection and Module-scope behavior.\n- [ ] Ordinary single-path queries preserve their current response, output channels and exit behavior.\n- [ ] CLI help and adopter documentation describe batch mode and its one-path behavior.\n- [ ] Hand-reviewed process-boundary and frozen Conformance expectations cover success, refusal and backward compatibility.\n\n## Blocked by\n\nNone (can start immediately)."
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/244"
+      }
+    },
+    {
+      "id": "case-12",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "8b43e2db066a4b3882a5dec1c8d3338e2799d763",
+      "after": "f59bac0d87951d4126656bab44f531680a8012b8",
+      "ticket": {
+        "title": "Support multi-path batch Steering queries",
+        "body": "## Parent\n\nPart of #243\n\n## What to build\n\nAn Operator can ask what governs multiple planned paths in one CLI invocation and receive one complete, ordered answer for every request. One invocation shares config acquisition and validation; batch semantics preserve current governance selection and ordinary single-path behavior.\n\n## Acceptance criteria\n\n- [ ] Batch mode accepts one or more paths and associates each result by position with the exact ordered input list.\n- [ ] Duplicate requests and differently spelled inputs that normalize alike remain distinct results; normalized result paths retain current semantics.\n- [ ] Missing files, missing parent directories, governed paths and invisible paths receive the same answers as individual Steering queries, without opening or writing requested documents.\n- [ ] Config and invocation failures reject the whole batch with no partial successful results; config faults are not duplicated per path.\n- [ ] Module ordering, candidate claims, selectors and all other current governance semantics remain unchanged.\n- [ ] Process-boundary tests and independently reviewed frozen Conformance expectations cover batch success, refusals and legacy single-path compatibility.\n- [ ] Documentation describes multi-path use; a controlled benchmark records comparable repeated-query and batch measurements without asserting a speed threshold.\n\n## Blocked by\n\n#244 Add one-request batch Steering query contract."
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/245"
+      }
+    },
+    {
+      "id": "case-13",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "30a8575d38aef0e3066f4fd5ac628bc99f2e54e5",
+      "after": "43b3a1519950087b876a229a53f628726c16a0fe",
+      "ticket": {
+        "title": "Spec: mh query --intents returns only the Steering content, alone or with --batch",
+        "body": "## Problem Statement\n\nA Contributor's agent reaches the Operator's Steering content through `mh query`, and the answer is far larger than the Steering it carries. One governed path in content-library returns about 8.6 KB of JSON, and only about half of it is `intent` text; the rest is the machinery of each Module's requirements (`format`, `unknownKeys`, `undefinedHeadings`, selectors). Agents work around this by hand. In one week of content-library sessions (2026-11-07 to 2026-11-14), 131 Steering queries ran, 56 of them piped the JSON into `head`, `sed`, `grep` or an ad-hoc Python walker to pull out the intents, and 27 truncated it with `head`, which can drop intents silently. `--batch` multiplies the size by the number of paths, so the cost grows with the very feature meant to make Steering cheaper.\n\n## Solution\n\n`mh query --intents <path>` returns the same Steering query answer as a slimmer JSON envelope: every node that carries an `intent`, plus what places it, and nothing else from the requirements. It combines with `--batch`, so one invocation answers many planned paths compactly. The default `query` output does not change, so no existing caller breaks. Everything stays JSON on stdout under the existing response contract and exit codes.\n\n## User Stories\n\n1. As a Contributor's agent, I want `mh query --intents <path>` to return only the Steering content for a governed path, so that I read every intent without parsing the full requirements.\n2. As a Contributor's agent, I want the Rule's `ruleId` and Rule `intent` kept for every Module that governs the path, so that I know which Rule I am writing towards and why.\n3. As a Contributor's agent, I want each frontmatter field that carries an intent kept with its field name and `presence`, so that I know whether the field is required as well as what it is for.\n4. As a Contributor's agent, I want each `allowed` value that carries an intent kept with its value, so that I pick the value whose meaning fits.\n5. As a Contributor's agent, I want each body-structure heading entry that carries an intent kept with what identifies it (level and its literal text or pattern) and its presence, so that I know where the section goes and what belongs in it.\n6. As a Contributor's agent, I want the Modules in the same order as the full answer, so that the compact answer reads in the order the Operator's config declares.\n7. As a Contributor's agent, I want the envelope to say that it is the intents view, so that a compact answer is never mistaken for the full requirements.\n8. As a Contributor's agent, I want `mh query --batch --intents <path> [<path> ...]` to return one compact answer per path, in input order with duplicates kept, so that I steer a whole set of planned files in one call.\n9. As a Contributor's agent, I want an invisible path to answer exactly as it does without `--intents`, so that the view never changes what the answer is.\n10. As a Contributor's agent, I want a rejected config to come back as the same `CONFIG_REJECTED` response, so that config faults read the same in both views.\n11. As a Contributor's agent, I want usage errors to stay usage errors on stderr with exit 2, so that I can still tell a refusal from an answer by the channel.\n12. As a Contributor's agent, I want `mh <module> query --intents <path>` to scope the compact answer to one Module, so that the Module filter and the view compose.\n13. As an Operator, I want the default `mh query` output unchanged, so that skills, hooks and scripts built on it keep working.\n14. As an Operator, I want `--intents` refused on `check`, `audit` and `assess`, so that the flag means one thing.\n15. As an Operator, I want `--intents` refused when given twice, so that a malformed invocation is loud.\n16. As an Operator, I want `--help` to describe `--intents` and what it keeps, so that I can tell my Contributors' skills to use it.\n17. As an Operator, I want the README to show `--intents` alone and with `--batch`, so that the adopter documentation matches the tool.\n18. As a skill author, I want the intents view to be stable JSON, so that a skill can say \"run `mh query --intents` and judge every heading against its intent\" without a parsing recipe.\n19. As a maintainer, I want the compact shape frozen in the Conformance suite, so that a later change to the view is a reviewed change to a golden expectation.\n20. As a maintainer, I want a node with an intent to be kept regardless of which Module emits it, so that a third Module is covered by the same rule without changing the view.\n21. As a maintainer, I want the intents view to be a function of the full answer, so that the two views cannot disagree about governance.\n\n## Implementation Decisions\n\n- **Flag**: `--intents`, accepted only by `query`, at most once, combinable with `--batch` and with a Module scope. Any other placement or combination is a usage error (exit 2, synopsis on stderr, nothing on stdout).\n- **Contract**: the response stays a JSON envelope with `command: query`. The envelope gains a marker that it is the intents view, in the same spirit as `batch: true`. Exit codes and the two flavours of exit 2 are unchanged.\n- **What is kept**: per Module, in the full answer's order: `module`, `rule.ruleId`, `rule.intent`, and every requirement node that carries an `intent`, together with the keys that place it:\n  - frontmatter: the field name and `presence`; for an `allowed` value with an intent, the value and its intent.\n  - body-structure: the heading entry's identifying keys (level, and its literal text or pattern) and its presence.\n  - The test is \"carries an `intent`\", not a list of Module-specific keys, so a new Module is covered once it emits intents.\n- **What is dropped**: every other requirement key (`format`, `unknownKeys`, `undefinedHeadings`, selectors, and the like) and every node without an intent.\n- **Unchanged answers**: invisible paths, `CONFIG_REJECTED`, and usage errors are the same bytes as without `--intents`. Only a governed path's requirements are slimmed.\n- **Derivation**: the intents view is a pure projection of the existing query result, built in the response-contract layer next to the existing builders. It never re-evaluates governance.\n- **Docs**: `--help` and the README describe the flag, what it keeps, and the `--batch` combination.\n- **Sequencing**: this spec and the `mh check <path...>` spec can be built in parallel worktrees. Both touch the argv parser, usage text, response types, the CLI process tests and the README, so they merge one after the other, this one first, and the second rebases.\n\n## Testing Decisions\n\n- A good test asserts external behaviour only: stdout bytes, stderr and exit code of the compiled `mh`, never internal function shapes.\n- **Process boundary (CLI tests)**: grammar (`--intents` on `query`, refused elsewhere, refused twice), combination with `--batch` and with a Module scope, backward compatibility of the default `query`, and the unchanged invisible, rejected-config and usage-error answers. Prior art: the `--batch` tests added to the CLI test suite for #244 and #245.\n- **Conformance**: a new `query__intents` spec folder in the `integrated` tier, so one config carries a frontmatter Rule and a body-structure Rule over one tree. Frozen golden expectations for a governed path, an invisible path, and a `--batch --intents` run over both. Prior art: the integrated-tier spec folders and the batch expectations from #245.\n- No new unit seam: the projection is exercised through the two seams above.\n\n## Out of Scope\n\n- Plain-text or Markdown output; stdout stays JSON (design-ADR 0003).\n- Changing the default `query` output.\n- Measuring whether intents steer agents better than the full answer. That is the steering eval's encoding contrast (#239, #240), run after this ships; its result decides whether this view stays, is reshaped or is dropped.\n- Migrating content-library's skills to `--intents`; that follows the release.\n\n## Further Notes\n\n- A required field or heading that carries no `intent` is not in the intents view. `mh check` still enforces it, and an Operator who wants it to steer gives it an intent.\n- Evidence for the problem comes from a retro over content-library sessions 2026-11-07 to 2026-11-14 (258 `mh` calls, 131 queries).\n- Ships in 0.0.7 together with `--batch` and `mh check <path...>`.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/247"
+      }
+    },
+    {
+      "id": "case-14",
+      "bug": false,
+      "repository": "markdown-harness",
+      "before": "5579e9b935eef874e13e3868a5b2439f0c4789c8",
+      "after": "6a5b70fe8cd71742121b1ba7371f11df87b4d681",
+      "ticket": {
+        "title": "Implement scoped check runtime and process-boundary proofs (#248)",
+        "body": "Part of #248.\n\nImplement the grammar, cwd-relative path validation through the platform gate, optional envelope paths, and pure response-contract filtering over the full evaluated result. Preserve no-path bytes, CONFIG_REJECTED behavior, Module composition, and full corpus evaluation. Add compiled CLI process tests covering every runtime acceptance criterion in #248, including clean governed paths, overlapping paths, out-of-scope violations, missing/outside-root errors, rejected config, and full/scoped equivalence. Do not add a unit seam or modify Conformance fixtures. Own help usage text; README belongs to the documentation ticket.\n\nAcceptance: build, typecheck, targeted CLI tests, appropriate formatting/lint/boundary checks, and a red/green proof. Follow governing ADRs. Merge only into the single #248 implementation branch."
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/markdown-harness/issues/249"
+      }
+    },
+    {
+      "id": "case-15",
+      "bug": false,
+      "repository": "skills",
+      "before": "d0f4d6d4a083033f02148b8af50cbd3a8888b9fe",
+      "after": "0891fefefb36795d5ed75afed72b539a4c729cfd",
+      "ticket": {
+        "title": "Skills config enforces SKILL.md frontmatter at every commit",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/77\n\n## What to build\n\nThe skills config for markdown-harness enforces SKL-001 Decision 1 on every `skills/*/SKILL.md`, and runs at every commit, not only at `npm run verify`. Allowed keys are the agentskills.io spec keys plus the documented Claude Code keys; any other key fails. `name` matches the spec pattern; `description` is at most 1024 characters, contains `Use when`, has no XML tags and does not open with `I ` or `You `. Every current skill that fails is fixed in the same change.\n\n## Acceptance criteria\n\n- [ ] A fixture SKILL.md with each violation fails `mh check` with a message naming the rule; a clean fixture passes.\n- [ ] A Claude Code key such as `disable-model-invocation` passes; a typo such as `disable-model-invokation` fails.\n- [ ] The real `skills/` folder passes.\n- [ ] The skills config check runs in the pre-commit plan (`verify:commit`).\n\n**Skills:** tdd, commit\n**Review after:** no\nFiles: skills/markdown-harness.config.yaml, tools/verify/**, skills/cleanup/SKILL.md, skills/commit/SKILL.md, tests/skills-frontmatter/**\nDescribes: none\nADRs: SKL-001, ARCH-003, GEN-006, GEN-007\nEvidence from: decisions.md Q9, Q10/Q40, Q11, Q13\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/78"
+      }
+    },
+    {
+      "id": "case-16",
+      "bug": false,
+      "repository": "skills",
+      "before": "ef5aa6d498c24f5288c9ecc98090f6191070127d",
+      "after": "f0c0ad980ce74cca67178cd8e219faad5b836627",
+      "ticket": {
+        "title": "Skills meet the revised ADRs: token budget, descriptions, assets, rationalization rows",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/77\n\n## What to build\n\nThe five skills meet the revised ADRs before the new checks switch on:\n\n- drive: `catalog/` moves to `assets/catalog.json` (code and references updated); the As-a-Subagent and Monitor sections move into `references/`; the description says what drive does before `Use when`, without a workflow summary; `## Context` names `docs/agents/` (`docs/decision-records/` stays deferred to #93); links that resolve only inside this repo are removed.\n- to-review: sections move into `references/` until the body is under ~5,000 tokens.\n- learnings: description order as above; its context protocol steps become real — `record` creates the home README when missing (its setup), migration is driven by `generated.by` version; repo-only links removed.\n- All five: Common Rationalizations and Red Flags rows are rewritten as general excuses that cite their incident; a skill with no learning yet may omit both sections.\n\n## Acceptance criteria\n\n- [ ] drive and to-review bodies are under ~5,000 tokens (measure with the same tokenizer estimate the checks ticket will use; state it in the report) and under 500 lines.\n- [ ] No SKILL.md description starts with `Use when`.\n- [ ] drive has no `catalog/` folder; `assets/catalog.json` is read by its scripts; tests pass.\n- [ ] Every rationalization row cites an incident (record, failure mode, PR or review finding).\n- [ ] `npm run verify`, `npm run test:slow`, `npm run archgate:full` pass.\n\n**Skills:** tdd, commit\n**Review after:** no\nFiles: skills/{cleanup,commit,drive,learnings,to-review}/**, docs/learnings/README.md\nDescribes: none\nADRs: SKL-001, SKL-002, SKL-003, ARCH-003\nEvidence from: decisions.md \"PR #91 review round\" R3, R6, R7, R8, R9; alignment report misalignment table\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/97"
+      }
+    },
+    {
+      "id": "case-17",
+      "bug": false,
+      "repository": "skills",
+      "before": "603298569cd54ae6a5ee3c0ecf9beaf38d72f8a5",
+      "after": "be913de10e5484a2b1c2c4825d4bd7fe03582719",
+      "ticket": {
+        "title": "Checks for the revised SKL-001 and SKL-002: links, layout, tokens, descriptions, frame",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/77\n\n## What to build\n\nThe revised SKL-001 and SKL-002 decisions are checked mechanically:\n\n- `skill-links-one-level` follows Anthropic's wording: every reference is linked from SKILL.md; a reference fails only when it links a file SKILL.md does not link.\n- `skill-allowed-layout` drops `catalog/`.\n- A new token-budget rule fails a SKILL.md body over ~5,000 tokens (a documented estimate, e.g. characters / 4), beside the 500-line rule.\n- The frontmatter config fails a description that starts with `Use when`.\n- The body-frame rule lets Common Rationalizations and Red Flags be absent while keeping their position when present.\n- SKL-001/SKL-002 turn the matching `planned rule:` markers into 📜 markers.\n\n## Acceptance criteria\n\n- [ ] Each changed or new rule has a passing and a failing fixture; messages embed `(<ID> [<rule-key>])` or the config intent.\n- [ ] A sideways link between two references SKILL.md links passes; a reference linking an unlisted file fails.\n- [ ] The five skills pass every check.\n- [ ] `npm run verify`, `npm run test:slow`, `npm run archgate:full` pass.\n\n**Skills:** tdd, commit\n**Review after:** yes — last change before the PR returns to the Operator.\nFiles: .archgate/adrs/SKL-001-skill-package.{md,rules.ts,rules.test.ts}, .archgate/adrs/SKL-002-skill-design.md, skills/markdown-harness.config.yaml, tests/skills-frame/**, tests/skills-frontmatter/**\nDescribes: none\nADRs: SKL-001, SKL-002, GEN-001, ARCH-003\nEvidence from: decisions.md \"PR #91 review round\" R2, R3, R6, R7, R8\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/98"
+      }
+    },
+    {
+      "id": "case-18",
+      "bug": false,
+      "repository": "skills",
+      "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
+      "after": "28e9fd06a8c3da52c75d32daa8596ad646dd12fc",
+      "ticket": {
+        "title": "drive status reports the grill format, review.md and profiles.md",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/95\n\n## What to build\n\n`drive status` reports drive's three optional project inputs, and the skill relies on that report instead of assuming the files exist (#95 items 1–3, spec comment points 3 and 8).\n\n- `drive status` prints each input as filled, missing or empty:\n  - `grill.format`, and whether the file it names exists;\n  - `docs/drive/review.md`: empty when its sections are blank;\n  - `docs/drive/profiles.md`: empty when `## Live or scheduled` is missing or blank.\n- The skill's prose:\n  - a missing grill format falls back to /grilling's format, said once at Define;\n  - for an empty `review.md` or `profiles.md`, the Orchestrator asks the Operator once, the first time it needs the input, writes the answers to the file and never asks again.\n- The instructions name the input and point at `drive status`, not at a file that may not exist: `SKILL.md` Define, Pre-flight and Reason step 2; `references/fortify.md` step 3; `references/dispatch.md` \"A decision page\".\n- `PROFILES_STUB` gains `## Live or scheduled`.\n- `SKILL.md` stays within 5,000 estimated tokens (ceil(chars / 4)): move text into `references/` to make room.\n\n## Acceptance criteria\n\n- [ ] `renderStatus` tests cover filled, missing and empty for each input; `gather()` reads them.\n- [ ] The prose states the fallback and ask-once and points at `drive status`.\n- [ ] `npm run verify` and `npm run test:slow` pass, and `skill-size-budget` passes for drive.\n\n**Skills:** tdd, commit\n**Review after:** no\nFiles: skills/drive/scripts/status/**, skills/drive/scripts/setup/stubs.pure.ts, skills/drive/scripts/setup/*.test.ts, skills/drive/SKILL.md, skills/drive/references/{fortify,dispatch,setup,workflow}.md\nDescribes: skills/drive/references/setup.md\nADRs: SKL-001, SKL-002, SKL-003, ARCH-003, GEN-006\nEvidence from: .scratch/drive-fortify-batch/explore.md items 1–3; decisions.md Q5, Q6\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/105"
+      }
+    },
+    {
+      "id": "case-19",
+      "bug": false,
+      "repository": "skills",
+      "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
+      "after": "7547262c9b32112423d26785eaf2970f03c8f3d5",
+      "ticket": {
+        "title": "Archgate warnings fail verify; GEN-006 under the briefing cap",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/95\n\n## What to build\n\nArchgate's advisory warnings fail the gate (Fortify QW2, spec comment point 4):\n\n- Both verify plans run archgate with `--strict`: `archgate:full` in `VERIFY_PLAN` and `archgate check` in `COMMIT_PLAN`, through package.json scripts or `tools/verify/verify.pure.ts`, whichever owns the command.\n- GEN-006: move the marker-registry table and the pointer-label table from `## Decision` to `## Compliance and Enforcement`. Keep one Decision line pointing to them. The Decision section goes under 2,000 characters, and the rules and markers are unchanged.\n- The failure modes `adr-decision-section-over-briefing-cap` and `adr-description-yaml-unparsed` name this check as their Enforcer.\n\n## Acceptance criteria\n\n- [ ] `archgate check --strict` passes on the branch, with no briefing warning.\n- [ ] A test or fixture shows `verify` failing on a planted over-cap Decision section, or on the plan carrying `--strict` if a fixture ADR is impractical; say which in the report.\n- [ ] `npm run verify` and `npm run test:slow` pass.\n\n**Skills:** tdd, commit\n**Review after:** no\nFiles: tools/verify/**, package.json, .archgate/adrs/GEN-006-comments.md, docs/learnings/drive/failure-modes/adr-decision-section-over-briefing-cap.md, docs/learnings/drive/failure-modes/adr-description-yaml-unparsed.md\nDescribes: none\nADRs: GEN-001, GEN-006, ARCH-003\nEvidence from: .scratch/drive-fortify-batch/explore.md item 6; decisions.md Q7, Q8\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/107"
+      }
+    },
+    {
+      "id": "case-20",
+      "bug": false,
+      "repository": "skills",
+      "before": "15d732b8ccbf200e9a89e9ec04b36bb5072ddb8f",
+      "after": "598e10cf741a89e7036e77dd31de6967f17207ea",
+      "ticket": {
+        "title": "drive pr ready refuses while the base branch is ahead",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/95\n\n## What to build\n\n`drive pr ready <n>` refuses while the base branch has commits the Integration branch lacks (Fortify QW3, spec comment point 5).\n\n- After fetching, count `origin/<base>` commits not in the Integration branch; a count over 0 refuses.\n- The message names the count and says \"run `drive worktree sync`, then `drive push`\".\n- It never syncs automatically.\n- The failure mode `integration-branch-not-synced-with-base` names this refusal as its Enforcer.\n\n## Acceptance criteria\n\n- [ ] A pure test of the decision (base ahead refuses, not ahead passes) and a slow test on a temporary repo pass.\n- [ ] The refusal sits beside the existing missing-`review.md` refusal, same exit-code convention.\n- [ ] `npm run verify` and `npm run test:slow` pass.\n\n**Skills:** tdd, commit\n**Review after:** no\nFiles: skills/drive/scripts/pr/ready*, skills/drive/scripts/drive.slow.test.ts, skills/drive/references/worktrees.md, docs/learnings/drive/failure-modes/integration-branch-not-synced-with-base.md\nDescribes: skills/drive/references/worktrees.md\nADRs: SKL-001, ARCH-003, GEN-006\nEvidence from: .scratch/drive-fortify-batch/explore.md item 7; decisions.md Q3\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/108"
+      }
+    },
+    {
+      "id": "case-21",
+      "bug": false,
+      "repository": "skills",
+      "before": "7405281c1a27c163a20f9a5b9a843b33e1bccb17",
+      "after": "f47b23fc521c14c08ba19631275f9237a6c27884",
+      "ticket": {
+        "title": "drive ships a bare grilling-format template as the fallback",
+        "body": "## Parent\n\nhttps://github.com/hancrafted/skills/issues/95\n\n## What to build\n\nA missing `grill.format` falls back to a bare grilling-format template shipped inside drive, not to /grilling's format. This is the Operator's design change on #95 (comment of 2026-11-21 21:51), confirmed at interrupt I1.\n\n- `skills/drive/assets/grilling-format.md`, the template:\n  - **Round shape:** a short reply to the last answers or an introduction, then numbered W/H questions, each with 2–3 or more numbered options, and a recommendation with its reason at the end; \"yes\" accepts every recommendation.\n  - **Plain-language rules:** short sentences, inverted pyramid, technically precise words, no invented words, every term no glossary defines explained.\n  - **Default buckets:** contract, architecture, workflow, with what each asks about.\n  - **\"Decided without asking\":** which choices the Orchestrator makes and logs instead of asking.\n- drive's prose, the Define step and the \"Optional inputs\" section of `references/setup.md`: with `grill.format` unset or its file missing, use `assets/grilling-format.md` and say so once at Define.\n- `drive status` names the fallback: `Grill format: missing (using drive's template)`.\n- Out of scope, for a follow-up Intent Workflow: setup proposing per-project bucket examples, renaming buckets, calibration questions.\n- Keep `SKILL.md` within 5,000 estimated tokens (ceil(chars / 4)): move text into `references/` to make room.\n\n## Acceptance criteria\n\n- [ ] The template exists with the four parts above; `skill-allowed-layout` accepts `assets/`.\n- [ ] `renderStatus` tests cover the fallback wording; the prose names the template.\n- [ ] `npm run verify` and `npm run test:slow` pass.\n\n**Skills:** tdd, commit\n**Review after:** no (the final review covers it)\nFiles: skills/drive/assets/grilling-format.md, skills/drive/SKILL.md, skills/drive/references/setup.md, skills/drive/scripts/status/**\nDescribes: skills/drive/assets/grilling-format.md\nADRs: SKL-001, SKL-002, SKL-003, ARCH-003, GEN-006\nEvidence from: https://github.com/hancrafted/skills/issues/95#issuecomment (design change, 2026-11-21 21:51); docs/agents/grilling-format.md (this repo's filled format, as a model); decisions.md I1\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/114"
+      }
+    },
+    {
+      "id": "case-22",
+      "bug": false,
+      "repository": "skills",
+      "before": "2d4403b6aa5c7158d340c8bdc339ae406420a755",
+      "after": "f2e5ac68d4a70da1eae1abde0cf0af9505ebdf53",
+      "ticket": {
+        "title": "drive: status reports mode and intent; pr ready requires Intent drift",
+        "body": "## Parent\n\n#117\n\n## What to build\n\nTwo CLI checks, test-first at the `drive status` and `drive pr ready` seams:\n\n1. `drive status <topic>` reads `.scratch/<topic>/decisions.md`: a `Mode: intent-first|grill-first` line, and whether an Intent statement is confirmed (a heading like `### Intent statement (confirmed <date>)`), unconfirmed (an `unconfirmed` marker) or missing. It prints `Mode:` and `Intent:` lines and names \"confirm the intent\" as the next stop before any grill when intent-first, and before Reason when grill-first; no mode line reports \"mode missing\". Pick the exact markers and document them in the status output's usage.\n2. `drive pr ready <number>` refuses (exit 1, with the fix named) when the PR body has no `## Intent drift` section; the section may say \"none\".\n\nServes the intent's Success (no spec without a confirmed intent; drift made visible at merge).\n\n## Acceptance criteria\n\n- [ ] Pure tests prove red, then green, for each mode × intent state and for a PR body with and without `## Intent drift`\n- [ ] `drive status intent` on this Workflow's `decisions.md` reports `Mode: grill-first` and the intent confirmed\n- [ ] `npm run verify` and `npm run test:slow` pass\n\n**Skills:** tdd, commit\n**Review after:** yes: new refusal in `drive pr ready` gates every future Workflow\nFiles: skills/drive/scripts/status/**, skills/drive/scripts/pr/**\nDescribes: none\nADRs: .archgate/adrs/ARCH-003-testing.md, .archgate/adrs/GEN-006-comments.md, .archgate/adrs/GEN-007-naming.md, docs/decision-records/drive/0009-an-approved-intent-precedes-the-spec.md\nEvidence from: .scratch/intent/decisions.md Q58, Q66, Q51\n\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/119"
+      }
+    },
+    {
+      "id": "case-23",
+      "bug": false,
+      "repository": "skills",
+      "before": "2d4403b6aa5c7158d340c8bdc339ae406420a755",
+      "after": "9c65b91c7854c60a1d0e11aee23c6a083b64d502",
+      "ticket": {
+        "title": "learnings: an optional Intent section in a Workflow record",
+        "body": "## Parent\n\n#117\n\n## What to build\n\n`/learnings` allows one optional `## Intent` section in a Workflow record: turns, how far the pitch moved, approved or given up, drift found later and whether it was real. Change the record rule in `skills/learnings/markdown-harness.config.yaml` and `learnings check` test-first, and describe the section in the learnings skill. In drive's `references/fortify.md` \"The record\", say the record carries the Intent section, and that Fortify judges the Intent method after about three records. Serves the intent's Success (the records show which bets paid off).\n\n## Acceptance criteria\n\n- [ ] A record with one `## Intent` section passes `learnings check`; two such sections, or a misplaced one, fail (tests red then green)\n- [ ] Existing records still pass\n- [ ] `npm run verify` and `npm run test:slow` pass\n\n**Skills:** tdd, writing-for-agents, commit\n**Review after:** no\nFiles: skills/learnings/**, skills/drive/references/fortify.md\nDescribes: none\nADRs: .archgate/adrs/ARCH-003-testing.md, .archgate/adrs/SKL-003-skill-context.md, docs/decision-records/drive/0008-learnings-move-to-the-learnings-skill.md\nEvidence from: .scratch/intent/decisions.md Q53, Q61\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/121"
+      }
+    },
+    {
+      "id": "case-24",
+      "bug": false,
+      "repository": "skills",
+      "before": "ec901434d35558f1ad7011463e7ad496d62d4da9",
+      "after": "3b5886a70a788d04f61f59bb9a7b8c9b3959dabb",
+      "ticket": {
+        "title": "refine: a workflow skill that turns a Source into a ticket on vanilla infrastructure skills",
+        "body": "## Intent\n\n**INTENT:** A portable `refine` skill, maintained in `hancrafted/skills` and set up in RIB's repos, lets AI-beginner and skeptical PMs and tech leads turn rough input into a developer-ready ticket, owning the decisions and learning to refine with shift left, low coupling and dependency inversion. The skill is built on the same principles: vanilla infrastructure skills by default, behaviour such as a teaching mode as Overrides, state and context in the destination project, and pieces that are each evaluable.\n\n- **Outcome:** a `refine` workflow skill (Source → Calibration → Intent → Explore → Spec) that a project installs and sets up, publishing a reviewed ticket through the project's Tracker contract while the core process stays maintainable in `hancrafted/skills`.\n- **User:** primary: RIB PMs and tech leads, AI beginners or skeptics, legacy-domain experts (the Refiner). Secondary: the Maintainer, who sets it up per project, tunes and evaluates it.\n- **Why now:** v1 is a 15 KB override that hijacks `/grilling` and reverses its core, tuned by trial and error with no evals: not maintainable, not measurable.\n- **Success:** (1) portable install; setup writes project state to the right places. (2) Limited per-user customisation in a gitignored local folder. (3) `/grilling` and `/interview-me` run without heavy overwrite; context and Overrides layer on top. (4) Each piece is evaluable on its own. (5) The Refiner owns decisions and practises shift left, low coupling, dependency inversion.\n- **Constraint:** SKL-001/002/003; runs on Windows without admin rights; infrastructure skills are called by name, with a copy-paste prompt when not model-invocable.\n- **Out of scope:** refine implementing a tracker write itself (it goes through the Tracker contract); stories/epics breakdown into child tickets; moving `rib/application` off v1; human material (cheat sheet, demo); LLM-as-judge evals. Calibration is not yet its own skill.\n- **Appetite:** one Integration PR: the skill, its setup, assets, references and deterministic checks.\n- **Tradeoff order:** 1. close to vanilla by default, with Overrides such as teaching; 2. the Refiner owns decisions; 3. a small, maintainable core. (May change.)\n\nDecision records: `docs/decision-records/refine/0001`–`0006` (on the Decision PR). Terms: `skills/refine/GLOSSARY.md`.\n\n## Skill architecture\n\n```mermaid\nflowchart TB\n  subgraph skill[\"skills/refine/ (hancrafted/skills, installed read-only)\"]\n    SKILL[\"SKILL.md<br/>Phase order, gates, Context protocol\"]\n    subgraph refs[\"references/\"]\n      R_setup[\"setup.md\"]\n      R_mm[\"mental-model.md\"]\n      R_spec[\"spec.md\"]\n      R_teach[\"teaching.md\"]\n      R_rub[\"review-rubric.md\"]\n    end\n    subgraph assets[\"assets/\"]\n      A_map[\"TEMPLATE-MAP.md\"]\n      A_spec[\"SPEC.md\"]\n      A_bug[\"BUG.md\"]\n      A_wf[\"workflow.yml\"]\n      A_readme[\"README.md\"]\n    end\n    subgraph scripts[\"scripts/ (POSIX bash)\"]\n      S_pre[\"preflight.sh\"]\n      S_phase[\"phase.sh\"]\n      S_cov[\"coverage.sh\"]\n      S_inv[\"invocable.sh\"]\n    end\n    GL[\"GLOSSARY.md\"]\n  end\n\n  subgraph infra[\"Infrastructure skills (vanilla, project-installed)\"]\n    I_iv[\"/interview-me\"]\n    I_gr[\"/grilling\"]\n    I_gwd[\"/grill-with-docs\"]\n  end\n\n  subgraph project[\"Destination repo\"]\n    subgraph home[\"docs/refine/ (committed skill home)\"]\n      P_readme[\"README.md (generated.by)\"]\n      P_wf[\"workflow.yml\"]\n      P_map[\"TEMPLATE-MAP.md\"]\n    end\n    P_local[\"docs/refine/local/ (gitignored)<br/>calibration.md, grilling format\"]\n    subgraph domain[\"docs/agents/ (domain home)\"]\n      D_tr[\"issue-tracker.md (Tracker contract)\"]\n      D_gf[\"grilling-format.md, glossary, templates\"]\n    end\n    SESS[\".scratch/refine/&lt;key&gt;-&lt;slug&gt;/<br/>source, calibration, intent, explore, spec, published,<br/>*.brief.md, decisions.md\"]\n    WT[\".worktrees/refine-&lt;session&gt;/ (read-only base)\"]\n  end\n\n  R_setup -- \"copies seeds\" --> home\n  A_wf -.seed.-> P_wf\n  A_map -.seed.-> P_map\n  SKILL -- \"reads binding + Overrides\" --> P_wf\n  SKILL -- \"writes Briefs\" --> SESS\n  SESS -- \"Brief\" --> I_iv & I_gr & I_gwd & R_mm & R_spec\n  R_spec -- \"Template via\" --> P_map\n  R_spec -- \"publish via\" --> D_tr\n  S_pre --> WT\n  S_phase --> SESS\n  S_inv --> infra\n  P_local -- \"Calibration, format only\" --> SESS\n```\n\nPrecedence for any instruction: vanilla skill < refine core < Refiner's local files < Workflow file.\n\n## Workflow\n\n```mermaid\nflowchart TD\n  start([\"/refine &lt;key | idea&gt;\"]) --> home{\"docs/refine/README.md?\"}\n  home -- no --> psetup[\"Project setup (Maintainer)<br/>writes docs/refine/, installs skills\"]\n  psetup --> gate0{{\"Gate: setup writes + installs\"}}\n  gate0 --> home\n  home -- yes --> local{\"docs/refine/local/?\"}\n  local -- no --> usetup[\"User setup (bash): create local/\"]\n  usetup --> resume\n  local -- yes --> resume[\"phase.sh: read Session folder\"]\n  resume --> src[\"Source: fetch via Tracker contract → source.md\"]\n  src --> cal[\"Calibration (mental-model.md)<br/>saved default? ask 'still right?'\"]\n  cal --> intent[\"Intent (/interview-me via Brief)\"]\n  intent --> gate1{{\"Gate: approve intent statement\"}}\n  gate1 --> pre[\"preflight.sh: fetch, read-only base worktree\"]\n  pre --> explore[\"Explore (/grilling | /grill-with-docs)<br/>depth + breadth, Retrieval locations, Fact tags\"]\n  explore --> tmpl[\"Spec: pick Template via TEMPLATE-MAP signals\"]\n  tmpl --> gate2{{\"Gate: confirm Template (story / epic…)\"}}\n  gate2 --> fill[\"Grill remaining Must-haves\"]\n  fill --> cov{\"coverage.sh: Must-haves empty?\"}\n  cov -- yes --> fill\n  cov -- no --> review[\"Review subagent (top model) + rubric\"]\n  review --> gate3{{\"Gate: Refiner triages each finding\"}}\n  gate3 --> pub{{\"Gate: Tracker contract approval\"}}\n  pub --> published[\"published.md\"]\n  published --> save{{\"Gate: save Calibration as default?\"}}\n  save --> done([done])\n\n  classDef gate fill:#fde68a,stroke:#b45309;\n  class gate0,gate1,gate2,gate3,pub,save gate;\n```\n\nEach Phase step: `invocable.sh` reads the bound skill's `disable-model-invocation`; when set, refine prints a copy-paste prompt naming the Brief and waits.\n\n## What gets built\n\n- **`skills/refine/SKILL.md`** (stateful, `metadata.state: stateful`, `metadata.version: 0.1.0`): the SKL-002 frame; `## Context` naming `docs/refine/`, `docs/refine/local/` and `docs/agents/` with the canonical protocol block; `## Human gates` with the six gates above; the Phase order with `_Done when:_` per Phase; links to every reference and asset. Body under 5,000 tokens.\n- **References:** `setup.md` (Project setup and User setup), `mental-model.md` (Calibration: AI familiarity, disagreement, trust, reading habit and time, optional wording/analogies; role and language inferred and shown back; wording only), `spec.md` (Template choice, Must-have grilling, coverage, Review, publish via Tracker contract; harvested from `/to-spec`: synthesise without interview, glossary words, respect decision records), `teaching.md` (\"my guess, correct me\" + one line naming the principle), `review-rubric.md` (traces to intent, Must-haves filled, testable acceptance criteria, Fact tags, owned open questions, NFRs cover security and performance).\n- **Assets:** `SPEC.md`, `BUG.md` (sections per decision record 0004, each with guidance and `<!-- Must-have … -->` markers), `TEMPLATE-MAP.md` (full entry per use case: signals, Template path, issue type, parent rule, extra Must-haves, domain guidance; defaults: Bug → BUG.md, Feature and Change Request → SPEC.md), `workflow.yml` seed (per Phase `skills:` or `reference:`, optional `prompt:`/`override:`; `explore.retrieval` with paths and MCP sources + `use_for`; `roles` routing; `base`; `review.override`), `README.md` seed for the skill home (contract, `generated.by`, freshness).\n- **Scripts** (POSIX bash, tested from `tests/`): `phase.sh <session-dir>` prints `Phase:` and `Next:` from the files present; `coverage.sh <template> <spec.md>` lists each Must-have section still empty, exit 1 when any; `invocable.sh <skill>` prints `invocable`, `user-only` or `missing` from `.agents/skills/` and `.claude/skills/`; `preflight.sh <base> <session-slug>` fetches and adds a read-only worktree of `origin/<base>` at `.worktrees/refine-<session-slug>`, idempotent.\n\n## Out of scope\n\nTracker writes inside refine; child-ticket breakdown; moving `rib/application` off v1; cheat sheet and demo; LLM-as-judge evals; extracting `/mental-model` as a skill.\n\n## Done when\n\n- Every ticket below is merged into the Integration branch.\n- `npm run verify`, `npm run test:slow` and `npm run archgate:full` pass.\n- The scripts are TDD'd at their CLI seams.\n- `GLOSSARY-MAP.md` lists Refine (Decision PR).\n\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/130"
+      }
+    },
+    {
+      "id": "case-25",
+      "bug": false,
+      "repository": "skills",
+      "before": "6626d2a3d8e40b9eecc08741873ce6ad0748a44d",
+      "after": "4d91a75e0ea5164f58e8e9a69c34febc7799587e",
+      "ticket": {
+        "title": "drive: move home to docs/agents/skill-home/drive/",
+        "body": "Part of #141. Full spec: #141.\n\n## Story\n- **T3 · drive:** home moved; `setup.slow.test.ts` updated (`checked: explore.md` Facts); migration.\n\n## Acceptance Criteria\n- **AC-2** (US-2): Given refine, drive, learnings and claude-project-context after T2–T5, when `archgate check` and `npm run verify` run, then both pass and no `docs/<skill>/` home path remains in `skills/**` or `.archgate/adrs/**`.\n- **AC-4** (US-2): Given drive, learnings and claude-project-context, when each one's slow tests run after its migration, then they pass against the new home path.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/144"
+      }
+    },
+    {
+      "id": "case-26",
+      "bug": false,
+      "repository": "skills",
+      "before": "6626d2a3d8e40b9eecc08741873ce6ad0748a44d",
+      "after": "775da775d912ede86d3f25d77cf2437005263188",
+      "ticket": {
+        "title": "claude-project-context: move home to docs/agents/skill-home/claude-project-context/",
+        "body": "Part of #141. Full spec: #141.\n\n## Story\n- **T5 · claude-project-context:** home moved; migration.\n\n## Acceptance Criteria\n- **AC-2** (US-2): Given refine, drive, learnings and claude-project-context after T2–T5, when `archgate check` and `npm run verify` run, then both pass and no `docs/<skill>/` home path remains in `skills/**` or `.archgate/adrs/**`.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/146"
+      }
+    },
+    {
+      "id": "case-27",
+      "bug": false,
+      "repository": "skills",
+      "before": "1f4ef9fb698c519152f4f9dce240512d020da6c7",
+      "after": "9e30628cd5b3a136dbd3f417704ae4f4473596c5",
+      "ticket": {
+        "title": "refine T3: Concerns replace roles",
+        "body": "## T3 · Concerns replace roles\n\n`concerns:` with `product` and `engineering`, C1 wording, Classification, Home migration, this repo's home and profile, glossary (Concern, Concern routing), and the decision record superseding 0006's role part. Blocked by: T2. AC-5a, AC-8, AC-9, AC-15a.\n\n## Acceptance criteria\n\n- [ ] **AC-5a** (US-4): Given `assets/workflow.yml`, when read, then it has `concerns:` with `product` and `engineering` and their ask lists as Implementation Decisions states; no default concern asks priority, time or deadline.\n- [ ] **AC-8** (US-6): Given a home with `roles:` and `generated.by` 0.3.0, when refine 0.4.0 runs Home migration, then `roles:` is renamed to `concerns:` with its keys and lists unchanged, after the Maintainer confirms.\n- [ ] **AC-9** (US-4, US-6): Given this repo's home, when migrated, then it holds the default concerns, and `local/calibration.md` records the concerns answer as Product + Engineering.\n- [ ] **AC-15a** (US-4): Given `GLOSSARY.md` and `grilling-format.md`, when read, then Concern and Concern routing have entries and Role routing is gone.\n\n## Proof\n\na C1 round offering concerns and a migrated home diff (AC-5a, AC-8, AC-9); AC-15a by text.\n\nSlice rules: vertical slice, verifiable alone on this branch, fits one context window.\n\n\nThe glossary terms and the decision record this ticket names landed in the Decision PR (GLOSSARY.md Concern, Concern routing; record 0010). Do not edit them.\n\n**Skills:** tdd, commit\n**Review after:** yes: routing change and Home migration touch installed homes (rib)\n\n```\nFiles: skills/refine/assets/workflow.yml, docs/agents/skill-home/refine/workflow.yml, skills/refine/references/mental-model.md, skills/refine/references/grilling-format.md, skills/refine/scripts/home.sh, skills/refine/scripts/home.test.ts, skills/refine/references/setup.md, skills/refine/SKILL.md\nDescribes: none\nADRs: SKL-001, SKL-002, SKL-003, ARCH-003\nEvidence from: refine Session decisions.md Q10, Q16, Q21; decision record 0010\n```\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/153"
+      }
+    },
+    {
+      "id": "case-28",
+      "bug": false,
+      "repository": "skills",
+      "before": "fd33d85e7dce0d9c7532f87f4d08295f22a8e2c8",
+      "after": "7fceaf8ce6078aada6229f6be505d3f30867358b",
+      "ticket": {
+        "title": "refine T6: Optional Evolve Phase; cut 0.4.0",
+        "body": "## T6 · Optional Evolve Phase; cut 0.4.0\n\n`phase.sh` with `phase.test.ts` red first, `references/evolve.md`, the save question and Learn moved, the human gate moved, Phase numbering, glossary, the decision record amending 0001, and the 0.4.0 cut. Blocked by: T1–T5. AC-12, AC-13, AC-14, AC-15b.\n\n## Acceptance criteria\n\n- [ ] **AC-12** (US-8): Given a Session folder with `published.md` and no `evolve.md`, when `bash scripts/phase.sh <session>` runs, then it prints `Phase: published` and a `Next:` that names Evolve. With `evolve.md`, it prints `Phase: evolve` and `Next: Nothing…`.\n- [ ] **AC-13** (US-8): Given a Session with a Refiner correction, skip request or changed answer, when Evolve runs, then it lists each as one proposed profile change, asks to save the profile, and asks to record learnings. Nothing is written to `local/` without the Refiner's yes.\n- [ ] **AC-14** (US-8): Given a Session with none of those and a profile equal to the saved one, when Evolve would start, then it prints one skip line and writes `evolve.md` with it.\n- [ ] **AC-15b** (US-8): Given `GLOSSARY.md` and `grilling-format.md`, when read, then Phase reads \"four steps and an optional fifth\" with an Evolve entry, and Phase headings run to `## Phase 5 · Evolve`.\n\n## Proof\n\nan Evolve run and a skipped one (AC-13, AC-14), plus `phase.test.ts` (AC-12) and AC-15b by text.\n\nSlice rules: vertical slice, verifiable alone on this branch, fits one context window.\n\n\nThe glossary wording and the decision record this ticket names landed in the Decision PR (GLOSSARY.md Phase, Evolve; record 0012). Do not edit them.\n\n**Skills:** tdd, commit\n**Review after:** yes: adds a Phase, a script and its test, and cuts 0.4.0\n\n```\nFiles: skills/refine/references/evolve.md, skills/refine/scripts/phase.sh, skills/refine/scripts/phase.test.ts, skills/refine/references/spec.md, skills/refine/references/grilling-format.md, skills/refine/SKILL.md, skills/refine/CHANGELOG.md\nDescribes: none\nADRs: SKL-001, SKL-002, SKL-003, ARCH-003\nEvidence from: refine Session decisions.md Q3, Q12; decision record 0012\n```\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/156"
+      }
+    },
+    {
+      "id": "case-29",
+      "bug": false,
+      "repository": "skills",
+      "before": "570d00d8f4d311d87b9e26879cb8cd3772aabbc2",
+      "after": "95ed00512439215b08368fd743e119cac2e4066b",
+      "ticket": {
+        "title": "LLM judge",
+        "body": "Part of the Epic \"Readable evals\" (#179). Spec and context: see the Epic.\n\n**Delivers:** Delivers `graders/llm-judge/` with the concern rubric and the judge provider; case h.\n\n**Acceptance criteria:**\n\n- **AC-5** (US-3): Given any grader file, then it sits under `graders/code/`, `graders/llm-judge/` or `graders/human/`; code graders are `javascript` assertion files, LLM-judge graders are Markdown rubrics run by `llm-rubric`, and `graders/human/` holds the reviewer instructions for promptfoo's viewer rating.\n- **AC-10** (US-7): Given each refine case's `metadata.proof`, when `npm run verify` runs, then every code grader passes each `passes` output and fails each `fails` output; under `EVALS_LIVE=1` the LLM judge does the same for case h.\n- **AC-11** (US-7): Given the legacy runner and the new layout on the same ref, when both run refine calibration with 3 runs per case, then the Story's PR shows pass@3 and pass^3 per case side by side, and each case whose pass@3 or pass^3 differs has a line naming its cause: a grader change, run-to-run variance, or a bug with its issue link.\n\n**Done when:** AC-5 (llm-judge), AC-10 (judge, live), AC-11 for case h.\n\n\n## Dispatch\n\n**Serves:** intent 1 (grader kind visible) and 5 (llm-rubric replaces own judge)\n\nSkills: tdd, pstack:typescript-best-practices, pstack:principle-prove-it-works, commit · Review after: no\nFiles: evals/skills/refine/graders/llm-judge/**, evals/harness/graders/llm-judge/**, evals/harness/judge/**, evals/skills/refine/cases/calibration.json (case h only)\nDescribes: none\nADRs: decision record docs/decision-records/0004-evals-one-folder-per-skill-on-plain-promptfoo.md, docs/decision-records/refine/0013-evals-may-use-an-llm-judge.md, ARCH-001-dependency-admission-bar (package.json), GEN-004-escalated-tech-debt\nEvidence from: .scratch/refine/2026-12-09-evals-restructure/explore.md Q12, Q19; docs/decision-records/refine/0013-evals-may-use-an-llm-judge.md\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/183"
+      }
+    },
+    {
+      "id": "case-30",
+      "bug": false,
+      "repository": "skills",
+      "before": "f4eec45728ca2b7d7cb51f5ff083f99b9a6d0206",
+      "after": "8da67f3fac5405a4250bbc8574c30b141095e8f1",
+      "ticket": {
+        "title": "Human grader kind",
+        "body": "Part of the Epic \"Readable evals\" (#179). Spec and context: see the Epic.\n\n**Delivers:** Delivers `graders/human/` in the harness and refine: its contract (promptfoo viewer Pass/Fail, score, comment) and the reviewer instructions.\n\n**Acceptance criteria:**\n\n- **AC-5** (US-3): Given any grader file, then it sits under `graders/code/`, `graders/llm-judge/` or `graders/human/`; code graders are `javascript` assertion files, LLM-judge graders are Markdown rubrics run by `llm-rubric`, and `graders/human/` holds the reviewer instructions for promptfoo's viewer rating.\n\n**Done when:** AC-5 (human).\n\n\n## Dispatch\n\n**Serves:** intent 6 (human grader kind and contract only, no app)\n\nSkills: tdd, pstack:typescript-best-practices, pstack:principle-prove-it-works, commit · Review after: no\nFiles: evals/skills/refine/graders/human/**, evals/harness/graders/human/**\nDescribes: none\nADRs: decision record docs/decision-records/0004-evals-one-folder-per-skill-on-plain-promptfoo.md, docs/decision-records/refine/0013-evals-may-use-an-llm-judge.md, ARCH-001-dependency-admission-bar (package.json), GEN-004-escalated-tech-debt\nEvidence from: .scratch/refine/2026-12-09-evals-restructure/explore.md Q14\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/187"
+      }
+    },
+    {
+      "id": "case-31",
+      "bug": false,
+      "repository": "skills",
+      "before": "1fdbc825b1386fb30f2527eb3dfbf499becef06d",
+      "after": "63c7776c2bf213f9588b1310f429c9ab08f4b347",
+      "ticket": {
+        "title": "Story 1: Grader contract with a not-graded outcome",
+        "body": "## Parent\n\n#204\n\nServes: Outcome (one contract with a not-graded outcome); Why now (Copilot WF02/WF06 counted as passes)\nSkills: tdd, pstack:typescript-best-practices, pstack:principle-prove-it-works, commit\nReview after: yes: the contract and Verdict every later Story builds on\nFiles: evals/harness/graders/grader.types.ts, evals/harness/graders/verdict.pure*, evals/harness/metadata.pure*, evals/harness/report.pure*, evals/skills/refine/graders/code/workflow-dispatch-names-model*\nDescribes: none\nADRs: ARCH-001, ARCH-003, GEN-006, GEN-007; decision record 0003 (decisions 5, 7)\nEvidence from: refine Session Q18, Q21–Q24, Q29; handoff candidate #1 (workflow-dispatch-names-model.ts:33 skipped unread)\n\nStory 1 of the Epic \"Graders read like unit tests: one contract, one folder per grader, honest \"not graded\"\" (#204).\n\n## What it delivers\n\nTakes the live baseline run of every case on `claude-claude-opus-5-5-low` first, then delivers `evals/harness/graders/grader.types.ts`, `evals/harness/graders/verdict.pure.ts` with `notGraded` and the branded `Verdict`, `report.pure.ts` counting not graded, and `workflow-dispatch-names-model` returning it. AC: AC-2 (for the graders it touches), AC-6, AC-7, AC-10 (regrade differs only in the rows it turns not graded).\n\n## Acceptance criteria\n\n- **AC-2** (US-2): Given a code grader, when it is type-checked, then its default export is typed by `Grader` from the shared contract, and `tsc` rejects any result not built by `verdict()` or `notGraded()`, because `Verdict` is a branded type only those two can create.\n- **AC-6** (US-3): Given a grader whose input is not observable (`toolCallsObserved: false`, checked: `evals/README.md`, Add a skill §5), when it grades, then it returns not graded with a reason starting `not graded:`, promptfoo records `pass: true` with `metadata.outcome: 'not-graded'`, and `report.md` shows the row as not graded, outside pass@N and pass^N.\n- **AC-7** (US-3): Given a row where one grader fails and another is not graded, when the report is built, then the row fails; given a row where every grader is not graded, then the row is not graded, never a pass.\n- **AC-10** (US-5): Given the baseline run Story 1 takes before its change, when a Story that moves graders is done, then `npm run evals -- refine --regrade` on the baseline gives the same verdict per row and grader, except rows the Story turns not graded and graders it renames, both listed in its PR.\n\nThe full spec, its Test Definition and proof layers are in the parent issue.\n\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/205"
+      }
+    },
+    {
+      "id": "case-32",
+      "bug": false,
+      "repository": "skills",
+      "before": "cba44e5cb361daabfd112ede76f5228aee57e46d",
+      "after": "76026814654a3ccc007c7fc21e1c08aa76570a50",
+      "ticket": {
+        "title": "Story 6: Move the settings-suite graders (WF01–WF06)",
+        "body": "## Parent\n\n#204\n\nServes: Outcome (every grader one folder) for the settings suite\nSkills: tdd, pstack:typescript-best-practices, pstack:principle-prove-it-works, commit\nReview after: no\nFiles: evals/skills/refine/graders/code/**, evals/skills/refine/cases/workflow*, evals/skills/refine/graders/unmoved.json\nDescribes: none\nADRs: ARCH-003, GEN-006, GEN-007; decision record 0003\nEvidence from: refine Session Q25; the shape #207 sets\n\nStory 6 of the Epic \"Graders read like unit tests: one contract, one folder per grader, honest \"not graded\"\" (#204).\n\n## What it delivers\n\nAC: AC-1, AC-4, AC-5, AC-10 for WF01–WF06.\n\n## Acceptance criteria\n\n- **AC-1** (US-2): Given any grader in `evals/`, when its folder is listed, then it is `graders/<kind>/<name>/` holding its entry (`grade.ts` for code, `rubric.md` for an LLM judge, `instructions.md` for a human grader) and `examples/`; a code grader also holds `grade.test.ts`; an LLM-judge grader's `examples/` are proven by the live judge test (`EVALS_LIVE=1`), and a human grader's instructions by its instructions test.\n- **AC-4** (US-1): Given a grader's name, when it is read, then it states what a passing output does, verb first, with no negation; and its `grade.test.ts` has a `describe` named for the grader whose cases start \"passes when\" or \"fails when\", with at least one of each; `layout.test.ts` fails a grader whose name contains a `not-` or `no-` word or whose test has a case starting otherwise.\n- **AC-5** (US-1): Given any code grader, when `npm run verify` runs, then its `grade.test.ts` runs it on its own `examples/` and on hand-built contexts, and fails if any verdict differs from the test's stated one.\n- **AC-10** (US-5): Given the baseline run Story 1 takes before its change, when a Story that moves graders is done, then `npm run evals -- refine --regrade` on the baseline gives the same verdict per row and grader, except rows the Story turns not graded and graders it renames, both listed in its PR.\n\nThe full spec, its Test Definition and proof layers are in the parent issue.\n\n\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/210"
+      }
+    },
+    {
+      "id": "case-33",
+      "bug": false,
+      "repository": "skills",
+      "before": "cba44e5cb361daabfd112ede76f5228aee57e46d",
+      "after": "ba7040d03086426cf46df65b9f504a945c2cd00b",
+      "ticket": {
+        "title": "Story 7: Move the fake-cli and harness graders",
+        "body": "## Parent\n\n#204\n\nServes: Outcome (every grader one folder) for fake-cli and the harness\nSkills: tdd, pstack:typescript-best-practices, pstack:principle-prove-it-works, commit\nReview after: no\nFiles: evals/skills/fake-cli/**, evals/harness/graders/code/**, evals/harness/graders/human/**, evals/skills/refine/cases/calibration.json, evals/harness/graders/unmoved.json\nDescribes: none\nADRs: ARCH-003, GEN-006, GEN-007; decision record 0003\nEvidence from: refine Session Q25; drive order: runs after #209, both change cases/calibration.json (last-line-contains path)\n\nStory 7 of the Epic \"Graders read like unit tests: one contract, one folder per grader, honest \"not graded\"\" (#204).\n\n## What it delivers\n\nAC: AC-1, AC-4, AC-5 for ECHO01–ECHO02 and `last-line-contains`; `npm run evals -- fake-cli` passes.\n\n## Acceptance criteria\n\n- **AC-1** (US-2): Given any grader in `evals/`, when its folder is listed, then it is `graders/<kind>/<name>/` holding its entry (`grade.ts` for code, `rubric.md` for an LLM judge, `instructions.md` for a human grader) and `examples/`; a code grader also holds `grade.test.ts`; an LLM-judge grader's `examples/` are proven by the live judge test (`EVALS_LIVE=1`), and a human grader's instructions by its instructions test.\n- **AC-4** (US-1): Given a grader's name, when it is read, then it states what a passing output does, verb first, with no negation; and its `grade.test.ts` has a `describe` named for the grader whose cases start \"passes when\" or \"fails when\", with at least one of each; `layout.test.ts` fails a grader whose name contains a `not-` or `no-` word or whose test has a case starting otherwise.\n- **AC-5** (US-1): Given any code grader, when `npm run verify` runs, then its `grade.test.ts` runs it on its own `examples/` and on hand-built contexts, and fails if any verdict differs from the test's stated one.\n\nThe full spec, its Test Definition and proof layers are in the parent issue.\n\n\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/211"
+      }
+    },
+    {
+      "id": "case-34",
+      "bug": false,
+      "repository": "skills",
+      "before": "cfbab80fb5cfbd2b657cc1af5eb86ebe59732cae",
+      "after": "933acd0a6fb22041e46386c555ad47463c6a8643",
+      "ticket": {
+        "title": "CLI adapters own their CLI, judge included",
+        "body": "Story 3 of the Epic \"Eval harness ready to move: one promptfoo reader, one Results folder, CLI adapters that own their CLI\" (#216).\n\n## Parent\n\n#216\n\n## What it delivers\n\nMoves Claude's and Copilot's effort levels and binary lookup into their adapters, gives the Claude adapter a judge mode, adds the shared launcher used by agent runs and the judge. AC: AC-5, AC-7, AC-8 (agent runs).\n\n## Dispatch\n\n**Skills:** tdd, codebase-design, commit\n**Review after:** yes, the shared launcher decides what a child process inherits\nFiles: evals/harness/adapters/**, evals/harness/cli-agent.ts, evals/harness/process.ts, evals/harness/git-environment.ts, evals/harness/promptfoo/agent-choice.pure*.ts, evals/harness/promptfoo/judge-*.ts, evals/harness/promptfoo/provider.ts\nDescribes: none\nADRs: ARCH-003, GEN-006, GEN-007, GEN-004; decision record 0003\nEvidence from: architecture review of evals/harness (2026-12-13); Session `.scratch/refine/2026-12-13-harness-deepening/explore.facts.md` (F6, F7, F8)\n\n## Acceptance criteria\n\n- **AC-5** (US-3): Given the harness source, then Claude's run arguments, accepted effort levels, binary lookup and judge arguments are defined in the Claude adapter only, Copilot's effort levels and binary lookup in the Copilot adapter only, and the judge and the agent runs start their process through one shared launcher that takes the parent environment as an input, strips git variables and applies the timeout.\n- **AC-7** (US-5): Given a saved refine `promptfoo.json` fixture, when the report is built from it before and after a Story, then `report.md` is byte-identical (a golden test); `npm run evals -- fake-cli` and its `--regrade` pass; `npm run verify`, `npm run test:slow` and `promptfoo/run.slow.test.ts` pass. No step needs `EVALS_LIVE`.\n- **AC-8** (US-5): Given each new contract, then it has tests at its agreed seam: the report and the replay on hand-built rows (fast), agent runs on the fake adapter (fast), the reader on a real `promptfoo.json` fixture (slow), the Results folder module on a temporary folder (slow).\n\nThe full spec, its Test Definition and proof layers are in the parent issue.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/219"
+      }
+    },
+    {
+      "id": "case-35",
+      "bug": false,
+      "repository": "skills",
+      "before": "6089ecb25cc3cc0157c535cc219dc82de6c3dc73",
+      "after": "266c1efe02ef4631068d8187fc955dec079a01ae",
+      "ticket": {
+        "title": "Settings read only at entry points",
+        "body": "Story 4 of the Epic \"Eval harness ready to move: one promptfoo reader, one Results folder, CLI adapters that own their CLI\" (#216).\n\n## Parent\n\n#216\n\n## What it delivers\n\nBuilds one typed settings object per entry point, passes the run id into the agent run, adds the `process.env` scan test. AC: AC-6, AC-7.\n\n## Dispatch\n\n**Skills:** tdd, codebase-design, commit\n**Review after:** yes, it closes the Epic's guardrails\nFiles: evals/harness/promptfoo/cli.ts, evals/harness/promptfoo/provider.ts, evals/harness/promptfoo/judge-provider.ts, evals/harness/phoenix/export.ts, evals/harness/cli-agent.ts, evals/harness/adapters/fake.slow.test.ts, evals/harness/environment-reads.test.ts\nDescribes: none\nADRs: ARCH-003, GEN-006, GEN-007, GEN-004; decision record 0003\nEvidence from: architecture review of evals/harness (2026-12-13); Session `.scratch/refine/2026-12-13-harness-deepening/explore.facts.md` (F6, F9)\n\n## Acceptance criteria\n\n- **AC-6** (US-4): Given the harness source, when a file under `evals/harness` other than the four entry points and the vitest setup file `strip-git-env.setup.ts` reads `process.env`, then a fast test fails naming the file; the agent run receives the run id as an option, and no test changes the global environment to set it.\n- **AC-7** (US-5): Given a saved refine `promptfoo.json` fixture, when the report is built from it before and after a Story, then `report.md` is byte-identical (a golden test); `npm run evals -- fake-cli` and its `--regrade` pass; `npm run verify`, `npm run test:slow` and `promptfoo/run.slow.test.ts` pass. No step needs `EVALS_LIVE`.\n\nThe full spec, its Test Definition and proof layers are in the parent issue.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/220"
+      }
+    },
+    {
+      "id": "case-36",
+      "bug": false,
+      "repository": "skills",
+      "before": "8f75565d918852614b0c8ccaeb506ac5e826b694",
+      "after": "c742dcbf4468161959d1673c309693d6c1473271",
+      "ticket": {
+        "title": "Explore \"ok\" does not move on",
+        "body": "Proves that only \"approved\" moves refine past the Explore close. Spec: the parent Epic.\n\n## Delivers\n\n- An Explore-close fixture Session (toy domain) and its rot-guard entry.\n- Cases EXP01 (\"ok\" → call to action shown again, no `spec.brief.md`) and EXP02 (\"approved\" twin → `spec.brief.md` written), with graders, examples and case proofs.\n\n## Acceptance\n\n- AC-11, AC-12 of the Epic.\n- AC-13, AC-15 (pass^3 on `claude`), AC-16, AC-17 for this Story's cases.\n"
+      },
+      "source": {
+        "url": "https://github.com/hancrafted/skills/issues/229"
+      }
+    }
+  ]
+}
