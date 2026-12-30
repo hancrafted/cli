@@ -92,7 +92,11 @@ export async function score(world: World = {}) {
     err: (text) => void (written.err += text),
     readStdin: async () => '',
   };
-  const jev = { live: world.live ?? true, fetch: world.fetch ?? offline };
+  const jev = {
+    live: world.live ?? true,
+    fetch: world.fetch ?? offline,
+    stopAfter: () => new AbortController().signal,
+  };
   const command = createIssueCommand(
     { ...ports, agentHarness: unused(), scoreHarness: agentHarness, jev },
     { version: world.version ?? '1.2.3' },

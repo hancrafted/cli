@@ -147,6 +147,7 @@ function putSet(folder: string, codeAt: string): void {
 
 function putKeyIntoTheProject(root: string): void {
   const inside = join(project, 'nested/evals/issue/labels');
+  put(join(project, 'beside/a.txt'), 'a');
   putSet(inside, 'abc1234');
   const withKey = commitAll('an older key');
   putSet(inside, withKey);
@@ -224,6 +225,7 @@ describe('failure cases', () => {
   it.runIf(onMac).each([
     ['the working directory above the set', '.', 'nested/evals/issue/labels'],
     ['a working directory below the root', 'nested', 'evals/issue/labels'],
+    ['a working directory beside the set', 'beside', '../nested/evals/issue/labels'],
     ['a copy of the set outside', '.', '../copy'],
   ])('starts no agent on a commit that holds the answer key, with %s', (_what, folder, set) => {
     // ARRANGE

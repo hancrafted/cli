@@ -67,6 +67,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('reads the clone and not the repository that a git hook names', () => {
+    // ARRANGE
+    const { folder, commit } = clone();
+    commit('feat: first', { a: 'a' });
+    const clonePlace = JSON.stringify({ repo: 'skills', folder, revision: 'main', issues: [] });
+    const module = JSON.stringify(new URL('label-set-history.ts', import.meta.url).href);
+    const code = `const { historyOf } = await import(${module}); console.log(historyOf(${clonePlace}).commits.length);`;
+    const env = { ...process.env, GIT_DIR: join(folder, 'missing') };
+    // ACT
+    const actual = execFileSync(process.execPath, ['--input-type=module', '--eval', code], { env, encoding: 'utf8' });
+    // ASSERT
+    expect(actual).toBe('1\n');
+  });
+
   it('leaves out a merge commit, also one that changes files of its own', () => {
     // ARRANGE
     const { folder, git, commit } = clone();

@@ -71,6 +71,15 @@ describe('success cases', () => {
     expect(actual.map((each) => each.key)).toEqual(expected);
   });
 
+  it('counts a number that no ticket has, such as one of a pull request, for no ticket', () => {
+    // ARRANGE
+    const commits = [commit('a', `fix: one\n\n${source(1)}\n${source(999)}`)];
+    // ACT
+    const actual = populationOf([{ ...HISTORY, commits }], RULES);
+    // ASSERT
+    expect(actual.map((each) => each.key)).toEqual(['skills#1']);
+  });
+
   it('makes a case from the commits of a ticket, with its number as the only name of the ticket', () => {
     // ARRANGE
     const [candidate] = populationOf([HISTORY], RULES) as [ReturnType<typeof populationOf>[number]];
@@ -156,6 +165,15 @@ describe('failure cases', () => {
     expect(actual).toThrow('the pool holds 2 tickets, fewer than 3');
   });
 
+  it('reads no ticket from a sentence that names a trailer', () => {
+    // ARRANGE
+    const message = `docs: explain\n\nWrite ${source(2)}\n\n${source(1)}`;
+    // ACT
+    const actual = ticketsNamed('skills', message);
+    // ASSERT
+    expect([...actual]).toEqual(['skills#1']);
+  });
+
   it('counts a ticket of another repository as a second ticket', () => {
     // ARRANGE
     const message = `${source(1)}\nSource: https://github.com/hancrafted/cli/issues/1`;
@@ -176,6 +194,11 @@ describe('edge cases', () => {
       { must: ['skills'], may: ['eval', 'skills'] },
     ],
     ['a second domain below 20%', [file('evals/skills/a', 81), file('evals/harness/b', 19)], exactly('skills')],
+    [
+      'the first of two domains with as many lines',
+      [file('skills/a', 50), file('evals/harness/b', 50)],
+      { must: ['eval'], may: ['eval', 'skills'] },
+    ],
     ['no changed line', [file('skills/a', 0)], exactly('none')],
   ])('gives %s', (_what, files, expected) => {
     // ARRANGE

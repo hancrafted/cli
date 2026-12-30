@@ -38,7 +38,7 @@ function issueCommand(ports: Ports) {
     ...ports,
     agentHarness: hostAgentHarness(ports, standIns),
     scoreHarness: hostAgentHarness(ports, agentLaunchSettingsOf(settings)),
-    jev: { live: settings.live, fetch },
+    jev: { live: settings.live, fetch, stopAfter: (milliseconds: number) => AbortSignal.timeout(milliseconds) },
   };
   return createIssueCommand(issuePorts, { version: HANCRAFTED_VERSION });
 }

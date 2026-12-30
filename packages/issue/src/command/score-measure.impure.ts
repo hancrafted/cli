@@ -78,6 +78,7 @@ export async function askedJev(request: ScoreRequest, plan: Plan): Promise<Score
   if (jev === undefined) return plan.result;
   const classifier = createJevClassifier({
     fetch: jev.fetch,
+    stopAfter: jev.stopAfter,
     apiKey: requestyKey(machine.variables) ?? '',
     clock,
   });

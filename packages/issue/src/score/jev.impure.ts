@@ -1,5 +1,5 @@
 import type { Clock } from '@hancrafted/kernel';
-import type { LabelClassifier } from './classifier.types.ts';
+import type { JevAccess, LabelClassifier } from './classifier.types.ts';
 import { classificationOf, JEV_MODEL, questionsOf, requestBody } from './jev.pure.ts';
 
 const ENDPOINT = 'https://router.requesty.ai/v1/systemone';
@@ -18,6 +18,7 @@ interface Access {
   readonly fetch: typeof fetch;
   readonly apiKey: string;
   readonly clock: Clock;
+  readonly stopAfter: JevAccess['stopAfter'];
 }
 
 interface Reply {
@@ -40,14 +41,14 @@ function secondsToWait(retryAfter: string, { clock }: Access): number {
 
 const isTimeout = (error: unknown): boolean => error instanceof Error && error.name === 'TimeoutError';
 
-async function request({ fetch: send, apiKey }: Access, body: string): Promise<Reply | 'timeout'> {
+async function request({ fetch: send, apiKey, stopAfter }: Access, body: string): Promise<Reply | 'timeout'> {
   try {
     const response = await send(ENDPOINT, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body,
       redirect: 'error',
-      signal: AbortSignal.timeout(REQUEST_LIMIT_SECONDS * 1_000),
+      signal: stopAfter(REQUEST_LIMIT_SECONDS * 1_000),
     });
     const { status, headers } = response;
     return { status, retryAfter: headers.get('Retry-After') ?? '', text: await response.text() };

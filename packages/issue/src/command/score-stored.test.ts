@@ -4,6 +4,7 @@ import { scoreSet } from '../fixtures/score-fixtures.pure.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import {
   KEY,
+  RIGHT,
   titleIn,
   score,
   lines,
@@ -223,5 +224,52 @@ describe('edge cases', () => {
     const actual = await after(first, '--continue');
     // ASSERT
     expect(lines(actual.out)).toContain(expected);
+  });
+
+  it('leaves the time of a case that still has no answer out of the median', async () => {
+    // ARRANGE
+    const answer = failing(noQuota, 'Add an option', 'Tidy the workflow');
+    // ACT
+    const actual = await score({ answer });
+    // ASSERT
+    expect(actual.out).toContain('| 2.0 s |');
+  });
+
+  it('continues as many cases at a time as --parallel says', async () => {
+    // ARRANGE
+    const first = await score({ argv: ['--model', 'm', '--parallel', '1'], answer: noQuota });
+    // ACT
+    const actual = await after(first, '--continue', { argv: ['--parallel', '1'], answer: noQuota });
+    // ASSERT
+    expect([first.tasks.length, actual.code, actual.tasks.length]).toEqual([3, 1, 3]);
+  });
+
+  it('keeps each earlier run of a case that failed twice', async () => {
+    // ARRANGE
+    const answer = failing(noQuota, 'Add an option');
+    const second = await after(await score({ answer }), '--continue', { answer });
+    const failed = { kind: 'run-failed' };
+    // ACT
+    const actual = await after(second, '--continue');
+    // ASSERT
+    expect(resultOf(actual)).toMatchObject({ results: { 'case-04': { earlier: [failed, failed] } } });
+  });
+
+  it('prints a stored result and a path without control characters', async () => {
+    // ARRANGE
+    const escape = '\u001b]0;owned\u0007\u009b2J\u202e';
+    const first = await score({ picks: { ...RIGHT, 'Add an option': ['bug', ['markdown']] } });
+    const escaped = JSON.stringify(escape).slice(1, -1);
+    const text = first
+      .textOf('.json')
+      .replaceAll('because', `because${escaped}`)
+      .replace('"model": "m"', `"model": "m${escaped}"`);
+    // ACT
+    const report = await after(first, '--rescore', { files: { [fileOf(first)]: text } });
+    const missing = await score({ argv: ['--rescore', `a${escape}.json`] });
+    // ASSERT
+    expect(`${report.out}${missing.err}`).not.toMatch(/[^\P{Cc}\n]|\p{Cf}/u);
+    expect(report.out).toContain('Reason: because');
+    expect(missing.err).toContain('there is no file');
   });
 });

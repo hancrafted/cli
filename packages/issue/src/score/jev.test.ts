@@ -40,13 +40,21 @@ async function classify(...replies: readonly Reply[]) {
   const { clock } = memoryPorts();
   const asked: RequestInit[] = [];
   const started = clock.now();
+  const limits: number[] = [];
+  const stopAfter = (milliseconds: number) => {
+    limits.push(milliseconds);
+    return new AbortController().signal;
+  };
   const request: typeof fetch = async (_url, init) => {
     asked.push(init ?? {});
     await clock.sleep(REQUEST_MILLISECONDS);
     return (replies[asked.length - 1] ?? good)();
   };
-  const actual = await createJevClassifier({ fetch: request, apiKey: KEY, clock }).classify(waitingTicket(), fields);
-  return { actual, asked, waited: clock.now() - started - asked.length * REQUEST_MILLISECONDS };
+  const actual = await createJevClassifier({ fetch: request, apiKey: KEY, clock, stopAfter }).classify(
+    waitingTicket(),
+    fields,
+  );
+  return { actual, asked, limits, waited: clock.now() - started - asked.length * REQUEST_MILLISECONDS };
 }
 
 const bodyOf = ({ body }: RequestInit) =>
@@ -74,13 +82,14 @@ describe('success cases', () => {
     expect(Object.values(questions).map(({ type }) => type)).toEqual(['choice', 'noul', 'noul', 'noul', 'noul']);
   });
 
-  it('follows no redirect and stops a request at a time limit', async () => {
+  it('follows no redirect and stops a request after 60 seconds', async () => {
     // ARRANGE
     const expected = { method: 'POST', redirect: 'error', signal: expect.any(AbortSignal) };
     // ACT
-    const { asked } = await classify(good);
+    const { asked, limits } = await classify(good);
     // ASSERT
     expect(asked).toEqual([expect.objectContaining(expected)]);
+    expect(limits).toEqual([60_000]);
   });
 
   it('waits as Retry-After says and does not count the wait as duration', async () => {
@@ -169,7 +178,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('names none where no value of a field with some or none applies', async () => {
     // ARRANGE
-    const nothing = { q1: { type: 'noul', noul: 0.49 }, q4: { type: 'noul', noul: 0.1 } };
+    const nothing = { q1: { type: 'noul', noul: 0.499 }, q4: { type: 'noul', noul: 0.1 } };
     // ACT
     const { actual } = await classify(() => good(nothing));
     // ASSERT

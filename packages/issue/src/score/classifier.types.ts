@@ -12,4 +12,5 @@ export interface LabelClassifier {
 export interface JevAccess {
   readonly live: boolean;
   readonly fetch: typeof fetch;
+  readonly stopAfter: (milliseconds: number) => AbortSignal;
 }

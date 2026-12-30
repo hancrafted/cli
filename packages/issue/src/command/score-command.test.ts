@@ -172,7 +172,8 @@ describe('success cases', () => {
 
   it('marks a domain without any case as unproven, corrections included', async () => {
     // ARRANGE
-    const corrections = [correct('case-02', 'domain', 'markdown')];
+    const both = { must: ['markdown'], may: ['markdown', 'slots'] };
+    const corrections = [{ ...correct('case-02', 'domain', 'markdown'), expected: both }];
     // ACT
     const actual = await score({ corrections });
     // ASSERT
@@ -301,6 +302,38 @@ describe('failure cases', () => {
     expect(actual.err).toContain(expected);
   });
 
+  const INSIDE_PLACES: readonly (World & { readonly where: string })[] = [
+    { where: 'in its folder', top: '/project', tree: { 'keys/set.json': OTHER_BLOB } },
+    { where: 'in the default folder', top: '/project', tree: { 'evals/issue/labels/set.json': OTHER_BLOB } },
+    { where: 'in the root', top: '/project/keys', tree: { 'corrections.json': OTHER_BLOB } },
+  ];
+
+  it.each(INSIDE_PLACES)(
+    'refuses a commit that holds a set $where when --set names another folder inside',
+    async ({ top, tree }) => {
+      // ARRANGE
+      const files = { '/project/keys/set.json': JSON.stringify(scoreSet()), '/project/keys/corrections.json': '[]' };
+      // ACT
+      const actual = await score({ argv: ['--model', 'm', '--set', 'keys'], files, tree, top });
+      // ASSERT
+      expect([actual.code, actual.tasks]).toEqual([2, []]);
+      expect(actual.err).toContain('holds the answer key');
+    },
+  );
+
+  it('searches the commit without the git variables of a hook', async () => {
+    // ARRANGE
+    const variables = { GIT_CONFIG_COUNT: '1', PATH: '/bin' };
+    // ACT
+    const actual = await score({ seed: { variables } });
+    // ASSERT
+    expect(actual.ran.map(({ environment }) => environment)).toEqual([
+      { PATH: '/bin' },
+      { PATH: '/bin' },
+      { PATH: '/bin' },
+    ]);
+  });
+
   const OUTSIDE_PLACES: readonly (readonly [string, Readonly<Record<string, string>>])[] = [
     ['the default folder', { 'evals/issue/labels/set.json': OTHER_BLOB }],
     ['the end of the path of the set', { 'keys/set.json': OTHER_BLOB }],
@@ -332,6 +365,19 @@ describe('failure cases', () => {
     expect([actual.code, actual.tasks.length, actual.out]).toEqual([2, 1, '']);
     expect(actual.err).toContain('cannot write the result');
     expect(actual.err).toContain('no space left on device');
+  });
+
+  it('starts no further case beside others when one write fails', async () => {
+    // ARRANGE
+    let writes = 0;
+    const beforeWrite = () => {
+      writes += 1;
+      if (writes === 2) throw new Error('EIO: i/o error');
+    };
+    // ACT
+    const actual = await score({ argv: ['--model', 'm', '--parallel', '2'], beforeWrite });
+    // ASSERT
+    expect([actual.code, actual.tasks.length]).toEqual([2, 2]);
   });
 
   it('starts no agent when the first write fails', async () => {
@@ -462,6 +508,19 @@ describe('edge cases', () => {
     expect(seen).toEqual([1, 2, 3, 4]);
   });
 
+  it('counts none as the commonest answer where most tickets have it', async () => {
+    // ARRANGE
+    const none = { must: ['none'], may: ['none'] };
+    const cases = scoreSet().cases.map((each, index) =>
+      index === 0 ? each : { ...each, expected: { ...each.expected, domain: none } },
+    );
+    // ACT
+    const actual = await score({ set: { ...scoreSet(), cases } });
+    // ASSERT
+    expect(lines(actual.out)).toContain('| domain | always the commonest | 3 of 4 | 3 of 4 | 3 of 4 | yes |');
+    expect(lines(actual.out)).toContain('Always the commonest names bug for type and none for domain in every case.');
+  });
+
   it('names a result by its time and by a part that no other result has', async () => {
     // ARRANGE
     const expected = `${SCORES}/2026-12-30T100000000Z-00000001.json`;
@@ -469,6 +528,17 @@ describe('edge cases', () => {
     const actual = await score();
     // ASSERT
     expect(fileOf(actual)).toBe(expected);
+  });
+
+  it('prints the name of a case without control characters while it runs', async () => {
+    // ARRANGE
+    const cases = [{ ...scoreSet().cases[0], id: 'case\u001b[2J-01' }];
+    const set = { ...scoreSet(), bars: { type: 1, domain: 1 }, cases };
+    // ACT
+    const actual = await score({ set });
+    // ASSERT
+    expect(actual.code).toBe(0);
+    expect(`${actual.err}${actual.out}`).not.toMatch(/[^\P{Cc}\n]|\p{Cf}/u);
   });
 
   it('prints text from a ticket or an agent without control characters', async () => {
