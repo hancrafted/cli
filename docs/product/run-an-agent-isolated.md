@@ -26,7 +26,7 @@ A permission for `bash` allows almost any command. The rules stop mistakes and k
 
 The sandbox rules are tried with stand-in scripts. What rests on an option of a CLI, such as a session or an MCP server, was checked against the help of the installed CLI. The live check does not cover it.
 
-- The copy holds the files of the commit and one commit of its own, with no history and no remote. The copy is removed after the run, also after a failure or a timeout.
+- The copy holds the files of the commit and one commit of its own, with no history and no remote. The copy is removed after the run, also after a failure or a timeout. When it cannot be removed after the agent ended, the answer is kept, and the command names what stays. A task with `ended` gets the answer before the copy is removed, so that a stop during the removal loses nothing.
 - The source repository and each of its worktrees cannot be read or written.
 - Everything below the home folder is closed for reading content and for writing, the state of the CLI and the keychain included. Temporary folders outside the copy are closed too.
 - The keychain files of the system in `/Library/Keychains` are closed.

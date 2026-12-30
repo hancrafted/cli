@@ -66,6 +66,7 @@ async function proposed(request: TriageRequest, { sent, ticket }: Reading) {
     refusedConnections: answer?.refusedConnections ?? [],
     modelAnswered: modelAnswered(answer),
     usage: answer?.usage,
+    ...(answer?.leftBehind === undefined ? {} : { leftBehind: answer.leftBehind }),
   };
 }
 

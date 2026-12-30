@@ -31,6 +31,7 @@ import { exportEnvironment, receiverEndpoint } from './export-environment.pure.t
 import { fakeSpec } from './fake.pure.ts';
 import { runJudge } from './judge.impure.ts';
 import { launchCli } from './launcher.impure.ts';
+import { leftBehindAfter } from './left-behind.impure.ts';
 import { refuseUnsafeArgument } from './message-argument.pure.ts';
 import { signInVariable } from './sign-in-token.impure.ts';
 import { withoutTokens } from './sign-in-token.pure.ts';
@@ -201,11 +202,15 @@ async function runIsolated(
     access: start.isolated.access,
     loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
   });
+  let answer: AgentAnswer;
   try {
-    return await runInCopy(ports, start, { copy, signIn });
-  } finally {
+    answer = await runInCopy(ports, start, { copy, signIn });
+    start.task.ended?.(answer);
+  } catch (error) {
     await copy.close();
+    throw error;
   }
+  return { ...answer, ...(await leftBehindAfter(copy)) };
 }
 
 function isolatedLaunchOf(agent: AgentName, spec: CliSpec): IsolatedLaunch {

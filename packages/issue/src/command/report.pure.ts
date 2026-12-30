@@ -168,5 +168,10 @@ function jsonText(args: TriageArgs, triaged: Triaged): string {
   return `${JSON.stringify(object)}\n`;
 }
 
-export const triagedText = (args: TriageArgs, triaged: Triaged): Printed =>
-  args.json ? { out: jsonText(args, triaged), err: '' } : textOf(args, triaged);
+const leftBehindText = ({ outcome: { leftBehind } }: Triaged): string =>
+  leftBehind === undefined ? '' : `issue triage: a copy could not be removed: ${printable(leftBehind)}\n`;
+
+export function triagedText(args: TriageArgs, triaged: Triaged): Printed {
+  const { out, err } = args.json ? { out: jsonText(args, triaged), err: '' } : textOf(args, triaged);
+  return { out, err: `${err}${leftBehindText(triaged)}` };
+}
