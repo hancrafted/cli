@@ -1,3 +1,5 @@
+import { evidenceBlock } from '../evidence/evidence-comment.pure.ts';
+import type { Offered } from '../evidence/move.types.ts';
 import { markedComment } from '../ticket/triage-comment.pure.ts';
 import { hasLabel } from './field-labels.pure.ts';
 import type { Choice, Proposal } from './proposal.types.ts';
@@ -14,23 +16,26 @@ interface Given {
   readonly leftOutComments: number;
   readonly agent: string;
   readonly model: string | null;
+  readonly offered?: Offered;
+  readonly ahead?: boolean;
 }
 
 interface Longest {
   readonly reason: number;
   readonly quote: number;
+  readonly code: number;
 }
 
 const MOST_CHARACTERS = 65_536;
 
-const WHOLE: Longest = { reason: 1000, quote: 1000 };
+const WHOLE: Longest = { reason: 1000, quote: 1000, code: 20_000 };
 
 const SHORTER: readonly Longest[] = [
-  { reason: 300, quote: 1000 },
-  { reason: 100, quote: 1000 },
-  { reason: 0, quote: 1000 },
-  { reason: 0, quote: 100 },
-  { reason: 0, quote: 0 },
+  { reason: 300, quote: 1000, code: 8000 },
+  { reason: 100, quote: 1000, code: 4000 },
+  { reason: 0, quote: 1000, code: 1000 },
+  { reason: 0, quote: 100, code: 0 },
+  { reason: 0, quote: 0, code: 0 },
 ];
 
 const PRIVATE_REASON = "The reason is in the record on the Maintainer's machine.";
@@ -39,7 +44,8 @@ const CUT = 'The reasons are cut, because GitHub takes no comment of more than 6
 
 const spans = (labels: readonly string[]): string => labels.map((label) => codeSpan(label)).join(', ');
 
-function addedLines({ labels, blocked }: Given, proposed: readonly string[]): readonly string[] {
+function addedLines({ labels, blocked, ahead }: Given, proposed: readonly string[]): readonly string[] {
+  if (ahead === true && !blocked) return [`Triage then sets ${spans(proposed)}.`];
   if (blocked) return ['Triage set no label, because a record of its earlier runs cannot be read.'];
   if (labels === 'unknown') return [`It is unknown whether triage set ${spans(proposed)}.`];
   const set = proposed.filter((label) => hasLabel(labels, label));
@@ -95,6 +101,7 @@ function textWith(given: Given, longest: Longest): string {
     '### Triage proposal',
     '',
     ...given.plan.fields.flatMap((labels) => [fieldBlock(given, longest, labels), '']),
+    ...(given.offered === undefined ? [] : [evidenceBlock(given.offered, longest), '']),
     notes.filter((note) => note !== undefined).join(' '),
   ].join('\n');
 }

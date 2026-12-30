@@ -22,7 +22,9 @@ export const RECORDS = '/data/issue/octocat--tools/decisions' as AbsolutePath;
 
 export const INTENTS = '/data/issue/octocat--tools/intents' as AbsolutePath;
 
-const onStep = (fields: readonly string[], step: 1 | 2) => ({ fields, step, ...(step === 2 ? { since: SINCE } : {}) });
+const stepped = (step: 1 | 2, since: string = SINCE) => ({ step, ...(step === 2 ? { since } : {}) });
+
+const onStep = (fields: readonly string[], step: 1 | 2) => ({ fields, ...stepped(step) });
 
 function configText(changes: WorldChanges): string {
   const { writes = {}, labelsStep = 1, concernStep = 1, tweak = (same) => same, evidence } = changes;
@@ -35,10 +37,20 @@ function configText(changes: WorldChanges): string {
         ...document.parts,
         labels: onStep(['type', 'domain'], labelsStep) as (typeof document.parts)['labels'],
         concern: onStep(['concern'], concernStep) as (typeof document.parts)['concern'],
+        ...movingParts(document.parts, changes.moving),
       },
       writes: { ...document.writes, ...writes },
     }),
   );
+}
+
+function movingParts(parts: ReturnType<typeof configDocument>['parts'], moving: WorldChanges['moving']) {
+  if (moving === undefined) return {};
+  const { step = 2, since } = moving;
+  return {
+    closing: { ...parts.closing, moves: ['done', 'no-longer-applicable'], ...stepped(step, since) },
+    ready: { ...parts.ready, ...stepped(step, since) },
+  } as Pick<typeof parts, 'closing' | 'ready'>;
 }
 
 const outputOf = (answer: unknown): string => (typeof answer === 'string' ? answer : JSON.stringify(answer));
@@ -78,6 +90,7 @@ function portsOf({ memoryPorts }: Memory, changes: WorldChanges) {
       return request.command === 'git' ? gitAnswer(request, changes) : github.respond(request);
     },
   });
+  github.useClock(() => ports.clock.now());
   return { github, sent, ports: { ...ports, fs: { ...ports.fs, ...changes.fs?.(ports.fs) } } };
 }
 
@@ -119,6 +132,7 @@ export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
     records: jsonFilesIn(ports, RECORDS),
     intents: jsonFilesIn(ports, INTENTS),
     configText: () => ports.fs.read(CONFIG_FILE),
+    configure: (next: WorldChanges) => ports.fs.write(CONFIG_FILE, configText({ ...changes, ...next })),
     tasks: () => agentHarness.tasks(),
   };
 }

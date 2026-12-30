@@ -1,5 +1,6 @@
 import type { ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import type { StandInState, StandInTicket } from './stand-in-github.types.ts';
+import { maintainerOf, relabelled } from './stand-in-changes.impure.ts';
+import type { Change, StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const ME = 'maintainer';
 
@@ -85,17 +86,34 @@ const comment: Verb = (state, found, { words, input = '' }) => {
   return ok('');
 };
 
+function changeOf(words: readonly string[]): Change | undefined {
+  const flags = flagsOf(words, ['--repo', '--add-label', '--remove-label']);
+  const add = flags?.['--add-label']?.split(',');
+  return add === undefined ? undefined : { add, remove: flags?.['--remove-label']?.split(',') ?? [] };
+}
+
 const edit: Verb = (state, found, { words }) => {
-  const added = flagsOf(words, ['--repo', '--add-label'])?.['--add-label']?.split(',');
-  if (added === undefined) return refused('unknown flag');
-  const unknown = added.find((name) => !state.labels.includes(name));
+  const change = changeOf(words);
+  if (change === undefined) return refused('unknown flag');
+  const unknown = [...change.add, ...change.remove].find((name) => !state.labels.includes(name));
   if (unknown !== undefined) return refused(`failed to update: '${unknown}' not found`);
-  state.writes.push(`label ${found.number} ${added.join(',')}`);
-  found.labels = [...new Set([...found.labels, ...added])];
+  const taken = change.remove.length === 0 ? '' : ` -${change.remove.join(',')}`;
+  state.writes.push(`label ${found.number} ${change.add.join(',')}${taken}`);
+  relabelled(state, found, change);
   return ok('');
 };
 
-const VERBS: Readonly<Record<string, Verb>> = { view, comment, edit };
+const close: Verb = (state, found, { words }) => {
+  const reason = flagsOf(words, ['--repo', '--reason'])?.['--reason'];
+  if (reason !== 'completed' && reason !== 'not planned') return refused('invalid argument for "-r, --reason" flag');
+  if (!found.open) return ok('');
+  state.writes.push(`close ${found.number} ${reason}`);
+  found.open = false;
+  state.happened(found, { event: 'closed', reason: reason.replace(' ', '_') });
+  return ok('');
+};
+
+const VERBS: Readonly<Record<string, Verb>> = { view, comment, edit, close };
 
 function list(state: StandInState, words: readonly string[]): ProcessResult {
   const flags = flagsOf(words, ['--repo', '--state', '--label', '--limit', '--json']);
@@ -144,8 +162,16 @@ function labelList(state: StandInState, [verb, ...words]: readonly string[]): Pr
   return ok(JSON.stringify(limited.map((name) => ({ name }))));
 }
 
-const api = (state: StandInState, words: readonly string[], input?: string): ProcessResult =>
-  words.length === 1 ? permission(state, words[0] ?? '') : patch(state, words, input);
+function events(state: StandInState, path: string): ProcessResult {
+  const number = Number(/^repos\/octocat\/tools\/issues\/(\d+)\/events$/.exec(path)?.[1]);
+  return state.tickets.has(number) ? ok(JSON.stringify([state.events.get(number) ?? []])) : refused(NOT_FOUND);
+}
+
+function api(state: StandInState, words: readonly string[], input?: string): ProcessResult {
+  const [path = '', ...flags] = words;
+  if (flags.join(' ') === '--paginate --slurp') return events(state, path);
+  return words.length === 1 ? permission(state, path) : patch(state, words, input);
+}
 
 const isAmong = (calls: ReadonlySet<string>, args: readonly string[]): boolean =>
   [...calls].some((each) => args.join(' ').startsWith(each));
@@ -164,12 +190,23 @@ function stateOf(): StandInState {
   return {
     tickets: new Map(),
     permissions: new Map([[ME, 'admin']]),
-    labels: ['needs-triage', 'bug', 'feature', 'domain:markdown', 'domain:slots', 'performance', 'security'],
+    labels: ['needs-triage', 'bug', 'feature', 'domain:markdown', 'domain:slots', 'performance', 'security'].concat([
+      'needs-refinement',
+      'ready-for-agent',
+    ]),
     writes: [],
     failures: new Set(),
     lost: new Set(),
     stalled: new Set(),
     before: new Map(),
+    events: new Map(),
+    clock: () => Date.parse('2026-12-30T10:00:00Z'),
+    happened(on, { event, name, reason }) {
+      const list = this.events.get(on.number) ?? [];
+      const at = new Date(this.clock()).toISOString();
+      const label = name === undefined ? {} : { label: { name } };
+      this.events.set(on.number, [...list, { event, created_at: at, state_reason: reason ?? null, ...label }]);
+    },
     say(on, author, body) {
       lastComment += 1;
       on.comments.push({ id: lastComment, author, body });
@@ -185,9 +222,12 @@ export function standInGithub() {
     state.tickets.set(number, added);
     return added;
   };
+  const found = (number: number): StandInTicket => state.tickets.get(number) ?? add(number);
   return {
     ...state,
+    ...maintainerOf(state, found),
     add,
+    useClock: (clock: () => number) => void (state.clock = clock),
     async beforeCall(call: string): Promise<void> {
       for (const [start, act] of state.before) if (call.startsWith(start)) await act();
     },

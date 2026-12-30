@@ -52,6 +52,7 @@ export interface EvidenceWorld {
 export type Spend = (milliseconds: number) => Promise<void>;
 
 export interface WorldChanges {
+  readonly moving?: { readonly step?: 1 | 2; readonly since?: string };
   readonly evidence?: EvidenceWorld;
   readonly writes?: Partial<ConfigDocument['writes']>;
   readonly labelsStep?: 1 | 2;

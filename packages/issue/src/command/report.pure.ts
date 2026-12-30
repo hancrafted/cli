@@ -52,12 +52,21 @@ function labelsLine({ written, plan }: Triaged): string | undefined {
   return written.labels.length === 0 ? undefined : `Labels set: ${listed(written.labels)}.`;
 }
 
+function movedLine({ written, move }: Triaged): string | undefined {
+  const made = written.move;
+  if (made?.made === 'unknown') return `It is unknown whether triage moved the ticket to ${printable(made.to)}.`;
+  if (made !== undefined) return `Triage moved the ticket to ${printable(made.to)}.`;
+  if (move?.kind !== 'shown') return undefined;
+  return `The state stays, ${printable(move.to)} is only proposed: ${printable(move.why)}.`;
+}
+
 function writtenLines(triaged: Triaged): readonly string[] {
   const { comment, ownComments = 0 } = triaged.written;
   const lines = [
     comment === undefined ? undefined : `The triage comment was ${comment}.`,
     ownComments > 1 ? `The ticket has ${ownComments} triage comments of yours. The newest was updated.` : undefined,
     labelsLine(triaged),
+    movedLine(triaged),
   ].filter((line) => line !== undefined);
   const notes = fieldNotes(triaged).filter((line) => line !== undefined);
   return [...notes, ...(lines.length === 0 ? [NOTHING_WRITTEN] : lines)];

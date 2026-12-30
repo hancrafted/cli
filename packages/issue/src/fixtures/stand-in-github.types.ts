@@ -25,5 +25,13 @@ export interface StandInState {
   readonly lost: Set<string>;
   readonly stalled: Set<string>;
   readonly before: Map<string, () => unknown>;
+  readonly events: Map<number, readonly object[]>;
+  clock: () => number;
+  happened(on: StandInTicket, what: { readonly event: string; readonly name?: string; readonly reason?: string }): void;
   say(on: StandInTicket, author: string, body: string): number;
+}
+
+export interface Change {
+  readonly add: readonly string[];
+  readonly remove: readonly string[];
 }

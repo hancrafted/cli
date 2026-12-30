@@ -5,6 +5,20 @@ export interface CommentWrite {
   readonly ownComments: number;
 }
 
+export interface TicketEvent {
+  readonly kind: 'closed' | 'reopened' | 'labeled' | 'unlabeled';
+  readonly at: number;
+  readonly label?: string;
+  readonly reason?: string;
+}
+
+export interface LabelMove {
+  readonly add: string;
+  readonly remove: string;
+}
+
+export type CloseAs = 'completed' | 'not planned';
+
 export interface Tracker extends TicketSource {
   readonly repository: string;
   waiting(label: string): Promise<readonly string[]>;
@@ -12,4 +26,7 @@ export interface Tracker extends TicketSource {
   labels(): Promise<readonly string[]>;
   comment(id: string, text: string, own: OwnComments): Promise<CommentWrite>;
   addLabels(id: string, labels: readonly string[]): Promise<void>;
+  events(id: string): Promise<readonly TicketEvent[]>;
+  moveLabel(id: string, move: LabelMove): Promise<void>;
+  close(id: string, reason: CloseAs): Promise<void>;
 }

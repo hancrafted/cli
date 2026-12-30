@@ -20,12 +20,12 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
   if (outcome.kind === 'failed') return failedWith(outcome.problems);
   const late = tooLong(spent());
   if (late !== undefined) return failedWith([late]);
-  const { reading, proposal } = outcome;
+  const { reading, proposal, finding } = outcome;
   if (!args.write || tracked === undefined || reading === undefined)
     return { kind: 'triaged', reasons: [], written: NOTHING } satisfies Writes;
   const { agent, model = null } = args;
   const now = () => ports.clock.now();
-  return writeTriage({ ...tracked, config, reading, proposal, id, agent, model, now, spent });
+  return writeTriage({ ...tracked, config, reading, proposal, finding, id, agent, model, now, spent });
 }
 
 function saved(store: DecisionStore, decision: Decision, triaged: Triaged): Triaged {

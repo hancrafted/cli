@@ -1,5 +1,5 @@
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
-import { isLogin, labelNamesFrom, mayWriteFrom, waitingFrom } from './github-answer-json.pure.ts';
+import { eventsFrom, isLogin, labelNamesFrom, mayWriteFrom, waitingFrom } from './github-answer-json.pure.ts';
 import { githubProblem, isClearRefusal, noAnswer } from './github-answer.pure.ts';
 import { TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
 import type { OwnComments } from './ticket.types.ts';
@@ -105,6 +105,21 @@ async function writeComment(gh: Gh, repository: string, { id, text, own }: NewCo
   return { action: 'updated' as const, ownComments: own.count };
 }
 
+function stateCalls(gh: Gh, repository: string): Pick<Tracker, 'events' | 'moveLabel' | 'close'> {
+  const paged = ['--paginate', '--slurp'];
+  return {
+    events: async (id) =>
+      eventsFrom(await gh.json({ args: ['api', `repos/${repository}/issues/${id}/events`, ...paged], id })),
+    async moveLabel(id, { add, remove }) {
+      const labels = ['--add-label', add, '--remove-label', remove];
+      await gh.text({ args: ['issue', 'edit', id, '--repo', repository, ...labels], id });
+    },
+    async close(id, reason) {
+      await gh.text({ args: ['issue', 'close', id, '--repo', repository, '--reason', reason], id });
+    },
+  };
+}
+
 export function githubTracker(ports: GithubPorts, where: Where): Tracker {
   const gh = ghOf(ports, where);
   const { repository } = where;
@@ -132,5 +147,6 @@ export function githubTracker(ports: GithubPorts, where: Where): Tracker {
     async addLabels(id, labels) {
       await gh.text({ args: ['issue', 'edit', id, '--repo', repository, '--add-label', labels.join(',')], id });
     },
+    ...stateCalls(gh, repository),
   };
 }

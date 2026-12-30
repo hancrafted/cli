@@ -12,6 +12,7 @@ import {
   trueOrFalse,
   usageShape,
 } from '../config/shape.pure.ts';
+import { CONCLUSIONS } from '../config/outcome-problems.pure.ts';
 import { findingShape } from '../evidence/finding-shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
@@ -30,7 +31,15 @@ const made = {
   ticket: textMatching(/^[1-9][0-9]*$/, 'must be a number'),
 };
 
-const intentShape = objectOf({ required: { ...made, labels: texts } });
+const target = { to: filledText, when: oneOf(...CONCLUSIONS), at: dateTime };
+
+const madeMove: Check = (value, path) =>
+  value === true || value === 'unknown' ? [] : [`${path}: must be true or "unknown"`];
+
+const intentShape = objectOf({
+  required: { ...made, labels: texts },
+  optional: { move: objectOf({ required: target }) },
+});
 
 const decisionShape = objectOf({
   required: {
@@ -49,7 +58,11 @@ const decisionShape = objectOf({
     leftOutComments: aNumber,
     written: objectOf({
       required: { labels: labelsOrUnknown },
-      optional: { comment: oneOf('created', 'updated'), ownComments: aNumber },
+      optional: {
+        comment: oneOf('created', 'updated'),
+        ownComments: aNumber,
+        move: objectOf({ required: { ...target, made: madeMove } }),
+      },
     }),
     milliseconds: aNumber,
   },
