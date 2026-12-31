@@ -1,5 +1,11 @@
 #!/bin/sh
-[ "$1" = check ] || exit 0
+# Judges each *.txt in Git: the word FORBIDDEN is a violation. When the branch changed no *.txt since the ref, it judges
+# nothing. An argument that it does not know ends it with 64, because it could narrow what archgate judges.
+refuse() {
+  echo "the stand-in for archgate does not know: $1" >&2
+  exit 64
+}
+[ "$1" = check ] || refuse "$1"
 shift
 base=main
 output=console
@@ -8,9 +14,13 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --base) base=$2; shift 2 ;;
     --output) output=$2; shift 2 ;;
-    *) shift ;;
+    *) refuse "$1" ;;
   esac
 done
+case "$output" in
+  console | json) ;;
+  *) refuse "--output $output" ;;
+esac
 if git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
   changed=$(git diff --name-only "$base")
 fi

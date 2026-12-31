@@ -1,0 +1,3 @@
+title: does not record the pack when a file is in the way
+run: hancrafted adr sync --pack hmod
+exit: 1

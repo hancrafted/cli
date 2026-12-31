@@ -1,3 +1,4 @@
+# {{any}} in stderr.txt stands for the random end of the name of a temporary file.
 title: fails when it cannot write
 run: hancrafted adr sync
 exit: 3

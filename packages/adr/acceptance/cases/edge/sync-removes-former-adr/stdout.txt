@@ -1,0 +1,3 @@
+deleted .archgate/adrs/GEN-001-adr.md (a pack ADR the selected packs do not ship)
+removed .claude/rules/gen-001-adr.md (its ADR is gone or unscoped)
+adr sync: 2 change(s) (core)

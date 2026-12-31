@@ -1,0 +1,8 @@
+title: names a link that leads to another ADR
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced
+  links:
+    .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md

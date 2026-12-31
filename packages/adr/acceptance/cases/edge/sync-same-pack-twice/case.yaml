@@ -1,0 +1,9 @@
+title: records a pack once when --pack names it twice
+run: hancrafted adr sync --pack hmod --pack hmod
+exit: 0
+input:
+  projects:
+    - synced
+output:
+  projects:
+    - hmod

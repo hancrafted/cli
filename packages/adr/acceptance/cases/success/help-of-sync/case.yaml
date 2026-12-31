@@ -1,3 +1,5 @@
+# Known bug: after "--base <ref>" the help says that only changed files are judged, but archgate 0.62.0 also reports a violation in an unchanged file.
+# stdout.txt leaves that text open with {{any}}. When the bug is fixed, write the exact line there.
 title: explains sync
 run: hancrafted adr sync -h
 exit: 0

@@ -1,0 +1,4 @@
+title: makes a project out of a subfolder that has its own .archgate
+run: hancrafted adr sync --check
+exit: 1
+in: packages/part

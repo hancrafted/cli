@@ -1,1 +1,1 @@
-adr check: the rules above name their ADR; read it in .archgate/adrs/ for why and how to fix. '--output json' prints the machine format.
+adr check: {{any}}

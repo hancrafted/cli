@@ -1,0 +1,3 @@
+title: refuses a path after check and judges nothing
+run: hancrafted adr check src
+exit: 2

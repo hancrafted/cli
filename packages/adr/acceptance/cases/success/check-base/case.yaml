@@ -1,3 +1,4 @@
+# The stand-in support/archgate.sh judges *.txt, and no file at all when the branch changed no *.txt since the ref. The branch adds only added.md.
 title: hands the ref after --base to archgate
 run: hancrafted adr check --base start
 exit: 0

@@ -1,3 +1,4 @@
+# The exit code is that of today. The table in https://github.com/hancrafted/cli/issues/70 (#70 exit-codes) plans 2 for a wrong config.
 title: refuses a config that is no JSON
 run: hancrafted adr sync
 exit: 3

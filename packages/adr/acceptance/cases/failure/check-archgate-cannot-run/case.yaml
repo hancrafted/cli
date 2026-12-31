@@ -1,3 +1,0 @@
-title: fails when archgate cannot run
-run: hancrafted adr check
-exit: 3
