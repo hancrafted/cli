@@ -1,7 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
-import { type Approval, approvalsOf, isAcceptanceFile, newApprovals, refusalsOf } from './acceptance-lock.ts';
+import {
+  type Approval,
+  approvalsOf,
+  type Content,
+  type FileKind,
+  isAcceptanceFile,
+  newApprovals,
+  refusalsOf,
+} from './acceptance-lock.ts';
 
 const APPROVALS = 'scripts/acceptance-changes.json';
 const INTEGRATION_BRANCH = 'refs/remotes/origin/epic/vision-refactor';
@@ -21,12 +29,16 @@ function showAt(commit: string, path: string): string {
   return result.stdout;
 }
 
-const isLink = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+const EXECUTABLE_BIT = 0o100;
+const KINDS: Readonly<Record<string, FileKind>> = { '100755': 'executable', '120000': 'link' };
 
-const isPresent = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-
-const textAsGitStoresIt = (path: string): string =>
-  isLink(path) ? readlinkSync(path, 'latin1') : readFileSync(path, 'latin1');
+function contentNow(path: string): Content | undefined {
+  const status = lstatSync(path, { throwIfNoEntry: false });
+  if (status === undefined) return undefined;
+  if (status.isSymbolicLink()) return { kind: 'link', text: readlinkSync(path, 'latin1') };
+  const kind = (status.mode & EXECUTABLE_BIT) === 0 ? 'text' : 'executable';
+  return { kind, text: readFileSync(path, 'latin1') };
+}
 
 const sha256Of = (text: string): string => createHash('sha256').update(text, 'latin1').digest('hex');
 
@@ -47,18 +59,28 @@ function targetRef(): string {
 
 const NEWLINE = 10;
 
-function filesAt(commit: string, paths: readonly string[]): Map<string, string> {
-  const input = paths.map((path) => `${commit}:${path}\n`).join('');
+function kindsAt(commit: string): Map<string, FileKind> {
+  const listing = git('ls-tree', '-r', '-z', commit).split('\0').filter(Boolean);
+  const kinds = listing.map((line): [string, FileKind] => [
+    line.slice(line.indexOf('\t') + 1),
+    KINDS[line.slice(0, line.indexOf(' '))] ?? 'text',
+  ]);
+  return new Map(kinds.filter(([path]) => isAcceptanceFile(path)));
+}
+
+function filesAt(commit: string): Map<string, Content> {
+  const kinds = kindsAt(commit);
+  const input = [...kinds.keys()].map((path) => `${commit}:${path}\n`).join('');
   const result = spawnSync('git', ['cat-file', '--batch'], { input, maxBuffer: 256 * 1024 * 1024 });
   if (result.status !== 0) throw new Error(`git cat-file --batch exited ${result.status}`);
   let at = 0;
   return new Map(
-    paths.map((path) => {
+    [...kinds].map(([path, kind]) => {
       const start = result.stdout.indexOf(NEWLINE, at) + 1;
       const size = Number(/ blob (\d+)$/.exec(result.stdout.toString('latin1', at, start - 1))?.[1]);
       if (Number.isNaN(size)) throw new Error(`git cat-file has no file ${path} at ${commit}`);
       at = start + size + 1;
-      return [path, result.stdout.toString('latin1', start, start + size)];
+      return [path, { kind, text: result.stdout.toString('latin1', start, start + size) }];
     }),
   );
 }
@@ -71,13 +93,16 @@ function approvalsAt(commit: string): Approval[] {
 function main(): void {
   const target = targetRef();
   const base = git('merge-base', 'HEAD', target).trim();
-  const before = pathsOf(git('ls-tree', '-r', '-z', '--name-only', base));
-  const now = pathsOf(git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).filter((path) =>
-    isPresent(path),
+  const before = filesAt(base);
+  const now = pathsOf(git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).flatMap(
+    (path): [string, Content][] => {
+      const content = contentNow(path);
+      return content === undefined ? [] : [[path, content]];
+    },
   );
   const refusals = refusalsOf({
-    base: filesAt(base, before),
-    head: new Map(now.map((path) => [path, textAsGitStoresIt(path)])),
+    base: before,
+    head: new Map(now),
     approvals: newApprovals(approvalsAt(base), approvalsOf(JSON.parse(readFileSync(APPROVALS, 'utf8')))),
     sha256Of,
   });
@@ -85,10 +110,10 @@ function main(): void {
     console.error(
       `${path}: ${what} since ${target}. The Maintainer approves this first; then ${APPROVALS} names path, sha256 "${sha256}" and approvedIn.`,
     );
-  if (before.length === 0)
+  if (before.size === 0)
     console.log(`acceptance lock: ${target} holds no Acceptance suite, so nothing is protected yet`);
   else if (refusals.length === 0)
-    console.log(`acceptance lock: ${before.length} files of ${target} are unchanged or approved`);
+    console.log(`acceptance lock: ${before.size} files of ${target} are unchanged or approved`);
   process.exitCode = refusals.length === 0 ? 0 : 1;
 }
 

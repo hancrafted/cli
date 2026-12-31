@@ -67,7 +67,7 @@ The cases of `host` have a form of their own, because `host` has no command. The
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
-The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new file, a removed `.fails` and a suite that moved as a whole to a new folder. It refuses every other change, also a new test in an existing file, so put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
+The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new case, a new shared project, a new test file, a new helper in `support/`, a `.fails` that is removed from a test file, and a suite that moved as a whole to a new `acceptance/` folder. It refuses every other change, also a new file in a case or a shared project that the target branch has, and a new test in an existing file. So put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
 
 A reviewer must check what the step cannot see:
 
