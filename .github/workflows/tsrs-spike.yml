@@ -7,14 +7,36 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: .nvmrc
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm install --prefix .cache/compilers --ignore-scripts --no-save --no-audit --no-fund typescript@7.1.2 tsrs@7.1.1
       - run: uptime && nproc && python3 .github/tsrs-spike.py
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.14
+      - run: npm run -s build:bin:linux-x64
+      - name: Compare cold static plans
+        shell: bash
+        run: |
+          dist/hancrafted-linux-x64 verify static
+          mv node_modules/.bin/tsc "$RUNNER_TEMP/original-tsc"
+          trap 'mv -f "$RUNNER_TEMP/original-tsc" node_modules/.bin/tsc' EXIT
+          for round in 1 2 3 4 5 6; do
+            order=(tsc tsrs)
+            if (( round % 2 == 0 )); then order=(tsrs tsc); fi
+            for tool in "${order[@]}"; do
+              ln -sfn "$PWD/.cache/compilers/node_modules/.bin/$tool" node_modules/.bin/tsc
+              node_modules/.bin/tsc --version
+              mv .cache/root.tsbuildinfo "$RUNNER_TEMP/prior.tsbuildinfo"
+              /usr/bin/time -f "static $round $tool %e seconds" dist/hancrafted-linux-x64 verify static
+              test -s .cache/root.tsbuildinfo
+            done
+          done
