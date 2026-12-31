@@ -1,0 +1,7 @@
+title: writes nothing while the list of the principles is too long for a subagent
+run: npm run -s gen:agents
+exit: 1
+setup: a new principle has a description of 10000 characters
+input:
+  projects:
+    - guide

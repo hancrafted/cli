@@ -1,0 +1,43 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 1,
+      "totalViolations": 1,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "agent-guide",
+            "ruleIntent": "The guide that every agent reads first, in every session. It is a foundation document, so the Maintainer's verification must be visible on it.",
+            "violations": [
+              {
+                "field": "verified",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "minItems": 1,
+                  "intent": "Which person verified the document, and when, as a list of `{ by, at }`. Add an entry only for a verification that the person gave."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

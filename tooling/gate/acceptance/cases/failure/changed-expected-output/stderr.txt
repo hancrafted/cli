@@ -1,0 +1,1 @@
+packages/pool/acceptance/cases/failure/full/stderr.txt: changed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "785665af20bdeffbbb2cbfaa3fe34911b79a21a4be312c2342b8a60637e203da" and approvedIn.

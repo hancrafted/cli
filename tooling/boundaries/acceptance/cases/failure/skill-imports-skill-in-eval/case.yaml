@@ -1,0 +1,8 @@
+title: refuses an import of another skill in a skill of the evals
+run: npm run -s lint -- --format unix
+exit: 1
+setup: the tools of this repository
+lines: in any order
+input:
+  projects:
+    - packages

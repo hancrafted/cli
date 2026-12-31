@@ -1,0 +1,5 @@
+title: asks for the skill cleanup when Claude Code works in a subfolder
+run: sh ../hooks.sh
+exit: 0
+setup: hooks.sh runs what Claude Code runs when the user sends a message
+in: docs

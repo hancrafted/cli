@@ -1,0 +1,115 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 3,
+      "totalViolations": 3,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [
+      {
+        "path": "docs/vision/information-architecture.md",
+        "modules": [
+          {
+            "module": "body-structure",
+            "ruleId": "vision",
+            "ruleIntent": "A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or breaks. Every agent reads the whole text in every session, so keep it short.",
+            "violations": [
+              {
+                "violation": "BODY_STRUCTURE__HEADING_MISSING",
+                "entry": [
+                  1
+                ],
+                "requirement": {
+                  "purpose": "heading",
+                  "level": 2,
+                  "allowed": [
+                    {
+                      "title": "Direction",
+                      "intent": "Where this is heading, in a few sentences."
+                    }
+                  ],
+                  "mayHold": [
+                    "prose"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/vision/product.md",
+        "modules": [
+          {
+            "module": "body-structure",
+            "ruleId": "vision",
+            "ruleIntent": "A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or breaks. Every agent reads the whole text in every session, so keep it short.",
+            "violations": [
+              {
+                "violation": "BODY_STRUCTURE__HEADING_MISSING",
+                "entry": [
+                  1
+                ],
+                "requirement": {
+                  "purpose": "heading",
+                  "level": 2,
+                  "allowed": [
+                    {
+                      "title": "Direction",
+                      "intent": "Where this is heading, in a few sentences."
+                    }
+                  ],
+                  "mayHold": [
+                    "prose"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/vision/software-architecture.md",
+        "modules": [
+          {
+            "module": "body-structure",
+            "ruleId": "vision",
+            "ruleIntent": "A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or breaks. Every agent reads the whole text in every session, so keep it short.",
+            "violations": [
+              {
+                "violation": "BODY_STRUCTURE__HEADING_MISSING",
+                "entry": [
+                  1
+                ],
+                "requirement": {
+                  "purpose": "heading",
+                  "level": 2,
+                  "allowed": [
+                    {
+                      "title": "Direction",
+                      "intent": "Where this is heading, in a few sentences."
+                    }
+                  ],
+                  "mayHold": [
+                    "prose"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

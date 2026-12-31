@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, linkSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPOSITORY } from '../../../acceptance/hancrafted.ts';
 import { addTools, withTools } from '../../../acceptance/repository.ts';
@@ -34,6 +34,10 @@ function addInstaller(project: string): void {
 const setups = {
   'the tools of this repository': addTools,
   'install.sh is the installer that the release publishes': addInstaller,
+  'install.sh is the installer, and a running program holds the old binary': (project: string): void => {
+    addInstaller(project);
+    linkSync(join(project, 'home/.local/bin/hancrafted'), join(project, 'running'));
+  },
   'the build left a binary for Linux on x64': withBinary({ magic: ELF, machine: X86_64 }),
   'the build left a binary for macOS': withBinary({ magic: MACH_O, machine: X86_64 }),
   'the build left a binary for Linux on arm64': withBinary({ magic: ELF, machine: ARM_64 }),

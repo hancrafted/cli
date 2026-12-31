@@ -1,8 +1,8 @@
-packages/adr/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/eval/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/init/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/markdown/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/slots/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/verify/src/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/adr/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/eval/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/init/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/markdown/src/packages/frontmatter-harness/lib/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/slots/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/verify/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
 
 6 problems

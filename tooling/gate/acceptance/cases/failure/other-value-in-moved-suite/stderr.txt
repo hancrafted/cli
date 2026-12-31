@@ -1,5 +1,11 @@
+packages/pool/acceptance/cases/failure/full/case.yaml: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
+packages/pool/acceptance/cases/failure/full/input/state.json: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
+packages/pool/acceptance/cases/failure/full/output/log.txt: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
+packages/pool/acceptance/cases/failure/full/stderr.txt: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
 packages/pool/acceptance/expected/linked.json: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
 packages/pool/acceptance/expected/pool.json: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
 packages/pool/acceptance/expected/twin.json: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
 packages/pool/acceptance/pool.test.ts: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
+packages/pool/acceptance/projects/small/files/pool.json: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
+packages/pool/acceptance/projects/small/files/pool.test.ts: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.
 packages/pool/acceptance/support/pool.ts: removed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "removed" and approvedIn.

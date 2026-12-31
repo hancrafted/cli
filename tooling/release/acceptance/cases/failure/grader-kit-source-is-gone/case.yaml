@@ -1,0 +1,12 @@
+title: fails when a source of the grader kit is gone
+run: 
+  - sh
+  - -c
+  - 'npm run -s gen:grader-kit:check 2> "$HOME/errors"; code=$?; grep "^Error: " "$HOME/errors" >&2; exit $code'
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - grader-kit
+  removes:
+    - packages/eval/evals/harness/verdict.ts

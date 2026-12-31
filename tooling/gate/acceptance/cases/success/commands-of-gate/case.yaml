@@ -1,0 +1,10 @@
+title: runs these commands for npm run gate
+run: 
+  - sh
+  - -c
+  - '{{node}}/npm run -s gate > "$HOME/report"'
+exit: 0
+setup: every tool writes down how it is called, and what each npm script runs
+input:
+  projects:
+    - plans

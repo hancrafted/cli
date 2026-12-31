@@ -1,0 +1,8 @@
+npm run -s install:browser
+npm run -s test:slow
+vitest run --maxWorkers={{any}} --reporter=default --reporter=json --outputFile.json={{any}}
+
+npm run install:browser
+  playwright install --with-deps chromium
+npm run test:slow
+  vitest run --config vitest.slow.config.ts

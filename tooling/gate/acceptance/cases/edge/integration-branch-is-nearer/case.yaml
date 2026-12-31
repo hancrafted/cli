@@ -1,0 +1,7 @@
+title: compares with the integration branch when main is further away
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch started from the integration branch
+input:
+  projects:
+    - pool

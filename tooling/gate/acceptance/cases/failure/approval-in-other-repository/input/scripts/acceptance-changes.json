@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/pool/acceptance/expected/pool.json",
+    "sha256": "2fa75c244df0c6aed96ca034537a9342c3c9e1d7236aeb4c42b793f8288d7825",
+    "approvedIn": "https://github.com/another/cli/issues/98"
+  }
+]

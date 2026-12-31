@@ -1,0 +1,1 @@
+boundary-violation:packages/markdown/src/packages/frontmatter-harness/zebra.ts:1:packages/markdown/src/packages/frontmatter-harness/zebra.ts -> packages/markdown/src/packages/body-structure-harness/index.ts (markdown:frontmatter -> markdown:body-structure)

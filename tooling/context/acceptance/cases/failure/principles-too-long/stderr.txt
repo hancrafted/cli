@@ -1,0 +1,1 @@
+docs/vision/principles.md: docs/vision/principles.md has 10197 characters, and Claude Code gives a subagent only a preview above 10000

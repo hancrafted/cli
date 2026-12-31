@@ -1,0 +1,7 @@
+title: refuses a new file in a shared project that approved cases use
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool

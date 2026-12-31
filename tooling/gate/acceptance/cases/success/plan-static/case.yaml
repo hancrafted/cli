@@ -1,6 +1,7 @@
 title: runs the checks of this repository in the plan static
 run: hancrafted verify static --dry-run
 exit: 0
+setup: every tool writes down how it is called
 input:
   projects:
-    - this repository
+    - plans

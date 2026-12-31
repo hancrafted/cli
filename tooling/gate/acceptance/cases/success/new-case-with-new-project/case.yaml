@@ -1,0 +1,7 @@
+title: accepts a new case in a new group that uses a new shared project
+run: npm run -s check:acceptance-lock
+exit: 0
+setup: the branch is committed
+input:
+  projects:
+    - pool

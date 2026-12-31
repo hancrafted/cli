@@ -1,0 +1,8 @@
+archgate check --output console
+npm run -s adr:sync-check
+npm run -s check:docs
+npm run -s format:check
+npm run -s gen:fallowrc:check
+npm run -s lint
+tsc --noEmit
+vitest run --changed --maxWorkers={{any}} --reporter=default --reporter=json --outputFile.json={{any}}

@@ -1,0 +1,10 @@
+title: runs these commands in the plan push
+run: 
+  - sh
+  - -c
+  - 'node packages/cli/src/main.ts verify push > "$HOME/report"'
+exit: 0
+setup: every tool writes down how it is called
+input:
+  projects:
+    - plans

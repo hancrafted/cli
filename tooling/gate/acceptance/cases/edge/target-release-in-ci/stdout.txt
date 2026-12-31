@@ -1,1 +1,1 @@
-acceptance lock: 7 files of refs/remotes/origin/release are unchanged or approved
+acceptance lock: 14 files of refs/remotes/origin/release are unchanged or approved

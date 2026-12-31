@@ -1,0 +1,21 @@
+U5D_RUNS=1 sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli
+archgate check --base refs/hancrafted/no-base --output console
+fallow dead-code
+node scripts/eval-strip/eval-strip.mjs check
+npm run -s adr:sync-check
+npm run -s boundaries
+npm run -s build:bin
+npm run -s check:acceptance-lock
+npm run -s check:docs
+npm run -s check:skills
+npm run -s format:check
+npm run -s gen:embedded:check
+npm run -s gen:fallowrc:check
+npm run -s gen:grader-kit:check
+npm run -s knip
+npm run -s lint
+npm run -s smoke:bin
+npm run -s test:acceptance
+tsc --noEmit
+vitest run --config vitest.slow.config.ts --passWithNoTests --maxWorkers={{any}}
+vitest run --maxWorkers={{any}} --reporter=default --reporter=json --outputFile.json={{any}}

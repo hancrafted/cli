@@ -6,4 +6,4 @@ input:
   projects:
     - documents
   removes:
-    - docs/index.md
+    - docs

@@ -1,0 +1,7 @@
+title: names each vision that does not say its direction
+run: npm run -s check:docs
+exit: 1
+setup: no vision says its direction
+input:
+  projects:
+    - this repository

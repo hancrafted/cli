@@ -1,3 +1,4 @@
+import { writeFiles } from '../../../acceptance/hancrafted.ts';
 import { addTools, editText, withHooksOf, withTools } from '../../../acceptance/repository.ts';
 
 const VISION = 'docs/vision/product.md';
@@ -14,6 +15,14 @@ const withGuideOf = (bytes: number) =>
 
 const setups = {
   'the tools of this repository': addTools,
+  'GitHub Copilot gives no subagent the product vision': withTools((project) =>
+    editText(project, '.github/hooks/subagent-context.json', (text) => text.replace(' product ', ' ')),
+  ),
+  'a new principle has a description of 10000 characters': withTools((project) =>
+    writeFiles(project, {
+      'skills/principles/principle-zebra/SKILL.md': `---\nname: principle-zebra\ndescription: ${'z'.repeat(10_000)}\n---\n`,
+    }),
+  ),
   'the product vision has 10000 characters': withVisionOf(10_000),
   'the product vision has 10001 characters': withVisionOf(10_001),
   'the guide has 23999 bytes': withGuideOf(23_999),

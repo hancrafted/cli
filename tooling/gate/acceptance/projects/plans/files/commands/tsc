@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "tsc $*" >> .git/commands

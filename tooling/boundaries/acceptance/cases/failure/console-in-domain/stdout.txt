@@ -1,0 +1,3 @@
+packages/slots/src/lib/deep/zebra.ts:1:34: Unexpected use of 'console'. Write through Io [Error/eslint(no-restricted-globals)]
+
+1 problem

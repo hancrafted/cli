@@ -1,0 +1,1 @@
+AGENTS.md: .github/hooks/subagent-context.json gives a subagent information-architecture, principles, software-architecture, and docs/vision/ holds information-architecture, principles, product, software-architecture

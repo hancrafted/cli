@@ -1,0 +1,1 @@
+packages/pool/acceptance/cases/failure/full/output/more.txt: added since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "0bd7226ea868984d97d517ccc35c0bc9a04d93e81c5a25b6c8eaded088626944" and approvedIn.

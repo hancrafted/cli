@@ -1,5 +1,8 @@
 title: 'accepts skills, principles and playbooks that follow the rules'
-run: npm run -s check:skills
+run: 
+  - sh
+  - -c
+  - npm run -s check:skills > .git/answers
 exit: 0
 setup: the tools and the command hancrafted
 input:

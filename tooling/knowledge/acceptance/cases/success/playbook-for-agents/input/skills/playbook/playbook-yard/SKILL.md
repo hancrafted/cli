@@ -18,7 +18,7 @@ Counts the animals of a herd.
 
 ## Human gates
 
-- Before the count: it cannot be undone, so wait for a yes.
+- Before the count: ask which herd to count.
 
 ## Count
 

@@ -11,6 +11,6 @@
 <!-- skill-glossaries:start -->
 
 - [Drive words](skills/drive/GLOSSARY.md) - Words of the skill drive.
-- [Zebra skill words](skills/zebra/GLOSSARY.md) - Opens the zebra.
+- [Zebra skill words](skills/playbook/playbook-zebra/GLOSSARY.md) - Opens the zebra.
 
 <!-- skill-glossaries:end -->

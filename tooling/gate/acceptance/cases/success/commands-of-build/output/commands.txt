@@ -1,0 +1,32 @@
+npm run -s build:bin
+npm run -s build:bin:linux-x64
+npm run -s check:linux-asset
+npm run -s check:locale-parity
+npm run -s check:templates
+npm run -s parity:init
+npm run -s smoke:adopter
+npm run -s smoke:bin
+npm run -s smoke:update
+npm run -s test:acceptance
+sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli dist/hancrafted
+
+npm run build:bin
+  bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted && node scripts/sign-binary.ts dist/hancrafted
+npm run build:bin:linux-x64
+  bun build --compile --target=bun-linux-x64 packages/cli/src/main.ts --outfile dist/hancrafted-linux-x64
+npm run check:linux-asset
+  node scripts/linux-asset-check.ts
+npm run check:locale-parity
+  node scripts/locale-parity.ts
+npm run check:templates
+  node scripts/template-fixed-point.ts
+npm run parity:init
+  node scripts/parity-init.ts
+npm run smoke:adopter
+  node scripts/adopter-eval.ts
+npm run smoke:bin
+  node scripts/binary-smoke.ts
+npm run smoke:update
+  node scripts/update-e2e.ts
+npm run test:acceptance
+  vitest run --config vitest.acceptance.config.ts

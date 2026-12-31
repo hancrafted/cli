@@ -2,7 +2,9 @@ AGENTS.md: dead link gone.md
 README.md: dead link gone.md
 .archgate/index.md: dead link gone.md
 docs/index.md: dead link gone.md
+docs/product/index.md: dead link gone.md
 packages/pool/docs/index.md: dead link gone.md
+packages/pool/docs/product/index.md: dead link gone.md
 GLOSSARY.md: dead link gone.md
 packages/pool/GLOSSARY.md: dead link gone.md
 packages/pool/README.md: dead link gone.md

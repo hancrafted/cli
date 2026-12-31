@@ -1,0 +1,1 @@
+packages/pool/acceptance/projects/small/files/pool.test.ts: changed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "3c0e4610218dbd282ee2b069e30122f88a5427a052a6f4c5adb7c6893b2e303e" and approvedIn.

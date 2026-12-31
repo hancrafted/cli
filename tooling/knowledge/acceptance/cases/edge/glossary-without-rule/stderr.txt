@@ -1,2 +1,3 @@
 markdown-harness.config.yaml: the glossary rule does not list packages/zebra/
+markdown-harness.config.yaml: the glossary rule does not list skills/playbook/playbook-zebra/
 markdown-harness.config.yaml: the glossary rule does not list skills/zebra/

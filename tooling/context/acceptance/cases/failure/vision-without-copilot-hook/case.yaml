@@ -1,0 +1,7 @@
+title: writes nothing while the start hook of GitHub Copilot leaves out a vision
+run: npm run -s gen:agents
+exit: 1
+setup: GitHub Copilot gives no subagent the product vision
+input:
+  projects:
+    - guide

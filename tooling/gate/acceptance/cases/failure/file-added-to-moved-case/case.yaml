@@ -1,0 +1,9 @@
+title: refuses a new file in an approved case that moves with its suite
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  removes:
+    - packages/pool/acceptance
