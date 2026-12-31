@@ -125,7 +125,8 @@ describe('edge cases', () => {
   describe('USAGE', () => {
     it('names every plan and mutation', () => {
       // ARRANGE
-      const expected = 'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|acceptance|mutation]';
+      const expected =
+        'usage: hancrafted verify [quick|commit|all|push|static|unit|slow|nightly|build|acceptance|mutation]';
       // ACT
       const actual = USAGE;
       // ASSERT

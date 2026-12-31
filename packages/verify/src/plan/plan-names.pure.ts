@@ -5,6 +5,7 @@ export const PLAN_NAMES = [
   'push',
   'static',
   'unit',
+  'slow',
   'nightly',
   'build',
   'acceptance',

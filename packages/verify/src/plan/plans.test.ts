@@ -93,11 +93,11 @@ describe('success cases', () => {
     it('is a warning in the plans a developer runs and a failure in the CI plans', () => {
       // ARRANGE
       const local = ['quick', 'commit', 'all', 'push'] as const;
-      const continuousIntegration = ['static', 'unit', 'nightly', 'build', 'acceptance'] as const;
+      const continuousIntegration = ['static', 'unit', 'slow', 'nightly', 'build', 'acceptance'] as const;
       // ACT
       const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.audience);
       // ASSERT
-      expect(actual).toEqual(['developer', 'developer', 'developer', 'developer', 'ci', 'ci', 'ci', 'ci', 'ci']);
+      expect(actual).toEqual(['developer', 'developer', 'developer', 'developer', 'ci', 'ci', 'ci', 'ci', 'ci', 'ci']);
     });
   });
 

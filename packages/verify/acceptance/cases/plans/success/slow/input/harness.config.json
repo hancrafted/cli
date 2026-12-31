@@ -1,0 +1,14 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "slow",
+      "command": "sh",
+      "args": ["-c", "echo checked >> slow.txt"],
+      "plans": ["slow"]
+    }
+  ]
+}
