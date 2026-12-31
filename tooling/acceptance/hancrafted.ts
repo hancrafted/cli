@@ -12,7 +12,7 @@ export const MARKDOWN_CONFIG_FILE = 'markdown-harness.config.yaml';
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
 const NO_BACKGROUND_WORK = '[gc]\n\tauto = 0\n[maintenance]\n\tauto = false\n';
-const PASSED_ON = /^(?:PATH|TMPDIR|TEMP|TMP|SHELL|USER|LOGNAME|TERM|SYSTEMROOT|COMSPEC|PATHEXT)$/i;
+const PASSED_ON = /^(?:PATH|TMPDIR|TEMP|TMP|SHELL|USER|LOGNAME|SYSTEMROOT|COMSPEC|PATHEXT)$/i;
 
 export type Variables = Readonly<Record<string, string>>;
 

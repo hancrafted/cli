@@ -52,7 +52,7 @@ require_scratch() {
 
 isolated() {
   local passed=() name
-  for name in PATH TMPDIR TEMP TMP SHELL USER LOGNAME TERM LANG LC_ALL; do
+  for name in PATH TMPDIR TEMP TMP SHELL USER LOGNAME LANG LC_ALL; do
     [[ -n ${!name:-} ]] && passed+=("$name=${!name}")
   done
   env -i "${passed[@]}" \
