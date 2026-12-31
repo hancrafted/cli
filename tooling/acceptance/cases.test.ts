@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answerOf, type Case, prepare } from './cases.ts';
-import { temporaryFolder, writeFiles } from './hancrafted.ts';
+import { git, temporaryFolder, writeFiles } from './hancrafted.ts';
 
 const INPUT = {
   'input/place.txt': 'in {{project}} with {{node}} and {{PATH}}\n',
@@ -67,5 +67,17 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(answer.files).toEqual({ ...prepared.expected.files, 'surprise.txt': 'surprise\n' });
+  });
+
+  it('keeps Git from tidying a project in the background, while a test copies it', () => {
+    // ARRANGE
+    const project = temporaryFolder();
+    git(project, 'init');
+
+    // ACT
+    const settings = ['gc.auto', 'maintenance.auto'].map((name) => git(project, 'config', '--get', name));
+
+    // ASSERT
+    expect(settings).toEqual(['0', 'false']);
   });
 });

@@ -11,6 +11,7 @@ export const MARKDOWN_CONFIG_FILE = 'markdown-harness.config.yaml';
 
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
+const NO_BACKGROUND_WORK = '[gc]\n\tauto = 0\n[maintenance]\n\tauto = false\n';
 const PASSED_ON = /^(?:PATH|TMPDIR|TEMP|TMP|SHELL|USER|LOGNAME|TERM|SYSTEMROOT|COMSPEC|PATHEXT)$/i;
 
 export type Variables = Readonly<Record<string, string>>;
@@ -40,6 +41,8 @@ export function temporaryFolder(): string {
 
 export function isolatedEnvironment(extra: Variables = {}): Record<string, string | undefined> {
   const home = temporaryFolder();
+  const gitSettings = join(home, '.gitconfig');
+  writeFileSync(gitSettings, NO_BACKGROUND_WORK);
   const inherited = Object.entries(process.env).filter(([name]) => PASSED_ON.test(name));
   return {
     ...Object.fromEntries(inherited),
@@ -48,7 +51,7 @@ export function isolatedEnvironment(extra: Variables = {}): Record<string, strin
     XDG_CONFIG_HOME: join(home, '.config'),
     XDG_CACHE_HOME: join(home, '.cache'),
     HANCRAFTED_STATE_DIRECTORY: join(home, 'state'),
-    GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
+    GIT_CONFIG_GLOBAL: gitSettings,
     GIT_CONFIG_NOSYSTEM: '1',
     ...extra,
   };
