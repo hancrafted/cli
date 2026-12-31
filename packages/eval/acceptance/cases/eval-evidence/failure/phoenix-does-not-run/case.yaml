@@ -1,6 +1,6 @@
 # The command is the one of evals/README.md. Today the message names evals/harness/phoenix/phoenix.sh, which only this repository has.
 title: names a command that starts Phoenix in any project
-run: hancrafted eval export greeter
+run: hancrafted evals export greeter
 exit: 3
 setup: the suite is evals/skills/greeter, Phoenix does not run
 input:

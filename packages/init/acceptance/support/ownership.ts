@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Setup, Support } from '../../../../tooling/acceptance/cases.ts';
 import { REPOSITORY, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 import { type Tree, treeOf } from '../../../../tooling/acceptance/layers.ts';
+import { withConfigSummary } from './config-summary.ts';
 import { support as shared } from './setups.ts';
 import { standIns } from './stand-ins.ts';
 import { editConfig, editJson, runAndCommit, SET_UP, setupNamed, setUpProject } from './steps.ts';
@@ -82,11 +83,11 @@ const setups: Readonly<Record<string, Setup>> = {
   },
 };
 
-export const ownershipSupport: Support = {
+export const ownershipSupport: Support = withConfigSummary({
   setups,
   observe: (project) => ({
     ...shared.observe?.(project),
     'observed/own-files-recorded-as-written.txt': ownFilesRecordedAsWritten(project),
     'observed/parts-recorded-as-kept.txt': keptParts(project),
   }),
-};
+});

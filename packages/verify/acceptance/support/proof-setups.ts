@@ -1,35 +1,46 @@
 import { chmodSync, existsSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { type Setup, type Support, SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
-import { commandLine, runHancrafted, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
+import { commandLine, runHancrafted, temporaryFolder, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 import type { Tree } from '../../../../tooling/acceptance/layers.ts';
 import { addRemote, gitIn, installHook, observe, take, words } from './repository.ts';
 import { support as shared } from './setups.ts';
 
+const CONFIG = 'hancrafted.config.yaml';
 const HOOK = '.git/hooks/pre-push';
 const HOOK_OUTPUT = '.git/output-of-the-pre-push-hook.txt';
 const CHECKS = '.git/checks-that-ran.txt';
 const PASS_STAMP = '.git/hancrafted/push-stamp.json';
-const CHECKS_TO_NAME = [
-  'archgate',
-  'fallow',
-  'knip',
-  'markdown-harness',
-  'mutation',
-  'oxfmt',
-  'oxlint',
-  'vitest',
-  'typecheck',
-];
+const CHECKS_TO_NAME = ['archgate', 'fallow', 'knip', 'markdown', 'mutation', 'oxfmt', 'oxlint', 'vitest', 'typecheck'];
 
 const branchTopic: Setup = (project) => shared.setups?.['branch topic']?.(project);
 
+const shellCommand = (...args: readonly string[]): string =>
+  commandLine(...args)
+    .flat()
+    .map((word) => `'${word}'`)
+    .join(' ');
+
 function withQuietPushHook(project: string): void {
   addRemote(project);
-  const [program, args] = commandLine('verify', 'push', '--from-hook');
-  const command = [program, ...args].map((word) => `'${word}'`).join(' ');
+  const command = shellCommand('verify', 'push', '--from-hook');
   writeFiles(project, { [HOOK]: `#!/bin/sh\nexec ${command} > '${join(project, HOOK_OUTPUT)}' 2>&1\n` });
   chmodSync(join(project, HOOK), 0o755);
+}
+
+const companyConfig = (testBudgetMilliseconds: number): string =>
+  `project:\n  documentFiles: [docs/**/*.md]\nverify:\n  testBudgetMilliseconds: ${testBudgetMilliseconds}\n`;
+
+function changeParentAfterVerifyPush(project: string): void {
+  const company = temporaryFolder();
+  writeFiles(company, { [CONFIG]: companyConfig(3000) });
+  writeFiles(project, { [CONFIG]: `extends: ${relative(project, join(company, CONFIG))}\n` });
+  branchTopic(project);
+  withQuietPushHook(project);
+  const { status, stderr } = runHancrafted(['verify', 'push'], { cwd: project, env: { PATH: SYSTEM_TOOLS } });
+  if (status !== 0) throw new Error(`verify push exited ${status}: ${stderr}`);
+  rmSync(join(project, CHECKS), { force: true });
+  writeFiles(company, { [CONFIG]: companyConfig(4000) });
 }
 
 const setups: Readonly<Record<string, Setup>> = {
@@ -49,6 +60,7 @@ const setups: Readonly<Record<string, Setup>> = {
     rmSync(join(project, CHECKS), { force: true });
     if (!take(project, 'after/edit')) throw new Error('the case installs no tool in then/after/edit');
   },
+  'verify push passed by hand, then a parent config outside the repository changed': changeParentAfterVerifyPush,
   'branch topic': branchTopic,
 };
 
@@ -72,4 +84,8 @@ function observeRefusal(project: string): Tree {
   return { ...others, 'observed/checks-named-in-the-refusal.txt': `${named.join('\n')}\n` };
 }
 
-export const proofSupport: Support = { setups, observe: observeRefusal, words };
+export const proofSupport: Support = {
+  setups,
+  observe: observeRefusal,
+  words: (project) => ({ ...words(project), hancrafted: shellCommand() }),
+};

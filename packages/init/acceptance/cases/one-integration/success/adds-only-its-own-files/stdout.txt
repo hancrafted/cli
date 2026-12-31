@@ -1,6 +1,5 @@
 Planned changes:
-write  harness.config.json (unless it exists)
-write  markdown-harness.config.yaml (unless it exists)
+write  hancrafted.config.yaml (unless it exists)
 merge  package.json scripts: check:docs
 The git hooks and npm scripts run `hancrafted` from your PATH. {{any}}
 Done. Review the changes and commit when ready.

@@ -1,0 +1,7 @@
+title: records a pack in adr.packs and keeps the comment and the zone that are called packs too
+run: hancrafted adr sync --pack hmod
+exit: 0
+input:
+  projects: [synced]
+output:
+  projects: [hmod]

@@ -1,5 +1,0 @@
-{
-  "baseBranch": "main",
-  "docsGlobs": ["docs/**/*.md"],
-  "integrations": ["archgate"]
-}

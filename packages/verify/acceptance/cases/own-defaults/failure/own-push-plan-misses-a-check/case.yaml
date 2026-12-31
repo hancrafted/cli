@@ -1,0 +1,8 @@
+# lint is still in the plan push, but the pre-push hook does not run that plan.
+title: refuses a config whose pre-push hook runs a plan without the check of a chosen integration
+run: hancrafted verify push
+exit: 2
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

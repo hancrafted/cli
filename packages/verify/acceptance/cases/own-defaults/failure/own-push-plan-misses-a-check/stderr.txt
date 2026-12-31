@@ -1,0 +1,1 @@
+✖ verify push: hancrafted.config.yaml{{any}}oxlint{{any}}gate{{any}}

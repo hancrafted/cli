@@ -1,6 +1,6 @@
 # Today the command prints "no CLI call" and calls the judge.
 title: says that a regrade calls the judge
-run: hancrafted eval greeter --regrade
+run: hancrafted evals greeter --regrade
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

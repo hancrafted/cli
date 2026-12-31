@@ -5,7 +5,7 @@ import { support } from './support/setups.ts';
 const cases = (block: Block) => casesOf('packages/eval/acceptance', block, 'exit-codes');
 
 describe('success cases', () => {
-  it.each(cases('success'))('$title', (testCase) => {
+  it.fails.each(cases('success'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, support);
 

@@ -1,6 +1,6 @@
 # The suite is greeter and the provider names the skill farewell. Today the command warns about greeter.
 title: does not warn about an uncommitted edit of a skill that no provider names
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted
 input:

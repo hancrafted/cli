@@ -5,10 +5,11 @@ init --yes installs every integration below with no questions, into the project 
   oxlint — type-aware linting
   oxfmt — formatting with import sorting
   vitest — testing
+  typecheck — {{any}}
   knip — unused files, deps & exports
   fallow — dependency graph & module boundaries
   mutation — mutation testing (advisory at pre-push, hard gate nightly)
-  markdown-harness — frontmatter governance for agent-maintained docs
+  markdown — frontmatter governance for agent-maintained docs
   agent docs — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels
   verify — local CI plans (quick, commit, all, push) run by the hancrafted binary
   claude settings — archgate agent and plugin, unattended allowlist, .env read deny
@@ -18,13 +19,13 @@ init --yes installs every integration below with no questions, into the project 
   nightly — slow lane, test budget and mutation gate on a schedule, an issue on failure (GitHub Actions)
   trivy — security workflow: dependency, config and secret scan on pull requests and weekly (GitHub Actions)
   dependabot — weekly pull requests that bump the GitHub Actions pins
-  eval — promptfoo skill evals, the grader kit and an example suite
-  eval-manual — live skill evals, started by hand from the Actions tab, never on push (GitHub Actions)
+  evals — promptfoo skill evals, the grader kit and an example suite
+  evals-manual — live skill evals, started by hand from the Actions tab, never on push (GitHub Actions)
 
 ADR packs
-  init --yes installs the core ADR pack only and writes "adrPacks": [] to harness.config.json.
-  An optional pack (hmod or evl) is chosen afterwards with hancrafted adr sync --pack <id>. That records it under "adrPacks" in
-  harness.config.json, and every later hancrafted adr sync keeps the packs that list names.
+  init --yes installs the core ADR pack only and writes "adr.packs": [] to hancrafted.config.yaml.
+  An optional pack (hmod or evl) is chosen afterwards with hancrafted adr sync --pack <id>. That records it under "adr.packs" in
+  hancrafted.config.yaml, and every later hancrafted adr sync keeps the packs that list names.
   hancrafted adr packs list shows every pack and its ADRs.
 
 --dry-run prints the plan and writes nothing. init render <out-dir> renders the harness into a folder.

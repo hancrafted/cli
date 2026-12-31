@@ -1,5 +1,5 @@
 title: ends with 2 when EVALS_JUDGE_AGENT names no judge
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 2
 setup: the suite is evals/skills/greeter, all is committed
 env:

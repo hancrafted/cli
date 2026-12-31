@@ -5,6 +5,6 @@ exit: 0
 setup: verify push ran by hand, then the missing tool was installed
 input:
   projects: [project]
-  removes: [node_modules/.bin/archgate]
+  removes: [harness.config.json, node_modules/.bin/archgate]
   copies:
     then/after/edit/node_modules/.bin/archgate: packages/verify/acceptance/support/tools/archgate.sh

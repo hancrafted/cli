@@ -1,0 +1,3 @@
+✔ lint ({{any}}s)
+✔ verify:gate: PASS
+✔ pass stamp written for {{any}}

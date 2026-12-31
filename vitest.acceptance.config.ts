@@ -32,6 +32,10 @@ export default defineConfig({
     env: { TERM: 'dumb' },
     testTimeout: Math.round(120_000 * timeoutScale),
     hookTimeout: Math.round(10_000 * timeoutScale),
-    setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+    setupFiles: [
+      resolve('vitest.setup.ts'),
+      resolve('packages/eval/evals/harness/strip-git-env.setup.ts'),
+      resolve('tooling/acceptance/crashed-gap-tests.setup.ts'),
+    ],
   },
 });

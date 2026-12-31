@@ -1,5 +1,5 @@
 title: ends with 2 when --ref names no commit
-run: hancrafted eval greeter --ref no-such-branch
+run: hancrafted evals greeter --ref no-such-branch
 exit: 2
 setup: the suite is evals/skills/greeter, all is committed
 input:

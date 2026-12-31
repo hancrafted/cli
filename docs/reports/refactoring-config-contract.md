@@ -2,14 +2,20 @@
 title: The contract of the new project config
 description: The keys, types, defaults and rules of `hancrafted.config.yaml`, and where each key of today goes. Open it before you write code or a case that reads the new config.
 type: report
-date: 2026-12-31
+date: 2027-01-01
 ---
 
 # The contract of the new project config
 
 `hancrafted.config.yaml` replaces `harness.config.json` and `markdown-harness.config.yaml` during the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved this contract on 31 December 2026. No code reads it yet. The gap tests in the Acceptance suites are written against it.
 
-One change since then is a proposal: `adr.exemptions` leaves the list of nestable keys. It is point 6 in [the proposed ADR texts](refactoring-adr-texts.md).
+The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) changed these keys on 1 January 2027. [The proposed ADR texts](refactoring-adr-texts.md) give the reasons:
+
+- `verify.gitHooks` is a map from a hook to its plan. `false` drops a hook. The hooks must be installed only when the project chose `husky` or sets this key.
+- `safety.allowUnlimitedShell` and `runs.keep` are new.
+- `typecheck` is a new integration.
+- `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
+- `project.documentFolders` stays for `hancrafted markdown check`. Its default is now empty, so that no project fails before it names a folder.
 
 ## Rules that a type cannot state
 
@@ -21,21 +27,23 @@ One change since then is a proposal: `adr.exemptions` leaves the list of nestabl
 6. When several entries of `indexes.folders` match a folder, the nearest config wins, then an exact path beats a pattern. Two patterns with different settings for one folder are refused. A pattern skips folders without the index file; an exact path without it fails.
 7. A named `--config` is used alone, with its `extends`. The run ignores nested configs and writes no pass stamp, so a lax config cannot approve a push.
 8. Only `succeeded` and `helpShown` may be 0. A broken config uses the default exit codes.
-9. Every chosen integration with a check needs a step in the plan `push`. Otherwise the config is refused.
-10. ADR rules read the root file directly, so they see written values and no shipped defaults.
+9. Every chosen integration with a check needs a step in the plan that `verify.gitHooks` names for `pre-push`, and in the plan `push` when that hook is `false`. Otherwise the config is refused.
+10. An agent can never change a key of `safety`, also with `protectConfig: false`.
+11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
 
 ## Where each key of today goes
 
 | Today | New |
 | --- | --- |
 | `baseBranch` | `project.baseBranch` |
-| `sourceGlobs`, `docsGlobs`, `jsdocGlobs` | `project.sourceFiles`, `project.documentFiles`, `project.publicApiFiles` |
-| `packageGlob`, `docsFolders` | `project.packageFolders`, `project.documentFolders` |
-| `zoneGlobs`: `globs`, `allow`, `gate` | `project.zones`: `files`, `mayImport`, `mayUseNode` |
+| `docsGlobs`, `docsFolders` | `project.documentFiles`, `project.documentFolders` |
+| `sourceGlobs`, `jsdocGlobs`, `packageGlob` | gone; settings of the hancrafted plugin in `.oxlintrc.json` |
+| `zoneGlobs`: `globs`, `allow`, `gate`, `pure` | `project.zones`: `files`, `mayImport`, `mayUseNode`, `pure` |
 | `adrPacks` | `adr.packs` |
-| `adrExemptions`, `adrExemptionUnits` | `adr.exemptions`, one entry with `files`, `reason`, `removedBy` |
+| `adrExemptions`, `adrExemptionUnits` | gone; an override in `.oxlintrc.json` with its reason and a ticket |
 | `integrations`, `oxlintRules`, `ciBinary` | `init.integrations`, `init.lintRules`, `init.ciBinary` |
-| `hooks`, `huskyHooks` | `verify.gitHooks`; `init` installs them when `husky` is chosen |
+| the integrations `markdown-harness`, `eval`, `eval-manual` | `markdown`, `evals`, `evals-manual` |
+| `hooks`, `huskyHooks` | `verify.gitHooks`, a map from hook to plan; `init` installs them when `husky` is chosen |
 | `testBudgetMilliseconds` | `verify.testBudgetMilliseconds` |
 | `buildScript`, `buildGlobs` | `verify.build.script`, `verify.build.inputFiles` |
 | `mutationMinScore`, `mutationTimeBudgetSeconds` | `verify.mutation.minScorePercent`, `verify.mutation.timeBudgetSeconds` |
@@ -105,7 +113,7 @@ nested:
 
   # The keys that a nested config may set. Any other key there is refused with its file and line.
   # default: exactly these five.
-  # options: also markdown.fieldRoles, verify.testBudgetMilliseconds, adr.exemptions
+  # options: also markdown.fieldRoles, verify.testBudgetMilliseconds
   # never:   every other key, because it describes the whole project or keeps a check strict.
   allowedKeys:
     - markdown.frontmatter
@@ -138,19 +146,10 @@ project:
   # default: the default branch of origin, then git's init.defaultBranch, then main
   baseBranch: main
 
-  # The code that the ADR rules check. default: []
-  sourceFiles: ['packages/*/src/**/*.ts', 'tooling/*/src/**/*.ts']
-
   # A commit that touches only these files skips the code checks. default: []
   documentFiles: ['*.md', 'docs/**/*.md', 'packages/*/docs/**/*.md']
 
-  # Files whose exports may carry API comments (HCODE-003 comments). default: []
-  publicApiFiles: ['packages/sdk/src/index.ts']
-
-  # Folders that count as one package for the module rules; `*` is one folder name. default: []
-  packageFolders: ['packages/*/src/']
-
-  # Where documents live. The ADR rules for documents (HDOC) check these folders. default: ['docs/']
+  # Where documents live. `markdown check` fails for a folder in here with a document that no rule governs. default: []
   documentFolders: ['docs/', 'packages/*/docs/']
 
   # Which part may import which. The first zone that matches a file wins.
@@ -161,11 +160,12 @@ project:
       files: ['packages/adapters/src/**']
       mayImport: [contracts]
       mayUseNode: true # default: false. Only such a zone may import Node builtins.
+      # pure: true # default: false. No file here may import a module with effects. A `*.pure.ts` file never may.
     checkout: { files: ['packages/checkout/src/**'], mayImport: [contracts] }
 
 # ---------------------------------------------------------------------------------------------------------------------
 # safety: layers that protect the machine and the checks. NEW
-# All three show their default. A person can change them; `protectConfig` keeps an agent from doing so.
+# The first three show their default. Only a person can change this section, also with `protectConfig: false`.
 # Every run records which layers were off.
 # ---------------------------------------------------------------------------------------------------------------------
 safety:
@@ -173,20 +173,25 @@ safety:
   protectConfig: true # an agent may not edit this file, nested configs or hook files
   trackerWrites: false # true: agents may create and change tickets
 
+  # Agent harnesses that may run although nothing limits their shell. Without an entry, such a run is refused. default: []
+  # allowUnlimitedShell: [codex]
+
 # ---------------------------------------------------------------------------------------------------------------------
 # runs: the record of each run: rights, outcome, tokens, duration. Never a prompt or a reply. NEW
 # Recording cannot be switched off (PV-03 observe-every-run).
 # ---------------------------------------------------------------------------------------------------------------------
 runs:
   folder: .hancrafted/runs/ # default. Ignored by git.
+  keep: 1000 # default. The newest records that stay.
 
 # ---------------------------------------------------------------------------------------------------------------------
 # init: what `hancrafted init` and `hancrafted update` install and keep current.
 # ---------------------------------------------------------------------------------------------------------------------
 init:
   # Every check in this list must run before a push, and a missing tool fails the push. default: []
-  # To drop a check, remove its integration here.
-  # options: also knip, mutation, agent-docs, claude-settings, skills, nightly, trivy, dependabot, evals-manual
+  # A check that is not in this list still runs when its tool is there, and is skipped when not.
+  # To drop a check that is there, change its step in verify.steps.
+  # options: also typecheck, knip, mutation, agent-docs, claude-settings, skills, nightly, trivy, dependabot, evals-manual
   integrations: [archgate, oxlint, oxfmt, vitest, fallow, markdown, verify, husky, github-ci, evals]
 
   # Size limits that oxlint enforces. default: all five
@@ -199,8 +204,14 @@ init:
 # verify: the gate.
 # ---------------------------------------------------------------------------------------------------------------------
 verify:
-  # Hooks that must exist, or the gate fails. default: [pre-commit, pre-push]
-  gitHooks: [pre-commit, pre-push]
+  # The plan that each hook runs. These are the defaults. The gate fails without an installed hook only when the
+  # project chose husky or sets this key.
+  # options: any plan, also one of your own. false: no such hook.
+  # The hook file always stays the same. It says which hook it is, and verify looks up the plan here.
+  # Every chosen integration needs its check in the plan of pre-push.
+  gitHooks:
+    pre-commit: commit
+    pre-push: push
 
   # The longest time for one fast test. CI fails above it, a local run warns. default: 3000
   testBudgetMilliseconds: 3000
@@ -338,13 +349,6 @@ adr:
   # options: the names that `hancrafted adr packs list` prints
   packs: [hmod, evl]
 
-  # Files that one ADR does not check. Each exemption says why, and what ends it. default: {}
-  exemptions:
-    HCODE-003:
-      files: ['packages/legacy/src/**']
-      reason: Generated by a tool that writes comments.
-      removedBy: https://github.com/example/shop/issues/42
-
 # ---------------------------------------------------------------------------------------------------------------------
 # evals: where eval suites are. Agent, judge and variables stay in the promptfooconfig.yaml of a suite, because an
 # ejected suite must run without this file.
@@ -391,7 +395,6 @@ export interface NestedConfig {
   markdown?: MarkdownConfig;
   evals?: EvalsConfig;
   verify?: Pick<VerifyConfig, 'testBudgetMilliseconds'>;
-  adr?: Pick<AdrConfig, 'exemptions'>;
 }
 
 export interface UserConfig {
@@ -405,8 +408,7 @@ export type NestableKey =
   | 'markdown.fieldRoles'
   | 'evals.suiteFolders'
   | 'evals.sharedFolder'
-  | 'verify.testBudgetMilliseconds'
-  | 'adr.exemptions';
+  | 'verify.testBudgetMilliseconds';
 
 export interface NestedSettings {
   folders?: readonly FolderPattern[];
@@ -426,10 +428,7 @@ export interface ExitCodes {
 
 export interface ProjectConfig {
   baseBranch?: string;
-  sourceFiles?: readonly FilePattern[];
   documentFiles?: readonly FilePattern[];
-  publicApiFiles?: readonly FilePattern[];
-  packageFolders?: readonly FolderPattern[];
   documentFolders?: readonly FolderPattern[];
   zones?: Readonly<Record<string, Zone>>;
 }
@@ -438,16 +437,21 @@ export interface Zone {
   files: readonly FilePattern[];
   mayImport: readonly string[];
   mayUseNode?: boolean;
+  pure?: boolean;
 }
 
 export interface SafetyConfig {
   sandbox?: boolean;
   protectConfig?: boolean;
   trackerWrites?: boolean;
+  allowUnlimitedShell?: readonly AgentHarnessId[];
 }
+
+export type AgentHarnessId = 'claude' | 'copilot' | 'codex' | 'antigravity';
 
 export interface RunsConfig {
   folder?: FolderPath;
+  keep?: number;
 }
 
 export type IntegrationId =
@@ -455,6 +459,7 @@ export type IntegrationId =
   | 'oxlint'
   | 'oxfmt'
   | 'vitest'
+  | 'typecheck'
   | 'knip'
   | 'fallow'
   | 'mutation'
@@ -485,12 +490,12 @@ export interface CiBinary {
 }
 
 export interface VerifyConfig {
-  gitHooks?: readonly GitHook[];
+  gitHooks?: Readonly<Partial<Record<GitHook, string | false>>>;
   testBudgetMilliseconds?: number;
   build?: BuildSettings;
   mutation?: MutationSettings;
   plans?: Readonly<Record<string, Plan>>;
-  steps?: Readonly<Record<string, Step>>;
+  steps?: Readonly<Record<string, Step | StepChange>>;
 }
 
 export interface BuildSettings {
@@ -522,6 +527,8 @@ export interface Step {
   beforeSnapshot?: boolean;
   failureHint?: string;
 }
+
+export type StepChange = Partial<Step>;
 
 export interface PlanPosition {
   plan: string;
@@ -638,13 +645,6 @@ export type AdrPack = string;
 
 export interface AdrConfig {
   packs?: readonly AdrPack[];
-  exemptions?: Readonly<Record<string, AdrExemption>>;
-}
-
-export interface AdrExemption {
-  files: readonly FilePattern[];
-  reason: string;
-  removedBy: string;
 }
 
 export interface EvalsConfig {

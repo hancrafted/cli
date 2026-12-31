@@ -1,7 +1,7 @@
 # promptfoo writes such a result when "tests" in the config matches no file: it sends one empty message.
 # Today the report says "no results in this run", and the run ends with 0.
 title: fails the run when its result belongs to no case
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

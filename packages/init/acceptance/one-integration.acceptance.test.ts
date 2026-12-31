@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { answerOf, type Block, casesOf, prepare } from '../../../tooling/acceptance/cases.ts';
-import { support } from './support/setups.ts';
+import { withConfigSummary } from './support/config-summary.ts';
+import { support as shared } from './support/setups.ts';
+
+const support = withConfigSummary(shared);
 
 const cases = (block: Block) => casesOf('packages/init/acceptance', block, 'one-integration');
 

@@ -1,6 +1,6 @@
-# No gap: it passes today and guards that the new exit codes leave 0 alone.
-title: ends with 0 when somebody asks for help
-run: hancrafted eval --help
+# Only the name of the command differs from today. The case also guards that the new exit codes leave 0 alone.
+title: shows the help of evals and ends with 0 when somebody asks for help
+run: hancrafted evals --help
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 input:

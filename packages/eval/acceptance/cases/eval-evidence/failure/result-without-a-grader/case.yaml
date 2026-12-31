@@ -1,7 +1,7 @@
 # The case has an assert, but the result that promptfoo wrote holds no grader.
 # The report may count it as failed or as not graded.
 title: does not show a result as passed when no grader scored it
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

@@ -1,7 +1,0 @@
-title: records a pack in the real list and leaves a list of the same name elsewhere alone
-run: hancrafted adr sync --pack hmod
-exit: 0
-input:
-  projects: [synced]
-output:
-  projects: [hmod]

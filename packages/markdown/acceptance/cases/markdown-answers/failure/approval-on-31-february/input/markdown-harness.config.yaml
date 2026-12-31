@@ -1,7 +1,0 @@
-frontmatter:
-  rules:
-    - ruleId: notes
-      folders: [docs/]
-      intent: Every note says what it is
-      fields:
-        'verified[].at': { format: datetime }

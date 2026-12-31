@@ -1,6 +1,6 @@
 # Today the command refuses, because the config names the real Copilot, which a regrade never starts.
 title: regrades the replies of a real agent without EVALS_LIVE when the judge is a stand-in
-run: hancrafted eval greeter --regrade
+run: hancrafted evals greeter --regrade
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

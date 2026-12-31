@@ -1,6 +1,0 @@
-body-structure:
-  rules:
-    - ruleId: notes
-      types: [note]
-      intent: Notes stay flat
-      maxLevel: 2

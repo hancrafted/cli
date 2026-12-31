@@ -1,5 +1,5 @@
 title: ends with 3 when promptfoo is not installed
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 3
 setup: the suite is evals/skills/greeter, all is committed, promptfoo is not installed
 input:

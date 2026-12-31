@@ -1,0 +1,8 @@
+# lint is not in the plan push here. That is allowed, because the pre-push hook runs the plan gate.
+title: runs the check of a chosen integration in the plan that the pre-push hook names
+run: hancrafted verify gate
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]
