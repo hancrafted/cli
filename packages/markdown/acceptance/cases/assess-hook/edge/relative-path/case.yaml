@@ -1,0 +1,6 @@
+title: finds a file by its path from the current folder
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

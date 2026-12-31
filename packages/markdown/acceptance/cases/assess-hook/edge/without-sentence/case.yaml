@@ -1,0 +1,6 @@
+title: gives the date and the rule when nobody configured a sentence
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

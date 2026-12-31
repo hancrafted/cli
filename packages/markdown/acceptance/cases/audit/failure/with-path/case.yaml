@@ -1,0 +1,6 @@
+title: refuses a path because it always audits the whole corpus
+run: hancrafted markdown audit docs
+exit: 2
+input:
+  projects:
+    - notes-rule

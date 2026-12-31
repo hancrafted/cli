@@ -1,0 +1,30 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "my docs",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 2,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 2,
+      "invalidIndexes": 2
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/sub/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

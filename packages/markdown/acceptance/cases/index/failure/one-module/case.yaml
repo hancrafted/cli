@@ -1,3 +1,5 @@
+# Known bug: the help promises a last line that names what would have worked, and the command does not print it.
+# The open last line of stderr.txt stands for it. When the bug is fixed, write the exact line there.
 title: refuses to run for one Module and writes nothing
 run: hancrafted markdown frontmatter index
 exit: 2

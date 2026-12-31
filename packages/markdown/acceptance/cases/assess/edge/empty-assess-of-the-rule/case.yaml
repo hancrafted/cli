@@ -1,0 +1,6 @@
+title: does not fall back to the sentence of the Module when the rule has an empty assess block
+run: 'hancrafted markdown assess docs/stale.md --now 2000-01-02T00:00:00Z'
+exit: 0
+input:
+  projects:
+    - runbooks

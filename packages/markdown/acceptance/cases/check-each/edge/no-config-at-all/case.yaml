@@ -1,0 +1,3 @@
+title: passes when no subfolder has a config, and lists each one
+run: hancrafted markdown check --each parts
+exit: 0

@@ -1,0 +1,6 @@
+title: accepts an absolute path
+run: 'hancrafted markdown check {{project}}/docs/good.md'
+exit: 0
+input:
+  projects:
+    - notes-rule

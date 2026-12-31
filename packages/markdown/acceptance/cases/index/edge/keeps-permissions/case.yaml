@@ -1,4 +1,4 @@
-title: keeps the permissions of an index that it rewrites
+title: keeps an executable index.md executable when it rewrites it
 run: hancrafted markdown index
 exit: 0
 input:

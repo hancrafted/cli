@@ -1,0 +1,3 @@
+title: does not report a folder whose name only starts like the path
+run: hancrafted markdown check docs
+exit: 0

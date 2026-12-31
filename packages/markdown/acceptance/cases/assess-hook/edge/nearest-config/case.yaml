@@ -1,3 +1,5 @@
+# Known bug: the notice names docs/stale.md, relative to the config, and not the file that the agent read.
+# The path in stdout.txt is open for this reason.
 title: follows the config that is nearest to the file
 run: hancrafted markdown assess --hook
 exit: 0

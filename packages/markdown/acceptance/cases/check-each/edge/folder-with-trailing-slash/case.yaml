@@ -1,0 +1,3 @@
+title: accepts a folder with a trailing slash
+run: hancrafted markdown check --each parts/
+exit: 0

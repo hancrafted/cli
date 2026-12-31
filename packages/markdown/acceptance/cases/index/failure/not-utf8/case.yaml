@@ -1,0 +1,6 @@
+title: refuses an index that is not UTF-8 and leaves its bytes alone
+run: hancrafted markdown index
+exit: 1
+input:
+  projects:
+    - indexed

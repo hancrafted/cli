@@ -1,0 +1,6 @@
+title: compares the instants and not their text when the offsets differ
+run: 'hancrafted markdown assess docs/offset.md --now 2026-12-01T00:30:00+01:00'
+exit: 0
+input:
+  projects:
+    - runbooks

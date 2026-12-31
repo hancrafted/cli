@@ -1,0 +1,6 @@
+title: does not follow a link to a folder
+run: hancrafted markdown check
+exit: 0
+input:
+  links:
+    linked: elsewhere

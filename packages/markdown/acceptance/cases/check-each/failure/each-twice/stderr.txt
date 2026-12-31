@@ -1,0 +1,3 @@
+{{usage}}
+
+hancrafted markdown: --each is given once

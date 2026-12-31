@@ -1,15 +1,39 @@
-import { chmodSync, symlinkSync } from 'node:fs';
+import { chmodSync, readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { runHancrafted, temporaryFolder, writeFiles } from '../../../tooling/acceptance/hancrafted.ts';
-import { apply } from '../../../tooling/acceptance/layers.ts';
+import {
+  MARKDOWN_CONFIG_FILE,
+  runHancrafted,
+  temporaryFolder,
+  writeFiles,
+} from '../../../tooling/acceptance/hancrafted.ts';
 
 const LOCKED = 'docs/locked.md';
+const RULES_THAT_READ_EVERY_DOCUMENT = `body-structure:
+  rules:
+    - ruleId: notes
+      types: [note]
+      intent: Notes stay flat
+      maxLevel: 2
+frontmatter:
+  rules:
+    - ruleId: docs
+      folders: [docs/]
+      intent: A drifted document is worse than none
+      fields:
+        stale_after: { format: datetime, presence: required }
+indexes:
+  directories:
+    docs/:
+`;
 
 function projectWith(files: Readonly<Record<string, string>>): string {
   const project = temporaryFolder();
-  apply(project, { folder: 'packages/markdown/acceptance/projects/notes-rule/files' });
-  writeFiles(project, { 'docs/good.md': '---\ntype: note\n---\n', ...files });
+  writeFiles(project, {
+    [MARKDOWN_CONFIG_FILE]: RULES_THAT_READ_EVERY_DOCUMENT,
+    'docs/good.md': '---\nstale_after: 2999-01-01T00:00:00Z\n---\n',
+    ...files,
+  });
   return project;
 }
 
@@ -40,17 +64,31 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('gives no answer for a governed file that it cannot read, and names it', () => {
+  it.each(['check', 'audit', 'index'])('gives no answer for %s with a governed file that it cannot read', (command) => {
     // ARRANGE
     const cwd = projectWithLockedFile();
+    const filesBefore = readdirSync(join(cwd, 'docs'));
 
     // ACT
-    const outcome = runHancrafted(['markdown', 'check'], { cwd });
+    const outcome = runHancrafted(['markdown', command], { cwd });
 
     // ASSERT
     expect(outcome.status).not.toBe(0);
     expect(outcome.stdout).toBe('');
     expect(outcome.stderr).toContain(LOCKED);
+    expect(readdirSync(join(cwd, 'docs'))).toEqual(filesBefore);
+  });
+
+  it('does not let the agent proceed with a governed file that assess cannot read', () => {
+    // ARRANGE
+    const cwd = projectWithLockedFile();
+    const agentAction = 'FIX_FILE';
+
+    // ACT
+    const outcome = runHancrafted(['markdown', 'assess', LOCKED], { cwd });
+
+    // ASSERT
+    expect(JSON.parse(outcome.stdout).result.modules).toEqual([expect.objectContaining({ agentAction })]);
   });
 });
 
@@ -58,7 +96,7 @@ describe('edge cases', () => {
   it('gives no answer for a corpus with a link to a file outside the root', () => {
     // ARRANGE
     const outside = temporaryFolder();
-    writeFiles(outside, { 'private.md': '---\ntype: note\n---\n' });
+    writeFiles(outside, { 'private.md': '# Outside\n' });
     const cwd = projectWith({});
     symlinkSync(join(outside, 'private.md'), join(cwd, 'docs/linked.md'));
 

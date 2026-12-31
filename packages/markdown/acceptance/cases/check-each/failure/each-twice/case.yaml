@@ -1,0 +1,6 @@
+title: refuses --each given twice and says so
+run: hancrafted markdown check --each parts --each parts
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

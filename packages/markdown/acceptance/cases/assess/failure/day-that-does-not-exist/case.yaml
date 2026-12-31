@@ -1,0 +1,6 @@
+title: refuses a day that the calendar does not have
+run: 'hancrafted markdown assess docs/stale.md --now 2026-02-30T00:00:00Z'
+exit: 2
+input:
+  projects:
+    - runbooks
