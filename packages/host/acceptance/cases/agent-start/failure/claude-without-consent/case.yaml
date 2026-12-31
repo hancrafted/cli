@@ -1,0 +1,6 @@
+title: starts no real Claude without the consent that the settings ask for
+run:
+  agent: claude
+  message: count the words
+settings:
+  realCliRemedy: opt in first

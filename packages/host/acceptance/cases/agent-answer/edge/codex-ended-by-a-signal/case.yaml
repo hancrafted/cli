@@ -1,0 +1,6 @@
+title: calls a run of Codex failed that a signal ended
+run:
+  agent: codex
+  message: count the words
+ends:
+  code: null

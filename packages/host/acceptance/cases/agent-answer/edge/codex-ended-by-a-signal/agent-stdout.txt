@@ -1,0 +1,4 @@
+{"type":"item.completed","item":{"type":"agent_message","text":"Reading."}}
+{"type":"item.completed","item":{"id":"1","type":"command_execution","command":"cat a.md","aggregated_output":"x","exit_code":0}}
+{"type":"item.completed","item":{"type":"agent_message","text":"Which one?\n"}}
+{"type":"turn.completed","usage":{}}

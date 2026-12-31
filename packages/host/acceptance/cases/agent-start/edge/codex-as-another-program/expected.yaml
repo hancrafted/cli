@@ -1,0 +1,27 @@
+command: /stand-in
+arguments:
+  - --ask-for-approval
+  - never
+  - exec
+  - --json
+  - --ephemeral
+  - --ignore-user-config
+  - --ignore-rules
+  - --sandbox
+  - workspace-write
+  - --web-search
+  - disabled
+  - --disable
+  - apps
+  - --disable
+  - plugins
+  - --disable
+  - hooks
+  - --disable
+  - memories
+  - count the words
+folder: /work
+files in the folder: {}
+time limit in seconds: 1200
+environment beyond the shell:
+  PATH: /usr/bin:/bin

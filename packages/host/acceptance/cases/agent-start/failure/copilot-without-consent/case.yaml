@@ -1,0 +1,6 @@
+title: starts no real Copilot without the consent that the settings ask for
+run:
+  agent: copilot
+  message: count the words
+settings:
+  realCliRemedy: opt in first

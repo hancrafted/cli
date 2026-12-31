@@ -1,0 +1,8 @@
+title: asks the program that the settings name instead of Copilot, without a consent
+ask:
+  agent: copilot
+  message: grade this
+settings:
+  binaries:
+    copilot: /stand-in
+  realCliRemedy: opt in first

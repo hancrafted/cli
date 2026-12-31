@@ -1,0 +1,4 @@
+title: answers with the words of Claude as a judge
+ask:
+  agent: claude
+  message: grade this

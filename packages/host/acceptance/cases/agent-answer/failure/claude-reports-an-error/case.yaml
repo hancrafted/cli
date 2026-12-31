@@ -1,0 +1,6 @@
+title: answers with the error of a failed run of Claude
+run:
+  agent: claude
+  message: count the words
+ends:
+  code: 1

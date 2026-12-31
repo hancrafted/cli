@@ -1,0 +1,7 @@
+title: answers without output when the time limit cuts Copilot off
+run:
+  agent: copilot
+  message: count the words
+ends:
+  code: null
+  timedOut: true

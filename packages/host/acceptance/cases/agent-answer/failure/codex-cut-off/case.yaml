@@ -1,0 +1,7 @@
+title: answers without output when the time limit cuts Codex off
+run:
+  agent: codex
+  message: count the words
+ends:
+  code: null
+  timedOut: true

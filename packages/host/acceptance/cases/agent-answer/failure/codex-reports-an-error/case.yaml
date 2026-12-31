@@ -1,0 +1,6 @@
+title: answers with the error of a failed run of Codex
+run:
+  agent: codex
+  message: count the words
+ends:
+  code: 1

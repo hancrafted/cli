@@ -1,0 +1,7 @@
+title: hands Claude the model and the variables of the question
+ask:
+  agent: claude
+  message: grade this
+  model: a-model
+  environment:
+    ADDED: 'yes'

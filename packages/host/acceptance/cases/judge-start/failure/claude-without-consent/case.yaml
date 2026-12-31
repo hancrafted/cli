@@ -1,0 +1,6 @@
+title: does not ask the real Claude without the consent that the settings ask for
+ask:
+  agent: claude
+  message: grade this
+settings:
+  realCliRemedy: opt in first

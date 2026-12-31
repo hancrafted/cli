@@ -1,0 +1,34 @@
+command: codex
+arguments:
+  - --ask-for-approval
+  - never
+  - exec
+  - --json
+  - --ephemeral
+  - --ignore-user-config
+  - --ignore-rules
+  - --sandbox
+  - workspace-write
+  - --web-search
+  - disabled
+  - --disable
+  - apps
+  - --disable
+  - plugins
+  - --disable
+  - hooks
+  - --disable
+  - memories
+  - --model
+  - a-model
+  - --effort
+  - low
+  - -c
+  - model_context_window=872000
+  - count the words
+folder: /work
+files in the folder: {}
+time limit in seconds: 1
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+  ADDED: 'yes'

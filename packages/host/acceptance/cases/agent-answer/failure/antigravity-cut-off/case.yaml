@@ -1,0 +1,7 @@
+title: answers without output when the time limit cuts Antigravity off
+run:
+  agent: antigravity
+  message: count the words
+ends:
+  code: null
+  timedOut: true

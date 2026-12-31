@@ -1,0 +1,4 @@
+output: 'verdict: good'
+exitCode: 0
+timedOut: false
+stderr: ''

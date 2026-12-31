@@ -1,0 +1,12 @@
+output: |-
+  Reading.
+
+  Which one?
+toolCalls:
+  - name: view
+    input:
+      path: a.md
+exitCode: 0
+timedOut: false
+stderr: |
+  noise

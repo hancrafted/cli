@@ -1,0 +1,6 @@
+title: does not ask the real Copilot without the consent that the settings ask for
+ask:
+  agent: copilot
+  message: grade this
+settings:
+  realCliRemedy: opt in first

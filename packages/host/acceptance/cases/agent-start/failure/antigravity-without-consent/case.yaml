@@ -1,0 +1,6 @@
+title: starts no real Antigravity without the consent that the settings ask for
+run:
+  agent: antigravity
+  message: count the words
+settings:
+  realCliRemedy: opt in first

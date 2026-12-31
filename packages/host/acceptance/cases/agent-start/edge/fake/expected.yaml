@@ -1,0 +1,16 @@
+command: bash
+arguments:
+  - -c
+  - exit 0
+  - fake-cli
+  - -p
+  - count the words
+  - --session-id
+  - '{{any}}'
+  - --output-format
+  - stream-json
+folder: /work
+files in the folder: {}
+time limit in seconds: 1200
+environment beyond the shell:
+  PATH: /usr/bin:/bin

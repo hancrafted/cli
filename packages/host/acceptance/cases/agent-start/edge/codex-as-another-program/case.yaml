@@ -1,0 +1,8 @@
+title: starts the program that the settings name instead of Codex, without a consent
+run:
+  agent: codex
+  message: count the words
+settings:
+  binaries:
+    codex: /stand-in
+  realCliRemedy: opt in first

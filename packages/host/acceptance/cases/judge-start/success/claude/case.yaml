@@ -1,0 +1,4 @@
+title: asks Claude in an empty folder, without a tool
+ask:
+  agent: claude
+  message: grade this

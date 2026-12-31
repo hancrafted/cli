@@ -1,0 +1,19 @@
+command: claude
+arguments:
+  - -p
+  - grade this
+  - --output-format
+  - text
+  - --tools
+  - ''
+  - --no-session-persistence
+  - --setting-sources
+  - project
+  - --model
+  - a-model
+folder: a temporary folder, removed afterwards
+files in the folder: {}
+time limit in seconds: 300
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+  ADDED: 'yes'

@@ -1,0 +1,6 @@
+title: leaves out a Git variable also when the task names it
+run:
+  agent: claude
+  message: count the words
+  environment:
+    GIT_DIR: /given/.git

@@ -1,0 +1,5 @@
+output: 'error: limit reached'
+toolCalls: []
+exitCode: 1
+timedOut: false
+stderr: ''

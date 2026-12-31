@@ -1,0 +1,5 @@
+{"type":"assistant.message","data":{"content":"Reading."}}
+{"type":"tool.execution_start","data":{"toolName":"view","arguments":{"path":"a.md"}}}
+{"type":"assistant.message","data":{"content":"from a subagent"},"agentId":"agent-1"}
+{"type":"assistant.message","data":{"content":"Which one?\n"}}
+{"type":"result","exitCode":0}

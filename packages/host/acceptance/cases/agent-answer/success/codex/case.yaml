@@ -1,0 +1,4 @@
+title: answers with every message of the main conversation of Codex and with its tool calls
+run:
+  agent: codex
+  message: count the words

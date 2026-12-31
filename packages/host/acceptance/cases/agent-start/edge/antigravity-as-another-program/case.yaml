@@ -1,0 +1,8 @@
+title: starts the program that the settings name instead of Antigravity, without a consent
+run:
+  agent: antigravity
+  message: count the words
+settings:
+  binaries:
+    antigravity: /stand-in
+  realCliRemedy: opt in first

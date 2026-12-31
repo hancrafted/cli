@@ -1,0 +1,6 @@
+title: calls a run of Copilot failed that a signal ended
+run:
+  agent: copilot
+  message: count the words
+ends:
+  code: null

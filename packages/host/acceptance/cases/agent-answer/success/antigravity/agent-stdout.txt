@@ -1,0 +1,8 @@
+a warning
+{"event":"init","conversation_id":"main"}
+{"event":"step_update","step_update":{"conversation_id":"main","state":"DONE","step_type":"agent_response","step_index":1,"text_delta":"Reading."}}
+{"event":"step_update","step_update":{"conversation_id":"main","state":"DONE","step_type":"tool","step_index":2,"tool_name":"run_command","tool_info":{"parameters":{"CommandLine":"cat a.md"}}}}
+{"event":"step_update","step_update":{"conversation_id":"child","state":"DONE","step_type":"agent_response","step_index":1,"text_delta":"from a subagent"}}
+{"event":"step_update","step_update":{"conversation_id":"main","state":"ACTIVE","step_type":"agent_response","step_index":3,"text_delta":"Which "}}
+{"event":"step_update","step_update":{"conversation_id":"main","state":"DONE","step_type":"agent_response","step_index":3,"text_delta":"one?"}}
+{"event":"result","result":{"status":"SUCCESS","response":"Which one?"}}

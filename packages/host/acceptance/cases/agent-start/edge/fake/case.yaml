@@ -1,0 +1,4 @@
+title: starts the stand-in agent of this package as a script, without a model
+run:
+  agent: fake
+  message: count the words

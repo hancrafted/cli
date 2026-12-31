@@ -1,0 +1,6 @@
+title: refuses nothing when the settings name a program instead of Antigravity
+traits: antigravity
+settings:
+  binaries:
+    antigravity: /stand-in
+  realCliRemedy: opt in first

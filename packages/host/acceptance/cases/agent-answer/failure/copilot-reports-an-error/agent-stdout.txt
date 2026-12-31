@@ -1,0 +1,2 @@
+{"type":"session.error","data":{"message":"limit reached"}}
+{"type":"result","exitCode":1}

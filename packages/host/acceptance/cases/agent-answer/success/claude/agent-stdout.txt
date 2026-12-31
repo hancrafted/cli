@@ -1,0 +1,6 @@
+a warning
+{"type":"assistant","message":{"content":[{"type":"text","text":"Reading."}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"a.md"}}]}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"from a subagent"}]},"parent_tool_use_id":"task"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Which one?"}]}}
+{"type":"result","is_error":false,"result":"Which one?"}

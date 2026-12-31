@@ -1,0 +1,9 @@
+title: hands Antigravity each choice and variable of the task
+run:
+  agent: antigravity
+  message: count the words
+  model: a-model
+  effort: low
+  timeoutMilliseconds: 1000
+  environment:
+    ADDED: 'yes'

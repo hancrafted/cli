@@ -1,0 +1,5 @@
+title: calls a skill the way that Codex understands
+run:
+  agent: codex
+  skill: demo
+  message: /demo count the words

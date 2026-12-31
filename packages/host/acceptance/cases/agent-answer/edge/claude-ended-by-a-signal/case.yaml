@@ -1,0 +1,6 @@
+title: calls a run of Claude failed that a signal ended
+run:
+  agent: claude
+  message: count the words
+ends:
+  code: null

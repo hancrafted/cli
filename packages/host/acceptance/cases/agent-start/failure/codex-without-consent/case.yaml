@@ -1,0 +1,6 @@
+title: starts no real Codex without the consent that the settings ask for
+run:
+  agent: codex
+  message: count the words
+settings:
+  realCliRemedy: opt in first

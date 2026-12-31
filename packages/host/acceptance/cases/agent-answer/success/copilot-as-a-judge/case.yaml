@@ -1,0 +1,4 @@
+title: answers with the words of Copilot as a judge
+ask:
+  agent: copilot
+  message: grade this

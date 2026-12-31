@@ -1,0 +1,7 @@
+title: hands Copilot the model and the variables of the question
+ask:
+  agent: copilot
+  message: grade this
+  model: a-model
+  environment:
+    ADDED: 'yes'
