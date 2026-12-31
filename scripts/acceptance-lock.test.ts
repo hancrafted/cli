@@ -36,6 +36,11 @@ describe('success cases', () => {
       ['an unchanged file', { [SUITE]: 'a' }, { [SUITE]: 'a' }],
       ['a new file', { [SUITE]: 'a' }, { [SUITE]: 'a', [GOLDEN]: '{}' }],
       ['a new case', { [`${CASE}/case.yaml`]: 'a' }, { [`${CASE}/case.yaml`]: 'a', [`${CASE}-now/case.yaml`]: 'b' }],
+      [
+        'a new conformance case in a group that exists',
+        { [`${ANSWERS}/one/expected-check.json`]: 'a' },
+        { [`${ANSWERS}/one/expected-check.json`]: 'a', [`${ANSWERS}/two/expected-check.json`]: 'b' },
+      ],
       ['one closed gap of two', { [SUITE]: OPEN_GAP }, { [SUITE]: OPEN_GAP.replace('.fails', '') }],
       ['every gap closed', { [SUITE]: OPEN_GAP }, { [SUITE]: OPEN_GAP.replaceAll('.fails', '') }],
     ])('accepts %s', (_label, base, head) => {
