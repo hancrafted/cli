@@ -1,0 +1,6 @@
+title: refuses --root beside --each
+run: hancrafted markdown check --each parts --root parts
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

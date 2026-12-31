@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"markdown-harness: docs/stale.md is past its stale_after under Module \"frontmatter\".\n\nCheck the steps against the live system first.\n\nstale_after 2000-01-01T00:00:00Z, assessed at {{any}}T{{any}}Z. Rule \"runbooks\": A drifted runbook is worse than none"}}

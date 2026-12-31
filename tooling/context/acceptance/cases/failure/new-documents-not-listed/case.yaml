@@ -1,0 +1,7 @@
+title: 'names each new document that its list misses, and changes nothing'
+run: npm run -s gen:agents:check
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - guide

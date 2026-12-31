@@ -1,0 +1,2 @@
+{"event":"init","conversation_id":"main"}
+{"event":"step_update","step_update":{"conversation_id":"main","state":"DONE","step_type":"agent_response","step_index":1,"text_delta":"Reading."}}

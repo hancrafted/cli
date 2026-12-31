@@ -1,0 +1,2 @@
+a repository
+core.hookspath=app/.husky/_

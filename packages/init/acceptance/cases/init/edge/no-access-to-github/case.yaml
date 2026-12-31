@@ -1,0 +1,10 @@
+title: finishes the setup without access to GitHub and names the labels that are left to create
+run: hancrafted init --integrations=agent-docs
+exit: 0
+setup: committed
+env:
+  STAND_IN_FAILS: gh
+output:
+  projects:
+  - every-setup
+  - agent-docs

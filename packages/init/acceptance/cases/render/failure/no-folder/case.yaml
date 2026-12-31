@@ -1,0 +1,4 @@
+title: refuses a call without a folder and shows the usage
+run: hancrafted init render
+exit: 2
+setup: no commit

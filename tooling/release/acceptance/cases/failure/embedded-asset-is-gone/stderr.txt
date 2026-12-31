@@ -1,0 +1,2 @@
+not to embed: packages/host/assets/schema.json
+packages/cli/src/embedded.generated.ts is out of date: run npm run gen:embedded

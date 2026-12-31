@@ -165,8 +165,10 @@ export const PLANS: Readonly<Record<PlanName, PlanSpec>> = {
   push: { ...LOCAL, priority: 'push', hook: 'push', stamps: true, changes: 'sinceBase', phases: pushPhases },
   static: { ...CI, changes: 'sinceBase', phases: () => ({ phases: STATIC_PHASES() }) },
   unit: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [[vitest('fast', [])]] }) },
+  slow: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [] }) },
   nightly: { ...CI, changes: 'none', phases: () => ({ phases: NIGHTLY_PHASES() }) },
   build: { ...CI, changes: 'sinceBase', phases: (config) => ({ phases: ciBuildPhases(config.buildScript) }) },
+  acceptance: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [] }) },
 };
 
 export const NO_CHANGES: Changes = { kind: 'none' };

@@ -1,0 +1,6 @@
+title: 'installs the core ADRs with their rules, domains and links'
+run: hancrafted adr sync
+exit: 0
+output:
+  projects:
+    - synced

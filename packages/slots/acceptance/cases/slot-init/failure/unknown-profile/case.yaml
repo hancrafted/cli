@@ -1,0 +1,5 @@
+title: lists the known profiles for an unknown name and changes nothing
+run: hancrafted slot init --profile=typo
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

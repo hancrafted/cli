@@ -1,0 +1,49 @@
+{
+  "command": "each",
+  "each": "parts",
+  "runs": [
+    {
+      "root": "parts/empty",
+      "config": "parts/empty/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "audit",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/empty",
+        "config": "parts/empty/markdown-harness.config.yaml",
+        "result": {
+          "modules": [
+            {
+              "module": "frontmatter",
+              "rules": [
+                {
+                  "rule": {
+                    "ruleId": "notes",
+                    "selector": {
+                      "folders": [
+                        "docs/"
+                      ]
+                    },
+                    "intent": "Every note says what it is"
+                  },
+                  "won": 0,
+                  "shadowed": 0,
+                  "shadowedBy": [],
+                  "excluded": 0
+                }
+              ]
+            },
+            {
+              "module": "body-structure",
+              "rules": []
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}

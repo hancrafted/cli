@@ -1,0 +1,4 @@
+title: makes no project out of a folder inside a project
+run: hancrafted adr sync
+exit: 2
+in: packages/part

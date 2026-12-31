@@ -13,6 +13,7 @@ old note names.
 
 <!-- indexes:start -->
 
+- [What the first Acceptance suites hold and leave open](acceptance-suites.md) - The bugs found while nine Acceptance suites recorded today's behaviour, the behaviour that no suite covers, and the points that the Maintainer decides. Open it before you change an approved case or write a test for a gap. (date: 2026-12-31)
 - [The architecture arena](architecture-arena/index.md) - The three designs that competed in December 2026 before this repository was built, and the verdict. Open it to see why another design was rejected.
 - [Coverage of the architecture sketch](architecture-sketch-coverage.md) - Where each statement of the architecture sketch lives today, which ones have no home yet, and the proposals that would give them one. Open it before you decide on a proposal or delete the sketch. (date: 2026-12-28)
 - [Architecture sketch of the monorepo](architecture-sketch.md) - The design that this repository was built from, with later changes and who accepted them in section 8. It is history: the ADRs and the code say what holds. Read it for a reason that no ADR gives. (date: 2026-12-27)

@@ -1,0 +1,6 @@
+title: keeps the byte order mark at the start of an index
+run: hancrafted markdown index
+exit: 0
+input:
+  projects:
+    - indexed

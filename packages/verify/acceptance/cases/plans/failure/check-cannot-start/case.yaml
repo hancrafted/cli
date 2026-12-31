@@ -1,0 +1,7 @@
+title: fails when the command of a check does not exist
+run: hancrafted verify unit
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

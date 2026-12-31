@@ -1,0 +1,8 @@
+[
+  {
+    "description": "GRT01 · the agent greets",
+    "vars": {"message": "a confidential question"},
+    "assert": [{"type": "javascript", "value": "file://graders/code/gives-a-reason/grade.ts"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the agent greets"}
+  }
+]

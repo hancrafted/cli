@@ -1,0 +1,2 @@
+AGENTS.md: a generated block differs in blank lines or order
+AGENTS.md is out of date: run npm run gen:agents

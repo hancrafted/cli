@@ -1,0 +1,36 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "docs/new.md",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "docs/new.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "notes",
+          "intent": "Every note says what it is"
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "title",
+              "presence": "required",
+              "maxLength": 40
+            },
+            {
+              "field": "type",
+              "presence": "required",
+              "intent": "The type decides where a reader looks"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

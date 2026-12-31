@@ -1,0 +1,8 @@
+title: fails the plan unit and names the test that ran past the budget
+run: hancrafted verify unit
+exit: 1
+setup: branch topic
+env:
+  CI: 'true'
+input:
+  projects: [project]

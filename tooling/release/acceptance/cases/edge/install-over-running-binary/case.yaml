@@ -1,0 +1,12 @@
+title: leaves the old binary to a program that runs it
+run: sh install.sh
+exit: 0
+setup: install.sh is the installer, and a running program holds the old binary
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release

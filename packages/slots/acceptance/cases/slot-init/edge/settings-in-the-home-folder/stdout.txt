@@ -1,0 +1,2 @@
+wrote {{project}}/home/.config/hancrafted/config.json
+slot profile: agents: cpuPercent 100, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4

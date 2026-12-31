@@ -1,0 +1,4 @@
+✖ test ({{any}}s)
+one test failed
+
+✖ verify:unit: FAIL in test

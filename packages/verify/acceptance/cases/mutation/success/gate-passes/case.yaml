@@ -1,0 +1,6 @@
+title: passes the gate when fallow accepts the score that the config asks for
+run: hancrafted verify mutation --gate
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

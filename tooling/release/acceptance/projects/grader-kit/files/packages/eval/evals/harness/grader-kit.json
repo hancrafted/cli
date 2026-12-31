@@ -1,0 +1,7 @@
+{
+  "files": [
+    "grade.ts",
+    "testing/reply.ts",
+    "verdict.ts"
+  ]
+}

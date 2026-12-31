@@ -1,0 +1,9 @@
+- case: GRT01
+  agent: fake
+  reply: msg=good morning
+  passed: false
+  graders:
+    - grader: llm-rubric
+      passed: false
+      reason: too short
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa

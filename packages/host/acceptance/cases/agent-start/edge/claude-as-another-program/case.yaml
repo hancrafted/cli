@@ -1,0 +1,8 @@
+title: starts the program that the settings name instead of Claude, without a consent
+run:
+  agent: claude
+  message: count the words
+settings:
+  binaries:
+    claude: /stand-in
+  realCliRemedy: opt in first

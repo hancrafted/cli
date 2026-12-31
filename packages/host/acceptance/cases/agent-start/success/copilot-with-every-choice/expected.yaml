@@ -1,0 +1,46 @@
+command: copilot
+arguments:
+  - -p
+  - count the words
+  - --output-format
+  - json
+  - --silent
+  - --no-ask-user
+  - --trust-folder
+  - --allow-tool=shell(bash:*)
+  - --allow-tool=shell(git status)
+  - --allow-tool=shell(git diff)
+  - --allow-tool=shell(git log)
+  - --allow-tool=shell(git show)
+  - --allow-tool=shell(git rev-parse)
+  - --allow-tool=shell(git check-ignore)
+  - --allow-tool=shell(git ls-files)
+  - --allow-tool=shell(git mv)
+  - --allow-tool=shell(ls:*)
+  - --allow-tool=shell(mkdir:*)
+  - --allow-tool=shell(date:*)
+  - --allow-tool=write(/work/.scratch/**)
+  - --allow-tool=write(/work/docs/**)
+  - --deny-tool=shell(git push)
+  - --deny-tool=shell(git config)
+  - --deny-tool=shell(git remote)
+  - --model
+  - a-model
+  - --reasoning-effort
+  - low
+  - --context
+  - long_context
+folder: /work
+files in the folder: {}
+time limit in seconds: 1
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+  ADDED: 'yes'
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

@@ -1,0 +1,8 @@
+title: puts prompts and replies into the trace of Claude when the task asks for it
+run:
+  agent: claude
+  message: count the words
+  trace:
+    traceparent: '00-inner-01'
+    receiverPort: 4318
+    content: true

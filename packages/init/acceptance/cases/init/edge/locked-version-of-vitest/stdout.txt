@@ -1,0 +1,20 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install @vitest/coverage-v8@5.1.3, vite@7.0.1
+write  vitest.setup.ts
+write  vitest.timeout-scale.ts
+write  vitest.config.ts
+write  vitest.slow.config.ts
+write  vitest.build.config.ts
+write  vitest.live.config.ts
+write  vitest.live.setup.ts
+merge  package.json scripts: test, test:watch, test:live
+append .gitignore += coverage/
+  install npm i -D typescript@7 @vitest/coverage-v8@5.1.3 vite@7.0.1
+Done. Review the changes and commit when ready.

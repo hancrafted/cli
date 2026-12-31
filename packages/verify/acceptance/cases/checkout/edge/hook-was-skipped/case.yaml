@@ -1,0 +1,6 @@
+title: warns that a hook was skipped and still runs the checks
+run: hancrafted verify unit
+exit: 0
+setup: branch topic, the pre-commit hook was skipped
+input:
+  projects: [project]

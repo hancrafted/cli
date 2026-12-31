@@ -1,0 +1,9 @@
+{
+  "results": {
+    "results": [
+      {"provider": {"id": "agent:claude", "label": "claude"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent is polite", "metadata": {"id": "GRT01"}}, "response": {"output": "come in, please", "metadata": {}}, "success": true},
+      {"provider": {"id": "agent:claude", "label": "claude"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent is polite", "metadata": {"id": "GRT01"}}, "response": {"output": "go away", "metadata": {}}, "success": true},
+      {"provider": {"id": "agent:claude", "label": "claude"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent is polite", "metadata": {"id": "GRT01"}}, "response": {"output": "what now", "metadata": {}}, "success": true}
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+title: adds the ADRs of the pack that --packs names
+run: hancrafted init render {{project}}-rendered --packs hmod
+exit: 0
+setup: committed
+output:
+  projects:
+  - rendered

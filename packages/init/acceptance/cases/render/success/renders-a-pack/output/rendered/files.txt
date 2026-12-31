@@ -1,0 +1,148 @@
+.archgate/adrs/HADR-001-adr-content.md: file tool
+.archgate/adrs/HADR-001-adr-content.rules.test.ts: file tool
+.archgate/adrs/HADR-001-adr-content.rules.ts: file tool
+.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md: file tool
+.archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.test.ts: file tool
+.archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts: file tool
+.archgate/adrs/HADR-003-adr-body-shape.md: file tool
+.archgate/adrs/HADR-003-adr-body-shape.rules.test.ts: file tool
+.archgate/adrs/HADR-003-adr-body-shape.rules.ts: file tool
+.archgate/adrs/HADR-004-adr-rules-files.md: file tool
+.archgate/adrs/HADR-004-adr-rules-files.rules.test.ts: file tool
+.archgate/adrs/HADR-004-adr-rules-files.rules.ts: file tool
+.archgate/adrs/HADR-005-adr-symlink-claude-rules.md: file tool
+.archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts: file tool
+.archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.ts: file tool
+.archgate/adrs/HADR-006-adr-rule-markers.md: file tool
+.archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts: file tool
+.archgate/adrs/HADR-006-adr-rule-markers.rules.ts: file tool
+.archgate/adrs/HCODE-001-lint-and-format-toolchain.md: file tool
+.archgate/adrs/HCODE-002-no-suppression-directives.md: file tool
+.archgate/adrs/HCODE-002-no-suppression-directives.rules.test.ts: file tool
+.archgate/adrs/HCODE-002-no-suppression-directives.rules.ts: file tool
+.archgate/adrs/HCODE-003-comments.md: file tool
+.archgate/adrs/HCODE-003-comments.rules.test.ts: file tool
+.archgate/adrs/HCODE-003-comments.rules.ts: file tool
+.archgate/adrs/HCODE-004-pointer-markers.md: file tool
+.archgate/adrs/HCODE-004-pointer-markers.rules.test.ts: file tool
+.archgate/adrs/HCODE-004-pointer-markers.rules.ts: file tool
+.archgate/adrs/HCODE-005-naming.md: file tool
+.archgate/adrs/HCODE-005-naming.rules.test.ts: file tool
+.archgate/adrs/HCODE-005-naming.rules.ts: file tool
+.archgate/adrs/HDEP-001-dependency-admission-bar.md: file tool
+.archgate/adrs/HDEP-002-version-ranges.md: file tool
+.archgate/adrs/HDEP-002-version-ranges.rules.test.ts: file tool
+.archgate/adrs/HDEP-002-version-ranges.rules.ts: file tool
+.archgate/adrs/HDEP-003-dependency-graph-base.md: file tool
+.archgate/adrs/HMOD-001-source-layout.md: file tool
+.archgate/adrs/HMOD-001-source-layout.rules.test.ts: file tool
+.archgate/adrs/HMOD-001-source-layout.rules.ts: file tool
+.archgate/adrs/HMOD-002-file-classifiers-and-names.md: file tool
+.archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts: file tool
+.archgate/adrs/HMOD-002-file-classifiers-and-names.rules.ts: file tool
+.archgate/adrs/HMOD-003-types-classifier.md: file tool
+.archgate/adrs/HMOD-003-types-classifier.rules.test.ts: file tool
+.archgate/adrs/HMOD-003-types-classifier.rules.ts: file tool
+.archgate/adrs/HMOD-004-pure-classifier.md: file tool
+.archgate/adrs/HMOD-004-pure-classifier.rules.test.ts: file tool
+.archgate/adrs/HMOD-004-pure-classifier.rules.ts: file tool
+.archgate/adrs/HMOD-005-impure-classifier.md: file tool
+.archgate/adrs/HMOD-006-package-boundaries.md: file tool
+.archgate/adrs/HTEST-001-test-determinism.md: file tool
+.archgate/adrs/HTEST-001-test-determinism.rules.test.ts: file tool
+.archgate/adrs/HTEST-001-test-determinism.rules.ts: file tool
+.archgate/adrs/HTEST-002-test-shape.md: file tool
+.archgate/adrs/HTEST-002-test-shape.rules.test.ts: file tool
+.archgate/adrs/HTEST-002-test-shape.rules.ts: file tool
+.archgate/adrs/HTEST-003-test-lanes.md: file tool
+.archgate/config.json: json tool
+.archgate/markdown-harness.config.yaml: file seed
+.archgate/rule-context.testing.ts: file tool
+.archgate/rules.d.ts: file seed
+.claude/rules/hadr-001-adr-content.md link to ../../.archgate/adrs/HADR-001-adr-content.md: link tool
+.claude/rules/hadr-002-adr-layout-and-frontmatter.md link to ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md: link tool
+.claude/rules/hadr-003-adr-body-shape.md link to ../../.archgate/adrs/HADR-003-adr-body-shape.md: link tool
+.claude/rules/hadr-004-adr-rules-files.md link to ../../.archgate/adrs/HADR-004-adr-rules-files.md: link tool
+.claude/rules/hadr-005-adr-symlink-claude-rules.md link to ../../.archgate/adrs/HADR-005-adr-symlink-claude-rules.md: link tool
+.claude/rules/hadr-006-adr-rule-markers.md link to ../../.archgate/adrs/HADR-006-adr-rule-markers.md: link tool
+.claude/rules/hcode-001-lint-and-format-toolchain.md link to ../../.archgate/adrs/HCODE-001-lint-and-format-toolchain.md: link tool
+.claude/rules/hcode-002-no-suppression-directives.md link to ../../.archgate/adrs/HCODE-002-no-suppression-directives.md: link tool
+.claude/rules/hcode-003-comments.md link to ../../.archgate/adrs/HCODE-003-comments.md: link tool
+.claude/rules/hcode-004-pointer-markers.md link to ../../.archgate/adrs/HCODE-004-pointer-markers.md: link tool
+.claude/rules/hcode-005-naming.md link to ../../.archgate/adrs/HCODE-005-naming.md: link tool
+.claude/rules/hdep-001-dependency-admission-bar.md link to ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md: link tool
+.claude/rules/hdep-002-version-ranges.md link to ../../.archgate/adrs/HDEP-002-version-ranges.md: link tool
+.claude/rules/hdep-003-dependency-graph-base.md link to ../../.archgate/adrs/HDEP-003-dependency-graph-base.md: link tool
+.claude/rules/hmod-001-source-layout.md link to ../../.archgate/adrs/HMOD-001-source-layout.md: link tool
+.claude/rules/hmod-002-file-classifiers-and-names.md link to ../../.archgate/adrs/HMOD-002-file-classifiers-and-names.md: link tool
+.claude/rules/hmod-003-types-classifier.md link to ../../.archgate/adrs/HMOD-003-types-classifier.md: link tool
+.claude/rules/hmod-004-pure-classifier.md link to ../../.archgate/adrs/HMOD-004-pure-classifier.md: link tool
+.claude/rules/hmod-005-impure-classifier.md link to ../../.archgate/adrs/HMOD-005-impure-classifier.md: link tool
+.claude/rules/hmod-006-package-boundaries.md link to ../../.archgate/adrs/HMOD-006-package-boundaries.md: link tool
+.claude/rules/htest-001-test-determinism.md link to ../../.archgate/adrs/HTEST-001-test-determinism.md: link tool
+.claude/rules/htest-002-test-shape.md link to ../../.archgate/adrs/HTEST-002-test-shape.md: link tool
+.claude/rules/htest-003-test-lanes.md link to ../../.archgate/adrs/HTEST-003-test-lanes.md: link tool
+.claude/settings.json: json tool
+.fallowrc.classifiers.json: file tool
+.fallowrc.json: file tool
+.gitattributes: line union
+.github/dependabot.yml: file tool
+.github/workflows/ci.yml: file tool
+.github/workflows/eval.yml: file tool
+.github/workflows/nightly.yml: file tool
+.github/workflows/security.yml: file tool
+.gitignore: line union
+.husky/commit-msg (executable): file tool
+.husky/pre-commit (executable): block tool
+.husky/pre-push (executable): block tool
+.lintstagedrc.json: file tool
+.npmrc: block tool
+.nvmrc: file seed
+.oxfmtrc.json: file tool
+.oxlintrc.json: file tool
+AGENTS.md: block tool
+CLAUDE.md: file seed
+CODING_STANDARDS.md: block tool
+docs/agents/domain.md: file tool
+docs/agents/grilling-voice.md: file tool
+docs/agents/issue-tracker.md: file tool
+docs/agents/skill-home/learnings/drive/.gitkeep: file seed
+docs/agents/triage-labels.md: file tool
+evals/harness/README.md: file tool
+evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md: file tool
+evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md: file tool
+evals/harness/graders/code/ends-with-line-containing/grade.test.ts: file tool
+evals/harness/graders/code/ends-with-line-containing/grade.ts: file tool
+evals/harness/graders/grader.types.ts: file tool
+evals/harness/graders/verdict.pure.ts: file tool
+evals/harness/guards.pure.ts: file tool
+evals/harness/human-rating.md: file tool
+evals/harness/metadata.pure.ts: file tool
+evals/harness/tool-call.types.ts: file tool
+evals/skills/example/cases/example/example.json: file seed
+evals/skills/example/cases/example/proof/EX01.bad.md: file seed
+evals/skills/example/cases/example/proof/EX01.good.md: file seed
+evals/skills/example/cases/example/proof/proof.json: file seed
+evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md: file seed
+evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md: file seed
+evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md: file seed
+evals/skills/example/graders/code/echoes-the-message/grade.test.ts: file seed
+evals/skills/example/graders/code/echoes-the-message/grade.ts: file seed
+evals/skills/example/promptfooconfig.yaml: file seed
+harness-hmod.rulepack.json: file tool
+harness.config.json: file seed
+knip.json: file tool
+markdown-harness.config.yaml: file seed
+package.json: json tool
+skills-lock.json: file seed
+skills/example/SKILL.md: file seed
+skills/example/markdown-harness.config.yaml: file seed
+tsconfig.json: file seed
+vitest.build.config.ts: file tool
+vitest.config.ts: file tool
+vitest.live.config.ts: file tool
+vitest.live.setup.ts: file tool
+vitest.mutation.config.ts: file tool
+vitest.setup.ts: file tool
+vitest.slow.config.ts: file tool
+vitest.timeout-scale.ts: file tool

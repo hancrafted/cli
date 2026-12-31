@@ -1,0 +1,2 @@
+✖ preflight [not-a-repository] this folder is not inside a git repository, so there is no project here to verify.
+  fix: Run verify from the root of a project checkout, or run `git init` in a new project first.

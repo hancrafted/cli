@@ -1,0 +1,16 @@
+a build input changed since {{origin/main in full}}: building
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✔ docs ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ lint ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ knip ({{any}}s)
+✔ slow ({{any}}s)
+✔ mutation ({{any}}s)
+✔ build ({{any}}s)
+✔ build-tests ({{any}}s)
+✔ verify:push: PASS
+✔ pass stamp written for {{main}}: the pre-push hook lets this commit through without a rerun

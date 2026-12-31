@@ -1,0 +1,7 @@
+title: names a list that is out of date
+run: npm run -s check:docs
+exit: 1
+setup: the guide does not list the product vision
+input:
+  projects:
+    - this repository

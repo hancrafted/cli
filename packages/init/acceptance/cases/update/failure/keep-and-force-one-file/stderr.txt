@@ -1,0 +1,2 @@
+update: --keep and --force both name .oxfmtrc.json
+usage: hancrafted update [--check] [--adopt] [--force[=<path>[,<path>...]]] [--keep=<path>[,<path>...]]

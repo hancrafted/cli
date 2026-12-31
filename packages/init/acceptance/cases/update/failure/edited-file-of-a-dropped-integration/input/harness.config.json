@@ -1,0 +1,3 @@
+{
+  "integrations": ["vitest", "agent-docs", "verify", "husky", "github-ci"]
+}

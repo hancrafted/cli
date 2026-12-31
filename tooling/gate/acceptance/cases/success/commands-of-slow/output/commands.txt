@@ -1,0 +1,7 @@
+npm run -s install:browser
+npm run -s test:slow
+
+npm run install:browser
+  playwright install --with-deps --only-shell chromium
+npm run test:slow
+  vitest run --config vitest.slow.config.ts

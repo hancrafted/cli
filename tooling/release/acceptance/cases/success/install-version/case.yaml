@@ -1,0 +1,12 @@
+title: installs the version that the user names
+run: sh install.sh 1.2.3
+exit: 0
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release

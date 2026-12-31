@@ -1,0 +1,7 @@
+title: says how to install promptfoo when the project has none
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed, promptfoo is not installed
+input:
+  projects:
+    - greeter

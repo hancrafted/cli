@@ -1,0 +1,4 @@
+title: names --yes when no terminal can answer the questions of the setup
+run: hancrafted init
+exit: 2
+setup: no commit

@@ -1,0 +1,8 @@
+title: sends the trace of Claude to the receiver of the run, without prompts and replies
+run:
+  agent: claude
+  message: count the words
+  trace:
+    traceparent: '00-inner-01'
+    receiverPort: 4318
+    runId: run-7

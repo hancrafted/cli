@@ -1,0 +1,4 @@
+✖ preflight [node-modules-stale] node_modules does not match package-lock.json (node_modules/.package-lock.json is missing or lists other packages), so checks would run against the wrong dependencies.
+  fix: Run `npm ci` in this checkout.
+✖ preflight [claude-rules-not-links] .claude/rules entries are not real links: copied.md.
+  fix: Enable symlinks, then run `git rm --cached` and `git checkout` on those entries, or re-run the harness update.

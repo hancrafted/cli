@@ -1,0 +1,6 @@
+title: refuses a command that the Module lacks and names the Module that has it
+run: hancrafted markdown body-structure assess docs/a.md
+exit: 2
+input:
+  projects:
+    - notes-rule

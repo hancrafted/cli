@@ -1,0 +1,6 @@
+title: keeps an ADR of the project that has the number of a shipped one
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced

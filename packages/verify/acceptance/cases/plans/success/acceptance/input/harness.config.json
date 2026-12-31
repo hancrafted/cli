@@ -1,0 +1,14 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "acceptance",
+      "command": "sh",
+      "args": ["-c", "echo checked >> suites.txt"],
+      "plans": ["acceptance"]
+    }
+  ]
+}

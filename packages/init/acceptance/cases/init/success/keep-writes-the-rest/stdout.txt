@@ -1,0 +1,31 @@
+init: no tool has written this project yet; each part is judged against what {{any}} writes
+create block:.npmrc#
+create file:.nvmrc
+create file:harness.config.json
+create json:harness.config.json#/integrations
+create json:harness.config.json#/oxlintRules
+create json:harness.config.json#/huskyHooks
+create line:.gitignore#node_modules/
+create line:.gitignore#.env
+create file:tsconfig.json
+kept file:.oxfmtrc.json
+create file:.lintstagedrc.json
+create line:.gitattributes#.husky/* text eol%3Dlf
+create block:.husky/pre-commit#checks
+create json:package.json#/type
+create json:package.json#/engines/node
+create json:package.json#/scripts/format
+create json:package.json#/scripts/format:check
+create json:package.json#/scripts/prepare
+create json:package.json#/devDependencies/typescript
+create json:package.json#/devDependencies/oxfmt
+create json:package.json#/devDependencies/husky
+create json:package.json#/devDependencies/lint-staged
+create json:harness.config.json#/hancraftedVersion
+effect npm install --save-dev typescript@7 oxfmt@latest husky@latest lint-staged@latest
+record .hancrafted/manifest.json
+init: 23 change(s), 1 effect(s), 0 conflict(s)
+  install npm i -D typescript@7 oxfmt@latest husky@latest lint-staged@latest
+skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:
+  npx husky
+Done. Review the changes and commit when ready.

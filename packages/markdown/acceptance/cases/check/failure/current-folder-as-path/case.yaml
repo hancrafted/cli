@@ -1,0 +1,6 @@
+title: reports the whole corpus for the path of the current folder
+run: hancrafted markdown check .
+exit: 1
+input:
+  projects:
+    - notes-rule

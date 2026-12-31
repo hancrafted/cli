@@ -1,0 +1,4 @@
+title: is in sync after a project was adopted with the shipped text
+run: hancrafted update --check
+exit: 0
+setup: the project that the case update/success/adopt-force leaves, then the input on top (package.json and harness.config.json merged)

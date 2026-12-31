@@ -1,0 +1,12 @@
+title: 'downloads from the releases of this repository, over https only'
+run: sh install.sh
+exit: 0
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+input:
+  projects:
+    - mac
+    - curl
+    - release

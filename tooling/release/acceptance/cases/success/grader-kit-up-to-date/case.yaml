@@ -1,0 +1,7 @@
+title: accepts copies of the grader kit that match their source
+run: npm run -s gen:grader-kit:check
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - grader-kit

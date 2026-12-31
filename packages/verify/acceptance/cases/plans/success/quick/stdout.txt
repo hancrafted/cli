@@ -1,0 +1,5 @@
+✔ test ({{any}}s)
+✔ lint ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ format ({{any}}s)
+✔ verify:quick: PASS

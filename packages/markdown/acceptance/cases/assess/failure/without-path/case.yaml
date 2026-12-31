@@ -1,0 +1,6 @@
+title: refuses a call without a path
+run: hancrafted markdown assess
+exit: 2
+input:
+  projects:
+    - runbooks

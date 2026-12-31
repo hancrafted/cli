@@ -1,0 +1,1 @@
+update: harness.config.json is not a JSON object

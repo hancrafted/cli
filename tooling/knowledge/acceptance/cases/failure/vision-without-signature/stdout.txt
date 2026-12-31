@@ -1,0 +1,43 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 1,
+      "totalViolations": 1,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [
+      {
+        "path": "docs/vision/product.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "vision",
+            "ruleIntent": "A document that every agent reads in full in every session. AGENTS.md lists each one, so run `npm run gen:agents` after a change to its title or description.",
+            "violations": [
+              {
+                "field": "verified",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "minItems": 1,
+                  "intent": "Which person verified the document, and when, as a list of `{ by, at }`. Add an entry only for a verification that the person gave."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

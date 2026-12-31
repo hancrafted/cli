@@ -1,0 +1,52 @@
+POST http://127.0.0.1:6006/v1/traces
+span: case 1
+  trace: 00000000000000000000000000000001
+  id: 000000000000000a
+  parent: none
+  milliseconds: 1000 to 5000
+  status: 1
+  service.name: unknown
+  openinference.project.name: greeter
+span: agent of case 1
+  trace: 00000000000000000000000000000001
+  id: 000000000000000b
+  parent: 000000000000000a
+  milliseconds: 1500 to 2500
+  status: 1
+  service.name: unknown
+  openinference.project.name: greeter
+  promptfoo.span.role: target
+  openinference.span.kind: AGENT
+  input.value: the prompt of case 1
+  input.mime_type: text/plain
+  output.value: the reply of case 1
+  output.mime_type: text/plain
+span: judge of case 1
+  trace: 00000000000000000000000000000001
+  id: 000000000000000c
+  parent: 000000000000000a
+  milliseconds: 3000 to 4000
+  status: 1
+  service.name: unknown
+  openinference.project.name: greeter
+  promptfoo.span.role: grader
+  promptfoo.provider.id: agent:claude-judge
+  openinference.span.kind: LLM
+  input.value: the prompt for the judge
+  input.mime_type: text/plain
+  output.value: {"pass":true,"score":1,"reason":"the reason of the judge"}
+  output.mime_type: application/json
+span: agent of case 2
+  trace: 00000000000000000000000000000002
+  id: 000000000000000d
+  parent: none
+  milliseconds: 6000 to 7000
+  status: 2
+  service.name: unknown
+  openinference.project.name: greeter
+  promptfoo.span.role: target
+  openinference.span.kind: AGENT
+  input.value: the prompt of case 2
+  input.mime_type: text/plain
+  output.value: the error of case 2
+  output.mime_type: text/plain

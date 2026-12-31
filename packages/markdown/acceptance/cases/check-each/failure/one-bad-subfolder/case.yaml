@@ -1,0 +1,6 @@
+title: fails for one bad subfolder and still reports the good one
+run: hancrafted markdown check --each parts
+exit: 1
+input:
+  projects:
+    - good-and-bad-parts

@@ -1,0 +1,4 @@
+title: asks Copilot in an empty folder
+ask:
+  agent: copilot
+  message: grade this

@@ -1,0 +1,4 @@
+title: reports what differs and what is missing in a project without a manifest, and writes nothing
+run: hancrafted update --adopt
+exit: 1
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged), then the manifest and ci.yml deleted

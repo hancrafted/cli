@@ -1,0 +1,6 @@
+title: passes and counts the governed files
+run: hancrafted markdown check
+exit: 0
+input:
+  projects:
+    - notes-rule

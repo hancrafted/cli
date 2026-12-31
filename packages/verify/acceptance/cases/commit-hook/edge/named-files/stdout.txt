@@ -1,0 +1,2 @@
+[topic {{any}}] partial
+ 1 file changed, {{any}}

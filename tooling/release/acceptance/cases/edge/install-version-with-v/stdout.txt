@@ -1,0 +1,5 @@
+installed hancrafted 1.2.3 at {{project}}/home/.local/bin/hancrafted
+
+{{project}}/home/.local/bin is not on your PATH. Add this line to your shell profile:
+
+export PATH="$HOME/.local/bin:$PATH"

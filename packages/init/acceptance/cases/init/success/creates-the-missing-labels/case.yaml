@@ -1,0 +1,10 @@
+title: creates the tracker labels that GitHub lacks and leaves the present ones alone
+run: hancrafted init --integrations=agent-docs
+exit: 0
+setup: committed
+env:
+  STAND_IN_LABELS: needs-triage
+output:
+  projects:
+  - every-setup
+  - agent-docs

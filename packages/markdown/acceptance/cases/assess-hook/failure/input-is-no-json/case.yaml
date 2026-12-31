@@ -1,0 +1,6 @@
+title: stays silent on input that is no JSON
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

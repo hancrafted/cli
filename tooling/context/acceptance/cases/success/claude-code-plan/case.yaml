@@ -1,0 +1,8 @@
+title: gives a subagent Plan of Claude Code every vision without its front matter
+run: sh ../hooks.sh
+exit: 0
+setup: hooks.sh starts what Claude Code starts for a subagent Plan
+in: docs
+input:
+  projects:
+    - guide

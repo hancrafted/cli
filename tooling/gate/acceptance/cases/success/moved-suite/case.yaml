@@ -1,0 +1,9 @@
+title: accepts a suite that moves as a whole to a new folder
+run: npm run -s check:acceptance-lock
+exit: 0
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  removes:
+    - packages/pool/acceptance

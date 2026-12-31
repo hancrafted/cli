@@ -1,0 +1,37 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "corpus",
+  "config": "configs/rules.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 2,
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "docs/bad.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "notes",
+            "ruleIntent": "Every note says what it is",
+            "violations": [
+              {
+                "field": "type",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

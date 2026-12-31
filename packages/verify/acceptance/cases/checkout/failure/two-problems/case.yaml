@@ -1,0 +1,6 @@
+title: names every problem of the checkout
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

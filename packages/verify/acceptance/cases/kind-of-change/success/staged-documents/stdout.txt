@@ -1,0 +1,6 @@
+docs-only change: running the docs lane only
+✔ preflight: node_modules, hooks and links are healthy
+✔ lint-staged ({{any}}s)
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ verify:commit: PASS

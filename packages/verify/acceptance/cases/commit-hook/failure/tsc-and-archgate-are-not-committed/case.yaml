@@ -1,0 +1,12 @@
+title: refuses a commit when tsc and archgate of the checkout are not part of it
+run: [git, commit, --message, tools]
+exit: 1
+setup: branch topic with the pre-commit hook
+input:
+  projects: [project]
+  copies:
+    then/edit/tools/archgate: packages/verify/acceptance/support/tools/archgate.sh
+    then/edit/tools/tsc: packages/verify/acceptance/support/tools/check.sh
+  links:
+    node_modules/.bin/archgate: ../../tools/archgate
+    node_modules/.bin/tsc: ../../tools/tsc

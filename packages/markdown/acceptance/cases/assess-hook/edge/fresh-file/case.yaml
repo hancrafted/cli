@@ -1,0 +1,6 @@
+title: stays silent on a fresh file
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

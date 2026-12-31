@@ -1,0 +1,8 @@
+✔ preflight: node_modules, hooks and links are healthy
+✖ refusing ({{any}}s)
+refused
+
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✖ verify:all: FAIL in refusing

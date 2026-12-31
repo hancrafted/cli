@@ -1,0 +1,10 @@
+title: writes the committed boundary file again after a hand edit
+run: npm run -s gen:fallowrc
+exit: 0
+setup: a zone of the boundary file names other files
+input:
+  projects:
+    - packages
+output:
+  copies:
+    .fallowrc.json: .fallowrc.json

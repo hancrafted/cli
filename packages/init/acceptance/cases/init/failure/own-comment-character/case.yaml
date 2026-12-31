@@ -1,0 +1,4 @@
+title: 'refuses the skills when the project chose # as the comment character of git'
+run: hancrafted init --integrations=skills
+exit: 1
+setup: committed, core.commentChar set to the number sign

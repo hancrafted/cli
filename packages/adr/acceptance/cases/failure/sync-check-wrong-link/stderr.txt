@@ -1,0 +1,2 @@
+.claude/rules/hadr-001-adr-content.md points somewhere else
+adr sync --check: 1 difference(s) from the packs (core); run 'hancrafted adr sync'

@@ -1,0 +1,10 @@
+title: refuses a playbook with a step that cannot be undone and no human gates
+run: 
+  - sh
+  - -c
+  - npm run -s check:skills > /dev/null
+exit: 1
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

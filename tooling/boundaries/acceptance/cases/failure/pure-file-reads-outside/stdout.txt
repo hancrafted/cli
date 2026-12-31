@@ -1,0 +1,4 @@
+boundary-call:packages/slots/src/lib/deep/chance.pure.ts:1:Math.random forbidden in zone slots:pure (pattern Math.random)
+boundary-call:packages/slots/src/lib/deep/clock.pure.ts:1:Date.now forbidden in zone slots:pure (pattern Date.now)
+boundary-call:packages/slots/src/lib/deep/date.pure.ts:1:new Date forbidden in zone slots:pure (pattern Date)
+boundary-call:packages/slots/src/lib/deep/process.pure.ts:1:process.cwd forbidden in zone slots:pure (pattern process.*)

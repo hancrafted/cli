@@ -1,0 +1,8 @@
+title: replaces the test script, main and type that npm init -y writes
+run: hancrafted init --integrations=vitest
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - vitest

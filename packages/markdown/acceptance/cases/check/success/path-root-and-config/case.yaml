@@ -1,0 +1,6 @@
+title: resolves a path, --root and --config from the current folder
+run: hancrafted markdown check corpus/docs/good.md --root corpus --config configs/rules.yaml
+exit: 0
+input:
+  projects:
+    - corpus-in-subfolder

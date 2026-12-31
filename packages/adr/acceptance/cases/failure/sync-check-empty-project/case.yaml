@@ -1,0 +1,3 @@
+title: names every missing file and writes nothing
+run: hancrafted adr sync --check
+exit: 1

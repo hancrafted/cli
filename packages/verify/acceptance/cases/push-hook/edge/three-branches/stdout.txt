@@ -1,0 +1,17 @@
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic, refs/heads/main, refs/heads/other
+push to main: building
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ test ({{any}}s)
+✔ lint ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ knip ({{any}}s)
+✔ slow ({{any}}s)
+✔ mutation ({{any}}s)
+✔ build ({{any}}s)
+✔ build-tests ({{any}}s)
+✔ verify:push {{topic}}: PASS
+✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun

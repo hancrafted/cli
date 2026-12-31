@@ -1,0 +1,7 @@
+title: says that nothing is protected while the target has no suite
+run: npm run -s check:acceptance-lock
+exit: 0
+setup: main holds no suite
+input:
+  projects:
+    - pool

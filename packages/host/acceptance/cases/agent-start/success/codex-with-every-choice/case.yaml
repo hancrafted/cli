@@ -1,0 +1,10 @@
+title: hands Codex each choice and variable of the task
+run:
+  agent: codex
+  message: count the words
+  model: a-model
+  effort: low
+  contextWindow: 872000
+  timeoutMilliseconds: 1000
+  environment:
+    ADDED: 'yes'

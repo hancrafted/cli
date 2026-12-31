@@ -1,0 +1,4 @@
+title: answers with every message of the main conversation of Antigravity and with its tool calls
+run:
+  agent: antigravity
+  message: count the words

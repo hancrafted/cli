@@ -1,0 +1,2 @@
+✔ acceptance ({{any}}s)
+✔ verify:acceptance: PASS

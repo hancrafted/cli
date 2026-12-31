@@ -1,0 +1,4 @@
+- case: GRT01
+  agent: fake
+  passed: false
+  error: "cannot install greeter at {{commit in full}}: fatal: pathspec 'skills/greeter' did not match any files"

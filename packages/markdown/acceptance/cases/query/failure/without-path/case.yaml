@@ -1,0 +1,6 @@
+title: refuses a query without a path
+run: hancrafted markdown query
+exit: 2
+input:
+  projects:
+    - notes-rule

@@ -1,0 +1,3 @@
+{{usage}}
+
+hancrafted markdown: cannot resolve check path "docs/gone.md" to a file or directory

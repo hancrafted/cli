@@ -1,0 +1,7 @@
+title: checks again when the run by hand saw a change that git status does not show
+run: [git, push, origin, topic]
+exit: 0
+setup: verify push passed with an edit that git status does not show
+lines: in any order
+input:
+  projects: [project]

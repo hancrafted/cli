@@ -1,0 +1,4 @@
+{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Product\n\n### PV-01 · Prove \"it\" for $1 & more\n\nDo it."}}
+{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Software\n\n### SA-01 · Build a hexagon\n\nDo it."}}
+{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Information\n\n### IA-01 · Disclose progressively\n\nDo it."}}
+{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"# Principles\n\n<!-- principles:start -->\n\n- `principle-shift-left` - Use when you plan.\n\n<!-- principles:end -->"}}

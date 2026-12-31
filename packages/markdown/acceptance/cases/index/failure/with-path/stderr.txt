@@ -1,0 +1,3 @@
+{{usage}}
+
+hancrafted markdown: index takes no path: it writes every folder the config names

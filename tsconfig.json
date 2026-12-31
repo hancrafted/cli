@@ -24,5 +24,6 @@
     ".archgate/rules.d.ts",
     ".archgate/rule-context.testing.ts",
     ".archgate/adrs/*.ts"
-  ]
+  ],
+  "exclude": ["node_modules", "**/acceptance/cases/**", "**/acceptance/projects/**"]
 }

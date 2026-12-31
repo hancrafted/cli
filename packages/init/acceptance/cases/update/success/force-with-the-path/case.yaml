@@ -1,0 +1,7 @@
+title: puts the shipped text back over an edited file that --force names
+run: hancrafted update --force=.oxfmtrc.json
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
+output:
+  projects:
+  - oxfmt

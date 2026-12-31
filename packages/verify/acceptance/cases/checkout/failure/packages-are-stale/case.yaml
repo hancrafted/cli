@@ -1,0 +1,6 @@
+title: runs no check when the installed packages are not those of the lockfile
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

@@ -1,0 +1,9 @@
+title: installs and records a pack that --pack names
+run: hancrafted adr sync --pack hmod
+exit: 0
+input:
+  projects:
+    - synced
+output:
+  projects:
+    - hmod

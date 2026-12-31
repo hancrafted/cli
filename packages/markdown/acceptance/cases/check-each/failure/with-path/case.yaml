@@ -1,0 +1,6 @@
+title: refuses a path beside --each
+run: hancrafted markdown check README.md --each parts
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

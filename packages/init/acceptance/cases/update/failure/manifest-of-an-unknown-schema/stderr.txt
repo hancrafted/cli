@@ -1,0 +1,1 @@
+update: manifest: schema must be 1

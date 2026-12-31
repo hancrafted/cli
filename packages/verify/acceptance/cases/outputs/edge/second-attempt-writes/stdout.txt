@@ -1,0 +1,4 @@
+✔ bundle ({{any}}s)
+⚠ outputs retry: bundle exited 0 but left no bundle.js; ran it once more
+✔ test ({{any}}s)
+✔ verify:unit: PASS (1 warning)

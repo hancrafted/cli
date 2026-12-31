@@ -1,0 +1,1 @@
+{"additionalContext":"docs/vision/product.md is missing or empty, so you started without it. Say so in your answer.\n\n# Software\n\n### SA-01 · Build a hexagon\n\nDo it.\n\n# Information\n\n### IA-01 · Disclose progressively\n\nDo it.\n\n# Principles\n\n<!-- principles:start -->\n\n- `principle-shift-left` - Use when you plan.\n\n<!-- principles:end -->"}

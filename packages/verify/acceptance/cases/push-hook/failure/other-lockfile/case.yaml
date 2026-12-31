@@ -1,0 +1,6 @@
+title: refuses a commit whose lockfile differs from the installed packages and runs no check on it
+run: [git, push, origin, topic]
+exit: 1
+setup: branch topic with the pre-push hook
+input:
+  projects: [project]

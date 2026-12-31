@@ -1,0 +1,16 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - claude: ok
+          - grader equals: ok
+  - case: GRT02
+    agent: claude
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - claude: ok
+          - grader equals: ok

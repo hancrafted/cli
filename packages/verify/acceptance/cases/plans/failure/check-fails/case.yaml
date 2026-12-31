@@ -1,0 +1,7 @@
+title: names the failed check and shows what it printed on both streams
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

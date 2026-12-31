@@ -1,0 +1,9 @@
+archgate check, every ADR
+boundaries-check
+docs-check
+fast tests
+knip
+oxfmt --check .
+oxlint .
+slow tests since main: src/sum.ts, passes without a test
+tsc --noEmit

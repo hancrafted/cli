@@ -1,0 +1,12 @@
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ lint ({{any}}s)
+✔ test ({{any}}s)
+✔ knip ({{any}}s)
+✔ boundaries ({{any}}s)
+! 1 fast test ran past the {{any}} s budget{{any}} (move it to a *.slow.test.ts or speed it up):
+  600.0 s  src/sum.test.ts > adds numbers
+✔ verify:all: PASS (test budget exceeded: a warning in this plan)

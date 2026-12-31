@@ -1,0 +1,6 @@
+title: refuses --each and writes nothing
+run: hancrafted markdown index --each docs
+exit: 2
+input:
+  projects:
+    - indexed

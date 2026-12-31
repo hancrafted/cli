@@ -1,0 +1,4 @@
+# Known bug: the command prints no reason. When the bug is fixed, write the exact line into stderr.txt.
+title: fails when archgate is killed
+run: hancrafted adr check
+exit: 3

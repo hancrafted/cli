@@ -1,0 +1,17 @@
+adopt: no base from git history; each part is judged against what {{any}} writes
+conflict unknown file:.oxfmtrc.json
+    --- current
+    +++ shipped
+    -{ "printWidth": 77 }
+    +{
+    +  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    +  "printWidth": 120,
+    +  "singleQuote": true,
+    +  "sortImports": {},
+    +  "sortPackageJson": false,
+    +  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**", "node_modules/**", "dist/**", "coverage/**"]
+    +}
+create file:.github/workflows/ci.yml
+effect labels ensure (gh)
+record .hancrafted/manifest.json
+update: 2 change(s), 1 effect(s), 1 conflict(s)

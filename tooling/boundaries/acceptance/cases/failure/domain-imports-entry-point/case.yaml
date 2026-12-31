@@ -1,0 +1,9 @@
+title: refuses an import of the entry point in a domain
+run: npm run -s boundaries -- --quiet --no-cache --format compact
+exit: 1
+setup: the tools of this repository
+env:
+  RUST_LOG: error
+input:
+  projects:
+    - packages

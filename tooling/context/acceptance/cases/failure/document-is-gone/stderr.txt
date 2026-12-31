@@ -1,0 +1,2 @@
+AGENTS.md: domains is out of date: - [Zebra domain](packages/zebra/docs/index.md) - Gone.
+AGENTS.md is out of date: run npm run gen:agents

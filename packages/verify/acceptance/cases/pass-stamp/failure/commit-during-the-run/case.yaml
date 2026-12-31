@@ -1,0 +1,7 @@
+title: checks again when a commit was made while the run by hand was going
+run: [git, push, origin, topic]
+exit: 1
+setup: verify push passed
+lines: in any order
+input:
+  projects: [project]

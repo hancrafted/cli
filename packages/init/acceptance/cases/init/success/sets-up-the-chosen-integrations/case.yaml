@@ -1,0 +1,12 @@
+title: sets up the integrations that --integrations names and no others; the cases of update start from this project
+run: hancrafted init --integrations=oxfmt,vitest,github-ci,agent-docs,husky,verify
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - oxfmt
+  - vitest
+  - github-ci
+  - agent-docs
+  - husky

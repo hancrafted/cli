@@ -1,0 +1,6 @@
+title: refuses an unknown flag
+run: hancrafted verify all --fast
+exit: 2
+setup: branch topic
+input:
+  projects: [project]

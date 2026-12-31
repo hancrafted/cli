@@ -1,0 +1,6 @@
+title: runs only the checks that the config adds to the plan
+run: hancrafted verify slow
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

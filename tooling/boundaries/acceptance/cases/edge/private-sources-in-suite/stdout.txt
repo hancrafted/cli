@@ -1,0 +1,3 @@
+packages/slots/acceptance/zebra.test.ts:1:1: '../src/index.ts' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+
+1 problem

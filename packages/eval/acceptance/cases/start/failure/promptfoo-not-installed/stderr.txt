@@ -1,0 +1,1 @@
+promptfoo is not installed for {{project}}; run `npm install --save-dev promptfoo@0.128.0` (0.128.0 is the version hancrafted eval is built against)

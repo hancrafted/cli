@@ -1,0 +1,2 @@
+error: unknown option '--output'
+adr: {{project}}/node_modules/.bin/archgate does not know --output, which archgate added in 0.52.0; install archgate 0.52.0 or newer (the npm package runs the binary cached in ~/.archgate/bin, whatever version the project pins)

@@ -1,0 +1,6 @@
+title: stays silent on a file that no rule names
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

@@ -1,0 +1,4 @@
+title: refuses a manifest that a newer release wrote
+run: hancrafted update
+exit: 2
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)

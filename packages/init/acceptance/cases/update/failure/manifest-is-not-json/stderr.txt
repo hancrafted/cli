@@ -1,0 +1,1 @@
+update: manifest: not valid JSON ({{any}})

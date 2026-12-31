@@ -1,0 +1,7 @@
+title: never writes through a link that leaves the root
+run: hancrafted markdown index
+exit: 1
+in: corpus
+input:
+  links:
+    corpus/docs/index.md: '../../outside/kept.md'

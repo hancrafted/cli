@@ -1,0 +1,7 @@
+title: fails the gate when fallow is not installed
+run: hancrafted verify mutation --gate
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [node_modules/.bin/fallow]

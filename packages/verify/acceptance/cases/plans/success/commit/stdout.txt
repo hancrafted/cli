@@ -1,0 +1,7 @@
+✔ preflight: node_modules, hooks and links are healthy
+✔ lint-staged ({{any}}s)
+✔ archgate ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ docs ({{any}}s)
+✔ verify:commit: PASS

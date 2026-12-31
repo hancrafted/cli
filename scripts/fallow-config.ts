@@ -26,11 +26,11 @@ const SCHEMA = './node_modules/fallow/schema.json';
 const SCRIPTS_RUN_BY_THE_SHELL = [
   'scripts/subagent-context.ts',
   'scripts/claude-stand-in.mjs',
-  'scripts/claude-tracing/nest.mjs',
-  'scripts/claude-tracing/receiver.mjs',
+  'scripts/claude-tracing/{nest,receiver}.mjs',
   'scripts/cleanup-on-merged.ts',
   'scripts/eval-strip/eval-strip.mjs',
   'scripts/fake-cli-baseline/rows.mjs',
+  'packages/{init/acceptance/support/npm-install,slots/acceptance/support/racing-process}.ts',
 ];
 const SKILL_ENTRY = [
   'skills/*/scripts/*.ts',
@@ -38,7 +38,7 @@ const SKILL_ENTRY = [
   'skills/drive/scripts/harness/claude/adapter.ts',
   'evals/harness/testing/judge-provider.ts',
 ];
-const ENTRY = ['vitest.slow.config.ts', 'vitest.live.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL, ...SKILL_ENTRY];
+const ENTRY = ['vitest.{slow,live,acceptance}.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL, ...SKILL_ENTRY];
 const IGNORE_PATTERNS = [
   'packages/adr/packs/rules.d.ts',
   'packages/eval/assets/**',
@@ -47,7 +47,7 @@ const IGNORE_PATTERNS = [
   '.claude/**',
   '.agents/**',
   '.worktrees/**',
-  'skills/to-review/evals/cases/**',
+  '{skills/to-review/evals/cases,{packages,tooling}/*/acceptance/{cases,projects}}/**',
 ];
 const IGNORE_EXPORTS = ['skills/**', 'evals/**'].map((file) => ({ file, exports: ['*'] }));
 const IGNORE_BINARIES = ['actionlint', 'claude', 'hancrafted'];

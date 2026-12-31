@@ -1,0 +1,7 @@
+title: names a principle that lacks a part
+run: npm run -s check:skills
+exit: 1
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

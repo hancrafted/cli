@@ -1,0 +1,7 @@
+title: prints only the JSON of archgate
+run: hancrafted adr check --output json
+exit: 0
+setup: committed on main
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

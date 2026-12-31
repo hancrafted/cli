@@ -1,0 +1,6 @@
+title: stays silent on a governed file without a freshness date
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

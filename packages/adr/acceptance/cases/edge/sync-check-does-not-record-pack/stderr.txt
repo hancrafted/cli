@@ -1,0 +1,23 @@
+.archgate/adrs/HMOD-001-source-layout.md is missing
+.archgate/adrs/HMOD-001-source-layout.rules.ts is missing
+.archgate/adrs/HMOD-001-source-layout.rules.test.ts is missing
+.archgate/adrs/HMOD-002-file-classifiers-and-names.md is missing
+.archgate/adrs/HMOD-002-file-classifiers-and-names.rules.ts is missing
+.archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts is missing
+.archgate/adrs/HMOD-003-types-classifier.md is missing
+.archgate/adrs/HMOD-003-types-classifier.rules.ts is missing
+.archgate/adrs/HMOD-003-types-classifier.rules.test.ts is missing
+.archgate/adrs/HMOD-004-pure-classifier.md is missing
+.archgate/adrs/HMOD-004-pure-classifier.rules.ts is missing
+.archgate/adrs/HMOD-004-pure-classifier.rules.test.ts is missing
+.archgate/adrs/HMOD-005-impure-classifier.md is missing
+.archgate/adrs/HMOD-006-package-boundaries.md is missing
+.archgate/config.json does not hold the pack domains
+.claude/rules/hmod-001-source-layout.md is missing
+.claude/rules/hmod-002-file-classifiers-and-names.md is missing
+.claude/rules/hmod-003-types-classifier.md is missing
+.claude/rules/hmod-004-pure-classifier.md is missing
+.claude/rules/hmod-005-impure-classifier.md is missing
+.claude/rules/hmod-006-package-boundaries.md is missing
+harness.config.json does not record the pack choice (hmod)
+adr sync --check: 22 difference(s) from the packs (core, hmod); run 'hancrafted adr sync'

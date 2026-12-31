@@ -1,0 +1,7 @@
+title: answers without output when the time limit cuts Claude off
+run:
+  agent: claude
+  message: count the words
+ends:
+  code: null
+  timedOut: true

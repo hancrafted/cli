@@ -1,0 +1,30 @@
+{
+  "command": "each",
+  "each": "parts",
+  "runs": [
+    {
+      "root": "parts/empty",
+      "config": "parts/empty/markdown-harness.config.yaml",
+      "exit": 1,
+      "governsNothing": true,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/empty",
+        "config": "parts/empty/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 0,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}

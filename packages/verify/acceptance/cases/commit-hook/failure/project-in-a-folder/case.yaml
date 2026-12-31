@@ -1,0 +1,8 @@
+title: checks the project when it is in a folder of the repository
+run: hancrafted verify commit --from-hook
+exit: 1
+setup: branch topic, the project is in the folder app
+lines: in any order
+in: app
+input:
+  projects: [project]

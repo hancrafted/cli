@@ -1,0 +1,5 @@
+# The stand-in ends with 2, the code of archgate for a rule that crashed.
+# Open: https://github.com/hancrafted/cli/issues/70 (#70 exit-codes) does not say which code a crashed rule gets. 1 is that of today.
+title: does not pass as JSON when a rule crashed
+run: hancrafted adr check --output json
+exit: 1

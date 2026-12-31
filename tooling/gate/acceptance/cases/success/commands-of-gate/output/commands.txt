@@ -1,0 +1,53 @@
+archgate check --base refs/hancrafted/no-base --output console
+fallow dead-code
+node scripts/eval-strip/eval-strip.mjs check
+npm run -s adr:sync-check
+npm run -s boundaries
+npm run -s build:bin
+npm run -s check:acceptance-lock
+npm run -s check:docs
+npm run -s check:skills
+npm run -s format:check
+npm run -s gen:embedded:check
+npm run -s gen:fallowrc:check
+npm run -s gen:grader-kit:check
+npm run -s knip
+npm run -s lint
+npm run -s smoke:bin
+npm run -s test:acceptance
+sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli
+tsc --noEmit
+vitest run --maxWorkers={{any}} --reporter=default --reporter=json --outputFile.json={{any}}
+
+npm run adr:sync-check
+  node packages/cli/src/main.ts adr sync --check
+npm run boundaries
+  fallow architecture
+npm run build:bin
+  bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted && node scripts/sign-binary.ts dist/hancrafted
+npm run check:acceptance-lock
+  node scripts/check-acceptance-lock.ts
+npm run check:docs
+  node packages/cli/src/main.ts markdown check && node packages/cli/src/main.ts markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && npm run -s check:links && node scripts/check-glossaries.ts && npm run -s gen:agents:check
+npm run check:links
+  node scripts/check-links.ts AGENTS.md README.md .archgate/index.md 'docs/**/*.md' 'packages/*/docs/**/*.md' 'GLOSSARY*.md' 'packages/*/{GLOSSARY,README}.md' packages/eval/evals/README.md evals/README.md
+npm run check:skills
+  sh scripts/check-skills.sh
+npm run format:check
+  oxfmt --check
+npm run gen:agents:check
+  node scripts/gen-agents.ts --check
+npm run gen:embedded:check
+  node scripts/gen-embedded.ts --check
+npm run gen:fallowrc:check
+  node scripts/gen-fallowrc.ts --check
+npm run gen:grader-kit:check
+  node scripts/gen-grader-kit.ts --check
+npm run knip
+  knip
+npm run lint
+  oxlint --type-aware
+npm run smoke:bin
+  node scripts/binary-smoke.ts
+npm run test:acceptance
+  vitest run --config vitest.acceptance.config.ts

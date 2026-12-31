@@ -1,0 +1,1 @@
+check:skills: skills/playbook/playbook-yard/SKILL.md is hidden from the model, but not in Codex: agents/openai.yaml has no "allow_implicit_invocation: false" under "policy"

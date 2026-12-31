@@ -1,0 +1,8 @@
+title: installs the skills and the hook that checks a commit message
+run: hancrafted init --integrations=skills
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - skills

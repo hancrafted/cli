@@ -1,0 +1,4 @@
+✔ test ({{any}}s)
+✔ bundle ({{any}}s)
+✔ smoke ({{any}}s)
+✔ verify:unit: PASS

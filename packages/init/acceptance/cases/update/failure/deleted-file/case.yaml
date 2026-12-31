@@ -1,0 +1,4 @@
+title: refuses a deleted file and does not bring it back
+run: hancrafted update
+exit: 1
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then .oxfmtrc.json deleted

@@ -1,0 +1,2 @@
+✖ preflight [core-bare] core.bare=true is set on a checkout that has a working tree; git status, commit and worktrees misbehave.
+  fix: Run `git config core.bare false` in the main checkout.

@@ -1,0 +1,4 @@
+- case: GRT01
+  agent: claude
+  passed: false
+  error: fixture {{project}}/evals/skills/greeter/fixtures/brings-the-skill holds .claude/skills/greeter; the skill is installed from the ref, so the fixture must not carry it

@@ -1,0 +1,6 @@
+{
+  "domains": {
+    "architecture": "ARCH"
+  },
+  "baseBranch": "origin/main"
+}

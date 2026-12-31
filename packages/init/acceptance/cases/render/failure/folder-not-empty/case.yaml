@@ -1,0 +1,4 @@
+title: refuses a folder that is not empty
+run: hancrafted init render {{project}}-rendered
+exit: 2
+setup: committed, a folder for the render that holds mine.txt

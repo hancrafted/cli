@@ -1,0 +1,6 @@
+title: keeps what the project wrote into the config of archgate
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced

@@ -1,0 +1,8 @@
+title: sends each span to Phoenix with its place and times, and adds the prompt, the reply, the error and the words of the judge to the right span
+run: hancrafted eval export greeter
+exit: 0
+setup: the suite is evals/skills/greeter, Phoenix runs
+input:
+  projects:
+    - greeter
+    - phoenix

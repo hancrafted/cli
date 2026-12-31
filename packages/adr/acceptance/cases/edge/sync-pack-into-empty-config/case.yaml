@@ -1,0 +1,9 @@
+title: records a pack in an empty config
+run: hancrafted adr sync --pack hmod
+exit: 0
+input:
+  projects:
+    - synced
+output:
+  projects:
+    - hmod

@@ -1,0 +1,3 @@
+init: npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 oxfmt exited with code 1
+Putting the project back failed too: these paths could not be put back: package-lock.json
+The project may not be as it was before init; check `git status` before you run init again.

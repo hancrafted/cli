@@ -1,0 +1,6 @@
+title: answers run when there is no base branch to compare with
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

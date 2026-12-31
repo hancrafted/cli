@@ -1,0 +1,7 @@
+title: refuses an approved file that becomes executable
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: a file of an approved case is executable
+input:
+  projects:
+    - pool

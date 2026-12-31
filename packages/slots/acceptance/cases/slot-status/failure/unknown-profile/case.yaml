@@ -1,0 +1,7 @@
+title: names an unknown profile and goes on with the shared numbers
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'

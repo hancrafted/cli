@@ -1,0 +1,9 @@
+title: starts a git repository in an empty folder that has none
+run: hancrafted init --integrations=oxfmt
+exit: 0
+git: false
+setup: no commit
+output:
+  projects:
+  - every-setup
+  - oxfmt

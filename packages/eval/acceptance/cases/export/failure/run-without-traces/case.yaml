@@ -1,0 +1,10 @@
+title: names a run that stored no traces
+run: hancrafted eval export greeter
+exit: 1
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects:
+    - greeter
+    - stored-runs
+  removes:
+    - suite/results/2026-01-02T08-00-00Z-bbbbbbbb/traces.json

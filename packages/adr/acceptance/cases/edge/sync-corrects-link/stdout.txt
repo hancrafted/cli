@@ -1,0 +1,2 @@
+linked .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md (the old link pointed somewhere else)
+adr sync: 1 change(s) (core)

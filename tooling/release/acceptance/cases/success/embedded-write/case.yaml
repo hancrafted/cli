@@ -1,0 +1,7 @@
+title: writes new assets of every asset folder into the list
+run: npm run -s gen:embedded
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - assets

@@ -1,0 +1,6 @@
+title: answers with the error of a failed run of Copilot
+run:
+  agent: copilot
+  message: count the words
+ends:
+  code: 1

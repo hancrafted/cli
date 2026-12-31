@@ -1,0 +1,10 @@
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ knip ({{any}}s)
+✔ lint ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ test ({{any}}s)
+✔ verify:all: PASS

@@ -1,4 +1,13 @@
-export type Files = ReadonlyMap<string, string>;
+import { parseAst } from 'vite';
+
+export type FileKind = 'text' | 'executable' | 'link';
+
+export interface Content {
+  readonly kind: FileKind;
+  readonly text: string;
+}
+
+export type Files = ReadonlyMap<string, Content>;
 
 export interface Approval {
   readonly path: string;
@@ -8,7 +17,7 @@ export interface Approval {
 
 export interface Refusal {
   readonly path: string;
-  readonly what: 'changed' | 'removed';
+  readonly what: 'added' | 'changed' | 'removed';
   readonly sha256: string;
 }
 
@@ -21,10 +30,15 @@ export interface Comparison {
 
 const REMOVED = 'removed';
 
-const ACCEPTANCE_FILE = /^((?:packages|tooling)\/(?!node_modules\/)[^/]+\/acceptance\/)(.+)$/;
+const ACCEPTANCE_FILE =
+  /^((?:(?:packages|tooling)\/(?!node_modules\/)[^/]+\/acceptance|packages\/[^/]+\/fixtures\/conformance|tooling\/acceptance)\/)(.+)$/;
+const CONFORMANCE = 'fixtures/conformance/';
 const TEST_FILE = /\.test\.ts$/;
+const FIXTURE = /^(?:cases|projects)\//;
+const SHARED_PROJECT = /^projects\/[^/]+$/;
+const EXPECTED_ANSWER = /\/expected[^/]*\.json$/;
 const VERBATIM = /(\/\/[^\n]*\n|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/;
-const GAP_MARK = /(?<=\b(?:it|test)(?:\.\w+)*)\.fails\b/;
+const GAP_MARK = /(?<=(?:^|[;{}]|=>)(?:it|test)(?:\.\w+)*)\.fails(?=[.(<])/;
 
 export const isAcceptanceFile = (path: string): boolean => ACCEPTANCE_FILE.test(path);
 
@@ -34,46 +48,120 @@ const suiteOf = (path: string): string => ACCEPTANCE_FILE.exec(path)?.[1] ?? '';
 
 const withoutLayout = (code: string): string => code.replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
 
-const comparable = (text: string): string =>
-  text
-    .split(VERBATIM)
-    .map((part, index) => (index % 2 === 1 ? part : withoutLayout(part)))
-    .join('');
+const isVerbatim = (index: number): boolean => index % 2 === 1;
+
+const comparable = (text: string): string[] =>
+  text.split(VERBATIM).map((part, index) => (isVerbatim(index) ? part : withoutLayout(part)));
 
 const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
+const gapCount = (parts: readonly string[]): number =>
+  parts.reduce((sum, part, index) => sum + (isVerbatim(index) ? 0 : part.split(GAP_MARK).length - 1), 0);
+
+const keepsOrClosesGaps = (code: string, after: string): boolean =>
+  new RegExp(`^${code.split(GAP_MARK).map(escaped).join('(?:\\.fails)?')}$`).test(after);
+
+interface Member {
+  readonly type: 'MemberExpression';
+  readonly object: unknown;
+  readonly property: { readonly name?: string };
+  readonly computed: boolean;
+}
+
+const isMember = (value: unknown): value is Member =>
+  value !== null && typeof value === 'object' && 'type' in value && value.type === 'MemberExpression';
+
+function syntaxWithoutGaps(text: string): string {
+  const program = parseAst(text, { lang: 'ts' });
+  return JSON.stringify(program, (key, value: unknown) => {
+    if (key === 'start' || key === 'end') return undefined;
+    if (typeof value === 'bigint') return value.toString();
+    if (isMember(value) && !value.computed && value.property.name === 'fails') return value.object;
+    return value;
+  });
+}
+
 function closesOnlyGaps(base: string, head: string): boolean {
-  const parts = comparable(base).split(GAP_MARK);
+  const before = comparable(base);
   const after = comparable(head);
-  if (after.split(GAP_MARK).length >= parts.length) return false;
-  return new RegExp(`^${parts.map(escaped).join('(?:\\.fails)?')}$`).test(after);
+  if (after.length !== before.length || gapCount(after) >= gapCount(before)) return false;
+  const onlyGaps = before.every((part, index) => {
+    const now = after[index] ?? '';
+    return isVerbatim(index) ? now === part : keepsOrClosesGaps(part, now);
+  });
+  if (!onlyGaps) return false;
+  try {
+    return syntaxWithoutGaps(base) === syntaxWithoutGaps(head);
+  } catch {
+    return false;
+  }
 }
 
-const keeps = (path: string, base: string, head: string): boolean =>
-  base === head || (TEST_FILE.test(path) && closesOnlyGaps(base, head));
+const isConformance = (suite: string): boolean => suite.endsWith(CONFORMANCE);
 
-const filesOf = (files: Files, suite: string): string[] => [...files.keys()].filter((path) => suiteOf(path) === suite);
+const holdsTests = (path: string): boolean =>
+  TEST_FILE.test(path) && !isConformance(suiteOf(path)) && !FIXTURE.test(insideSuite(path));
 
-function movedTo(path: string, { base, head }: Comparison): string | undefined {
-  const suite = suiteOf(path);
-  if (filesOf(head, suite).length > 0) return undefined;
-  const newSuites = new Set([...head.keys()].map(suiteOf).filter((other) => filesOf(base, other).length === 0));
-  const arrivedIn = (target: string): boolean =>
-    filesOf(base, suite).every((old) => {
-      const text = head.get(target + insideSuite(old));
-      return text !== undefined && keeps(old, base.get(old) ?? '', text);
+const keeps = (path: string, base: Content, head: Content): boolean =>
+  base.kind === head.kind && (base.text === head.text || (holdsTests(path) && closesOnlyGaps(base.text, head.text)));
+
+type Suites = ReadonlyMap<string, ReadonlySet<string>>;
+
+function suitesIn(files: Files): Suites {
+  const suites = new Map<string, Set<string>>();
+  for (const path of files.keys()) {
+    const suite = suites.get(suiteOf(path)) ?? new Set();
+    suites.set(suiteOf(path), suite.add(insideSuite(path)));
+  }
+  return suites;
+}
+
+function movesOf({ base, head }: Comparison, before: Suites, now: Suites): Map<string, string> {
+  const newSuites = [...now.keys()].filter((suite) => !before.has(suite));
+  const arrivedIn = (from: string, to: string): boolean =>
+    isConformance(from) === isConformance(to) &&
+    [...(before.get(from) ?? [])].every((inside) => {
+      const [old, moved] = [base.get(from + inside), head.get(to + inside)];
+      return old !== undefined && moved !== undefined && keeps(from + inside, old, moved);
     });
-  const target = [...newSuites].find(arrivedIn);
-  return target === undefined ? undefined : head.get(target + insideSuite(path));
+  const gone = [...before.keys()].filter((suite) => !now.has(suite));
+  return new Map(
+    gone.flatMap((from) => {
+      const to = newSuites.find((suite) => arrivedIn(from, suite));
+      return to === undefined ? [] : [[from, to]];
+    }),
+  );
 }
 
-function refusalOf(path: string, before: string, comparison: Comparison): Refusal | undefined {
-  const { head, approvals, sha256Of } = comparison;
-  const after = head.get(path) ?? movedTo(path, comparison);
-  if (after !== undefined && keeps(path, before, after)) return undefined;
-  const sha256 = after === undefined ? REMOVED : sha256Of(after);
-  if (approvals.some((approval) => approval.path === path && approval.sha256 === sha256)) return undefined;
-  return { path, what: after === undefined ? 'removed' : 'changed', sha256 };
+const foldersAbove = (inside: string): string[] =>
+  inside
+    .split('/')
+    .slice(0, -1)
+    .map((_name, index, names) => names.slice(0, index + 1).join('/'));
+
+function approvedFoldersOf(suite: string, files: ReadonlySet<string>): Set<string> {
+  const isRoot = (path: string): boolean =>
+    (isConformance(suite) ? EXPECTED_ANSWER : /^cases\/.*\/case\.yaml$/).test(path);
+  const cases = [...files].filter(isRoot).map((path) => path.slice(0, path.lastIndexOf('/')));
+  const projects = [...files].flatMap(foldersAbove).filter((folder) => SHARED_PROJECT.test(folder));
+  return new Set([...cases, ...(isConformance(suite) ? [] : projects)]);
+}
+
+function addedTo(before: Suites, now: Suites, moves: ReadonlyMap<string, string>): string[] {
+  return [...before].flatMap(([suite, old]) => {
+    const approved = approvedFoldersOf(suite, old);
+    const current = moves.get(suite) ?? suite;
+    return [...(now.get(current) ?? [])]
+      .filter((inside) => !old.has(inside) && foldersAbove(inside).some((folder) => approved.has(folder)))
+      .map((inside) => current + inside);
+  });
+}
+
+function changeOf(path: string, { base, head, sha256Of }: Comparison): Refusal {
+  const now = head.get(path);
+  if (now === undefined) return { path, what: 'removed', sha256: REMOVED };
+  const sha256 = `${sha256Of(now.text)}${now.kind === 'text' ? '' : ` (${now.kind})`}`;
+  return { path, what: base.has(path) ? 'changed' : 'added', sha256 };
 }
 
 export const newApprovals = (before: readonly Approval[], now: readonly Approval[]): Approval[] =>
@@ -84,8 +172,19 @@ export const newApprovals = (before: readonly Approval[], now: readonly Approval
       ),
   );
 
-export const refusalsOf = (comparison: Comparison): Refusal[] =>
-  [...comparison.base].flatMap(([path, before]) => refusalOf(path, before, comparison) ?? []);
+export function refusalsOf(comparison: Comparison): Refusal[] {
+  const { base, head, approvals } = comparison;
+  const [before, now] = [suitesIn(base), suitesIn(head)];
+  const moves = movesOf(comparison, before, now);
+  const isKept = ([path, old]: [string, Content]): boolean => {
+    const current = head.get(path);
+    return moves.has(suiteOf(path)) || (current !== undefined && keeps(path, old, current));
+  };
+  const lost = [...base].filter((entry) => !isKept(entry)).map(([path]) => path);
+  return [...lost, ...addedTo(before, now, moves)]
+    .map((path) => changeOf(path, comparison))
+    .filter(({ path, sha256 }) => !approvals.some((entry) => entry.path === path && entry.sha256 === sha256));
+}
 
 const APPROVED_IN = /^https:\/\/github\.com\/hancrafted\/cli\/(?:issues|pull)\/\d+(?:#[\w-]+)?$/;
 

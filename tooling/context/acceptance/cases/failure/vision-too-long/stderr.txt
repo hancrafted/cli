@@ -1,0 +1,1 @@
+AGENTS.md: docs/vision/product.md has 10001 characters, and Claude Code gives a subagent only a preview above 10000

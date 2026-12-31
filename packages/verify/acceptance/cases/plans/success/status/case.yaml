@@ -1,0 +1,6 @@
+title: shows the state of the slot pool and runs nothing
+run: hancrafted verify --status
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

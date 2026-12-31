@@ -1,0 +1,2 @@
+npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 husky
+npx husky

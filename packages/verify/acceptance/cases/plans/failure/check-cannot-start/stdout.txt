@@ -1,0 +1,5 @@
+✖ absent ({{any}}s)
+spawn no-such-tool ENOENT
+
+✔ test ({{any}}s)
+✖ verify:unit: FAIL in absent

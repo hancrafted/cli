@@ -1,0 +1,1 @@
+Phoenix refused the spans: HTTP 500 from http://127.0.0.1:6006/v1/traces

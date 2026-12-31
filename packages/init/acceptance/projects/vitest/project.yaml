@@ -1,0 +1,8 @@
+copies:
+  vitest.setup.ts: packages/init/acceptance/support/generated.txt
+  vitest.timeout-scale.ts: packages/init/acceptance/support/generated.txt
+  vitest.config.ts: packages/init/acceptance/support/generated.txt
+  vitest.slow.config.ts: packages/init/acceptance/support/generated.txt
+  vitest.build.config.ts: packages/init/acceptance/support/generated.txt
+  vitest.live.config.ts: packages/init/acceptance/support/generated.txt
+  vitest.live.setup.ts: packages/init/acceptance/support/generated.txt

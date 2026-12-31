@@ -1,0 +1,6 @@
+title: does not record the pack that --pack names
+run: hancrafted adr sync --check --pack hmod
+exit: 1
+input:
+  projects:
+    - synced

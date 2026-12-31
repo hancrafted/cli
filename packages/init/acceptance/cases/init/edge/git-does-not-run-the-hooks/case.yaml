@@ -1,0 +1,10 @@
+title: finishes and warns when git does not run the hooks after husky ran
+run: hancrafted init --integrations=husky
+exit: 0
+setup: committed
+env:
+  STAND_IN_DOES_NOTHING: npx
+output:
+  projects:
+  - every-setup
+  copies: {}

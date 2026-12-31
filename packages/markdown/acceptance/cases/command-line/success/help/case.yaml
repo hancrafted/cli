@@ -1,0 +1,3 @@
+title: explains every command, also without a config
+run: hancrafted markdown --help
+exit: 0

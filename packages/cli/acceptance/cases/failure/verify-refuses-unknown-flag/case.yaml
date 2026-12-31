@@ -1,0 +1,3 @@
+title: refuses an unknown flag of verify with exit 2 and shows the usage
+run: hancrafted verify --no-such-flag
+exit: 2

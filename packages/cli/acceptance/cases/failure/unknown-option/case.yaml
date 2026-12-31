@@ -1,0 +1,3 @@
+title: refuses an unknown option in place of a command
+run: hancrafted --no-such-flag
+exit: 2

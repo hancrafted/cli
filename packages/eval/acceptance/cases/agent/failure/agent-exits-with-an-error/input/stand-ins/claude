@@ -1,0 +1,3 @@
+#!/bin/bash
+echo '{"type":"result","is_error":false,"result":"good morning"}'
+exit 7

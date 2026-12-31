@@ -1,0 +1,7 @@
+title: accepts a guide of 23999 bytes
+run: npm run -s gen:agents:check
+exit: 0
+setup: the guide has 23999 bytes
+input:
+  projects:
+    - guide

@@ -1,0 +1,2 @@
+update: npm install --save-dev --save-exact=false --save-prefix=~ knip@latest exited with code 1
+The project is back as it was before update. Fix the cause and run update again.

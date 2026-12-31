@@ -1,0 +1,16 @@
+{
+  "packs": [
+    {
+      "id": "base",
+      "adrs": [
+        "BASE-001"
+      ]
+    },
+    {
+      "id": "extra",
+      "adrs": [
+        "EXTRA-001"
+      ]
+    }
+  ]
+}

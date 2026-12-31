@@ -1,0 +1,6 @@
+title: gives no answer when it cannot read the config
+run: hancrafted verify unit --skippable
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

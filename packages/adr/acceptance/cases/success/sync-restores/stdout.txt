@@ -1,0 +1,5 @@
+wrote .archgate/adrs/HADR-001-adr-content.md
+wrote .archgate/adrs/HTEST-001-test-determinism.rules.ts
+wrote .archgate/rule-context.testing.ts
+linked .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md (it was missing)
+adr sync: 4 change(s) (core)

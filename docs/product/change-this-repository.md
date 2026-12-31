@@ -45,15 +45,33 @@ The source of a skill of this repository is `skills/<name>/`, and the principles
 
 `harness.config.json` holds the values that the ADR rules read: the source globs, the package glob, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (HCODE-006). The audit log `.audit/hancrafted-monorepo.tsv` records why. `.fallowrc.json` is generated from the zones. List a narrower zone before a broader one, since fallow takes the first zone that matches.
 
-CI runs the whole slow lane on every pull request that changes code. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
+CI runs the whole slow lane on every pull request that changes code, in a job of its own through the plan `slow`. The jobs `unit` and `acceptance` run in several parts, and every part takes its share of the test files from `CI_SHARD`. To change the number of parts, change only the list `part` in `ci.yml`. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
 
 ## Acceptance suites
 
-The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
+The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
+
+Each case is a folder in `acceptance/cases/<success|failure|edge>/`, or in `acceptance/cases/<group>/<success|failure|edge>/` when a suite has groups. A case in any other folder fails the suite. The core in `tooling/acceptance/` runs the cases. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in the gate, before a push and in a CI job of its own, through the plan `acceptance`. `hancrafted update` does not change `.github/workflows/ci.yml`, because the jobs `slow` and `acceptance` and the parts are not in its template.
+
+- `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files. The project `this repository` is a copy of the whole checkout.
+- `stdin.txt` holds the standard input.
+- `input/` holds the files of the project before the command.
+- `output/` holds only the files that the command creates or changes. Without it, the command must change nothing.
+- `stdout.txt` and `stderr.txt` hold the exact text. Without the file, the command must print nothing there. `{{project}}` stands for the folder of the project, and `{{any}}` for text that a case leaves open. With `lines: in any order`, the order of the printed lines does not count.
+
+A suite can define more words in `support/`, for a value that a person cannot check, such as the name of a commit. In the suite of `verify`, `{{topic}}` is the short name of the commit on the branch `topic`, and `{{main in full}}` is the full name of the one on `main`. A case that uses a word that nobody defines fails.
+
+In the suite of `verify`, `input/then/` holds what happens to the project after its first commit, such as a later commit, another branch or a staged file. The setup that `case.yaml` names applies these steps before the command. `output/observed/` shows what no file of the project shows after the command, such as the checks that ran, the last commit and what the remote received. `checks-that-ran.txt` is sorted, because checks of one phase run at the same time. A case about the order has `checks-in-order.txt` in its place.
+
+The cases of `host` have a form of their own, because `host` has no command. Their `case.yaml` holds the title and one call: `run` starts an agent, `ask` asks a judge, and `traits` asks what `host` knows about an agent. `settings`, `files` and `ends` add the settings of the user, the files in the folder of the agent and the way its process ends. `agent-stdout.txt` and `agent-stderr.txt` hold what the agent prints. `expected.yaml` holds the start of the process, the answer or the error. In a start, `missing from the shell` lists the variables that the agent does not get. The shell is the same for every case, in `support/shell.ts` and `support/agent-cases.ts`. A key or a file that the group does not read fails the suite.
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
-The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It accepts a new file, a removed `.fails` and a suite that moved as a whole to a new folder. It refuses every other change, also a new test in an existing file, so put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
+The gate compares the case folders with the tests that Vitest collects. Name the runner `<group>.acceptance.test.ts`, or `<package>.acceptance.test.ts` for a suite without groups. Keep the folder name at the start of the test title, followed by `: ` and the title from `case.yaml`. The block, runner and folder name must identify one case.
+
+CI runs every suite from source. It also runs the suites of `adr`, `cli`, `eval`, `init` and `markdown` against the binary built from the same commit. To repeat both runs locally, run `npm run build:bin`, then `ACCEPTANCE_ALSO_RUN_BINARY="$PWD/dist/hancrafted" npm run test:acceptance`. Use `-- --project binary` to run only the second set. The cases use a noninteractive terminal so that colour codes do not change the expected output.
+
+The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new case, a new shared project, a new test file, a new helper in `support/`, a `.fails` that is removed from a test file, and a suite that moved as a whole to a new `acceptance/` folder. It refuses every other change, also a new file in a case or a shared project that the target branch has, and a new test in an existing file. So put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
 
 A reviewer must check what the step cannot see:
 

@@ -1,0 +1,7 @@
+title: names the guide when it has no signature of a person
+run: npm run -s check:docs
+exit: 1
+setup: the guide has no signature
+input:
+  projects:
+    - this repository

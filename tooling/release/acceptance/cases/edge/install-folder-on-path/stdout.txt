@@ -1,0 +1,1 @@
+installed hancrafted 2.0.0 at {{project}}/home/.local/bin/hancrafted

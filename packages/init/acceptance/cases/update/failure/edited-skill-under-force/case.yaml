@@ -1,0 +1,4 @@
+title: refuses a skill folder with other text, also under a bare --force
+run: hancrafted update --force
+exit: 1
+setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and harness.config.json merged)

@@ -1,0 +1,1 @@
+EVALS_JUDGE_AGENT takes claude or copilot, got copillot

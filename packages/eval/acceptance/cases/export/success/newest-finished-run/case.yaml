@@ -1,0 +1,8 @@
+title: exports the newest finished run and names the run, its number of spans and the project in Phoenix
+run: hancrafted eval export greeter
+exit: 0
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects:
+    - greeter
+    - stored-runs

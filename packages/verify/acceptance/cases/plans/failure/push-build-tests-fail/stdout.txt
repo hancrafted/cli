@@ -1,0 +1,18 @@
+a build input changed since {{main in full}}: building
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✔ docs ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ lint ({{any}}s)
+✔ knip ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ slow ({{any}}s)
+✔ mutation ({{any}}s)
+✔ build ({{any}}s)
+✖ build-tests ({{any}}s)
+./src/sum.ts BREAKS build tests
+build tests gave up
+
+✖ verify:push: FAIL in build-tests

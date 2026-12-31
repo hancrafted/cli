@@ -1,0 +1,7 @@
+title: explains the command, its options and export
+run: hancrafted eval -h
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects:
+    - greeter

@@ -1,0 +1,7 @@
+title: accepts a check that writes the file that it declares
+run: hancrafted verify unit
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

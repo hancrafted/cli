@@ -1,0 +1,7 @@
+title: renders for the default branch of origin
+run: hancrafted init render {{project}}-rendered
+exit: 0
+setup: committed, origin on github.com with the default branch trunk
+output:
+  projects:
+  - rendered

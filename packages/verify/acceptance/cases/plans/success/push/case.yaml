@@ -1,0 +1,7 @@
+title: runs every check, the slow tests of what changed since main and the build, and leaves a pass stamp
+run: hancrafted verify push
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

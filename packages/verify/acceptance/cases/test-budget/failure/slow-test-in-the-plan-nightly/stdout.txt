@@ -1,0 +1,5 @@
+✔ slow ({{any}}s)
+✔ test ({{any}}s)
+! 1 fast test ran past the 3 s budget (move it to a *.slow.test.ts or speed it up):
+  600.0 s  src/sum.test.ts > adds numbers
+✖ verify:nightly: FAIL in the test budget

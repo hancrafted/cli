@@ -1,0 +1,10 @@
+title: gives the judge its model, the rubric and the reply, and passes the case that the judge accepts; the report names the folder of the rubric
+run: hancrafted eval greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects:
+    - greeter
+    - judged

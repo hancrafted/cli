@@ -1,0 +1,14 @@
+init never replaces what a project already has, and these conflicts stand:
+conflict unknown file:.oxfmtrc.json
+    --- current
+    +++ shipped
+    -{ "printWidth": 77 }
+    +{
+    +  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    +  "printWidth": 120,
+    +  "singleQuote": true,
+    +  "sortImports": {},
+    +  "sortPackageJson": false,
+    +  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**", "node_modules/**", "dist/**", "coverage/**"]
+    +}
+Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. Nothing was changed.

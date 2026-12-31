@@ -1,0 +1,14 @@
+{
+  "name": "mine",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.0",
+    "husky": "~1.0.0"
+  }
+}

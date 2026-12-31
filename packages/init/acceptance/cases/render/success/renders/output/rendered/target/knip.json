@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    ".archgate/adrs/*.rules.ts",
+    "vitest.slow.config.ts",
+    "vitest.build.config.ts",
+    "vitest.mutation.config.ts"
+  ],
+  "project": ["src/**/*.ts", "*.ts", ".archgate/**/*.ts"],
+  "ignore": [".agents/**"],
+  "ignoreDependencies": ["archgate", "lint-staged", "fallow-type-aware", "promptfoo"],
+  "ignoreBinaries": ["hancrafted"],
+  "ignoreExportsUsedInFile": true
+}

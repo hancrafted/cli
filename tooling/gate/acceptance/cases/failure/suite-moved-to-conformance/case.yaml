@@ -1,0 +1,9 @@
+title: refuses a suite that moves to a folder where no lane runs it
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  removes:
+    - packages/pool/acceptance

@@ -1,0 +1,9 @@
+title: lets Claude run the .sh files of the skill under test, and no other file
+run:
+  agent: claude
+  skill: demo
+  message: count the words
+files:
+  - .claude/skills/demo/scripts/check.sh
+  - .claude/skills/demo/scripts/notes.txt
+  - .claude/skills/other/scripts/other.sh

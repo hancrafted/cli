@@ -1,0 +1,16 @@
+description: greeter
+providers:
+  - id: hancrafted:provider
+    label: copilot
+    config:
+      agent: copilot
+prompts:
+  - '{{message}}'
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+tests: file://cases/*/*.json

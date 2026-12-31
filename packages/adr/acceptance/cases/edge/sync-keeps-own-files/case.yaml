@@ -1,0 +1,9 @@
+title: 'leaves the ADRs, rules and links of the project alone'
+run: hancrafted adr sync
+exit: 0
+input:
+  links:
+    .claude/rules/arch-001-ours.md: ../../.archgate/adrs/ARCH-001-ours.md
+output:
+  projects:
+    - synced

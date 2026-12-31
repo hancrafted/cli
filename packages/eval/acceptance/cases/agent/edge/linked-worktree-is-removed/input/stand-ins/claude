@@ -1,0 +1,4 @@
+#!/bin/bash
+cd "$(git rev-parse --git-common-dir)/.."
+pwd -P > "$0.workspace"
+echo '{"type":"result","is_error":false,"result":"good morning"}'

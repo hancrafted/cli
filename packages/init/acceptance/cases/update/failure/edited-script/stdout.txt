@@ -1,0 +1,6 @@
+conflict edited json:package.json#/scripts/format
+    --- current
+    +++ shipped
+    -"node our-format.js"
+    +"oxfmt ."
+update: 0 change(s), 0 effect(s), 1 conflict(s)

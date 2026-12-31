@@ -1,0 +1,3 @@
+title: counts what each rule won and shows the rule that governs nothing, also when a check would fail
+run: hancrafted markdown audit
+exit: 0

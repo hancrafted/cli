@@ -1,0 +1,69 @@
+{
+  "command": "audit",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rules": [
+          {
+            "rule": {
+              "ruleId": "notes",
+              "selector": {
+                "folders": [
+                  "docs/"
+                ]
+              },
+              "intent": "Every note says what it is"
+            },
+            "won": 2,
+            "shadowed": 0,
+            "shadowedBy": [],
+            "excluded": 0
+          },
+          {
+            "rule": {
+              "ruleId": "shadowed",
+              "selector": {
+                "folders": [
+                  "docs/"
+                ]
+              },
+              "intent": "Comes second for the same folder"
+            },
+            "won": 0,
+            "shadowed": 2,
+            "shadowedBy": [
+              "notes"
+            ],
+            "excluded": 0
+          },
+          {
+            "rule": {
+              "ruleId": "idle",
+              "selector": {
+                "folders": [
+                  "gone/"
+                ]
+              },
+              "intent": "Names a folder without documents"
+            },
+            "won": 0,
+            "shadowed": 0,
+            "shadowedBy": [],
+            "excluded": 0
+          }
+        ]
+      },
+      {
+        "module": "body-structure",
+        "rules": []
+      }
+    ]
+  }
+}

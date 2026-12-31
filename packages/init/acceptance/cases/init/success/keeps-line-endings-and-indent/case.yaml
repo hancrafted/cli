@@ -1,0 +1,8 @@
+title: keeps the CRLF line endings of .npmrc and the tabs of .archgate/config.json
+run: hancrafted init --integrations=archgate
+exit: 0
+setup: committed, .npmrc with CRLF line endings
+output:
+  projects:
+  - every-setup
+  - archgate

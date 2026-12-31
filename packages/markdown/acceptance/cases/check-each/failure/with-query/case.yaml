@@ -1,0 +1,6 @@
+title: refuses --each for a command other than check and audit
+run: hancrafted markdown query README.md --each parts
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

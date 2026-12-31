@@ -1,0 +1,3 @@
+parts/one: hancrafted markdown check: docs/: its index.md is missing
+parts/one: hancrafted markdown check: docs/sub/: its index.md is missing
+parts/one: hancrafted markdown check: to update the lists, run: hancrafted markdown index --root parts/one --config parts/one/markdown-harness.config.yaml

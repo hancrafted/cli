@@ -1,0 +1,47 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 1,
+      "totalViolations": 1,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [
+      {
+        "path": "packages/slots/GLOSSARY.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "glossary",
+            "ruleIntent": "A glossary names the words of its area, and the map says where each one is. Write a term only after the Maintainer accepted it; IA-07 says when it is proposed.",
+            "violations": [
+              {
+                "field": "type",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "allowed": [
+                    {
+                      "value": "glossary",
+                      "intent": "The accepted words of one area, or the map of these glossaries."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

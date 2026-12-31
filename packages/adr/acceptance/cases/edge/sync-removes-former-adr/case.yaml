@@ -1,0 +1,13 @@
+# The name decides: also an ADR that the project edited is deleted. Approve this only if it is wanted.
+title: removes an ADR that an earlier release shipped, and its link
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+  links:
+    .claude/rules/gen-001-adr.md: ../../.archgate/adrs/GEN-001-adr.md
+output:
+  removes:
+    - .archgate/adrs/GEN-001-adr.md
+    - .claude/rules/gen-001-adr.md

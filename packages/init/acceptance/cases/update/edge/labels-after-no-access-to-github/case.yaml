@@ -1,0 +1,7 @@
+title: creates the labels that a setup without access to GitHub left out
+run: hancrafted update
+exit: 0
+setup: the project that the case init/edge/no-access-to-github leaves, then the input on top (package.json and harness.config.json merged)
+output:
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt

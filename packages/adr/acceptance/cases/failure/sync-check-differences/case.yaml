@@ -1,0 +1,9 @@
+title: names each file that differs and leaves it
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced
+  removes:
+    - .archgate/adrs/HTEST-001-test-determinism.rules.ts
+    - .claude/rules/hcode-003-comments.md

@@ -1,0 +1,14 @@
+no build input changed since {{main in full}}: skipping the build
+✔ preflight: node_modules, hooks and links are healthy
+✔ format ({{any}}s)
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ lint ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ knip ({{any}}s)
+✔ slow ({{any}}s)
+✔ mutation ({{any}}s)
+✔ verify:push: PASS
+✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun

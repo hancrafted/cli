@@ -1,0 +1,9 @@
+title: refuses a moved suite when one expected value changed with the move
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  removes:
+    - packages/pool/acceptance

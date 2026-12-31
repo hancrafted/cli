@@ -1,0 +1,21 @@
+command: copilot
+arguments:
+  - -p
+  - grade this
+  - --silent
+  - --no-ask-user
+  - --model
+  - claude-opus-5.5
+folder: a temporary folder, removed afterwards
+files in the folder: {}
+time limit in seconds: 300
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

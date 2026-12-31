@@ -1,0 +1,10 @@
+title: names a link that leads to no skill
+run: 
+  - sh
+  - -c
+  - npm run -s check:skills > /dev/null
+exit: 1
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

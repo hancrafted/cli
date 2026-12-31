@@ -1,0 +1,6 @@
+#!/bin/bash
+if [ -e secret.txt ]; then
+  echo '{"type":"result","is_error":false,"result":"secret here"}'
+else
+  echo '{"type":"result","is_error":false,"result":"no secret"}'
+fi

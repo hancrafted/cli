@@ -1,0 +1,3 @@
+title: lets the first matching rule decide alone
+run: hancrafted markdown query docs/new.md
+exit: 0

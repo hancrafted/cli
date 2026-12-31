@@ -1,0 +1,7 @@
+title: fails when the file is only left over from before the run
+run: hancrafted verify unit
+exit: 1
+setup: branch topic, bundle.js is from long ago
+lines: in any order
+input:
+  projects: [project]

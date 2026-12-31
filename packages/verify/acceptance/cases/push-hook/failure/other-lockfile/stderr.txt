@@ -1,0 +1,3 @@
+✖ verify:push {{topic}}: {{topic}} has another package-lock.json than this checkout, so this checkout's node_modules cannot verify it
+✖ verify:push {{topic}}: check out {{topic}}, run npm ci, then hancrafted verify push; its pass stamp lets this push through
+error: failed to push some refs to '{{project}}/.git/remote.git'

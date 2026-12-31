@@ -1,0 +1,10 @@
+archgate check, every ADR
+boundaries-check
+docs-check
+fast tests
+knip
+mutation-check
+oxfmt --check .
+oxlint .
+slow tests since main: harness.config.json, passes without a test
+tsc --noEmit

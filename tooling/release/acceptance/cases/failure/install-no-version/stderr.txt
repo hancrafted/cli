@@ -1,0 +1,1 @@
+hancrafted install: the version "newest" is not a semantic version such as 1.2.3 or v1.2.3-rc.1. Nothing was installed.

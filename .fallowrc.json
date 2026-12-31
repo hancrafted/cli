@@ -1,15 +1,14 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
-    "vitest.slow.config.ts",
-    "vitest.live.config.ts",
+    "vitest.{slow,live,acceptance}.config.ts",
     "scripts/subagent-context.ts",
     "scripts/claude-stand-in.mjs",
-    "scripts/claude-tracing/nest.mjs",
-    "scripts/claude-tracing/receiver.mjs",
+    "scripts/claude-tracing/{nest,receiver}.mjs",
     "scripts/cleanup-on-merged.ts",
     "scripts/eval-strip/eval-strip.mjs",
     "scripts/fake-cli-baseline/rows.mjs",
+    "packages/{init/acceptance/support/npm-install,slots/acceptance/support/racing-process}.ts",
     "skills/*/scripts/*.ts",
     "skills/*/evals/*.ts",
     "skills/drive/scripts/harness/claude/adapter.ts",
@@ -23,7 +22,7 @@
     ".claude/**",
     ".agents/**",
     ".worktrees/**",
-    "skills/to-review/evals/cases/**"
+    "{skills/to-review/evals/cases,{packages,tooling}/*/acceptance/{cases,projects}}/**"
   ],
   "ignoreBinaries": ["actionlint", "claude", "hancrafted"],
   "ignoreExports": [
@@ -46,7 +45,7 @@
     "zones": [
       {
         "name": "acceptance",
-        "patterns": ["packages/*/acceptance/**", "tooling/*/acceptance/**"]
+        "patterns": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"]
       },
       {
         "name": "kernel",
@@ -273,6 +272,7 @@
           "vitest.live.config.ts",
           "vitest.live.setup.ts",
           "vitest.slow.config.ts",
+          "vitest.acceptance.config.ts",
           "vitest.setup.ts"
         ]
       }

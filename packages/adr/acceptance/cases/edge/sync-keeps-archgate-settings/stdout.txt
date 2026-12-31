@@ -1,0 +1,2 @@
+updated the pack domains in .archgate/config.json
+adr sync: 1 change(s) (core)

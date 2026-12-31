@@ -1,0 +1,1 @@
+✖ verify commit: harness.config.json: not valid JSON (Unexpected end of JSON input)

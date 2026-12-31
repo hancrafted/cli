@@ -1,0 +1,4 @@
+conflict edited folder:.agents/skills/drive
+    the skills install would put back the version skills-lock.json pins; --force=.agents/skills/drive takes it
+effect skills experimental_install
+update: 0 change(s), 1 effect(s), 1 conflict(s)

@@ -1,0 +1,7 @@
+title: accepts a list that holds every asset of the binary
+run: npm run -s gen:embedded:check
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - assets

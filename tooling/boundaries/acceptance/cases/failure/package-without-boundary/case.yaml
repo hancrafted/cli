@@ -1,0 +1,10 @@
+# Today's behaviour. Decision 6 in docs/reports/acceptance-suites.md is open: is such a package refused, or may it wait?
+title: refuses a new package that has no boundary yet
+run: npm run -s boundaries -- --quiet --no-cache --format compact
+exit: 1
+setup: the tools of this repository
+env:
+  RUST_LOG: error
+input:
+  projects:
+    - packages

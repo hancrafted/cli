@@ -1,0 +1,5 @@
+title: writes the chosen profile into a new settings file
+run: hancrafted slot init --profile=agents
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

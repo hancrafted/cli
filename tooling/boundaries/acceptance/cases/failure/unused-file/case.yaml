@@ -1,0 +1,9 @@
+title: names a file that nothing uses
+run: node_modules/.bin/fallow dead-code --unused-files --quiet --no-cache --format compact
+exit: 1
+setup: the tools of this repository
+env:
+  RUST_LOG: error
+input:
+  projects:
+    - packages

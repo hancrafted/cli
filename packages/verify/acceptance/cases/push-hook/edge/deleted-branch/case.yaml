@@ -1,0 +1,6 @@
+title: checks nothing for a push that only deletes a branch
+run: [git, push, origin, --delete, topic]
+exit: 0
+setup: branch topic with the pre-push hook, topic is pushed without it
+input:
+  projects: [project]

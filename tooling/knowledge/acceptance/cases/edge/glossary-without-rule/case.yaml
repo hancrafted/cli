@@ -1,0 +1,7 @@
+title: names a new domain and new skills whose glossary no rule covers
+run: npm run -s check:docs
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - this repository

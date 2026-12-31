@@ -1,0 +1,6 @@
+✖ bundle ({{any}}s)
+⚠ outputs retry: bundle exited 0 but left bundle.js as a directory; ran it once more
+bundle exited 0 but left bundle.js, a path it declares in outputs, and bundle.js is a directory, not a file
+
+✔ test ({{any}}s)
+✖ verify:unit: FAIL in bundle

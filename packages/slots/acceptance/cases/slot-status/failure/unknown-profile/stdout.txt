@@ -1,0 +1,6 @@
+slot pool: 0 of 12 cpu slots held, 2 kept free for pushes
+holding: nothing
+waiting: nobody
+slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
+  slotProfile "typo" is not a slot profile, using shared
+slot settings: {{project}}/config/hancrafted/config.json

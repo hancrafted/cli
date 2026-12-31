@@ -1,0 +1,4 @@
+title: refuses a repository with uncommitted changes
+run: hancrafted init --integrations=oxfmt
+exit: 1
+setup: committed, then README.md edited

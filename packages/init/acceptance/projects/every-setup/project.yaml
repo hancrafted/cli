@@ -1,0 +1,2 @@
+copies:
+  .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

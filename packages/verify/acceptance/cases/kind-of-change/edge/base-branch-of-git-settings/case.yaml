@@ -1,0 +1,6 @@
+title: compares with the default branch in the settings of git when the config names none
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic, init.defaultBranch is trunk
+input:
+  projects: [project]

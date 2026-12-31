@@ -1,0 +1,8 @@
+title: gives a subagent Explore of Claude Code every vision without its front matter
+run: sh ../hooks.sh
+exit: 0
+setup: hooks.sh starts what Claude Code starts for a subagent Explore
+in: docs
+input:
+  projects:
+    - guide

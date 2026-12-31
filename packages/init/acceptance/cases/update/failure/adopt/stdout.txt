@@ -1,0 +1,62 @@
+adopt: no base from git history; each part is judged against what {{any}} writes
+match block:.npmrc#
+match file:.nvmrc
+match file:harness.config.json
+match json:harness.config.json#/integrations
+match json:harness.config.json#/oxlintRules
+match json:harness.config.json#/huskyHooks
+match line:.gitignore#node_modules/
+match line:.gitignore#.env
+match file:tsconfig.json
+differs file:.oxfmtrc.json; answer with --keep=.oxfmtrc.json or --force=.oxfmtrc.json
+    --- current
+    +++ shipped
+    -{ "printWidth": 77 }
+    +{
+    +  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    +  "printWidth": 120,
+    +  "singleQuote": true,
+    +  "sortImports": {},
+    +  "sortPackageJson": false,
+    +  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**", "node_modules/**", "dist/**", "coverage/**"]
+    +}
+match file:vitest.setup.ts
+match file:vitest.timeout-scale.ts
+match file:vitest.config.ts
+match file:vitest.slow.config.ts
+match file:vitest.build.config.ts
+match file:vitest.live.config.ts
+match file:vitest.live.setup.ts
+match line:.gitignore#coverage/
+match file:docs/agents/issue-tracker.md
+match file:docs/agents/triage-labels.md
+match file:docs/agents/domain.md
+match file:docs/agents/grilling-voice.md
+match block:AGENTS.md#
+match file:CLAUDE.md
+match file:.lintstagedrc.json
+match line:.gitattributes#.husky/* text eol%3Dlf
+match block:.husky/pre-commit#checks
+match block:.husky/pre-push#checks
+missing file:.github/workflows/ci.yml; created, unless --keep=.github/workflows/ci.yml holds its file
+match json:package.json#/type
+match json:package.json#/engines/node
+match json:package.json#/scripts/format
+match json:package.json#/scripts/format:check
+match json:package.json#/scripts/test
+match json:package.json#/scripts/test:watch
+match json:package.json#/scripts/test:live
+match json:package.json#/scripts/verify
+match json:package.json#/scripts/verify:quick
+match json:package.json#/scripts/verify:commit
+match json:package.json#/scripts/verify:push
+match json:package.json#/scripts/prepare
+match json:package.json#/devDependencies/typescript
+match json:package.json#/devDependencies/oxfmt
+match json:package.json#/devDependencies/vitest
+match json:package.json#/devDependencies/@vitest~1coverage-v8
+match json:package.json#/devDependencies/vite
+match json:package.json#/devDependencies/husky
+match json:package.json#/devDependencies/lint-staged
+match json:harness.config.json#/hancraftedVersion
+adopt: 47 match, 1 differs, 1 missing; 1 to answer

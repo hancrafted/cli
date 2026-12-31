@@ -1,0 +1,6 @@
+title: stays silent and lets the agent go on with a broken config
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

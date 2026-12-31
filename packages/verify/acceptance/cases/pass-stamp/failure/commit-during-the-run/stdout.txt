@@ -1,0 +1,15 @@
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
+a build input changed since {{main in full}}: building
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ test ({{any}}s)
+✖ typecheck ({{any}}s)
+./src/sum.ts BREAKS tsc
+tsc gave up
+
+✔ lint ({{any}}s)
+✔ knip ({{any}}s)
+✔ boundaries ({{any}}s)
+✖ verify:push {{topic}}: FAIL in typecheck

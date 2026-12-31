@@ -1,0 +1,6 @@
+title: changes nothing in a project that is in sync
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced

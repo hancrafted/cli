@@ -1,0 +1,12 @@
+output: |-
+  Reading.
+
+  Which one?
+toolCalls:
+  - name: run_command
+    input:
+      CommandLine: cat a.md
+exitCode: 0
+timedOut: false
+stderr: |
+  noise

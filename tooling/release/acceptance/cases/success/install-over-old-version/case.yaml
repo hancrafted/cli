@@ -1,0 +1,12 @@
+title: replaces an older version
+run: sh install.sh
+exit: 0
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release

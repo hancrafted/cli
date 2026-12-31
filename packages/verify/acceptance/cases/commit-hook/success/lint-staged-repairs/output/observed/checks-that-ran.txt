@@ -1,0 +1,5 @@
+archgate check, ADRs of changed files: notes.txt
+docs-check
+fast tests of changed files: notes.txt
+lint-staged
+tsc --noEmit

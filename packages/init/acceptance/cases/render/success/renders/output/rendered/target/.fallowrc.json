@@ -1,0 +1,77 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "minimumVersion": "3.51.0",
+  "entry": [
+    "**/*.test.{ts,tsx,mts,cts}",
+    "**/*.spec.{ts,tsx,mts,cts}",
+    "vitest.slow.config.ts",
+    "vitest.build.config.ts",
+    "vitest.live.config.ts",
+    "vitest.live.setup.ts",
+    "vitest.mutation.config.ts",
+    "evals/harness/**/*.ts"
+  ],
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    ".worktrees/**",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".archgate/**"
+  ],
+  "rules": {
+    "unused-exports": "off",
+    "unused-types": "off",
+    "unused-dependencies": "off",
+    "unused-dev-dependencies": "off",
+    "unused-optional-dependencies": "off",
+    "unused-enum-members": "off",
+    "unused-class-members": "off",
+    "duplicate-exports": "off",
+    "circular-dependencies": "error",
+    "unused-files": "error",
+    "unresolved-imports": "error",
+    "unlisted-dependencies": "error",
+    "dev-dependencies-in-production": "error",
+    "boundary-violation": "error"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "tests",
+        "patterns": ["**/*.test.{ts,tsx,mts,cts}", "**/*.spec.{ts,tsx,mts,cts}"],
+        "publicFiles": []
+      },
+      {
+        "name": "source",
+        "patterns": ["src/**"],
+        "publicFiles": []
+      }
+    ],
+    "rules": [
+      {
+        "from": "tests",
+        "allow": ["source"],
+        "allowTypeOnly": []
+      },
+      {
+        "from": "source",
+        "allow": ["source"],
+        "allowTypeOnly": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": [
+        "*.config.{ts,mts,cts,js,mjs,cjs}",
+        "vitest.setup.ts",
+        "vitest.timeout-scale.ts",
+        "vitest.live.setup.ts",
+        "evals/**",
+        "skills/**"
+      ]
+    }
+  },
+  "ignoreBinaries": ["hancrafted"]
+}

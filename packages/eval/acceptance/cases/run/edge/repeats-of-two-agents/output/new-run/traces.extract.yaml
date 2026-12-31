@@ -1,0 +1,50 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: error
+        below:
+          - claude: ok
+          - grader contains: ok
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: error
+        below:
+          - claude: ok
+          - grader contains: ok
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - claude: ok
+          - grader contains: ok
+  - case: GRT01
+    agent: fake
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - fake: ok
+            below:
+              - fake_cli.interaction: no status
+          - grader contains: ok
+  - case: GRT01
+    agent: fake
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - fake: ok
+            below:
+              - fake_cli.interaction: no status
+          - grader contains: ok
+  - case: GRT01
+    agent: fake
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - fake: ok
+            below:
+              - fake_cli.interaction: no status
+          - grader contains: ok

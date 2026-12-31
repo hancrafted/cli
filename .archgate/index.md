@@ -60,7 +60,7 @@ folder above.
 - [HMOD-006 Package Boundaries](adrs/HMOD-006-package-boundaries.md) - Packages import each other only through entry points, never through private internals or tests/, the allowed directions come from harness.config.json zones, and only a Package declared gate: true reaches Node builtins.
 - [HTEST-001 Test Determinism](adrs/HTEST-001-test-determinism.md) - A test is deterministic and proves real behaviour: no mocks, spies, snapshots, skipped or focused tests, ambient clocks or ambient randomness.
 - [HTEST-002 Test Shape](adrs/HTEST-002-test-shape.md) - Every test file splits into success cases, failure cases and edge cases, and every test body carries ARRANGE, ACT and ASSERT markers.
-- [HTEST-003 Test Lanes](adrs/HTEST-003-test-lanes.md) - Tests run in lanes chosen by file suffix: a fast lane with a budget per test, 3 s by default, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build, and a .live lane that only an explicit opt-in runs.
+- [HTEST-003 Test Lanes](adrs/HTEST-003-test-lanes.md) - Tests run in lanes chosen by file suffix: a fast lane with a budget per test, 3 s by default, measured inside a CPU lease, a .slow lane for changed code and nightly, a .build lane after a build, an .acceptance lane for the cases that define what users rely on, and a .live lane that only an explicit opt-in runs.
 - [MD-001 Conformance Fixtures Are the Spec](adrs/MD-001-conformance-fixtures.md) - The markdown conformance fixtures define what the markdown command answers; one data-driven test runs them, and changing an expected file is a contract change.
 
 <!-- adrs:end -->

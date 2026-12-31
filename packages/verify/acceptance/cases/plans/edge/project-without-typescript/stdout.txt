@@ -1,0 +1,8 @@
+○ typecheck skipped (tsc is not installed or found no TypeScript input to check)
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✔ docs ({{any}}s)
+✔ lint ({{any}}s)
+✔ knip ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ verify:static: PASS

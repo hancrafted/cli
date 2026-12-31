@@ -1,0 +1,3 @@
+title: leaves --help after a command to that command
+run: hancrafted slot --help
+exit: 0

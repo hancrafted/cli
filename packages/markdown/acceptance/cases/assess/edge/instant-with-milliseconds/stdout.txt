@@ -1,0 +1,28 @@
+{
+  "command": "assess",
+  "modules": [
+    "frontmatter"
+  ],
+  "path": "docs/stale.md",
+  "now": "2000-01-02T00:00:00.123Z",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "agentAction": "REVIEW",
+        "instruction": "Check the steps against the live system first.",
+        "state": "stale",
+        "source": "rule",
+        "evidence": {
+          "field": "stale_after",
+          "value": "2000-01-01T00:00:00Z"
+        },
+        "rule": {
+          "ruleId": "runbooks",
+          "intent": "A drifted runbook is worse than none"
+        }
+      }
+    ]
+  }
+}

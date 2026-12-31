@@ -1,0 +1,7 @@
+title: is off on CI although the project config turns it on
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  CI: 'true'

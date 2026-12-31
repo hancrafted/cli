@@ -1,0 +1,3 @@
+title: refuses an unknown output format
+run: hancrafted adr check --output no-such-format
+exit: 2

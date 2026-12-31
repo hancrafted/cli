@@ -1,0 +1,3 @@
+wrote {{project}}/config/hancrafted/config.json
+slot profile: agents: cpuPercent 100, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
+HANCRAFTED_SLOT_PROFILE is "shared" and overrides the file.

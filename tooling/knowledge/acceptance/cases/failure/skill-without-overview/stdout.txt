@@ -1,0 +1,113 @@
+{
+  "command": "each",
+  "each": "packages/eval/skills",
+  "runs": [
+    {
+      "root": "packages/eval/skills/sample",
+      "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "packages/eval/skills/sample",
+        "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/principles",
+  "config": "skills/principles/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/playbook",
+  "config": "skills/playbook/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/pool",
+  "config": "skills/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "SKILL.md",
+        "modules": [
+          {
+            "module": "body-structure",
+            "ruleId": "skill-body-frame",
+            "ruleIntent": "An agent finds each part of a skill at the same place in every skill: what it is for, when to load it, the state it keeps, where it stops for a human, the steps, the excuses to refuse, the signs of drift and the evidence that ends the run.",
+            "violations": [
+              {
+                "violation": "BODY_STRUCTURE__HEADING_MISSING",
+                "entry": [
+                  1
+                ],
+                "requirement": {
+                  "purpose": "heading",
+                  "level": 2,
+                  "mayHold": [
+                    "prose",
+                    "unordered-list"
+                  ],
+                  "allowed": [
+                    {
+                      "title": "Overview",
+                      "intent": "One or two sentences: what the skill does and why an agent should follow it. Nothing nested."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

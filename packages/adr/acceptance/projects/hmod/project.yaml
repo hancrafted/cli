@@ -1,0 +1,9 @@
+copies:
+  .archgate/adrs/: 'packages/adr/packs/adrs/HMOD-*'
+links:
+  .claude/rules/hmod-001-source-layout.md: ../../.archgate/adrs/HMOD-001-source-layout.md
+  .claude/rules/hmod-002-file-classifiers-and-names.md: ../../.archgate/adrs/HMOD-002-file-classifiers-and-names.md
+  .claude/rules/hmod-003-types-classifier.md: ../../.archgate/adrs/HMOD-003-types-classifier.md
+  .claude/rules/hmod-004-pure-classifier.md: ../../.archgate/adrs/HMOD-004-pure-classifier.md
+  .claude/rules/hmod-005-impure-classifier.md: ../../.archgate/adrs/HMOD-005-impure-classifier.md
+  .claude/rules/hmod-006-package-boundaries.md: ../../.archgate/adrs/HMOD-006-package-boundaries.md

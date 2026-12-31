@@ -1,0 +1,34 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "bundle",
+      "command": "sh",
+      "args": [
+        "bundle.sh"
+      ],
+      "plans": [
+        "unit"
+      ],
+      "phase": 2
+    },
+    {
+      "name": "smoke",
+      "command": "sh",
+      "args": [
+        "smoke.sh"
+      ],
+      "plans": [
+        "unit"
+      ],
+      "phase": 3
+    }
+  ]
+}

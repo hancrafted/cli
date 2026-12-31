@@ -1,0 +1,5 @@
+init never replaces what a project already has, and these conflicts stand:
+conflict hooks core.hooksPath
+    the root of this repository declares husky with the folder .husky and the prepare script "husky"; git runs the hooks of one husky folder per repository, so once npm install runs husky at the root it points core.hooksPath at .husky/_ and stops the hooks in app/.husky, and npm install in app points it back at app/.husky/_ and stops the root's
+    leave husky out with --integrations
+Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. Nothing was changed.

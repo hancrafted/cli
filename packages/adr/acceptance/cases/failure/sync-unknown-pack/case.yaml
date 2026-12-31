@@ -1,0 +1,3 @@
+title: refuses an unknown pack and writes nothing
+run: hancrafted adr sync --pack hmod --pack no-such-pack
+exit: 2

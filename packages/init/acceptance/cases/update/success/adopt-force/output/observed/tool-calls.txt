@@ -1,0 +1,11 @@
+gh label list --limit 1000 --json name --jq .[].name
+gh label create needs-triage --color fbca04 --description Maintainer needs to evaluate this issue
+gh label create needs-info --color d876e3 --description Waiting on reporter for more information
+gh label create ready-for-agent --color 0e8a16 --description Fully specified, ready for an AFK agent
+gh label create ready-for-human --color 1d76db --description Requires human implementation
+gh label create wontfix --color ffffff --description Will not be actioned
+gh label create wayfinder:map --color 5319e7 --description Wayfinder: the shared map issue
+gh label create wayfinder:research --color 0e8a16 --description Wayfinder ticket: research (AFK)
+gh label create wayfinder:prototype --color 1d76db --description Wayfinder ticket: prototype (HITL)
+gh label create wayfinder:grilling --color fbca04 --description Wayfinder ticket: grilling or decision (HITL)
+gh label create wayfinder:task --color d93f0b --description Wayfinder ticket: task (HITL or AFK)

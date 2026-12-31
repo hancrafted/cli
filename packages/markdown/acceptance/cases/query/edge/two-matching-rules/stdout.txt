@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "docs/new.md",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "docs/new.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "notes",
+          "intent": "Every note says what it is"
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "type",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

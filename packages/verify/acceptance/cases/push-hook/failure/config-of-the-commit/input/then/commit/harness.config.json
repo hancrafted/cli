@@ -1,0 +1,14 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "refusing",
+      "command": "sh",
+      "args": ["-c", "echo refused; exit 1"],
+      "plans": ["push"]
+    }
+  ]
+}

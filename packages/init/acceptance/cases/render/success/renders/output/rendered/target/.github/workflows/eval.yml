@@ -1,0 +1,147 @@
+name: Eval
+
+# Live skill evals spend subscription runs, so this workflow starts only by hand (Actions, Eval, Run workflow).
+# It has no push, pull_request or schedule trigger. EVALS_LIVE=1 is set on the one job that runs the evals.
+# Repository secrets: ANTHROPIC_API_KEY for the claude provider, COPILOT_GITHUB_TOKEN for the copilot provider.
+# A secret reaches only the run step as an environment variable, and nothing prints it.
+# The job runs under the evals environment: restrict that environment to the default branch (Settings, Environments, Deployment branches).
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: The skill to evaluate, the folder name under evals/skills
+        required: true
+        type: string
+      providers:
+        description: Only the providers whose label or id matches this regular expression (empty runs them all)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    name: live evals
+    environment: evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EVALS_LIVE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Restore the archgate binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.archgate/bin
+          key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install hancrafted
+        shell: node {0}
+        run: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { createHash } = require('node:crypto');
+          const { env, exit } = require('node:process');
+          const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));
+          const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
+          if (!/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)) {
+            console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');
+            exit(1);
+          }
+          const finish = () => {
+            fs.chmodSync(binary, 0o755);
+            fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
+          };
+          if (env.HANCRAFTED_BINARY) {
+            fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+            finish();
+            return;
+          }
+          const url = 'https://github.com/hancrafted/cli/releases/download/v' + hancraftedVersion + '/hancrafted-linux-x64';
+          const waits = [2000, 5000, 15000];
+          const attempt = async (address) => {
+            try {
+              const response = await fetch(address, { signal: AbortSignal.timeout(90000) });
+              if (response.status === 429 || response.status >= 500) return { problem: 'GitHub answered HTTP ' + response.status + ' for ' + address + '. That is an outage or a rate limit, not a missing release.' };
+              if (!response.ok) return { missing: response.status };
+              return { bytes: Buffer.from(await response.arrayBuffer()) };
+            } catch (error) {
+              const reason = [error.cause?.code, error.cause?.message].filter(Boolean).join(': ') || error.name;
+              const cause = reason.replace(/\s+/g, ' ').trim();
+              return { problem: 'The download of ' + address + ' failed: ' + error.message + ' (' + cause + '). That is a network error, not a missing release.' };
+            }
+          };
+          const fetchAsset = async (address, explain) => {
+            let answer = await attempt(address);
+            for (const wait of waits) {
+              if (answer.problem === undefined) break;
+              console.log('::warning::' + answer.problem + ' Trying again in ' + wait / 1000 + ' s.');
+              await new Promise((done) => setTimeout(done, wait));
+              answer = await attempt(address);
+            }
+            if (answer.problem !== undefined) throw new Error(answer.problem + ' Gave up after ' + (waits.length + 1) + ' attempts: re-run the job.');
+            if (answer.missing !== undefined) throw new Error(explain(answer.missing));
+            return answer.bytes;
+          };
+          (async () => {
+            const bytes = await fetchAsset(url, (status) => 'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.');
+            const published = (await fetchAsset(url + '.sha256', (status) => 'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for hancrafted-linux-x64 at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in harness.config.json to a release that publishes the sum.')).toString('utf8').trim().split(/\s+/)[0].toLowerCase();
+            if (!/^[0-9a-f]{64}$/.test(published)) throw new Error('hancrafted-linux-x64.sha256 at ' + url + '.sha256 does not start with a SHA-256 sum');
+            const actual = createHash('sha256').update(bytes).digest('hex');
+            if (actual !== published) throw new Error('hancrafted-linux-x64 from ' + url + ' does not match its published SHA-256 sum (expected ' + published + ', got ' + actual + '). The download is corrupted or replaced. Do not bypass this check: re-run the job, then check the release and run gh attestation verify.');
+            fs.writeFileSync(binary, bytes);
+            finish();
+          })().catch((error) => {
+            console.error('::error::' + error.message);
+            exit(1);
+          });
+      - name: Install the agent CLIs
+        run: npm install --global @anthropic-ai/claude-code@2.1.346 @github/copilot@1.0.126
+      - name: Run the evals
+        shell: node {0}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          SKILL: ${{ inputs.skill }}
+          PROVIDERS: ${{ inputs.providers }}
+        run: |
+          const { spawnSync } = require('node:child_process');
+          const fs = require('node:fs');
+          const { env, exit } = require('node:process');
+          const refuse = (message) => {
+            console.error('::error::' + message);
+            exit(1);
+          };
+          if (!/^[a-z0-9][a-z0-9-]*$/.test(env.SKILL)) refuse('the skill input must match ^[a-z0-9][a-z0-9-]*$');
+          if (!fs.existsSync('evals/skills/' + env.SKILL + '/promptfooconfig.yaml')) refuse('the skill input names no folder under evals/skills');
+          if (!/^([A-Za-z0-9][A-Za-z0-9._|()*+?-]*)?$/.test(env.PROVIDERS)) refuse('the providers input must match ^([A-Za-z0-9][A-Za-z0-9._|()*+?-]*)?$');
+          const filter = env.PROVIDERS ? ['--filter-providers', env.PROVIDERS] : [];
+          const run = spawnSync('hancrafted', ['eval', env.SKILL, ...filter], { stdio: 'inherit' });
+          exit(run.status ?? 1);
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-report
+          path: evals/skills/${{ inputs.skill }}/results/*/report.md
+          if-no-files-found: ignore

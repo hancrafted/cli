@@ -1,0 +1,5 @@
+title: asks Copilot for claude-sonnet-5.5 when the question names sonnet
+ask:
+  agent: copilot
+  message: grade this
+  model: sonnet

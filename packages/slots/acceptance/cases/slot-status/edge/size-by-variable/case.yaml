@@ -1,0 +1,8 @@
+title: takes the number of slots from HANCRAFTED_CPU_SLOTS before the profile
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_CPU_SLOTS: '5'

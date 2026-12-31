@@ -1,0 +1,9 @@
+✔ lint-staged ({{any}}s)
+✔ verify:commit before the snapshot: PASS
+▶ verify:commit: runs in a temporary worktree of the staged tree {{any}}
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ docs ({{any}}s)
+✔ verify:commit: PASS

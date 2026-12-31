@@ -1,0 +1,10 @@
+title: starts the real agent after the opt-in, and fails the case when that agent fails
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_LIVE: '1'
+input:
+  projects:
+    - greeter
+    - claude

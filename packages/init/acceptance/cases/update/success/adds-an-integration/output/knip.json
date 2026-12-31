@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["vitest.slow.config.ts", "vitest.build.config.ts"],
+  "project": ["src/**/*.ts", "*.ts"],
+  "ignore": [".agents/**"],
+  "ignoreDependencies": ["lint-staged"],
+  "ignoreBinaries": ["hancrafted"],
+  "ignoreExportsUsedInFile": true
+}

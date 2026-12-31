@@ -1,0 +1,8 @@
+title: keeps a linked settings file a link and changes the file behind it
+run: hancrafted slot init --profile=agents
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+input:
+  links:
+    config/hancrafted/config.json: ../../dotfiles/hancrafted.json

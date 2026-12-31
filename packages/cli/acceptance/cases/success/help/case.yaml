@@ -1,0 +1,4 @@
+title: lists every command and every option, also outside a project
+run: hancrafted --help
+exit: 0
+git: false

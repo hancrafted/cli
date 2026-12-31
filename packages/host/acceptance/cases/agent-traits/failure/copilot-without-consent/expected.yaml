@@ -1,0 +1,6 @@
+efforts: [none, minimal, low, medium, high, xhigh, max]
+contextWindows: [1000000]
+files: {}
+skillFolder: .github/skills
+toolCallsObserved: true
+refusal: a run against the real copilot CLI spends subscription runs; opt in first

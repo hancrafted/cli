@@ -1,0 +1,21 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "corpus",
+  "config": "configs/rules.yaml",
+  "paths": [
+    "corpus/docs/good.md"
+  ],
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": [],
+    "ungovernedPaths": []
+  }
+}

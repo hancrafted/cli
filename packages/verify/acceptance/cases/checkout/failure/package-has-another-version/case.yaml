@@ -1,0 +1,8 @@
+title: runs no check when an installed package has another version than in the lockfile
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  copies:
+    node_modules/.package-lock.json: packages/verify/acceptance/support/installed/added-1.0.0.json

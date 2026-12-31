@@ -11,8 +11,11 @@
     "packages/cli/src/**/*.ts",
     "packages/eval/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
-    "packages/*/acceptance/**/*.ts",
-    "tooling/**/*.ts",
+    "packages/*/acceptance/*.ts",
+    "packages/*/acceptance/support/**/*.ts",
+    "tooling/*/*.ts",
+    "tooling/*/acceptance/*.ts",
+    "tooling/*/acceptance/support/**/*.ts",
     "packages/eval/skills/**/*.ts",
     "skills/*/scripts/**/*.ts",
     "evals/**/*.ts",
@@ -71,7 +74,7 @@
   ],
   "zoneGlobs": {
     "acceptance": {
-      "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
+      "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"],
       "allow": [
         "kernel",
         "host",
@@ -276,12 +279,29 @@
         "vitest.live.config.ts",
         "vitest.live.setup.ts",
         "vitest.slow.config.ts",
+        "vitest.acceptance.config.ts",
         "vitest.setup.ts"
       ],
       "allow": []
     }
   },
   "extraVerifySteps": [
+    {
+      "name": "acceptance",
+      "command": "npm",
+      "args": ["run", "-s", "test:acceptance"],
+      "plans": ["all", "acceptance"],
+      "lane": "code",
+      "phase": 3
+    },
+    {
+      "name": "acceptance",
+      "command": "npm",
+      "args": ["run", "-s", "test:acceptance"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 4
+    },
     {
       "name": "acceptance-lock",
       "command": "npm",
@@ -294,17 +314,17 @@
       "name": "browser",
       "command": "npm",
       "args": ["run", "-s", "install:browser"],
-      "plans": ["unit"],
+      "plans": ["slow"],
       "lane": "code",
-      "phase": 2
+      "phase": 1
     },
     {
       "name": "slow",
       "command": "npm",
       "args": ["run", "-s", "test:slow"],
-      "plans": ["unit"],
+      "plans": ["slow"],
       "lane": "code",
-      "phase": 3
+      "phase": 2
     },
     {
       "name": "fallow-dead-code",

@@ -1,0 +1,6 @@
+title: takes the plan all when none is named
+run: hancrafted verify --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

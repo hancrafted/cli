@@ -1,0 +1,12 @@
+title: lets Copilot judge when the run chooses it, and asks no other judge
+run: hancrafted eval greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_JUDGE_AGENT: copilot
+  EVALS_COPILOT_BIN: '{{project}}/stand-ins/copilot'
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects:
+    - greeter
+    - judged

@@ -1,0 +1,4 @@
+title: starts Codex so that it can work alone, has no network, writes only in its folder and stops after 20 minutes
+run:
+  agent: codex
+  message: count the words

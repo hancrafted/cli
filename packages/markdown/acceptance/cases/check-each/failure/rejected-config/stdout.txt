@@ -1,0 +1,98 @@
+{
+  "command": "each",
+  "each": "parts",
+  "runs": [
+    {
+      "root": "parts/bad",
+      "config": "parts/bad/markdown-harness.config.yaml",
+      "exit": 1,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/bad",
+        "config": "parts/bad/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 1,
+            "totalViolations": 1
+          },
+          "files": [
+            {
+              "path": "docs/note.md",
+              "modules": [
+                {
+                  "module": "frontmatter",
+                  "ruleId": "notes",
+                  "ruleIntent": "Every note says what it is",
+                  "violations": [
+                    {
+                      "field": "type",
+                      "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                      "requirement": {
+                        "presence": "required"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "root": "parts/broken",
+      "config": "parts/broken/markdown-harness.config.yaml",
+      "exit": 2,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/broken",
+        "config": "parts/broken/markdown-harness.config.yaml",
+        "result": {
+          "error": "CONFIG_REJECTED",
+          "faults": [
+            {
+              "code": "CONFIG_NO_MODULE_SECTION",
+              "location": "parts/broken/markdown-harness.config.yaml"
+            },
+            {
+              "code": "CONFIG_UNRECOGNISED_KEY",
+              "location": "no-such-module"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "root": "parts/good",
+      "config": "parts/good/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/good",
+        "config": "parts/good/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}

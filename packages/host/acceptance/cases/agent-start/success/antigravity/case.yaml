@@ -1,0 +1,4 @@
+title: starts Antigravity so that it can work alone, may not push with Git and stops after 20 minutes
+run:
+  agent: antigravity
+  message: count the words

@@ -1,0 +1,1 @@
+slot init: there is no terminal to ask in; pass --profile=<name>

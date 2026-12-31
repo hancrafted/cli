@@ -1,0 +1,3 @@
+fast tests
+bundle
+smoke

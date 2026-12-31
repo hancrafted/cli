@@ -1,0 +1,12 @@
+title: installs the latest binary for macOS on Apple silicon and says how to find it
+run: sh install.sh
+exit: 0
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release

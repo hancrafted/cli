@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: fake
+  reply: skill=second edition note=none msg=good morning
+  passed: true
+  graders:
+    - grader: contains
+      passed: true
+      reason: Assertion passed

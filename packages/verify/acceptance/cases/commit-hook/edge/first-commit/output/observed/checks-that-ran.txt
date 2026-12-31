@@ -1,0 +1,5 @@
+archgate check, ADRs of changed files: .archgate/adrs/README.md .gitignore docs/guide.md harness.config.json package-lock.json package.json src/sum.ts vitest.build.config.ts vitest.slow.config.ts
+docs-check
+fast tests of changed files: .archgate/adrs/README.md .gitignore docs/guide.md harness.config.json package-lock.json package.json src/sum.ts vitest.build.config.ts vitest.slow.config.ts
+lint-staged
+tsc --noEmit

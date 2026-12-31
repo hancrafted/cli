@@ -1,0 +1,13 @@
+greeter at HEAD ({{commit}}), results in evals/skills/greeter/results/{{any}}
+re-grading 2026-01-01T08-00-00Z-aaaaaaaa: its outputs, no CLI call
+
+# Pass report
+
+pass@N: some of the N graded runs pass. pass^N: all N graded runs pass; it says the behaviour is reliable. A run a grader could not grade counts under Not graded, outside both.
+
+| Provider | Case | Grader | Runs passed | Not graded | pass@N | pass^N |
+| --- | --- | --- | --- | --- | --- | --- |
+| claude | GRT01 · the agent is polite | (all graders) | 1/3 | 0 | pass@3 yes | pass^3 no |
+| claude | GRT01 · the agent is polite | says-please | 1/3 | 0 | pass@3 yes | pass^3 no |
+report in evals/skills/greeter/results/{{any}}/report.md
+9 spans in evals/skills/greeter/results/{{any}}/traces.json

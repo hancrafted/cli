@@ -1,0 +1,9 @@
+title: runs no check when node_modules is a link to another folder
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [node_modules]
+  links:
+    node_modules: elsewhere

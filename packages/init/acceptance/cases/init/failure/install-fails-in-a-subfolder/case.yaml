@@ -1,0 +1,8 @@
+title: takes back what npm wrote before it failed in a project below the root of the repository
+run: hancrafted init --integrations=oxfmt
+exit: 3
+in: app
+setup: committed
+env:
+  STAND_IN_LEAVES_FILES: npm
+  STAND_IN_FAILS: npm

@@ -1,0 +1,6 @@
+title: refuses an unknown Module and lists the known ones
+run: hancrafted markdown frontmater check
+exit: 2
+input:
+  projects:
+    - notes-rule

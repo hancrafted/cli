@@ -1,0 +1,1 @@
+✖ verify all: harness.config.json: must be a JSON object

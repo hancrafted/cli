@@ -1,0 +1,5 @@
+title: 'hands the home folder to archgate, which keeps its binary there'
+run: hancrafted adr check
+exit: 0
+env:
+  HOME: '{{project}}/home'

@@ -1,0 +1,3 @@
+hancrafted markdown check: docs/: the list in its index.md does not match its documents
+hancrafted markdown check: docs/sub/: its index.md is missing
+hancrafted markdown check: to update the lists, run: hancrafted markdown index --root corpus --config rules.yaml

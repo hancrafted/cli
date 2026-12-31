@@ -1,0 +1,6 @@
+title: refuses two paths without --batch
+run: hancrafted markdown query docs/a.md docs/b.md
+exit: 2
+input:
+  projects:
+    - notes-rule

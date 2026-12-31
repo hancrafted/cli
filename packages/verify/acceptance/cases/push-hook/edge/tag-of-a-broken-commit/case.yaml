@@ -1,0 +1,7 @@
+title: refuses an annotated tag of a broken commit
+run: [git, push, origin, v1]
+exit: 1
+setup: branch topic with the pre-push hook, tag v1 on the branch broken
+lines: in any order
+input:
+  projects: [project]

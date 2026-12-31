@@ -1,0 +1,6 @@
+title: compares with the default branch of the remote when the config names none
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic, origin/HEAD is trunk
+input:
+  projects: [project]

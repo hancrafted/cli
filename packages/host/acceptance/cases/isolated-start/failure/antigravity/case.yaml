@@ -1,0 +1,4 @@
+title: refuses to run Antigravity isolated and says why
+run:
+  agent: antigravity
+  message: count the words

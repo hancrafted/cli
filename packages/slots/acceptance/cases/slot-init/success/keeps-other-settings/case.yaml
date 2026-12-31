@@ -1,0 +1,5 @@
+title: changes only the profile and keeps every other setting
+run: hancrafted slot init --profile=mine
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

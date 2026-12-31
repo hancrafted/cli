@@ -1,0 +1,17 @@
+{
+  "command": "index",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "corpus",
+  "config": "rules.yaml",
+  "result": {
+    "written": [
+      "docs/index.md",
+      "docs/sub/index.md"
+    ],
+    "unchanged": [],
+    "refused": []
+  }
+}

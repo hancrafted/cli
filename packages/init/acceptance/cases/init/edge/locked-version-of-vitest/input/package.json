@@ -1,0 +1,6 @@
+{
+  "name": "mine",
+  "devDependencies": {
+    "vitest": "5.1.3"
+  }
+}

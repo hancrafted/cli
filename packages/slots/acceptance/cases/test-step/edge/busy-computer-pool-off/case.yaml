@@ -1,0 +1,14 @@
+title: makes the time limits 6.67 times as long on a computer that is 90 % busy with the pool off
+# The stand-in for vitest in projects/recorded-test-step writes what a test step receives:
+#   workers.txt: how many tests may run at once
+#   time-limit-factor.txt: by how much a test multiplies its time limits
+# The factor is 1 / 0.1 / 1.5: the computer is 0.1 idle, so a test takes 10 times as long, and up to 1.5 times is normal.
+# The 15 workers are every core but one, as on an idle computer.
+run: hancrafted verify unit
+exit: 0
+setup: 16 cores that are 90 % busy
+env:
+  HANCRAFTED_SLOTS: 'off'
+input:
+  projects:
+    - recorded-test-step

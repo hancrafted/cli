@@ -1,0 +1,8 @@
+title: accepts a Node builtin in the adapters to the outside
+run: npm run -s lint -- --format unix
+exit: 0
+setup: the tools of this repository
+lines: in any order
+input:
+  projects:
+    - packages

@@ -1,0 +1,4 @@
+title: refuses a binary for Linux on arm64
+run: npm run -s check:linux-asset
+exit: 1
+setup: the build left a binary for Linux on arm64

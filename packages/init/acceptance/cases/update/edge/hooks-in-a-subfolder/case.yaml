@@ -1,0 +1,5 @@
+title: switches the hooks of a project below the root of the repository on again
+run: hancrafted update
+exit: 0
+in: app
+setup: husky set up in the folder app, and git does not run its hooks

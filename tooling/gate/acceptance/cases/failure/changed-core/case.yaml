@@ -1,0 +1,7 @@
+title: refuses a change in the core that runs every case
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool

@@ -1,0 +1,8 @@
+title: adds its block to an AGENTS.md of the project and keeps the text that was there
+run: hancrafted init --integrations=agent-docs
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - agent-docs

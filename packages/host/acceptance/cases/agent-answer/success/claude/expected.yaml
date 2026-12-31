@@ -1,0 +1,12 @@
+output: |-
+  Reading.
+
+  Which one?
+toolCalls:
+  - name: Read
+    input:
+      file_path: a.md
+exitCode: 0
+timedOut: false
+stderr: |
+  noise

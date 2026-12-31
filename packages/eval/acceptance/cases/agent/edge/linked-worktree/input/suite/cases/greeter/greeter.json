@@ -1,0 +1,14 @@
+[
+  {
+    "description": "GRT01 · the main checkout holds the ignored file",
+    "vars": {"message": "good morning", "fixture": "ignored-file"},
+    "assert": [{"type": "equals", "value": "secret here"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the main checkout holds the ignored file"}
+  },
+  {
+    "description": "GRT02 · the linked worktree lacks the ignored file",
+    "vars": {"message": "good morning", "fixture": "ignored-file", "checkout": "linked-worktree"},
+    "assert": [{"type": "equals", "value": "no secret"}],
+    "metadata": {"id": "GRT02", "suite": "greeter", "why": "the linked worktree lacks the ignored file"}
+  }
+]

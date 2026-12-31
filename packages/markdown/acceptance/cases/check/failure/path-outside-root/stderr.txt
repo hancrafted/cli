@@ -1,0 +1,3 @@
+{{usage}}
+
+hancrafted markdown: check path "README.md" is outside --root

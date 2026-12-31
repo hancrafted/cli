@@ -1,0 +1,3 @@
+title: says what a path needs before the file exists, and creates nothing
+run: hancrafted markdown query docs/new.md
+exit: 0

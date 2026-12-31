@@ -1,0 +1,1 @@
+AGENTS.md: docs/vision/ has no subfolders, and no list would hold docs/vision/animals/zebra.md

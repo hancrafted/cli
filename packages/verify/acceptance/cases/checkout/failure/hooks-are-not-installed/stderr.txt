@@ -1,0 +1,2 @@
+✖ preflight [hooks-not-installed] git does not run this repository's hooks (core.hooksPath is unset or points at a folder that does not exist), so commits and pushes run unguarded.
+  fix: Run `npm run prepare` in this checkout (`npm ci` runs it); it sets core.hooksPath.

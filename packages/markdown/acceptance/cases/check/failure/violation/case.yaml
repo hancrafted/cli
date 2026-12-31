@@ -1,0 +1,6 @@
+title: names the file, the field and the intent of the rule for a violation
+run: hancrafted markdown check --root corpus --config configs/rules.yaml
+exit: 1
+input:
+  projects:
+    - corpus-in-subfolder

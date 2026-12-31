@@ -1,0 +1,7 @@
+title: names the ADR of a pack that is not released yet
+run: npm run -s gen:embedded:check
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - assets

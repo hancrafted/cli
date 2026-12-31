@@ -1,0 +1,5 @@
+title: leaves a settings file alone that holds no object
+run: hancrafted slot init --profile=agents
+exit: 1
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

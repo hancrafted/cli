@@ -1,0 +1,7 @@
+title: refuses a changed text that a case expects
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool

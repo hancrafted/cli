@@ -1,0 +1,35 @@
+command: codex
+arguments:
+  - --ask-for-approval
+  - never
+  - exec
+  - --json
+  - --ephemeral
+  - --ignore-user-config
+  - --ignore-rules
+  - --sandbox
+  - workspace-write
+  - --web-search
+  - disabled
+  - --disable
+  - apps
+  - --disable
+  - plugins
+  - --disable
+  - hooks
+  - --disable
+  - memories
+  - $demo count the words
+folder: /work
+files in the folder: {}
+time limit in seconds: 1200
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

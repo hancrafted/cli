@@ -1,0 +1,3 @@
+title: refuses the required pack after --pack
+run: hancrafted adr sync --pack hmod --pack core
+exit: 2

@@ -1,0 +1,2 @@
+curl -fsSL --proto-redir =https https://github.com/hancrafted/cli/releases/latest/download/hancrafted-darwin-arm64 -o {{any}}/hancrafted-darwin-arm64
+curl -fsSL --proto-redir =https https://github.com/hancrafted/cli/releases/latest/download/hancrafted-darwin-arm64.sha256 -o {{any}}/hancrafted-darwin-arm64.sha256

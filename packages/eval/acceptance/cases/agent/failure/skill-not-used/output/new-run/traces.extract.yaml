@@ -1,0 +1,9 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: error
+        below:
+          - claude: ok
+          - grader skill-used: ok

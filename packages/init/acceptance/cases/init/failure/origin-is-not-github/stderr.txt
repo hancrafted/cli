@@ -1,0 +1,1 @@
+The origin remote is on gitlab.com. init works with a GitHub origin or with no origin remote, because it writes GitHub Actions workflows and creates issue labels with gh. Point origin at GitHub, or remove the origin remote, and run init again. Nothing was changed.

@@ -1,0 +1,4 @@
+title: shows the help
+run: hancrafted update --help
+exit: 0
+setup: no commit

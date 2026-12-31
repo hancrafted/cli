@@ -1,0 +1,4 @@
+npm run -s test:acceptance
+
+npm run test:acceptance
+  vitest run --config vitest.acceptance.config.ts

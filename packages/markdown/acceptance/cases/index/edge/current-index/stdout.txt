@@ -1,0 +1,17 @@
+{
+  "command": "index",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "written": [],
+    "unchanged": [
+      "docs/index.md",
+      "docs/sub/index.md"
+    ],
+    "refused": []
+  }
+}

@@ -1,0 +1,6 @@
+title: runs no check when an entry of .claude/rules is a copy and not a link
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

@@ -1,0 +1,7 @@
+title: asks for nothing when the input is no JSON
+run: 
+  - sh
+  - -c
+  - sh hooks.sh 2> /dev/null
+exit: 1
+setup: hooks.sh runs what Claude Code runs when the user sends a message

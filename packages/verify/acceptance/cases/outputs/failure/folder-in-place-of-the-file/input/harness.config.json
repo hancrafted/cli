@@ -1,0 +1,26 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "bundle",
+      "command": "mkdir",
+      "args": [
+        "-p",
+        "bundle.js"
+      ],
+      "plans": [
+        "unit"
+      ],
+      "outputs": [
+        "bundle.js"
+      ]
+    }
+  ]
+}

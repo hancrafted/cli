@@ -1,0 +1,16 @@
+adopt: no base from git history; each part is judged against what {{any}} writes
+replace file:.oxfmtrc.json
+create file:.github/workflows/ci.yml
+effect labels ensure (gh)
+record .hancrafted/manifest.json
+update: 3 change(s), 1 effect(s), 0 conflict(s)
+  label  create needs-triage
+  label  create needs-info
+  label  create ready-for-agent
+  label  create ready-for-human
+  label  create wontfix
+  label  create wayfinder:map
+  label  create wayfinder:research
+  label  create wayfinder:prototype
+  label  create wayfinder:grilling
+  label  create wayfinder:task

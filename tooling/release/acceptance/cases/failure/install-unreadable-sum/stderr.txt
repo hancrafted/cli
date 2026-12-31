@@ -1,0 +1,1 @@
+hancrafted install: hancrafted-darwin-arm64.sha256 does not start with a sha256 sum. Nothing was installed.

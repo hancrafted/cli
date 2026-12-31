@@ -1,0 +1,11 @@
+output: |-
+  Reading.
+
+  Which one?
+toolCalls:
+  - name: command_execution
+    input:
+      command: cat a.md
+exitCode: -1
+timedOut: false
+stderr: ''

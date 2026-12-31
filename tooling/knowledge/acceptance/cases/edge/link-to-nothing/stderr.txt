@@ -1,0 +1,1 @@
+check:skills: .claude/skills/zebra leads to no SKILL.md

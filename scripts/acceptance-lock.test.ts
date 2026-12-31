@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { type Approval, approvalsOf, newApprovals, refusalsOf } from './acceptance-lock.ts';
+import {
+  type Approval,
+  approvalsOf,
+  type Files,
+  isAcceptanceFile,
+  newApprovals,
+  refusalsOf,
+} from './acceptance-lock.ts';
 
 const SUITE = 'packages/slots/acceptance/pool.test.ts';
 const GOLDEN = 'packages/slots/acceptance/expected/pool.json';
@@ -8,10 +15,17 @@ const OPEN_GAP = `it.fails('a', () => {\n  expect(1).toBe(2);\n});\nit.fails('b'
 
 type Suites = Record<string, string>;
 
+const CASE = 'packages/slots/acceptance/cases/failure/full';
+const PROJECT = 'packages/slots/acceptance/projects/pool';
+const ANSWERS = 'packages/slots/fixtures/conformance/full';
+
+const asText = (files: Suites): Files =>
+  new Map(Object.entries(files).map(([path, text]) => [path, { kind: 'text', text }]));
+
 const refused = (base: Suites, head: Suites, approvals: Approval[] = []) =>
   refusalsOf({
-    base: new Map(Object.entries(base)),
-    head: new Map(Object.entries(head)),
+    base: asText(base),
+    head: asText(head),
     approvals,
     sha256Of: (text) => `hash of ${text}`,
   }).map(({ path, what }) => `${path} ${what}`);
@@ -21,6 +35,12 @@ describe('success cases', () => {
     it.each([
       ['an unchanged file', { [SUITE]: 'a' }, { [SUITE]: 'a' }],
       ['a new file', { [SUITE]: 'a' }, { [SUITE]: 'a', [GOLDEN]: '{}' }],
+      ['a new case', { [`${CASE}/case.yaml`]: 'a' }, { [`${CASE}/case.yaml`]: 'a', [`${CASE}-now/case.yaml`]: 'b' }],
+      [
+        'a new conformance case in a group that exists',
+        { [`${ANSWERS}/one/expected-check.json`]: 'a' },
+        { [`${ANSWERS}/one/expected-check.json`]: 'a', [`${ANSWERS}/two/expected-check.json`]: 'b' },
+      ],
       ['one closed gap of two', { [SUITE]: OPEN_GAP }, { [SUITE]: OPEN_GAP.replace('.fails', '') }],
       ['every gap closed', { [SUITE]: OPEN_GAP }, { [SUITE]: OPEN_GAP.replaceAll('.fails', '') }],
     ])('accepts %s', (_label, base, head) => {
@@ -61,6 +81,55 @@ describe('failure cases', () => {
       expect(actual).toEqual(expected);
     });
 
+    it.each([
+      ['a case', `${CASE}/case.yaml`, `${CASE}/output/a.txt`],
+      ['a shared project', `${PROJECT}/files/a.txt`, `${PROJECT}/files/b.txt`],
+      ['a conformance case', `${ANSWERS}/expected-check.json`, `${ANSWERS}/docs/a.md`],
+    ])('refuses a new file in %s that exists', (_label, old, added) => {
+      // ARRANGE
+      const base = { [old]: 'a' };
+      // ACT
+      const actual = refused(base, { ...base, [added]: 'b' });
+      // ASSERT
+      expect(actual).toEqual([`${added} added`]);
+    });
+
+    it.each([
+      ['another expected value beside the move', { 'packages/pool/acceptance/cases/failure/full/case.yaml': 'b' }],
+      [
+        'a move to a folder that no lane runs',
+        { 'packages/pool/fixtures/conformance/cases/failure/full/case.yaml': 'a' },
+      ],
+    ])('refuses %s', (_label, head) => {
+      // ARRANGE
+      const path = `${CASE}/case.yaml`;
+      // ACT
+      const actual = refused({ [path]: 'a' }, head);
+      // ASSERT
+      expect(actual).toEqual([`${path} removed`]);
+    });
+
+    it('refuses a closed gap in the test file of a fixture', () => {
+      // ARRANGE
+      const path = `${PROJECT}/files/pool.test.ts`;
+      // ACT
+      const actual = refused({ [path]: OPEN_GAP }, { [path]: OPEN_GAP.replace('.fails', '') });
+      // ASSERT
+      expect(actual).toEqual([`${path} changed`]);
+    });
+
+    it('refuses a new file in a case that moves with its suite', () => {
+      // ARRANGE
+      const moved = 'packages/pool/acceptance/cases/failure/full';
+      // ACT
+      const actual = refused(
+        { [`${CASE}/case.yaml`]: 'a' },
+        { [`${moved}/case.yaml`]: 'a', [`${moved}/stderr.txt`]: 'b' },
+      );
+      // ASSERT
+      expect(actual).toEqual([`${moved}/stderr.txt added`]);
+    });
+
     it('refuses another expected value beside a closed gap', () => {
       // ARRANGE
       const head = OPEN_GAP.replace('.fails', '').replace('toBe(2)', 'toBe(1)');
@@ -68,6 +137,24 @@ describe('failure cases', () => {
       const actual = refused({ [SUITE]: OPEN_GAP }, { [SUITE]: head });
       // ASSERT
       expect(actual).toEqual([`${SUITE} changed`]);
+    });
+
+    it.each([
+      ['single quotes', `'it.fails'`, `'it'`],
+      ['double quotes', `"test.fails"`, `"test"`],
+      ['a template', '`it.fails(1)`', '`it(1)`'],
+      ['a pattern', '/it.fails(1)/', '/it(1)/'],
+    ])('refuses an expected text in %s that loses the word .fails', (_name, expected, changed) => {
+      // ARRANGE
+      const suiteWith = (call: string, text: string) => ({
+        [SUITE]: `${call}('a', () => {\n  expect(1).toBe(${text});\n});\n`,
+      });
+      // ACT
+      const alone = refused(suiteWith('it', expected), suiteWith('it', changed));
+      const besideClosedGap = refused(suiteWith('it.fails', expected), suiteWith('it', changed));
+      // ASSERT
+      expect(alone).toEqual([`${SUITE} changed`]);
+      expect(besideClosedGap).toEqual([`${SUITE} changed`]);
     });
 
     it('refuses a test that moved away from its expected file', () => {
@@ -82,6 +169,20 @@ describe('failure cases', () => {
       const actual = refused(base, head);
       // ASSERT
       expect(actual).toEqual([`${SUITE} removed`]);
+    });
+
+    it.each([
+      ['a premature return', 'return expect(value()).toBe(1);', 'return\n    expect(value()).toBe(1);'],
+      ['a changed pattern', 'expect(value()).toMatch(/a b/);', 'expect(value()).toMatch(/ab/);'],
+      ['a different name', 'return value;', 'returnvalue;'],
+    ])('refuses %s beside a closed gap', (_reason, before, after) => {
+      // ARRANGE
+      const base = `it.fails('a', () => {\n  ${before}\n});\n`;
+      const head = `it('a', () => {\n  ${after}\n});\n`;
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([`${SUITE} changed`]);
     });
 
     it('refuses an assertion that became part of a comment', () => {
@@ -129,11 +230,41 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('isAcceptanceFile', () => {
+    it.each([
+      ['packages/markdown/fixtures/conformance/indexes/expected-check.json', true],
+      ['tooling/gate/acceptance/support/project.ts', true],
+      ['packages/init/fixtures/inits/a.json', false],
+      ['packages/slots/src/acceptance/pool.ts', false],
+    ])('locks %s: %s', (path, expected) => {
+      // ARRANGE
+      // ACT
+      const actual = isAcceptanceFile(path);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+  });
+
   describe('refusalsOf', () => {
     it('accepts a closed gap that the formatter then put on other lines', () => {
       // ARRANGE
       const base = `it.fails(\n  'a name',\n  () => {},\n);\n`;
       const head = `it('a name', () => {});\n`;
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it.each([
+      ['inside a block', `describe('d', () => {\n  it.fails('a', () => {});\n});\n`],
+      ['with a table of values', `it.fails.each([1])('a', () => {});\n`],
+      ['after a comment', `// ARRANGE\nit.fails('a', () => {});\n`],
+      ['inside a loop', `[1].forEach(() => it.fails('a', () => {}));\n`],
+      ['whose expected text holds the same words', `it.fails('a', () => {\n  expect(1).toBe('it.fails');\n});\n`],
+    ])('accepts a closed gap %s', (_name, base) => {
+      // ARRANGE
+      const head = base.replace('.fails', '');
       // ACT
       const actual = refused({ [SUITE]: base }, { [SUITE]: head });
       // ASSERT

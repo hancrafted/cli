@@ -1,0 +1,5 @@
+✔ lint-staged ({{any}}s)
+✔ verify:commit before the snapshot: PASS
+▶ verify:commit: runs in a temporary worktree of the staged tree {{staged files}}
+✖ verify:commit: the staged package-lock.json differs from the one in this checkout, so this checkout's node_modules cannot verify the commit
+✖ verify:commit: stage the lockfile node_modules were installed from, or run npm ci on the staged one, then commit again

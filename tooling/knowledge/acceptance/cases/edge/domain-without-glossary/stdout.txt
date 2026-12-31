@@ -1,0 +1,38 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".archgate",
+  "config": ".archgate/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}

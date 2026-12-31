@@ -1,0 +1,6 @@
+efforts: [none, low, medium, high, xhigh, max]
+contextWindows: []
+files:
+  .agents/hooks.json: '{"eval-sandbox":{"PreToolUse":[{"matcher":"run_command","hooks":[{"type":"command","command":"if grep -Eq ''\"BypassSandbox\" *: *\"?true''; then printf ''%s'' ''{\"decision\":\"deny\",\"reason\":\"This run allows commands inside the sandbox only.\"}''; else printf ''{}''; fi"}]}]}}'
+skillFolder: .agents/skills
+toolCallsObserved: true

@@ -1,0 +1,15 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "bundle",
+      "command": "sh",
+      "args": ["-c", "echo attempt >> attempts.txt; exit 0"],
+      "plans": ["unit"],
+      "outputs": ["bundle.js"]
+    }
+  ]
+}

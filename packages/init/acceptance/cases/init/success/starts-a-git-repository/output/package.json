@@ -1,0 +1,17 @@
+{
+  "name": "{{any}}",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.0",
+    "oxfmt": "~1.0.0"
+  }
+}

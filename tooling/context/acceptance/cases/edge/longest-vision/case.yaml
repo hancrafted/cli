@@ -1,0 +1,7 @@
+title: accepts a vision of 10000 characters
+run: npm run -s gen:agents:check
+exit: 0
+setup: the product vision has 10000 characters
+input:
+  projects:
+    - guide

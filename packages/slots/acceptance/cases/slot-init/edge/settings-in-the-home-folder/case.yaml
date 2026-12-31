@@ -1,0 +1,6 @@
+title: writes below .config in the home folder when XDG_CONFIG_HOME is not set
+run: hancrafted slot init --profile=agents
+exit: 0
+env:
+  HOME: '{{project}}/home'
+  XDG_CONFIG_HOME: ''

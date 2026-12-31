@@ -1,0 +1,1 @@
+hancrafted install: {{project}}/home/.local/bin/hancrafted is a directory. Move it away and run the installer again. Nothing was installed.

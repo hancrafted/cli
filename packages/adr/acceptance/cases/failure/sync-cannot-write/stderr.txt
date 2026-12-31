@@ -1,0 +1,1 @@
+adr: EACCES: permission denied, open '{{project}}/.archgate/adrs/HADR-001-adr-content.md{{any}}'

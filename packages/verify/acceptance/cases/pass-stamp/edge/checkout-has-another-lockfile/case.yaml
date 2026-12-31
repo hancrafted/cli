@@ -1,0 +1,6 @@
+title: lets a passed commit through although the checkout has another lockfile now
+run: [git, push, origin, topic]
+exit: 0
+setup: verify push passed
+input:
+  projects: [project]

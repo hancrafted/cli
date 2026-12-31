@@ -1,0 +1,6 @@
+title: refuses a commit whose config is no JSON although the checkout is already repaired
+run: [git, commit, --message, config]
+exit: 1
+setup: branch topic with the pre-commit hook
+input:
+  projects: [project]

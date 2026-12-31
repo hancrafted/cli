@@ -1,0 +1,6 @@
+efforts: [none, low, medium, high, xhigh, max]
+contextWindows: [872000]
+files: {}
+skillFolder: .agents/skills
+toolCallsObserved: true
+refusal: a run against the real codex CLI spends subscription runs; opt in first

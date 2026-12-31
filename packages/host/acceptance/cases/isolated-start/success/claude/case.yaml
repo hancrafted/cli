@@ -1,0 +1,4 @@
+title: starts Claude in a sandbox, in a copy of the commit, without the sessions, MCP servers and secrets of the user
+run:
+  agent: claude
+  message: count the words

@@ -1,0 +1,7 @@
+title: writes nothing while a vision is too long for a subagent
+run: npm run -s gen:agents
+exit: 1
+setup: the product vision has 10001 characters
+input:
+  projects:
+    - guide

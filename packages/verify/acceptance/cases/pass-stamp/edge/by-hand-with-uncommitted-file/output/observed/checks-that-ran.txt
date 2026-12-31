@@ -1,0 +1,3 @@
+archgate check, every ADR
+docs-check
+oxfmt --check .

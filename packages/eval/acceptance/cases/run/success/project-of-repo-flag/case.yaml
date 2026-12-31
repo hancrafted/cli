@@ -1,0 +1,9 @@
+title: runs the suite of the project that --repo names, with the promptfoo that is installed in a folder above it
+run: hancrafted eval greeter --repo packages/kit
+exit: 0
+setup: the suite is packages/kit/evals/skills/greeter, all is committed, promptfoo is installed above packages
+input:
+  projects:
+    - greeter
+  removes:
+    - skills/greeter/SKILL.md

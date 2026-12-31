@@ -1,0 +1,4 @@
+fast tests of changed files: no file
+oxfmt --check .
+oxlint .
+tsc --noEmit

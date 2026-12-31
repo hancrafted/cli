@@ -1,0 +1,8 @@
+title: leaves the types for rules alone once the project changed them
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+  removes:
+    - .archgate/rules.d.ts

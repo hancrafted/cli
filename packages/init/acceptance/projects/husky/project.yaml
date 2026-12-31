@@ -1,0 +1,2 @@
+copies:
+  .husky/pre-push: packages/init/acceptance/support/generated-hook.txt

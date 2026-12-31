@@ -1,0 +1,16 @@
+copies:
+  node_modules/.package-lock.json: packages/verify/acceptance/projects/project/files/package-lock.json
+  node_modules/.bin/boundaries-check: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/build-check: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/docs-check: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/knip: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/mutation-check: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/oxfmt: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/oxlint: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/tsc: packages/verify/acceptance/support/tools/check.sh
+  node_modules/.bin/archgate: packages/verify/acceptance/support/tools/archgate.sh
+  node_modules/.bin/fallow: packages/verify/acceptance/support/tools/fallow.sh
+  node_modules/.bin/lint-staged: packages/verify/acceptance/support/tools/lint-staged.sh
+  node_modules/.bin/npm: packages/verify/acceptance/support/tools/npm.sh
+  node_modules/.bin/vitest: packages/verify/acceptance/support/tools/vitest.sh
+  node_modules/.bin/report.sh: packages/verify/acceptance/support/tools/report.sh

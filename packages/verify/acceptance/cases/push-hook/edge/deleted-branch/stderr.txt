@@ -1,0 +1,2 @@
+To {{project}}/.git/remote.git
+ - [deleted]         topic

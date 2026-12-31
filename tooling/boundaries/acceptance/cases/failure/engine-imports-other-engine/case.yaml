@@ -1,0 +1,9 @@
+title: refuses an import of another engine in one engine of markdown
+run: npm run -s boundaries -- --quiet --no-cache --format compact
+exit: 1
+setup: the tools of this repository
+env:
+  RUST_LOG: error
+input:
+  projects:
+    - packages

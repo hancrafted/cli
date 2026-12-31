@@ -1,0 +1,7 @@
+title: names the files that a dropped pack left
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced
+    - hmod

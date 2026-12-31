@@ -1,0 +1,7 @@
+title: gives the same answer in a folder below the config
+run: hancrafted markdown assess --hook
+exit: 0
+in: docs
+input:
+  projects:
+    - runbooks

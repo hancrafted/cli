@@ -1,0 +1,4 @@
+title: accepts a binary for Linux on x64
+run: npm run -s check:linux-asset
+exit: 0
+setup: the build left a binary for Linux on x64

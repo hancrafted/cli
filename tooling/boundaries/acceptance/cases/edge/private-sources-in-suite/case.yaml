@@ -1,0 +1,8 @@
+title: refuses private sources in an Acceptance suite of the same package
+run: npm run -s lint -- --format unix
+exit: 1
+setup: the tools of this repository
+lines: in any order
+input:
+  projects:
+    - packages

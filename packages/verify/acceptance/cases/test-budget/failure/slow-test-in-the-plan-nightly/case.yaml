@@ -1,0 +1,9 @@
+title: fails the plan nightly when a fast test ran past the budget
+run: hancrafted verify nightly
+exit: 1
+setup: branch topic
+lines: in any order
+env:
+  CI: 'true'
+input:
+  projects: [project]

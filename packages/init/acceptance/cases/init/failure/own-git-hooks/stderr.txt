@@ -1,0 +1,5 @@
+init never replaces what a project already has, and these conflicts stand:
+conflict hooks core.hooksPath
+    core.hooksPath is .githooks in this repository; husky sets it to .husky/_, and git would stop running the hooks in .githooks
+    move those hooks into .husky/ and run `git config --local --unset core.hooksPath`, or leave husky out with --integrations
+Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. Nothing was changed.

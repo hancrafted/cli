@@ -1,0 +1,11 @@
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
+no build input changed since {{main in full}}: skipping the build
+docs-only change: running the docs lane only
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✖ docs ({{any}}s)
+./docs/guide.md BREAKS docs-check
+docs-check gave up
+
+✖ verify:push {{topic}}: FAIL in docs

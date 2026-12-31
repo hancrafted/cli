@@ -1,0 +1,7 @@
+title: writes the CI workflow and the config for the branch that origin names as its default
+run: hancrafted init --integrations=github-ci
+exit: 0
+setup: committed, origin on github.com with the default branch trunk
+output:
+  projects:
+  - every-setup

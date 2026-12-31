@@ -1,0 +1,3 @@
+title: lists a subfolder without a config, looks no deeper, and skips dot folders and files
+run: hancrafted markdown check --each parts
+exit: 0

@@ -1,0 +1,6 @@
+title: calls a run of Antigravity failed that a signal ended
+run:
+  agent: antigravity
+  message: count the words
+ends:
+  code: null

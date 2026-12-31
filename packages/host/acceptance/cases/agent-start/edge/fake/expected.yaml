@@ -1,0 +1,24 @@
+command: bash
+arguments:
+  - -c
+  - exit 0
+  - fake-cli
+  - -p
+  - count the words
+  - --session-id
+  - '00000001-0000-4000-8000-000000000000'
+  - --output-format
+  - stream-json
+folder: /work
+files in the folder: {}
+time limit in seconds: 1200
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

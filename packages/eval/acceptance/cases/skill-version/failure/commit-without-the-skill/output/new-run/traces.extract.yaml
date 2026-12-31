@@ -1,0 +1,8 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: fake
+    spans:
+      - promptfoo.test_case: error
+        below:
+          - fake: error

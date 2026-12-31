@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "curl $*" >> curl.txt
+for target; do :; done
+cp "release/latest/download/$(basename "$target")" "$target"

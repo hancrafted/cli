@@ -1,0 +1,3 @@
+title: rejects a missing config on stdout for check
+run: hancrafted markdown check
+exit: 2

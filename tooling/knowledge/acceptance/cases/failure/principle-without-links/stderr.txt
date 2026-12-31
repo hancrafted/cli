@@ -1,0 +1,2 @@
+check:skills: .agents/skills/principle-yard is not a link to ../../skills/principles/principle-yard
+check:skills: .claude/skills/principle-yard is not a link to ../../skills/principles/principle-yard

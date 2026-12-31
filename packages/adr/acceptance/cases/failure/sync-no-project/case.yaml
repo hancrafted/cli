@@ -1,0 +1,4 @@
+title: refuses a folder that is no project
+run: hancrafted adr sync
+exit: 2
+git: false

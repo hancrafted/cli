@@ -1,0 +1,6 @@
+title: leaves the file permissions of the project as they were when npm install fails
+run: hancrafted init --integrations=oxfmt
+exit: 3
+setup: committed, package.json readable by its owner only
+env:
+  STAND_IN_FAILS: npm

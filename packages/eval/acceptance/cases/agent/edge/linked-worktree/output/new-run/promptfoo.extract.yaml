@@ -1,0 +1,16 @@
+- case: GRT01
+  agent: claude
+  reply: secret here
+  passed: true
+  graders:
+    - grader: equals
+      passed: true
+      reason: Assertion passed
+- case: GRT02
+  agent: claude
+  reply: no secret
+  passed: true
+  graders:
+    - grader: equals
+      passed: true
+      reason: Assertion passed

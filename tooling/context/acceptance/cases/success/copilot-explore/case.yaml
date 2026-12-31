@@ -1,0 +1,7 @@
+title: gives a subagent explore of GitHub Copilot every vision through one hook
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh starts what GitHub Copilot starts for a subagent explore
+input:
+  projects:
+    - guide

@@ -1,0 +1,9 @@
+title: marks the second attempt as a warning in GitHub Actions
+run: hancrafted verify unit
+exit: 0
+setup: branch topic
+env:
+  GITHUB_ACTIONS: 'true'
+lines: in any order
+input:
+  projects: [project]

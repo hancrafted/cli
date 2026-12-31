@@ -1,0 +1,1 @@
+hancrafted install: this installer ships hancrafted for macOS on Apple silicon (Darwin arm64) and Linux on x64 (Linux x86_64), and this machine is SunOS sun4v. Nothing was installed.

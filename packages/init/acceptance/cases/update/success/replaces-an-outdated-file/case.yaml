@@ -1,0 +1,9 @@
+title: replaces a file that is still as hancrafted wrote it after the config changes
+run: hancrafted update
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
+output:
+  projects:
+  - github-ci-for-develop
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt

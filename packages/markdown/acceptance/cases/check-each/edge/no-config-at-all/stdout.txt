@@ -1,0 +1,9 @@
+{
+  "command": "each",
+  "each": "parts",
+  "runs": [],
+  "ungoverned": [
+    "parts/one",
+    "parts/two"
+  ]
+}

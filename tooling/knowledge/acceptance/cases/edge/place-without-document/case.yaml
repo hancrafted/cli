@@ -1,0 +1,9 @@
+title: fails when a place that holds documents is empty
+run: npm run -s check:links
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - documents
+  removes:
+    - docs

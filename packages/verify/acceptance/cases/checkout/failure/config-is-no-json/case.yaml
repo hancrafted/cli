@@ -1,0 +1,6 @@
+title: runs no check and names the config when it is no JSON
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

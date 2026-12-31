@@ -1,0 +1,7 @@
+title: runs no check when the packages are not installed
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [node_modules]

@@ -1,0 +1,8 @@
+title: names a check that it leaves out because the project has nothing for it
+run: hancrafted verify static
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [src/sum.ts, vitest.build.config.ts, vitest.slow.config.ts]

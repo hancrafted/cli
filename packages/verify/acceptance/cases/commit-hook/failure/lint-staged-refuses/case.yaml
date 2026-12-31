@@ -1,0 +1,6 @@
+title: refuses a commit that lint-staged refuses
+run: [git, commit, --message, refused]
+exit: 1
+setup: branch topic with the pre-commit hook
+input:
+  projects: [project]

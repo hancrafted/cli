@@ -1,0 +1,7 @@
+title: accepts every form of a link to a file or a heading that exists
+run: npm run -s check:links
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - documents

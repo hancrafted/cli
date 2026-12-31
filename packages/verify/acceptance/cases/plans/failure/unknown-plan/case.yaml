@@ -1,0 +1,6 @@
+title: refuses an unknown plan
+run: hancrafted verify deploy
+exit: 2
+setup: branch topic
+input:
+  projects: [project]

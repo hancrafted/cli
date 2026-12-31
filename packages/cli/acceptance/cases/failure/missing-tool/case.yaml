@@ -1,0 +1,5 @@
+title: exits with 3 when archgate is not installed
+run: hancrafted adr check
+exit: 3
+env:
+  PATH: '{{project}}/no-tools-here'

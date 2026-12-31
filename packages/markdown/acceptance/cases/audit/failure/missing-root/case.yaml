@@ -1,0 +1,6 @@
+title: refuses a root that does not exist instead of auditing nothing
+run: hancrafted markdown audit --root gone
+exit: 2
+input:
+  projects:
+    - notes-rule

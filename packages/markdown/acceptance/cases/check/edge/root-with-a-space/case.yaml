@@ -1,0 +1,8 @@
+title: quotes a root with a space in the command that writes the indexes
+run:
+  - hancrafted
+  - markdown
+  - check
+  - '--root'
+  - my docs
+exit: 1

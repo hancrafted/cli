@@ -1,0 +1,6 @@
+title: refuses an unknown flag
+run: hancrafted markdown check --no-such-flag
+exit: 2
+input:
+  projects:
+    - notes-rule

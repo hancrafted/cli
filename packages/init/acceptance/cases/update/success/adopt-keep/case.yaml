@@ -1,0 +1,9 @@
+title: adopts a project, keeps the own file that --keep names and creates what is missing
+run: hancrafted update --adopt --keep=.oxfmtrc.json
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged), then the manifest and ci.yml deleted
+output:
+  projects:
+  - github-ci
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

@@ -1,0 +1,7 @@
+title: refuses a test in a fixture that is no longer marked as a gap
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool

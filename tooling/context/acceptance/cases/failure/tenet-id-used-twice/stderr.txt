@@ -1,0 +1,1 @@
+AGENTS.md: cannot hold two tenets PV-01: docs/vision/product.md and docs/vision/software-architecture.md

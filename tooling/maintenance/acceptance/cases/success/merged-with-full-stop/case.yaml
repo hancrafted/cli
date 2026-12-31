@@ -1,0 +1,4 @@
+title: 'understands "merged" with a full stop'
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh runs what Claude Code runs when the user sends a message

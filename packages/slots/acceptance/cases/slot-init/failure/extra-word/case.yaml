@@ -1,0 +1,5 @@
+title: refuses an extra word
+run: hancrafted slot init extra --profile=agents
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

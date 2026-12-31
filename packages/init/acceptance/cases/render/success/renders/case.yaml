@@ -1,0 +1,7 @@
+title: writes the harness, with the full text of every generated file, and a report into the folder, runs no command and leaves the project alone
+run: hancrafted init render {{project}}-rendered
+exit: 0
+setup: committed, every generated text shown in full
+output:
+  projects:
+  - rendered

@@ -1,0 +1,3 @@
+title: refuses a lease of a full pool
+run: hancrafted pool lease
+exit: 1

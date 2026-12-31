@@ -1,0 +1,6 @@
+title: answers run when nothing changed since the base branch
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

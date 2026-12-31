@@ -1,0 +1,11 @@
+title: replaces its block in AGENTS.md and leaves the text of the project around it
+run: hancrafted update
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged), then own text around the block in AGENTS.md
+output:
+  projects:
+  - archgate
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt
+    CODING_STANDARDS.md: packages/init/acceptance/support/generated.txt
+    .github/workflows/ci.yml: packages/init/acceptance/support/generated.txt

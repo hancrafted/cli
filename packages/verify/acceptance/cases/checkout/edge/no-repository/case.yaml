@@ -1,0 +1,4 @@
+title: fails in a folder that is in no repository
+run: hancrafted verify all
+exit: 1
+git: false

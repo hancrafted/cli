@@ -1,0 +1,6 @@
+title: refuses a path that does not exist
+run: hancrafted markdown check docs/gone.md
+exit: 2
+input:
+  projects:
+    - notes-rule

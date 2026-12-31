@@ -1,0 +1,1 @@
+update: nothing was changed. Resolve each conflict as its line says; no --force takes a value of another type or a file that is not JSON. Edit it back first; --keep=<path> holds every tool part of the whole file from then on.

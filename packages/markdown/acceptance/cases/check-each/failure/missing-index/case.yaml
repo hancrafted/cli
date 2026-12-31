@@ -1,0 +1,3 @@
+title: names the subfolder and the repair for an index that is missing in it
+run: hancrafted markdown check --each parts
+exit: 1

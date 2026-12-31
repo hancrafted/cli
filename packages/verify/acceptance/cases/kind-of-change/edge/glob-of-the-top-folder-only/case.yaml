@@ -1,0 +1,6 @@
+title: answers run when *.md names only the top folder and the change is in a folder below
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

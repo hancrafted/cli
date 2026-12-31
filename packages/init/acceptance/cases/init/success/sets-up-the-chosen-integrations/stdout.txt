@@ -1,0 +1,51 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install oxfmt
+write  .oxfmtrc.json
+merge  package.json scripts: format, format:check
+install vitest@>=5.1.2 <5.2.0, @vitest/coverage-v8@>=5.1.2 <5.2.0, vite@^6.4.0 || ^7.0.0 || ^8.0.0
+write  vitest.setup.ts
+write  vitest.timeout-scale.ts
+write  vitest.config.ts
+write  vitest.slow.config.ts
+write  vitest.build.config.ts
+write  vitest.live.config.ts
+write  vitest.live.setup.ts
+merge  package.json scripts: test, test:watch, test:live
+append .gitignore += coverage/
+write  docs/agents/issue-tracker.md
+write  docs/agents/triage-labels.md
+write  docs/agents/domain.md
+write  docs/agents/grilling-voice.md
+block  AGENTS.md (harness:begin..harness:end)
+write  CLAUDE.md (unless it exists)
+labels ensure needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix, wayfinder:map, wayfinder:research, wayfinder:prototype, wayfinder:grilling, wayfinder:task (gh)
+merge  package.json scripts: verify, verify:quick, verify:commit, verify:push
+install husky, lint-staged
+merge  package.json scripts: prepare
+write  .lintstagedrc.json
+append .gitattributes += .husky/* text eol=lf
+block  .husky/pre-commit (harness:begin checks..harness:end checks)
+block  .husky/pre-push (harness:begin checks..harness:end checks)
+run    npx husky
+write  .github/workflows/ci.yml
+  install npm i -D typescript@7 oxfmt vitest@>=5.1.2 <5.2.0 @vitest/coverage-v8@>=5.1.2 <5.2.0 vite@^6.4.0 || ^7.0.0 || ^8.0.0 husky lint-staged
+  run    npx husky
+  label  create needs-triage
+  label  create needs-info
+  label  create ready-for-agent
+  label  create ready-for-human
+  label  create wontfix
+  label  create wayfinder:map
+  label  create wayfinder:research
+  label  create wayfinder:prototype
+  label  create wayfinder:grilling
+  label  create wayfinder:task
+The git hooks and npm scripts run `hancrafted` from your PATH. Check it with `command -v hancrafted` (`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in harness.config.json.
+Done. Review the changes and commit when ready.

@@ -1,0 +1,1 @@
+fallow mutation --type-aware --typecheck --allow-dirty --runner-config vitest.mutation.config.ts since main: src/sum.ts, at most 300s

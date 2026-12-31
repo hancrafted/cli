@@ -1,0 +1,3 @@
+title: answers a word that it does not know with its usage
+run: hancrafted slot no-such-word
+exit: 2

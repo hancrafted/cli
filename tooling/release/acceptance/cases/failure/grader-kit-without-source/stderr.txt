@@ -1,0 +1,2 @@
+not in the kit manifest: packages/init/assets/grader-kit/zebra.ts.asset
+the grader kit copies are out of date: run npm run gen:grader-kit

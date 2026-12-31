@@ -1,0 +1,2 @@
+.claude/rules/hadr-001-adr-content.md is a file or folder, not a link; adr sync replaces only links. Move it away and run adr sync again.
+adr sync --check: 1 path(s) in the way; nothing was changed

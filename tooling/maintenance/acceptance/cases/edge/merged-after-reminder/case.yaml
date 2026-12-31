@@ -1,0 +1,4 @@
+title: leaves out a reminder of the agent harness before the message
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh runs what Claude Code runs when the user sends a message

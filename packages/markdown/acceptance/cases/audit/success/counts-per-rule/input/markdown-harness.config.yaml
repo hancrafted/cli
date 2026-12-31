@@ -1,0 +1,17 @@
+frontmatter:
+  rules:
+    - ruleId: notes
+      folders: [docs/]
+      intent: Every note says what it is
+      fields:
+        type: { presence: required }
+    - ruleId: shadowed
+      folders: [docs/]
+      intent: Comes second for the same folder
+      fields:
+        type: { presence: required }
+    - ruleId: idle
+      folders: [gone/]
+      intent: Names a folder without documents
+      fields:
+        type: { presence: required }

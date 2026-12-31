@@ -1,0 +1,3 @@
+title: names each stale and missing index with the command that writes them, and writes nothing
+run: hancrafted markdown check --root corpus --config rules.yaml
+exit: 1

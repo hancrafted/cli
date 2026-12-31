@@ -1,0 +1,2 @@
+not to embed: packages/adr/packs/adrs/EXTRA-001-more.md
+packages/cli/src/embedded.generated.ts is out of date: run npm run gen:embedded

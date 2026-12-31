@@ -1,0 +1,26 @@
+command: agy
+arguments:
+  - -p
+  - count the words
+  - --output-format
+  - stream-json
+  - --no-server
+  - --sandbox
+  - --mode
+  - accept-edits
+  - --settings
+  - '{"agentMode":"accept-edits","toolPermission":"proceed-in-sandbox","enableTerminalSandbox":true,"useG1Credits":false,"permissions":{"allow":[],"ask":[],"deny":["command(git push)","command(git config)","command(git remote)"]}}'
+folder: /work
+files in the folder:
+  .agents/hooks.json: '{"eval-sandbox":{"PreToolUse":[{"matcher":"run_command","hooks":[{"type":"command","command":"if grep -Eq ''\"BypassSandbox\" *: *\"?true''; then printf ''%s'' ''{\"decision\":\"deny\",\"reason\":\"This run allows commands inside the sandbox only.\"}''; else printf ''{}''; fi"}]}]}}'
+time limit in seconds: 1200
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

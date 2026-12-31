@@ -1,0 +1,8 @@
+title: takes every number that a new profile leaves out from shared
+# The pool never keeps more than a sixth of its slots free: a sixth of 8 slots, rounded down, is 1 and not the pushReserve of 2.
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'

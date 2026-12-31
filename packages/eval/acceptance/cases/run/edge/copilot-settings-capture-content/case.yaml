@@ -1,0 +1,10 @@
+title: warns, also in the report, that the Copilot settings of the user put content into the traces
+run: hancrafted eval greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  COPILOT_HOME: '{{project}}/copilot-home'
+  EVALS_COPILOT_BIN: '{{project}}/stand-ins/copilot'
+input:
+  projects:
+    - greeter

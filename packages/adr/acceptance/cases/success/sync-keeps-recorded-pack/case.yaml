@@ -1,0 +1,7 @@
+title: keeps a recorded pack in a later sync
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+    - hmod

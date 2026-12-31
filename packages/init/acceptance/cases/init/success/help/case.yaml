@@ -1,0 +1,5 @@
+# Known bug: the help says that --keep runs no command, but init runs npm install.
+title: shows the help
+run: hancrafted init --help
+exit: 0
+setup: no commit

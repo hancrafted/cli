@@ -1,0 +1,1 @@
+adopt: nothing was recorded. Answer each line that says "answer with": --keep=<path> for a part you own, --force=<path> to take the shipped text. The run with those answers records the manifest.

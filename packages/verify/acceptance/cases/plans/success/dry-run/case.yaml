@@ -1,0 +1,6 @@
+title: names the checks of a plan and runs none
+run: hancrafted verify all --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

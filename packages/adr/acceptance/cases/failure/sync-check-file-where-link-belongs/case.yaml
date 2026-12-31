@@ -1,0 +1,8 @@
+title: names a file of the project where a link belongs
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced
+  removes:
+    - .claude/rules/hadr-001-adr-content.md

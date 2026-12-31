@@ -1,0 +1,3 @@
+title: shows the help for -h
+run: hancrafted -h
+exit: 0

@@ -1,0 +1,6 @@
+title: refuses two plans
+run: hancrafted verify all push
+exit: 2
+setup: branch topic
+input:
+  projects: [project]

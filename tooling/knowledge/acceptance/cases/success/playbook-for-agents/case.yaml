@@ -1,0 +1,10 @@
+title: 'accepts a playbook that an agent may start, because each step can be undone'
+run: 
+  - sh
+  - -c
+  - npm run -s check:skills > /dev/null
+exit: 0
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

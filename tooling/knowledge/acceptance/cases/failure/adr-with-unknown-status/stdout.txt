@@ -1,0 +1,66 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": {{any}},
+      "invalidIndexes": 0
+    },
+    "files": [],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".archgate",
+  "config": ".archgate/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": {{any}},
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "adrs/ARCH-001-one-binary-one-command-contract.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "adr",
+            "ruleIntent": "An ADR in this folder holds today. Change it when its decision changes, and delete it when the decision no longer holds, because the version history keeps the old text.",
+            "violations": [
+              {
+                "field": "status",
+                "value": "zebra",
+                "violation": "FRONTMATTER__VALUE_NOT_ALLOWED",
+                "requirement": {
+                  "presence": "optional",
+                  "intent": "Leave it out. There is no value for a replaced or obsolete decision.",
+                  "allowed": [
+                    {
+                      "value": "accepted",
+                      "intent": "The decision was made and holds today."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

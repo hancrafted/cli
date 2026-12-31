@@ -1,0 +1,4 @@
+title: asks for nothing when the message is empty
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh runs what Claude Code runs when the user sends a message

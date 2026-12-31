@@ -1,0 +1,2 @@
+packages/cli/src/embedded.generated.ts does not exist
+packages/cli/src/embedded.generated.ts is out of date: run npm run gen:embedded

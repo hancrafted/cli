@@ -1,0 +1,4 @@
+title: answers with every message of the main conversation of Claude and with its tool calls
+run:
+  agent: claude
+  message: count the words

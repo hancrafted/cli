@@ -1,0 +1,7 @@
+{
+  "results": {
+    "results": [
+      {"provider": {"id": "agent:claude", "label": "claude"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent is polite", "metadata": {"id": "GRT01"}}, "response": {"output": "come in, please", "metadata": {}}, "success": false, "error": "run failed: exit 1", "failureReason": 2}
+    ]
+  }
+}

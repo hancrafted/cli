@@ -1,0 +1,10 @@
+{
+  "domains": {
+    "harness-adr": "HADR",
+    "harness-code": "HCODE",
+    "harness-dep": "HDEP",
+    "harness-test": "HTEST",
+    "harness-eval": "EVL",
+    "harness-module": "HMOD"
+  }
+}

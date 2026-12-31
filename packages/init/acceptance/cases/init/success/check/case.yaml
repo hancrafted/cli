@@ -1,0 +1,4 @@
+title: names the planned changes under --check, writes nothing and starts no tool
+run: hancrafted init --integrations=oxfmt --check
+exit: 0
+setup: committed

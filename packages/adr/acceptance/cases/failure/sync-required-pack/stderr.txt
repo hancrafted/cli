@@ -1,0 +1,1 @@
+adr: "core" is a required ADR pack, which is always synced; name only optional packs (hmod, evl)

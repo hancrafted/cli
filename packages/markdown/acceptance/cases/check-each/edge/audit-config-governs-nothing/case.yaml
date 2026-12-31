@@ -1,0 +1,3 @@
+title: passes in audit with a config that governs no file
+run: hancrafted markdown audit --each parts
+exit: 0

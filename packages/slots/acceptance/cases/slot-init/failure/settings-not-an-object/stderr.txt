@@ -1,0 +1,1 @@
+slot init: {{project}}/config/hancrafted/config.json is left unchanged: it is not an object
