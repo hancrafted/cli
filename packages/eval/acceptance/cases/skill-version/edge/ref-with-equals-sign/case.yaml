@@ -1,7 +1,7 @@
 title: reads --ref=<commit> as --ref <commit>
 run: hancrafted eval greeter --ref=start
 exit: 0
-setup: the suite is evals/skills/greeter, the commit after the tag start changes the skill
+setup: the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted
 input:
   projects:
     - greeter

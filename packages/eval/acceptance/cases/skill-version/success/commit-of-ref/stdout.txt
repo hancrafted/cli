@@ -1,4 +1,4 @@
-greeter at start ({{any}}), results in evals/skills/greeter/results/{{any}}
+greeter at start ({{start}}), results in evals/skills/greeter/results/{{any}}
 
 # Pass report
 

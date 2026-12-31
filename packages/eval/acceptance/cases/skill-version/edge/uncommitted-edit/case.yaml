@@ -1,7 +1,7 @@
 title: tests the last commit and warns about an edited and a new file that are not in it
 run: hancrafted eval greeter
 exit: 0
-setup: the suite is evals/skills/greeter, after the commit the skill is edited and gets a new file
+setup: the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted
 input:
   projects:
     - greeter

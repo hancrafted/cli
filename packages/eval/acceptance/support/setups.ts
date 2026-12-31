@@ -3,18 +3,19 @@ import { cpSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from '
 import { delimiter, dirname, join } from 'node:path';
 import { onTestFinished } from 'vitest';
 import type { Setup } from '../../../../tooling/acceptance/cases.ts';
-import {
-  git,
-  REPOSITORY,
-  temporaryFolder,
-  type Variables,
-  writeFiles,
-} from '../../../../tooling/acceptance/hancrafted.ts';
+import { git, REPOSITORY, temporaryFolder, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 import { readText } from '../../../../tooling/acceptance/repository.ts';
-import { observe, RESULTS, STORE, SUITE } from './results.ts';
+import { NESTED_PROJECT, observe, RESULTS, STORE, SUITE } from './results.ts';
 
-const SKILL_FILE = 'skills/greeter/SKILL.md';
+const SECOND_COMMIT = 'second-commit';
+const UNCOMMITTED = 'uncommitted';
+const NOT_THE_FIRST_COMMIT = [SECOND_COMMIT, UNCOMMITTED];
+const PHOENIX = 'phoenix';
+const HTTP_OK = 200;
+const HTTP_ERROR = 500;
+const SHORT_NAME_LENGTH = 7;
 const PROMPTFOO = 'node_modules/.bin/promptfoo';
+const QUICK_PROMPTFOO = 'packages/eval/acceptance/support/promptfoo-quick-version.sh';
 const NOBODY_LISTENS = 'http://127.0.0.1:9';
 const THIS_MACHINE = '127.0.0.1,localhost';
 const START_LIMIT_MILLISECONDS = 20_000;
@@ -42,10 +43,23 @@ const ONLY_THIS_MACHINE: Variables = {
 
 const PROMPTFOO_PRINTS_ONLY_ERRORS: Variables = { LOG_LEVEL: 'error' };
 
-function commitStart(project: string): void {
-  mkdirSync(join(project, dirname(SUITE)), { recursive: true });
-  renameSync(join(project, 'suite'), join(project, SUITE));
+function commitStart(project: string, base = ''): void {
+  mkdirSync(join(project, base, dirname(SUITE)), { recursive: true });
+  renameSync(join(project, 'suite'), join(project, base, SUITE));
   commitAll(project, 'start');
+}
+
+function commitTwice(project: string): void {
+  const outside = temporaryFolder();
+  for (const name of NOT_THE_FIRST_COMMIT.filter((folder) => existsSync(join(project, folder))))
+    renameSync(join(project, name), join(outside, name));
+  commitStart(project);
+  git(project, 'tag', 'start');
+  if (existsSync(join(outside, SECOND_COMMIT))) {
+    cpSync(join(outside, SECOND_COMMIT), project, { recursive: true });
+    commitAll(project, 'second commit');
+  }
+  if (existsSync(join(outside, UNCOMMITTED))) cpSync(join(outside, UNCOMMITTED), project, { recursive: true });
 }
 
 function commitAll(project: string, message: string): void {
@@ -66,9 +80,9 @@ function keepOutside(project: string, path: string): void {
   link(project, path, outside);
 }
 
-function readyWithoutPromptfoo(project: string): Variables {
+function readyWithoutPromptfoo(project: string, base = ''): Variables {
   link(project, 'programs/node', process.execPath);
-  for (const path of [RESULTS, STORE]) keepOutside(project, path);
+  for (const path of [RESULTS, STORE]) keepOutside(project, join(base, path));
   return {
     PATH: [join(project, 'programs'), '/usr/bin', '/bin'].join(delimiter),
     ...ONLY_THIS_MACHINE,
@@ -76,16 +90,16 @@ function readyWithoutPromptfoo(project: string): Variables {
   };
 }
 
-function ready(project: string): Variables {
-  const promptfoo = join(REPOSITORY, PROMPTFOO);
-  if (!existsSync(join(project, PROMPTFOO))) link(project, PROMPTFOO, promptfoo);
-  return { ...readyWithoutPromptfoo(project), REAL_PROMPTFOO: promptfoo };
+function ready(project: string, { base = '', promptfoo = QUICK_PROMPTFOO } = {}): Variables {
+  if (!existsSync(join(project, PROMPTFOO))) link(project, PROMPTFOO, join(REPOSITORY, promptfoo));
+  return { ...readyWithoutPromptfoo(project, base), REAL_PROMPTFOO: join(REPOSITORY, PROMPTFOO) };
 }
 
-function startPhoenix(project: string): string {
+function startPhoenix(project: string, answer: number): string {
   const folder = temporaryFolder();
   const address = join(folder, 'address.txt');
-  const phoenix = spawn(process.execPath, [join(project, 'phoenix/stand-in.mjs'), address], { stdio: 'inherit' });
+  const standIn = [join(project, PHOENIX, 'stand-in.mjs'), address, String(answer)];
+  const phoenix = spawn(process.execPath, standIn, { stdio: 'inherit' });
   onTestFinished(() => void phoenix.kill());
   const waiting = new Int32Array(new SharedArrayBuffer(4));
   for (let waited = 0; !existsSync(address); waited += POLL_MILLISECONDS) {
@@ -95,8 +109,10 @@ function startPhoenix(project: string): string {
   return readText(folder, 'address.txt');
 }
 
+export const ALL_COMMITTED = 'the suite is evals/skills/greeter, all is committed';
+
 const setups: Readonly<Record<string, Setup>> = {
-  'the suite is evals/skills/greeter, all is committed': (project) => {
+  [ALL_COMMITTED]: (project) => {
     commitStart(project);
     return ready(project);
   },
@@ -104,16 +120,20 @@ const setups: Readonly<Record<string, Setup>> = {
     commitStart(project);
     return readyWithoutPromptfoo(project);
   },
-  'the suite is evals/skills/greeter, the commit after the tag start changes the skill': (project) => {
+  'the suite is evals/skills/greeter, all is committed, promptfoo itself says its version': (project) => {
     commitStart(project);
-    git(project, 'tag', 'start');
-    writeFiles(project, { [SKILL_FILE]: 'second edition\n' });
-    commitAll(project, 'second edition');
-    return ready(project);
+    return ready(project, { promptfoo: PROMPTFOO });
   },
-  'the suite is evals/skills/greeter, after the commit the skill is edited and gets a new file': (project) => {
-    commitStart(project);
-    writeFiles(project, { [SKILL_FILE]: 'a draft\n', 'skills/greeter/draft.md': 'a new file\n' });
+  'the suite is packages/kit/evals/skills/greeter, all is committed, promptfoo is installed above packages': (
+    project,
+  ) => {
+    commitStart(project, NESTED_PROJECT);
+    return ready(project, { base: NESTED_PROJECT });
+  },
+  'the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted': (
+    project,
+  ) => {
+    commitTwice(project);
     return ready(project);
   },
   'the suite is evals/skills/greeter, Phoenix does not run': (project) => {
@@ -122,8 +142,22 @@ const setups: Readonly<Record<string, Setup>> = {
   },
   'the suite is evals/skills/greeter, Phoenix runs': (project) => {
     commitStart(project);
-    return { ...ready(project), ...allRequestsTo(startPhoenix(project)) };
+    return { ...ready(project), ...allRequestsTo(startPhoenix(project, HTTP_OK)) };
+  },
+  'the suite is evals/skills/greeter, Phoenix answers each request with status 500': (project) => {
+    commitStart(project);
+    return { ...ready(project), ...allRequestsTo(startPhoenix(project, HTTP_ERROR)) };
   },
 };
 
-export const support = { setups, observe };
+function words(project: string): Variables {
+  const commit = git(project, 'rev-parse', 'HEAD');
+  const start = git(project, 'for-each-ref', '--format=%(objectname)', 'refs/tags/start');
+  return {
+    commit: commit.slice(0, SHORT_NAME_LENGTH),
+    'commit in full': commit,
+    ...(start === '' ? {} : { start: start.slice(0, SHORT_NAME_LENGTH) }),
+  };
+}
+
+export const support = { setups, observe, words };

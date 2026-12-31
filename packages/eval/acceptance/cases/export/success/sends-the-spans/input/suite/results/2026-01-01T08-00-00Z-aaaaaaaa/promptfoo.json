@@ -1,7 +1,18 @@
 {
   "results": {
     "results": [
-      {"traceId": "00000000000000000000000000000001", "prompt": {"raw": "the stored prompt"}, "response": {"output": "the stored reply"}}
+      {
+        "traceId": "00000000000000000000000000000001",
+        "prompt": {"raw": "the prompt of case 1"},
+        "response": {"output": "the reply of case 1"},
+        "gradingResult": {"componentResults": [{"pass": true, "score": 1, "reason": "the reason of the judge", "metadata": {"renderedGradingPrompt": "the prompt for the judge"}}]}
+      },
+      {
+        "traceId": "00000000000000000000000000000002",
+        "prompt": {"raw": "the prompt of case 2"},
+        "failureReason": 2,
+        "error": "the error of case 2"
+      }
     ]
   }
 }

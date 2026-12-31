@@ -1,0 +1,8 @@
+[
+  {
+    "description": "GRT01 · the agent is friendly",
+    "vars": {"message": "good morning", "rubric": "file://graders/llm/is-friendly/rubric.md"},
+    "assert": [{"type": "llm-rubric", "value": "{{rubric}}"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the agent is friendly"}
+  }
+]

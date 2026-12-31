@@ -1,4 +1,4 @@
-greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+greeter at HEAD ({{commit}}), results in evals/skills/greeter/results/{{any}}
 
 # Pass report
 
@@ -8,5 +8,5 @@ pass@N: some of the N graded runs pass. pass^N: all N graded runs pass; it says 
 | --- | --- | --- | --- | --- | --- | --- |
 | fake | GRT01 · the agent greets | (all graders) | 1/1 | 0 | pass@1 yes | pass^1 yes |
 | fake | GRT01 · the agent greets | contains | 1/1 | 0 | pass@1 yes | pass^1 yes |
-report in ../evals/skills/greeter/results/{{any}}/report.md
-4 spans in ../evals/skills/greeter/results/{{any}}/traces.json
+report in packages/kit/evals/skills/greeter/results/{{any}}/report.md
+4 spans in packages/kit/evals/skills/greeter/results/{{any}}/traces.json

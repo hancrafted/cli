@@ -1,4 +1,4 @@
-greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+greeter at HEAD ({{commit}}), results in evals/skills/greeter/results/{{any}}
 re-grading 2026-01-01T08-00-00Z-aaaaaaaa: its outputs, no CLI call
 
 # Pass report

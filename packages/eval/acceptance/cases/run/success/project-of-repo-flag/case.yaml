@@ -1,8 +1,9 @@
-title: runs the suite of the project that --repo names and writes nothing into the current folder
-run: hancrafted eval greeter --repo ..
+title: runs the suite of the project that --repo names, with the promptfoo that is installed in a folder above it
+run: hancrafted eval greeter --repo packages/kit
 exit: 0
-in: elsewhere
-setup: the suite is evals/skills/greeter, all is committed
+setup: the suite is packages/kit/evals/skills/greeter, all is committed, promptfoo is installed above packages
 input:
   projects:
     - greeter
+  removes:
+    - skills/greeter/SKILL.md

@@ -1,2 +1,8 @@
-- span: claude
-- span: promptfoo.test_case
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: error
+        below:
+          - claude: error

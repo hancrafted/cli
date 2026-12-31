@@ -1,1 +1,1 @@
-2 spans of run aaaaaaaa sent to Phoenix project "greeter" (http://127.0.0.1:6006)
+4 spans of run aaaaaaaa sent to Phoenix project "greeter" (http://127.0.0.1:6006)

@@ -1,0 +1,9 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: copilot
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - copilot: ok
+          - grader contains: ok

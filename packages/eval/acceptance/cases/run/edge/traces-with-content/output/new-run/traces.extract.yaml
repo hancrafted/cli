@@ -1,4 +1,10 @@
-- span: claude
-- span: grader javascript
-  gen_ai.evaluation.explanation: a confidential reason
-- span: promptfoo.test_case
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: claude
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - claude: ok
+          - grader javascript: ok
+            gen_ai.evaluation.explanation: a confidential reason

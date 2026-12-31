@@ -1,3 +1,5 @@
+# Known bug: after "its outputs," the command prints "no CLI call", which is wrong, because it calls the CLI of the judge.
+# stdout.txt leaves that text open with {{any}}.
 title: asks the judge again about a stored reply
 run: hancrafted eval greeter --regrade
 exit: 1

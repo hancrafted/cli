@@ -1,4 +1,4 @@
-greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+greeter at HEAD ({{commit}}), results in evals/skills/greeter/results/{{any}}
 re-grading 2026-01-01T08-00-00Z-aaaaaaaa: its outputs, no CLI call
 
 # Pass report
@@ -8,6 +8,6 @@ pass@N: some of the N graded runs pass. pass^N: all N graded runs pass; it says 
 | Provider | Case | Grader | Runs passed | Not graded | pass@N | pass^N |
 | --- | --- | --- | --- | --- | --- | --- |
 | claude | GRT01 · the agent is polite | (all graders) | 1/1 | 0 | pass@1 yes | pass^1 yes |
-| claude | GRT01 · the agent is polite | says-please | 1/1 | 0 | pass@1 yes | pass^1 yes |
+| claude | GRT01 · the agent is polite | shows-what-it-gets | 1/1 | 0 | pass@1 yes | pass^1 yes |
 report in evals/skills/greeter/results/{{any}}/report.md
 3 spans in evals/skills/greeter/results/{{any}}/traces.json

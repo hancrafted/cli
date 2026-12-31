@@ -1,0 +1,2 @@
+warning: {{project}}/copilot-home/settings.json sets telemetry.captureContent, telemetry.capture.prompts, which override the harness's NO_CONTENT
+Copilot spans in this run will contain prompt, response or tool content; pass --trace-content to accept that, or turn the keys off

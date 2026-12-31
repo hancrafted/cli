@@ -1,0 +1,6 @@
+# How to read a case of this suite:
+# `input/suite/` is the eval suite, and the setup moves it to `evals/skills/greeter/`, because the EVL rules check every path of this repository that holds `evals/skills/`.
+# `output/new-run/` is the results folder of the new run, whose real name holds the time and a random ID.
+# There `files.txt` names every file that the run left, `report.md` is the full report, and `promptfoo.extract.yaml` and `traces.extract.yaml` show the results and the tree of spans without what changes from run to run.
+# `evals/.promptfoo/db/promptfoo.db` says how many runs the viewer of promptfoo finds.
+# `{{commit}}` stands for the short name of the last commit, `{{start}}` for that of the commit with the tag start, and `{{any}}` for text that changes from run to run.

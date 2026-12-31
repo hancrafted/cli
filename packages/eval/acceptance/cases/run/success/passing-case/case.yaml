@@ -1,7 +1,7 @@
 title: passes a suite whose case passes, prints what promptfoo prints and the report, and stores the run
 run: hancrafted eval greeter
 exit: 0
-setup: the suite is evals/skills/greeter, all is committed
+setup: the suite is evals/skills/greeter, all is committed, promptfoo itself says its version
 env:
   LOG_LEVEL: info
 input:

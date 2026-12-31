@@ -1,4 +1,4 @@
-greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+greeter at HEAD ({{commit}}), results in evals/skills/greeter/results/{{any}}
 [OtlpReceiver] Listening on http://127.0.0.1:{{any}}
 [EvaluatorTracing] OTLP receiver successfully started on port {{any}} for tracing
 [OtelSdk] OpenTelemetry SDK initialized successfully

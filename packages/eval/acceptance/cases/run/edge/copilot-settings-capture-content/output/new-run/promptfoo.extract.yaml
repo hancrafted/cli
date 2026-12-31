@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: copilot
+  reply: good morning
+  passed: true
+  graders:
+    - grader: contains
+      passed: true
+      reason: Assertion passed

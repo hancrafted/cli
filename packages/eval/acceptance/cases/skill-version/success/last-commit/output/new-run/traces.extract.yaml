@@ -1,4 +1,11 @@
-- span: fake
-- span: fake_cli.interaction
-- span: grader contains
-- span: promptfoo.test_case
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: fake
+    spans:
+      - promptfoo.test_case: ok
+        below:
+          - fake: ok
+            below:
+              - fake_cli.interaction: no status
+          - grader contains: ok
