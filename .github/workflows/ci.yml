@@ -294,6 +294,8 @@ jobs:
           fs.chmodSync(binary, 0o755);
           fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Acceptance suites
+        env:
+          ACCEPTANCE_ALSO_RUN_BINARY: '${{ runner.temp }}/hancrafted'
         run: hancrafted verify acceptance
 
   # Fails unless static, unit, build and acceptance all passed. A skipped job other than static counts only when the changes job said skip.

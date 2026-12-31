@@ -171,6 +171,20 @@ describe('failure cases', () => {
       expect(actual).toEqual([`${SUITE} removed`]);
     });
 
+    it.each([
+      ['a premature return', 'return expect(value()).toBe(1);', 'return\n    expect(value()).toBe(1);'],
+      ['a changed pattern', 'expect(value()).toMatch(/a b/);', 'expect(value()).toMatch(/ab/);'],
+      ['a different name', 'return value;', 'returnvalue;'],
+    ])('refuses %s beside a closed gap', (_reason, before, after) => {
+      // ARRANGE
+      const base = `it.fails('a', () => {\n  ${before}\n});\n`;
+      const head = `it('a', () => {\n  ${after}\n});\n`;
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([`${SUITE} changed`]);
+    });
+
     it('refuses an assertion that became part of a comment', () => {
       // ARRANGE
       const base = `it.fails('a', () => {\n  // ASSERT\n  expect(1).toBe(2);\n});\n`;
