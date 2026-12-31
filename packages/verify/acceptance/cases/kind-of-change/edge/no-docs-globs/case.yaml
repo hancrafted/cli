@@ -1,0 +1,6 @@
+title: answers run for a changed document when the config names no documents
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

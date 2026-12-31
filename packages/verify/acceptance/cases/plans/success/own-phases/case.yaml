@@ -1,0 +1,6 @@
+title: starts a check of a later phase only after the earlier one wrote what it reads
+run: hancrafted verify unit
+exit: 0
+setup: branch topic, the checks are listed in the order in which they start
+input:
+  projects: [project]

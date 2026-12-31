@@ -1,0 +1,6 @@
+title: runs no check when only the hook that husky generates is there
+run: hancrafted verify all
+exit: 1
+setup: branch topic, core.hooksPath is .husky/_
+input:
+  projects: [project]

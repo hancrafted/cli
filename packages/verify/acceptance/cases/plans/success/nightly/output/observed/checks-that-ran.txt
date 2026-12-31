@@ -1,2 +1,2 @@
 fast tests
-slow tests
+slow tests, passes without a test

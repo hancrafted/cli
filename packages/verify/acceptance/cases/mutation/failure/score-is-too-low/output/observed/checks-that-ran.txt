@@ -1,1 +1,1 @@
-fallow mutation of every file, minimum score 60
+fallow mutation --type-aware --typecheck --allow-dirty of every file, minimum score 60

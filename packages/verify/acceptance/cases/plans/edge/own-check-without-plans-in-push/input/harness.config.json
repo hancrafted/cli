@@ -1,0 +1,16 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "spelling",
+      "command": "spelling-check"
+    }
+  ]
+}

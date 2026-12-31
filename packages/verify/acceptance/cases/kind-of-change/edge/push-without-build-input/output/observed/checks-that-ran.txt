@@ -4,7 +4,7 @@ docs-check
 fast tests
 knip
 mutation-check
-oxfmt
-oxlint
-slow tests since main
-tsc
+oxfmt --check .
+oxlint .
+slow tests since main: settings.txt, passes without a test
+tsc --noEmit

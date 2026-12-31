@@ -1,0 +1,7 @@
+✔ lint-staged ({{any}}s)
+✔ verify:commit before the snapshot: PASS
+▶ verify:commit: runs in a temporary worktree of the staged tree {{staged files}}
+✔ preflight: node_modules, hooks and links are healthy
+✖ archgate: archgate is installed in {{project}} but not found in {{any}}/state/verify-worktrees/{{any}}
+✖ typecheck: tsc is installed in {{project}} but not found in {{any}}/state/verify-worktrees/{{any}}
+✖ verify:commit: FAIL in archgate, typecheck

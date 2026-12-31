@@ -1,0 +1,2 @@
+worktree {{project}}
+worktree {{project}}/.git/state/verify-worktrees/of-a-running-hook

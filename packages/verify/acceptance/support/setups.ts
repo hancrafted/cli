@@ -1,14 +1,18 @@
+import { spawnSync } from 'node:child_process';
 import { utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Setup, Support } from '../../../../tooling/acceptance/cases.ts';
-import { runHancrafted, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
+import { runHancrafted, type Variables, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 import {
   addBranches,
   addRemote,
+  addWorktreeOfHook,
   commitAll,
   forgetChecks,
   gitIn,
   installHook,
+  listChecksInOrder,
+  moveInto,
   observe,
   setStepsAside,
   SYSTEM_TOOLS,
@@ -65,6 +69,21 @@ const afterVerifyPush =
     take(project, 'after/edit');
   };
 
+function besideOtherHooks(project: string): Variables {
+  const state = join(project, '.git/state');
+  branchTopic((topic) => installHook(topic, 'pre-commit'))(project);
+  addWorktreeOfHook(project, state, { name: 'of-a-running-hook', pid: process.pid });
+  addWorktreeOfHook(project, state, { name: 'of-a-stopped-hook', pid: spawnSync('true').pid });
+  return { HANCRAFTED_STATE_DIRECTORY: state };
+}
+
+function mainAheadOfOrigin(project: string): void {
+  startRepository(project);
+  commitAll(project, 'first');
+  gitIn(project, 'update-ref', 'refs/remotes/origin/main', 'main');
+  if (take(project, 'commit')) commitAll(project, 'change');
+}
+
 function undoEdits(project: string): void {
   gitIn(project, 'reset', '--quiet', '--hard');
   gitIn(project, 'clean', '--quiet', '--force');
@@ -75,8 +94,19 @@ function renameMainToTrunkOfOrigin(project: string): void {
   gitIn(project, 'branch', '--quiet', '--delete', '--force', 'main');
 }
 
+const inFolderApp =
+  (setup: Setup): Setup =>
+  (project) => {
+    setStepsAside(project);
+    moveInto(project, 'app');
+    return setup(project);
+  };
+
 const setups: Readonly<Record<string, Setup>> = {
   'branch topic': branchTopic(),
+  'branch topic, the checks are listed in the order in which they start': branchTopic(listChecksInOrder),
+  'branch topic, the project is in the folder app': inFolderApp(branchTopic()),
+  'main is one commit ahead of origin/main': mainAheadOfOrigin,
   'branch topic, src/sum.ts moved to docs/sum.md in a commit': branchTopic((project) => {
     gitIn(project, 'mv', 'src/sum.ts', 'docs/sum.md');
     commitAll(project, 'move');
@@ -92,6 +122,9 @@ const setups: Readonly<Record<string, Setup>> = {
   'branch topic, core.hooksPath is .githooks': branchTopic((project) =>
     gitIn(project, 'config', 'core.hooksPath', '.githooks'),
   ),
+  'branch topic, core.hooksPath is .husky/_': branchTopic((project) =>
+    gitIn(project, 'config', 'core.hooksPath', '.husky/_'),
+  ),
   'branch topic, core.bare is true': branchTopic((project) => gitIn(project, 'config', 'core.bare', 'true')),
   'branch topic, core.symlinks is false': branchTopic((project) => gitIn(project, 'config', 'core.symlinks', 'false')),
   'branch topic, bundle.js is from long ago': branchTopic((project) =>
@@ -104,6 +137,7 @@ const setups: Readonly<Record<string, Setup>> = {
     }),
   ),
   'branch topic with the pre-commit hook': branchTopic((project) => installHook(project, 'pre-commit')),
+  'branch topic with the pre-commit hook, beside worktrees of a running and of a stopped hook': besideOtherHooks,
   'nothing is committed, with the pre-commit hook': (project) => {
     startRepository(project);
     gitIn(project, 'add', '--all');

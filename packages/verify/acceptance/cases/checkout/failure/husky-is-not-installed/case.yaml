@@ -1,0 +1,6 @@
+title: runs no check when the project has husky and git runs no hook
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

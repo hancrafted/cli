@@ -1,6 +1,6 @@
 title: builds and then tests the build
 run: hancrafted verify build
 exit: 0
-setup: branch topic
+setup: branch topic, the checks are listed in the order in which they start
 input:
   projects: [project]

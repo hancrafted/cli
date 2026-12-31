@@ -1,0 +1,9 @@
+title: takes the tool of the project and not the one of the computer
+run: hancrafted verify static
+exit: 0
+setup: branch topic
+lines: in any order
+env:
+  PATH: '{{project}}/computer:{{PATH}}'
+input:
+  projects: [project]

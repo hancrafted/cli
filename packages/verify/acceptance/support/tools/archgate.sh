@@ -1,13 +1,24 @@
 #!/bin/sh
 . "$(dirname "$0")/report.sh"
-judged='ADRs of changed files'
-previous=
-for argument in "$@"; do
-  base=
-  case "$argument" in --base=*) base=${argument#--base=} ;; esac
-  if [ "$previous" = --base ]; then base=$argument; fi
-  if [ -n "$base" ] && ! git rev-parse --verify --quiet "$base" > /dev/null; then judged='every ADR'; fi
-  previous=$argument
+judged="ADRs of changed files: $(files_that_changed_since HEAD)"
+console=', without --output console'
+others=
+while [ $# -gt 0 ]; do
+  case "$1 $2" in
+    '--base '*)
+      judged='every ADR'
+      if git rev-parse --verify --quiet "$2" > /dev/null; then
+        judged="ADRs of files since $2: $(files_that_changed_since "$2")"
+      fi
+      shift
+      ;;
+    '--output console')
+      console=
+      shift
+      ;;
+    *) others="$others $1" ;;
+  esac
+  shift
 done
-record "archgate $1, $judged"
+record "archgate$others, $judged$console"
 fail_when_a_file_breaks archgate

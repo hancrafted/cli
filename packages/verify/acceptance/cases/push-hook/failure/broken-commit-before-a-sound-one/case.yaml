@@ -1,0 +1,7 @@
+title: refuses the whole push when the first of its commits is broken and the last one is sound
+run: [git, push, origin, broken, topic]
+exit: 1
+setup: branch topic with the pre-push hook
+lines: in any order
+input:
+  projects: [project]

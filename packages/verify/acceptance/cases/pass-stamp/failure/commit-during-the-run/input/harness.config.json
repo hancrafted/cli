@@ -1,14 +1,22 @@
 {
   "baseBranch": "main",
-  "buildGlobs": ["src/**"],
+  "buildGlobs": [
+    "src/**"
+  ],
   "buildScript": "build",
-  "docsGlobs": ["docs/**/*.md"],
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
   "extraVerifySteps": [
     {
-      "name": "committing",
+      "name": "commits-once",
       "command": "sh",
-      "args": ["-c", "if [ \"$(git log -1 --format=%s)\" = change ]; then printf '// BREAKS %s\\n' tsc >> src/sum.ts; git commit --quiet --all --message broken; fi"],
-      "plans": ["push"]
+      "args": [
+        "commits-once.sh"
+      ],
+      "plans": [
+        "push"
+      ]
     }
   ]
 }

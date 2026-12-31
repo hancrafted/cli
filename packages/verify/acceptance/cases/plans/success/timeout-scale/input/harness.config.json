@@ -1,0 +1,23 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "scale",
+      "command": "printenv",
+      "args": [
+        "HANCRAFTED_TIMEOUT_SCALE"
+      ],
+      "plans": [
+        "unit"
+      ],
+      "showOutput": true
+    }
+  ]
+}

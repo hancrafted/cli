@@ -1,0 +1,6 @@
+title: answers run when the folder that docsGlobs names is inside another folder
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

@@ -61,7 +61,7 @@ Each case is a folder in `acceptance/cases/<success|failure|edge>/`, and the cor
 
 A suite can define more words in `support/`, for a value that a person cannot check, such as the name of a commit. In the suite of `verify`, `{{topic}}` is the short name of the commit on the branch `topic`, and `{{main in full}}` is the full name of the one on `main`. A case that uses a word that nobody defines fails.
 
-In the suite of `verify`, `input/then/` holds what happens to the project after its first commit, such as a later commit, another branch or a staged file. The setup that `case.yaml` names applies these steps before the command. `output/observed/` shows what no file of the project shows after the command, such as the checks that ran, the last commit and what the remote received.
+In the suite of `verify`, `input/then/` holds what happens to the project after its first commit, such as a later commit, another branch or a staged file. The setup that `case.yaml` names applies these steps before the command. `output/observed/` shows what no file of the project shows after the command, such as the checks that ran, the last commit and what the remote received. `checks-that-ran.txt` is sorted, because checks of one phase run at the same time. A case about the order has `checks-in-order.txt` in its place.
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 

@@ -1,18 +1,11 @@
 archgate check, every ADR
 archgate check, every ADR
 boundaries-check
-boundaries-check
 docs-check
 docs-check
 fast tests
-fast tests
 knip
-knip
-mutation-check
-oxfmt
-oxfmt
-oxlint
-oxlint
-slow tests since main and topic
-tsc
-tsc
+oxfmt --check .
+oxfmt --check .
+oxlint .
+tsc --noEmit

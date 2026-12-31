@@ -1,0 +1,6 @@
+title: names the checks of the pre-commit hook and runs none
+run: hancrafted verify commit --from-hook --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

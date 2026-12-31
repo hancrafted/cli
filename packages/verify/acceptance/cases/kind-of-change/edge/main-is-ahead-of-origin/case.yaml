@@ -1,0 +1,7 @@
+title: compares work on main with origin/main and not with main itself
+run: hancrafted verify push
+exit: 0
+setup: main is one commit ahead of origin/main
+lines: in any order
+input:
+  projects: [project]

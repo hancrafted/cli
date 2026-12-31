@@ -1,0 +1,5 @@
+archgate check, ADRs of changed files: app/src/sum.ts
+docs-check
+fast tests of changed files: app/src/sum.ts
+lint-staged
+tsc --noEmit

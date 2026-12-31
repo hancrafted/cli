@@ -1,0 +1,2 @@
+✖ preflight [hook-missing] git hooks the repository requires are missing: pre-push.
+  fix: Restore each missing hook file from git, or write it so it calls the matching `hancrafted verify` plan.

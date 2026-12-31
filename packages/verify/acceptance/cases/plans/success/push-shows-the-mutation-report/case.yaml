@@ -1,0 +1,7 @@
+title: shows the report of the mutation check in a push that passes
+run: hancrafted verify push
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

@@ -4,7 +4,7 @@ docs-check
 fast tests
 knip
 mutation-check
-oxfmt
-oxlint
-slow tests since main
-tsc
+oxfmt --check .
+oxlint .
+slow tests since main: harness.config.json, passes without a test
+tsc --noEmit

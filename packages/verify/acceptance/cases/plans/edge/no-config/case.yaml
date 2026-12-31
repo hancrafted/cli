@@ -1,0 +1,7 @@
+title: names the checks of a push without a build when the project has no config
+run: hancrafted verify push --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

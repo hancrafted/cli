@@ -3,6 +3,6 @@ boundaries-check
 docs-check
 fast tests
 knip
-oxfmt
-oxlint
-tsc
+oxfmt --check .
+oxlint .
+tsc --noEmit

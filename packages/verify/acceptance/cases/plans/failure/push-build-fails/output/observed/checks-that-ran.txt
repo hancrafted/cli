@@ -5,7 +5,7 @@ docs-check
 fast tests
 knip
 mutation-check
-oxfmt
-oxlint
-slow tests since main
-tsc
+oxfmt --check .
+oxlint .
+slow tests since main: src/sum.ts, passes without a test
+tsc --noEmit

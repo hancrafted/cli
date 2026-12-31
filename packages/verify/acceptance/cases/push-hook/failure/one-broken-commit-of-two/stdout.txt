@@ -1,30 +1,24 @@
 ▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
 no build input changed since {{main in full}}: skipping the build
+docs-only change: running the docs lane only
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ format ({{any}}s)
 ✔ docs ({{any}}s)
-✔ test ({{any}}s)
-✔ typecheck ({{any}}s)
-✔ lint ({{any}}s)
-✔ knip ({{any}}s)
-✔ boundaries ({{any}}s)
-✔ slow ({{any}}s)
-✔ mutation ({{any}}s)
 ✔ verify:push {{topic}}: PASS
 ✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun
 ▶ verify:push {{broken}}: runs in a temporary worktree of refs/heads/broken
 a build input changed since {{main in full}}: building
 ✔ preflight: node_modules, hooks and links are healthy
-✔ archgate ({{any}}s)
 ✔ docs ({{any}}s)
 ✔ format ({{any}}s)
+✔ archgate ({{any}}s)
 ✔ test ({{any}}s)
 ✖ typecheck ({{any}}s)
 ./src/sum.ts BREAKS tsc
 tsc gave up
 
-✔ lint ({{any}}s)
 ✔ boundaries ({{any}}s)
 ✔ knip ({{any}}s)
+✔ lint ({{any}}s)
 ✖ verify:push {{broken}}: FAIL in typecheck

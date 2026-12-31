@@ -2,6 +2,6 @@ archgate check, every ADR
 boundaries-check
 docs-check
 knip
-oxfmt
-oxlint
-tsc
+oxfmt --check .
+oxlint .
+tsc --noEmit

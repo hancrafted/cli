@@ -1,0 +1,9 @@
+title: refuses a commit with a broken workspace package although the checkout is already repaired
+run: [git, commit, --message, library]
+exit: 1
+setup: branch topic with the pre-commit hook
+lines: in any order
+input:
+  projects: [project]
+  links:
+    node_modules/@project/library: ../../library

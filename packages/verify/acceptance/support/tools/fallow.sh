@@ -1,17 +1,27 @@
 #!/bin/sh
 . "$(dirname "$0")/report.sh"
-scope='of changed files'
+scope=' of changed files'
 limits=
-previous=
-for argument in "$@"; do
-  case "$previous" in
-    --base) scope="since $argument" ;;
-    --min-score) limits="$limits, minimum score $argument" ;;
-    --time-budget) limits="$limits, at most $argument" ;;
+others=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --all) scope=' of every file' ;;
+    --base)
+      shift
+      scope=" since $1: $(files_that_changed_since "$1")"
+      ;;
+    --min-score)
+      shift
+      limits="$limits, minimum score $1"
+      ;;
+    --time-budget)
+      shift
+      limits="$limits, at most $1"
+      ;;
+    *) others="$others $1" ;;
   esac
-  if [ "$argument" = --all ]; then scope='of every file'; fi
-  previous=$argument
+  shift
 done
-record "fallow $1 $scope$limits"
+record "fallow$others$scope$limits"
 echo 'the report of fallow'
 if [ -e exit-code-of-fallow.txt ]; then exit "$(cat exit-code-of-fallow.txt)"; fi

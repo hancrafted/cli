@@ -1,0 +1,6 @@
+title: runs a check of the project in the plan all when its config names no plan
+run: hancrafted verify all --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

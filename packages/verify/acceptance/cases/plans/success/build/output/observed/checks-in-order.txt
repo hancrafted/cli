@@ -1,0 +1,2 @@
+build-check
+build tests, passes without a test

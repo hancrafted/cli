@@ -1,0 +1,3 @@
+verify:commit (with preflight)
+  phase 1: lint-staged
+  phase 2: archgate, docs, typecheck, test

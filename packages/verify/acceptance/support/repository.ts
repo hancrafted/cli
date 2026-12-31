@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   commandLine,
@@ -13,8 +13,10 @@ export const SYSTEM_TOOLS = '/usr/bin:/bin';
 
 const STEPS_AFTER_THE_FIRST_COMMIT = '.git/then';
 const CHECKS = '.git/checks-that-ran.txt';
+const CHECKS_IN_ORDER = '.git/checks-in-order';
 const REMOTE = '.git/remote.git';
 const SHORT_NAME_LENGTH = 12;
+const BRANCHES = ['refs/heads', 'refs/remotes'];
 const COMMIT_NAME = /\b[0-9a-f]{40}\b/g;
 
 function gitOutcome(folder: string, args: readonly string[]) {
@@ -41,6 +43,12 @@ export function take(project: string, step: string): boolean {
   if (!existsSync(files)) return false;
   cpSync(files, project, { recursive: true });
   return true;
+}
+
+export function moveInto(project: string, folder: string): void {
+  const names = readdirSync(project).filter((name) => name !== '.git');
+  mkdirSync(join(project, folder));
+  for (const name of names) renameSync(join(project, name), join(project, folder, name));
 }
 
 export function commitAll(project: string, message: string): void {
@@ -70,21 +78,33 @@ export function addRemote(project: string): void {
   gitIn(project, 'remote', 'add', 'origin', join(project, REMOTE));
 }
 
+export function addWorktreeOfHook(project: string, state: string, { name, pid }: { name: string; pid: number }): void {
+  const worktrees = join(state, 'verify-worktrees');
+  gitIn(project, 'worktree', 'add', '--quiet', '--detach', join(worktrees, name));
+  writeFiles(worktrees, { [`${name}.owner.json`]: `${JSON.stringify({ pid })}\n` });
+}
+
+export function listChecksInOrder(project: string): void {
+  writeFiles(project, { [CHECKS_IN_ORDER]: '' });
+}
+
 export function forgetChecks(project: string): void {
   rmSync(join(project, CHECKS));
 }
 
 const branchesAt = (project: string, commit: string): string =>
-  gitSays(project, 'for-each-ref', '--format=%(refname:short)', `--points-at=${commit}`, 'refs/heads')
+  gitSays(project, 'for-each-ref', '--format=%(refname:short)', `--points-at=${commit}`, ...BRANCHES)
     .trim()
     .replaceAll('\n', ' and ');
 
 function checksThatRan(project: string): Tree {
   const file = join(project, CHECKS);
   if (!existsSync(file)) return {};
-  const lines = readFileSync(file, 'utf8').trim().split('\n').toSorted();
+  const inOrder = existsSync(join(project, CHECKS_IN_ORDER));
+  const ran = readFileSync(file, 'utf8').trim().split('\n');
+  const lines = inOrder ? ran : ran.toSorted();
   const text = `${lines.join('\n')}\n`.replaceAll(COMMIT_NAME, (commit) => branchesAt(project, commit));
-  return { 'observed/checks-that-ran.txt': text };
+  return { [`observed/${inOrder ? 'checks-in-order' : 'checks-that-ran'}.txt`]: text };
 }
 
 function branchesOfTheRemote(project: string): Tree {
@@ -114,7 +134,7 @@ const branchWords = (branch: string, commit: string): [string, string][] => [
 
 export function words(project: string): Variables {
   if (!existsSync(join(project, '.git'))) return {};
-  const branches = gitSays(project, 'for-each-ref', '--format=%(refname:short) %(objectname)', 'refs/heads');
+  const branches = gitSays(project, 'for-each-ref', '--format=%(refname:short) %(objectname)', ...BRANCHES);
   const lines = branches.split('\n').filter(Boolean);
   return {
     ...Object.fromEntries(
