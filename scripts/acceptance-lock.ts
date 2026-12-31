@@ -1,3 +1,5 @@
+import { parseAst } from 'vite';
+
 export type FileKind = 'text' | 'executable' | 'link';
 
 export interface Content {
@@ -59,14 +61,40 @@ const gapCount = (parts: readonly string[]): number =>
 const keepsOrClosesGaps = (code: string, after: string): boolean =>
   new RegExp(`^${code.split(GAP_MARK).map(escaped).join('(?:\\.fails)?')}$`).test(after);
 
+interface Member {
+  readonly type: 'MemberExpression';
+  readonly object: unknown;
+  readonly property: { readonly name?: string };
+  readonly computed: boolean;
+}
+
+const isMember = (value: unknown): value is Member =>
+  value !== null && typeof value === 'object' && 'type' in value && value.type === 'MemberExpression';
+
+function syntaxWithoutGaps(text: string): string {
+  const program = parseAst(text, { lang: 'ts' });
+  return JSON.stringify(program, (key, value: unknown) => {
+    if (key === 'start' || key === 'end') return undefined;
+    if (typeof value === 'bigint') return value.toString();
+    if (isMember(value) && !value.computed && value.property.name === 'fails') return value.object;
+    return value;
+  });
+}
+
 function closesOnlyGaps(base: string, head: string): boolean {
   const before = comparable(base);
   const after = comparable(head);
   if (after.length !== before.length || gapCount(after) >= gapCount(before)) return false;
-  return before.every((part, index) => {
+  const onlyGaps = before.every((part, index) => {
     const now = after[index] ?? '';
     return isVerbatim(index) ? now === part : keepsOrClosesGaps(part, now);
   });
+  if (!onlyGaps) return false;
+  try {
+    return syntaxWithoutGaps(base) === syntaxWithoutGaps(head);
+  } catch {
+    return false;
+  }
 }
 
 const isConformance = (suite: string): boolean => suite.endsWith(CONFORMANCE);

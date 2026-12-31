@@ -356,6 +356,7 @@ jobs:
       - name: Acceptance suites
         env:
           CI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
+          ACCEPTANCE_ALSO_RUN_BINARY: '${{ runner.temp }}/hancrafted'
         run: hancrafted verify acceptance
 
   # Fails unless static, unit, slow, build and acceptance all passed. A skipped job other than static counts only when the changes job said skip.

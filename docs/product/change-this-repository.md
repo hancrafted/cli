@@ -67,6 +67,10 @@ The cases of `host` have a form of their own, because `host` has no command. The
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
+The gate compares the case folders with the tests that Vitest collects. Name the runner `<group>.acceptance.test.ts`, or `<package>.acceptance.test.ts` for a suite without groups. Keep the folder name at the start of the test title, followed by `: ` and the title from `case.yaml`. The block, runner and folder name must identify one case.
+
+CI runs every suite from source. It also runs the suites of `adr`, `cli`, `eval`, `init` and `markdown` against the binary built from the same commit. To repeat both runs locally, run `npm run build:bin`, then `ACCEPTANCE_ALSO_RUN_BINARY="$PWD/dist/hancrafted" npm run test:acceptance`. Use `-- --project binary` to run only the second set. The cases use a noninteractive terminal so that colour codes do not change the expected output.
+
 The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new case, a new shared project, a new test file, a new helper in `support/`, a `.fails` that is removed from a test file, and a suite that moved as a whole to a new `acceptance/` folder. It refuses every other change, also a new file in a case or a shared project that the target branch has, and a new test in an existing file. So put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
 
 A reviewer must check what the step cannot see:

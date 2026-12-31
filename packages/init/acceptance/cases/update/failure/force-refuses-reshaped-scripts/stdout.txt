@@ -1,0 +1,21 @@
+conflict reshaped json:package.json#/scripts/format
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/format:check
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/test
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/test:watch
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/test:live
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/verify
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/verify:quick
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/verify:commit
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/verify:push
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+conflict reshaped json:package.json#/scripts/prepare
+    package.json: /scripts holds "ours", not an object; update writes below it only into an object
+update: 0 change(s), 0 effect(s), 10 conflict(s)
