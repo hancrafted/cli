@@ -70,8 +70,11 @@ export interface PoolStatus {
   readonly waiting: readonly string[];
 }
 
+export const slotOutput = ({ variables }: SharedMachine, env: Variables = {}): string =>
+  runHancrafted(['slot'], { cwd: temporaryFolder(), env: { ...variables, ...env } }).stdout;
+
 export function poolStatus(machine: SharedMachine, { env }: { readonly env?: Variables } = {}): PoolStatus {
-  const { stdout } = runHancrafted(['slot'], { cwd: temporaryFolder(), env: { ...machine.variables, ...env } });
+  const stdout = slotOutput(machine, env);
   const [, held, capacity] = /(\d+) of (\d+)/.exec(stdout) ?? [];
   const [holding = '', waiting = ''] = stdout.split(/^waiting/im);
   const entries = (text: string): string[] => text.split('\n').filter((line) => /^\s+\d.*cpu/.test(line));

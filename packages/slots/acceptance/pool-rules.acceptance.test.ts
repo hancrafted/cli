@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { holders, memoryMachine, ownerOf } from './support/memory-machine.ts';
 import { raceForTheWholePool } from './support/race.ts';
 
+const LIMIT_AT_BACKGROUND_PRIORITY = { timeout: 900_000 };
+
 const cpu = (minimum: number, maximum: number, priority: SlotRequest['priority'] = 'other'): SlotRequest => ({
   kind: 'cpu',
   minimum,
@@ -42,17 +44,40 @@ describe('success cases', () => {
     });
   });
 
-  it('gives the whole pool to one of eight processes at a time while all of them ask at once', async () => {
+  it('gives freed slots to the one that waits within a second', async () => {
     // ARRANGE
-    const race = { processes: 8, grants: 4 };
-    const everyGrantAlone = { codes: Array(8).fill(0), events: Array(32).fill('alone') };
+    const { clock, poolOfProcess } = memoryMachine();
+    const held = await poolOfProcess(1).acquire(cpu(4, 4), ownerOf('holder'));
+    const freedAt = 10_000;
+    const waiting = poolOfProcess(2, {
+      whenTimePasses: (now) => {
+        if (now >= freedAt) held.release();
+      },
+    });
 
     // ACT
-    const outcome = await raceForTheWholePool(race);
+    await waiting.acquire(cpu(4, 4), ownerOf('waiter'));
 
     // ASSERT
-    expect(outcome).toEqual(everyGrantAlone);
+    expect(clock.now()).toBeGreaterThanOrEqual(freedAt);
+    expect(clock.now()).toBeLessThan(freedAt + 1_000);
   });
+
+  it(
+    'gives the whole pool to one of eight processes at a time while all of them ask at once',
+    LIMIT_AT_BACKGROUND_PRIORITY,
+    async () => {
+      // ARRANGE
+      const race = { processes: 8, grants: 4 };
+      const everyGrantAlone = { codes: Array(8).fill(0), events: Array(32).fill('alone') };
+
+      // ACT
+      const outcome = await raceForTheWholePool(race);
+
+      // ASSERT
+      expect(outcome).toEqual(everyGrantAlone);
+    },
+  );
 });
 
 describe('failure cases', () => {

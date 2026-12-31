@@ -1,0 +1,7 @@
+title: turns 75 percent of 10 cores into 7 slots, rounded down, and keeps a sixth of them free for pushes
+run: hancrafted slot
+exit: 0
+setup: 10 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'

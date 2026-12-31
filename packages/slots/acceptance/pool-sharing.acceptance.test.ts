@@ -6,6 +6,7 @@ import {
   poolStatus,
   projectWithHeldTests,
   sharedMachine,
+  slotOutput,
   startOrder,
   startVerify,
   statusWithin,
@@ -56,20 +57,25 @@ describe('success cases', () => {
     asksFor(machine, { wanted: [2, 3] });
     const project = projectWithHeldTests(machine, 'alone');
     const env = poolOf(5, 'wanted');
-    const whileRunning = { held: 3, capacity: 5, holding: [expect.stringContaining(project.folder)], waiting: [] };
-    const step = /\bunit\b.*\btest\b/;
+    const whileRunning = [
+      'slot pool: 3 of 5 cpu slots held',
+      'holding:',
+      `  3 cpu  verify:unit:test  ${project.folder}`,
+      'waiting: nobody',
+      'slot profile: wanted: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 2, testMaximum 3',
+      `slot settings: ${machine.folder}/config/hancrafted/config.json`,
+    ];
 
     // ACT
     const run = startVerify(machine, project, { plan: 'unit', env });
     const workers = await workersOnceStarted(project);
-    const running = poolStatus(machine, { env });
+    const running = slotOutput(machine, env);
     letTestsFinish(project);
     const code = await run.status;
 
     // ASSERT
     expect(workers).toBe(3);
-    expect(running).toEqual(whileRunning);
-    expect(running.holding[0]).toMatch(step);
+    expect(running.trimEnd().split('\n')).toEqual(whileRunning);
     expect(code).toBe(0);
     expect(poolStatus(machine, { env })).toMatchObject(IDLE);
   });
@@ -82,18 +88,27 @@ describe('success cases', () => {
     const [first, second] = [projectWithHeldTests(machine, 'first'), projectWithHeldTests(machine, 'second')];
     const firstRun = startVerify(machine, first, { plan: 'unit', env });
     await workersOnceStarted(first);
-    const fullPool = { held: 5, capacity: 5, waiting: [expect.stringContaining(second.folder)] };
 
     // ACT
     const secondRun = startVerify(machine, second, { plan: 'unit', env });
     await untilWaiting(machine, 1);
-    await grantOneSlotToAPush(machine, 5);
-    const whileHeld = poolStatus(machine, { env });
+    const push = await grantOneSlotToAPush(machine, 5);
+    const whileHeld = slotOutput(machine, env);
     letTestsFinish(first, second);
     const codes = await Promise.all([firstRun.status, secondRun.status]);
+    const fullPool = [
+      'slot pool: 5 of 5 cpu slots held',
+      'holding:',
+      `  4 cpu  verify:unit:test  ${first.folder}`,
+      `  1 cpu  verify:push:test  ${push.folder}`,
+      'waiting:',
+      `  4 cpu  verify:unit:test  ${second.folder}`,
+      'slot profile: most: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 4, testMaximum 4',
+      `slot settings: ${machine.folder}/config/hancrafted/config.json`,
+    ];
 
     // ASSERT
-    expect(whileHeld).toMatchObject(fullPool);
+    expect(whileHeld.trimEnd().split('\n')).toEqual(fullPool);
     expect(codes).toEqual([0, 0]);
     expect(testEvents(machine).map(({ kind, name }) => `${kind} ${name}`)).toEqual([
       'start first',

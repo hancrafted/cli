@@ -1,0 +1,5 @@
+slot pool: 0 of 8 cpu slots held, 1 kept free for pushes
+holding: nothing
+waiting: nobody
+slot profile: own: cpuPercent 50, pushReserve 1, toolMaximum 3, testMinimum 5, testMaximum 6
+slot settings: {{project}}/config/hancrafted/config.json

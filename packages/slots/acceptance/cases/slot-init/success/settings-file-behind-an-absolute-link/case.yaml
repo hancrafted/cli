@@ -1,0 +1,6 @@
+title: keeps a settings file that is an absolute link a link and changes the file behind it
+run: hancrafted slot init --profile=agents
+exit: 0
+setup: config/hancrafted/config.json is an absolute link to dotfiles/hancrafted.json
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
