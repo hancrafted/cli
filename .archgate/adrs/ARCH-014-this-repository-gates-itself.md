@@ -29,7 +29,7 @@ The release workflow is outside this decision.
 
 1. `.husky/pre-commit` and `.husky/pre-push` MUST run `node packages/cli/src/main.ts verify commit --from-hook` and `verify push --from-hook`, and nothing else.
 2. The script `gate` MUST be `node packages/cli/src/main.ts verify all`.
-3. CI MUST run the plans `static`, `unit` and `build` with a binary that it builds from the commit under test through `ciBinary`. It MUST NOT download a release.
+3. CI MUST run the plans `static`, `unit`, `build` and `acceptance` with a binary that it builds from the commit under test through `ciBinary`. It MUST NOT download a release.
 
 ### 2. One way in for a check (📜 Rule: `checks-enter-a-plan`)
 

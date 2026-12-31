@@ -117,6 +117,17 @@ describe('success cases', () => {
       expect(phases).toEqual(expected);
     });
 
+    it('acceptance runs the Acceptance suites alone, and build leaves them to it', async () => {
+      // ARRANGE
+      const expected = [['acceptance']];
+      // ACT
+      const phases = await phasesOf('acceptance');
+      const inBuild = (await phasesOf('build')).flat();
+      // ASSERT
+      expect(phases).toEqual(expected);
+      expect(inBuild).not.toContain('acceptance');
+    });
+
     it.each(['static', 'all', 'push'])('%s refuses a changed Acceptance suite', async (plan) => {
       // ARRANGE
       const step = 'acceptance-lock';
@@ -148,7 +159,7 @@ describe('failure cases', () => {
       expect(new Set(names).size).toBe(names.length);
     });
 
-    it.each(['quick', 'commit', 'all', 'push', 'static', 'unit', 'nightly', 'build', 'mutation'])(
+    it.each(['quick', 'commit', 'all', 'push', 'static', 'unit', 'nightly', 'build', 'acceptance', 'mutation'])(
       '%s runs no two bun compiles in one phase, since concurrent compiles in one folder can share a temp file',
       async (plan) => {
         // ARRANGE

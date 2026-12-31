@@ -8,7 +8,7 @@ const HOOKS: Readonly<Record<string, string>> = {
 };
 const GATE = `${ENTRY} all`;
 const CI = '.github/workflows/ci.yml';
-const CI_PLANS = ['static', 'unit', 'build'];
+const CI_PLANS = ['static', 'unit', 'build', 'acceptance'];
 const CONFIG = 'harness.config.json';
 
 const RELEASE_DOWNLOAD_RE = /releases\/(?:latest\/)?download|gh release download/;
@@ -83,7 +83,7 @@ export default {
   rules: {
     'self-gate': {
       description:
-        'Both git hooks and the gate script start hancrafted from packages/cli/src/main.ts, and ci.yml runs static, unit and build with a binary built from the commit.',
+        'Both git hooks and the gate script start hancrafted from packages/cli/src/main.ts, and ci.yml runs static, unit, build and acceptance with a binary built from the commit.',
       severity: 'error',
       async check(ctx) {
         await checkHooks(ctx);

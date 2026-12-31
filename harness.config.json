@@ -290,7 +290,7 @@
       "name": "acceptance",
       "command": "npm",
       "args": ["run", "-s", "test:acceptance"],
-      "plans": ["all", "build"],
+      "plans": ["all", "acceptance"],
       "lane": "code",
       "phase": 3
     },

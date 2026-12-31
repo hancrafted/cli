@@ -21,6 +21,7 @@ const REPOSITORY = {
     'hancrafted verify static',
     'hancrafted verify unit',
     'hancrafted verify build',
+    'hancrafted verify acceptance',
   ),
 };
 
@@ -48,6 +49,7 @@ describe('failure cases', () => {
     ['another gate script', { 'package.json': JSON.stringify({ scripts: { gate: 'hancrafted verify all' } }) }],
     ['a config without ciBinary', { 'harness.config.json': '{}' }],
     ['CI without a plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify unit', 'npm ci') }],
+    ['CI without the acceptance plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify acceptance', 'npm ci') }],
     ['CI without the build of the binary', { [CI]: REPOSITORY[CI].replace(BUILD, 'npm ci') }],
     [
       'CI that downloads a release',
@@ -100,6 +102,6 @@ describe('edge cases', () => {
     // ACT
     await ruleSet.rules['self-gate'].check(ctx);
     // ASSERT
-    expect(violations).toHaveLength(6);
+    expect(violations).toHaveLength(7);
   });
 });

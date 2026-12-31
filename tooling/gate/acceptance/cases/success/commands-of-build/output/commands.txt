@@ -7,7 +7,6 @@ npm run -s parity:init
 npm run -s smoke:adopter
 npm run -s smoke:bin
 npm run -s smoke:update
-npm run -s test:acceptance
 sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli dist/hancrafted
 
 npm run build:bin
@@ -28,5 +27,3 @@ npm run smoke:bin
   node scripts/binary-smoke.ts
 npm run smoke:update
   node scripts/update-e2e.ts
-npm run test:acceptance
-  vitest run --config vitest.acceptance.config.ts

@@ -20,8 +20,8 @@ Nine Acceptance suites record what users of this repository can rely on before t
 | `packages/init/` | 127 | setup and update, the files of the user, the generated texts |
 | `packages/markdown/` | 92 | each subcommand, beside the 169 older conformance cases |
 | `packages/slots/` | 59 | `slot status`, `slot init`, test steps that share the pool |
-| `packages/verify/` | 140 | plans, hooks, pass stamp, kind of change |
-| `tooling/` | 192 | boundaries, documents, agent guide, gate steps, acceptance lock, release |
+| `packages/verify/` | 141 | plans, hooks, pass stamp, kind of change |
+| `tooling/` | 193 | boundaries, documents, agent guide, gate steps, acceptance lock, release |
 
 Some behaviour stays in test code, because no folder can state it: a signal during a run, two commands in a row, an open pipe, processes that race, and the real adapters of `host`.
 

@@ -51,7 +51,7 @@ CI runs the whole slow lane on every pull request that changes code. On your mac
 
 The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
 
-Each case is a folder in `acceptance/cases/<success|failure|edge>/`, or in `acceptance/cases/<group>/<success|failure|edge>/` when a suite has groups. A case in any other folder fails the suite. The core in `tooling/acceptance/` runs the cases. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
+Each case is a folder in `acceptance/cases/<success|failure|edge>/`, or in `acceptance/cases/<group>/<success|failure|edge>/` when a suite has groups. A case in any other folder fails the suite. The core in `tooling/acceptance/` runs the cases. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in the gate, before a push and in a CI job of its own, through the plan `acceptance`. `hancrafted update` does not change `.github/workflows/ci.yml`, because that job is not in its template.
 
 - `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files. The project `this repository` is a copy of the whole checkout.
 - `stdin.txt` holds the standard input.
