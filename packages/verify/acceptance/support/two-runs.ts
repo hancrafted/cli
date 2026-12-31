@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { vi } from 'vitest';
+import { SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
 import {
   commandLine,
   CONFIG_FILE,
@@ -10,7 +11,6 @@ import {
   temporaryFolder,
   writeFiles,
 } from '../../../../tooling/acceptance/hancrafted.ts';
-import { SYSTEM_TOOLS } from './repository.ts';
 
 const WAIT = { timeout: 60_000, interval: 50 };
 

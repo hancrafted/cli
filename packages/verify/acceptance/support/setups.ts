@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { utimesSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Setup, Support } from '../../../../tooling/acceptance/cases.ts';
+import { type Setup, type Support, SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
 import { runHancrafted, type Variables, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 import {
   addBranches,
@@ -15,7 +15,6 @@ import {
   moveInto,
   observe,
   setStepsAside,
-  SYSTEM_TOOLS,
   take,
   words,
 } from './repository.ts';

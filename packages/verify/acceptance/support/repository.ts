@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
 import {
   commandLine,
   isolatedEnvironment,
@@ -8,8 +9,6 @@ import {
   writeFiles,
 } from '../../../../tooling/acceptance/hancrafted.ts';
 import type { Tree } from '../../../../tooling/acceptance/layers.ts';
-
-export const SYSTEM_TOOLS = '/usr/bin:/bin';
 
 const STEPS_AFTER_THE_FIRST_COMMIT = '.git/then';
 const CHECKS = '.git/checks-that-ran.txt';
