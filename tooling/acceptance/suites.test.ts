@@ -11,8 +11,8 @@ const PLACE = /^(?:(.+)\/)?(?:success|failure|edge)\/[^/]+$/;
 const filesNamed = (name: string): string[] =>
   globSync(`{packages,tooling}/*/acceptance/**/${name}`, { cwd: REPOSITORY }).toSorted();
 
-const testsOf = (suite: string): string =>
-  globSync('*.acceptance.test.ts', { cwd: join(REPOSITORY, suite) })
+const textOf = (suite: string, files: string): string =>
+  globSync(files, { cwd: join(REPOSITORY, suite) })
     .map((name) => readFileSync(join(REPOSITORY, suite, name), 'utf8'))
     .join('\n');
 
@@ -20,9 +20,14 @@ function problemOf(path: string): string[] {
   const [, suite, inside] = CASE.exec(path) ?? ['', '', ''];
   const place = PLACE.exec(inside);
   if (place === null) return [`${path}: not in success/, failure/ or edge/`];
-  const named = [suite, ...(place[1] === undefined ? [] : [place[1]])];
-  const tests = testsOf(suite);
-  return named.filter((name) => !tests.includes(`'${name}'`)).map((name) => `${path}: no test file runs ${name}`);
+  const tests = textOf(suite, '*.acceptance.test.ts');
+  const code = tests + textOf(suite, 'support/*.ts');
+  const isRun = [suite, `${suite}/cases`].some((folder) => code.includes(`'${folder}'`));
+  const group = place[1];
+  return [
+    ...(isRun ? [] : [`${path}: no test file runs ${suite}`]),
+    ...(group === undefined || tests.includes(`'${group}'`) ? [] : [`${path}: no test file runs ${group}`]),
+  ];
 }
 
 describe('success cases', () => {
@@ -63,11 +68,11 @@ describe('failure cases', () => {
     expect(ignored).toBe('');
   });
 
-  it('has no Acceptance test file that no lane runs', () => {
+  it('has no test file in a suite that no lane runs', () => {
     // ARRANGE
     const config = readFileSync(join(REPOSITORY, 'vitest.acceptance.config.ts'), 'utf8');
     const lane = [...config.matchAll(/'([^']+\.acceptance\.test\.ts)'/g)].map(([, glob]) => glob);
-    const tests = filesNamed('*.acceptance.test.ts').filter((path) => !FIXTURE.test(path));
+    const tests = filesNamed('*.test.ts').filter((path) => !FIXTURE.test(path));
 
     // ACT
     const left = tests.filter((path) => !lane.some((glob) => matchesGlob(path, glob)));

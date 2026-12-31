@@ -100,14 +100,14 @@ function check() {
   console.log(`${path.relative(process.cwd(), directory) || '.'}: ${files.length} files, ${kept.length} keep entries`);
   for (const entry of kept)
     console.log(`  ${files.filter((file) => matches(file, entry) && isKept(file)).length}\t${entry}`);
-  const findings = [
-    ['UNLISTED', unlisted],
-    ['KEEP ENTRY MATCHES NOTHING', stale],
-    [`KEPT FILE DELETED (record it in ${path.basename(removedFile)} with its unit and reason)`, deleted],
-    ['LISTED AS REMOVED BUT TRACKED', revived],
-    [`LISTED AS REMOVED BUT NOT IN ${path.basename(manifestFile)}`, unknown],
-    ['REMOVED WITHOUT UNIT OR REASON', unexplained],
-  ].filter(([, found]) => found.length > 0);
+  const findings = Object.entries({
+    UNLISTED: unlisted,
+    'KEEP ENTRY MATCHES NOTHING': stale,
+    [`KEPT FILE DELETED (record it in ${path.basename(removedFile)} with its unit and reason)`]: deleted,
+    'LISTED AS REMOVED BUT TRACKED': revived,
+    [`LISTED AS REMOVED BUT NOT IN ${path.basename(manifestFile)}`]: unknown,
+    'REMOVED WITHOUT UNIT OR REASON': unexplained,
+  }).filter(([, found]) => found.length > 0);
   for (const [title, found] of findings) console.log(`${title}:\n${found.join('\n')}`);
   console.log(findings.length === 0 ? 'OK: only listed files remain' : 'FAIL');
   return findings.length === 0 ? 0 : 1;

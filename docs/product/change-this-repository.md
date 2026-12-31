@@ -49,7 +49,7 @@ CI runs the whole slow lane on every pull request that changes code. On your mac
 
 ## Acceptance suites
 
-The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
+The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
 
 Each case is a folder in `acceptance/cases/<success|failure|edge>/`, or in `acceptance/cases/<group>/<success|failure|edge>/` when a suite has groups. A case in any other folder fails the suite. The core in `tooling/acceptance/` runs the cases. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
 

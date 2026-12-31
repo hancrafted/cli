@@ -26,18 +26,8 @@ export default defineConfig({
       {
         test: {
           name: 'acceptance',
-          include: [
-            'packages/*/acceptance/**/*.test.ts',
-            'tooling/*/acceptance/**/*.test.ts',
-            'tooling/acceptance/*.test.ts',
-          ],
-          exclude: [
-            ...configDefaults.exclude,
-            '**/*.slow.test.ts',
-            '**/*.acceptance.test.ts',
-            '**/*.live.test.ts',
-            '**/acceptance/{cases,projects}/**',
-          ],
+          include: ['tooling/acceptance/*.test.ts'],
+          exclude: [...configDefaults.exclude, '**/*.slow.test.ts', '**/*.acceptance.test.ts', '**/*.live.test.ts'],
           testTimeout: Math.round(30_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           provide: { timeoutScale },

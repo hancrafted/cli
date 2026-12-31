@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 const repository = resolve(import.meta.dirname, '..');
 const original = process.env[SCALE_VARIABLE];
+const DEFAULT_LANES = ['vitest.config.ts', 'vitest.slow.config.ts'];
 const LIVE_OPT_INS = ['EVALS_LIVE', 'HANCRAFTED_LIVE'];
 const originalOptIns = LIVE_OPT_INS.map((name) => [name, process.env[name]] as const);
 
@@ -185,25 +186,36 @@ describe('success cases', () => {
     });
   });
 
-  describe('the acceptance project', () => {
+  describe('the lanes of the acceptance suites', () => {
     it.each(['packages/slots/acceptance', 'tooling/evals/acceptance'])(
-      'takes each test of %s in the config of its lane and in no other',
+      'take each test of %s in the config of its lane and in no other',
       async (folder) => {
         // ARRANGE
-        const configs = ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.live.config.ts'];
-        const files = ['a.test.ts', 'deep/a.slow.test.ts', 'a.live.test.ts'].map((file) => `${folder}/${file}`);
+        const configs = [...DEFAULT_LANES, 'vitest.live.config.ts', 'vitest.acceptance.config.ts'];
+        const files = ['a.acceptance.test.ts', 'a.live.test.ts'].map((file) => `${folder}/${file}`);
         // ACT
         const actual = await Promise.all(
-          configs.map((config) => Promise.all(files.map((file) => projectsTaking(config, file)))),
+          configs.map((config) => Promise.all(files.map(async (file) => (await projectsTaking(config, file)).length))),
         );
         // ASSERT
         expect(actual).toEqual([
-          [['acceptance'], [], []],
-          [[], ['acceptance'], []],
-          [[], [], ['acceptance']],
+          [0, 0],
+          [0, 0],
+          [0, 1],
+          [1, 0],
         ]);
       },
     );
+
+    it('take a test of the core in the fast lane only', async () => {
+      // ARRANGE
+      const file = 'tooling/acceptance/a.test.ts';
+      const configs = [...DEFAULT_LANES, 'vitest.acceptance.config.ts'];
+      // ACT
+      const actual = await Promise.all(configs.map((config) => projectsTaking(config, file)));
+      // ASSERT
+      expect(actual).toEqual([['acceptance'], [], []]);
+    });
   });
 
   describe('the fast and slow configs', () => {
