@@ -1,0 +1,4 @@
+title: is in sync after a file was kept
+run: hancrafted update --check
+exit: 0
+setup: after update/success/keep, then the input on top (package.json and harness.config.json merged)

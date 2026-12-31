@@ -1,0 +1,7 @@
+title: names a tool in the report that the project already uses for the same work
+run: hancrafted init render {{project}}-rendered
+exit: 0
+setup: committed
+output:
+  projects:
+  - rendered

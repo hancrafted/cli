@@ -1,0 +1,2 @@
+update: --nope is not a flag update takes
+usage: hancrafted update [--check] [--adopt] [--force[=<path>[,<path>...]]] [--keep=<path>[,<path>...]]

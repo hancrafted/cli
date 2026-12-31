@@ -1,0 +1,4 @@
+title: refuses a manifest that is not JSON
+run: hancrafted update
+exit: 2
+setup: set up, then the input on top (package.json and harness.config.json merged)

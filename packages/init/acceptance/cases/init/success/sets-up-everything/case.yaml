@@ -1,0 +1,15 @@
+title: sets up every integration without a question when --yes is given
+run: hancrafted init --yes
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - archgate
+  - oxfmt
+  - vitest
+  - github-ci
+  - agent-docs
+  - husky
+  - skills
+  - other-integrations

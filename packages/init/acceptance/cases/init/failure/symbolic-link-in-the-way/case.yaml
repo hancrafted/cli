@@ -1,0 +1,7 @@
+title: refuses to replace a symbolic link or to write through it
+run: hancrafted init --integrations=vitest
+exit: 1
+setup: committed
+input:
+  links:
+    .gitignore: shared

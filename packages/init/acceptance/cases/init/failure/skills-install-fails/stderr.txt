@@ -1,0 +1,2 @@
+init: npx --yes skills@1.9.1 experimental_install --agent claude-code exited with code 1
+The project is back as it was before init. Fix the cause and run init again.

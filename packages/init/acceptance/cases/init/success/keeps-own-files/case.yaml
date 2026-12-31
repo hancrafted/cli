@@ -1,0 +1,9 @@
+title: adds its parts and keeps the scripts, dependencies, ignored paths and files that were there
+run: hancrafted init --integrations=oxfmt
+exit: 0
+setup: committed
+output:
+  projects:
+  - oxfmt
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/generated.txt

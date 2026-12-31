@@ -1,0 +1,4 @@
+title: refuses a --keep for a file that no chosen integration writes
+run: hancrafted init --integrations=oxfmt --keep=README.md
+exit: 2
+setup: committed

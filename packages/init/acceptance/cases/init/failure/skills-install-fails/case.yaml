@@ -1,0 +1,6 @@
+title: puts every file back when the skills cannot be installed
+run: hancrafted init --integrations=skills
+exit: 3
+setup: committed
+env:
+  STAND_IN_FAILS: npx

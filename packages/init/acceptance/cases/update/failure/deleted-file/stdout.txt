@@ -1,0 +1,12 @@
+conflict deleted file:.oxfmtrc.json
+    --- current
+    +++ shipped
+    +{
+    +  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+    +  "printWidth": 120,
+    +  "singleQuote": true,
+    +  "sortImports": {},
+    +  "sortPackageJson": false,
+    +  "ignorePatterns": [".agents/**", ".claude/**", ".worktrees/**", "node_modules/**", "dist/**", "coverage/**"]
+    +}
+update: 0 change(s), 0 effect(s), 1 conflict(s)

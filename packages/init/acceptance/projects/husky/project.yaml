@@ -1,0 +1,4 @@
+copies:
+  .husky/pre-commit: packages/init/acceptance/support/generated-hook.txt
+  .husky/pre-push: packages/init/acceptance/support/generated-hook.txt
+  .lintstagedrc.json: packages/init/acceptance/support/generated.txt

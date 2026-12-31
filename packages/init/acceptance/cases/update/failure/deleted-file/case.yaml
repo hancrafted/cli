@@ -1,0 +1,4 @@
+title: refuses a deleted file and does not bring it back
+run: hancrafted update
+exit: 1
+setup: set up, then .oxfmtrc.json deleted

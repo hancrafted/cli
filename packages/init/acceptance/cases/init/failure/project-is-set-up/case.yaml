@@ -1,0 +1,4 @@
+title: refuses a project that is set up and points to update
+run: hancrafted init --yes
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged)

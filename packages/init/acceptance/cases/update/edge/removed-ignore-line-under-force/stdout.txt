@@ -1,0 +1,4 @@
+kept removed line:.gitignore#coverage/
+replace file:.github/workflows/ci.yml
+record .hancrafted/manifest.json
+update: 2 change(s), 0 effect(s), 0 conflict(s)

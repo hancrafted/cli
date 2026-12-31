@@ -1,0 +1,4 @@
+title: reads CRLF line endings as the same text
+run: hancrafted update --check
+exit: 0
+setup: set up, then .oxfmtrc.json with CRLF line endings

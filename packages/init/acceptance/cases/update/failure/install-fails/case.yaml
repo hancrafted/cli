@@ -1,0 +1,6 @@
+title: puts every file back when npm install fails
+run: hancrafted update
+exit: 3
+setup: set up, then the input on top (package.json and harness.config.json merged)
+env:
+  STAND_IN_FAILS: npm

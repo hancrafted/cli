@@ -1,0 +1,4 @@
+title: refuses to write in a folder that is no git repository, because it could not put the files back
+run: hancrafted update
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged), then .git deleted

@@ -1,0 +1,4 @@
+init never replaces what a project already has, and these conflicts stand:
+conflict reshaped jsonItem:.claude/settings.json#/permissions/allow=Bash(npm run verify*)
+    .claude/settings.json: /permissions/allow holds "everything", not a list; init adds items only to a list
+Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. Nothing was changed.

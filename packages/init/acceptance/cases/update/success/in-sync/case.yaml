@@ -1,0 +1,4 @@
+title: changes nothing and starts no tool in a project in sync
+run: hancrafted update
+exit: 0
+setup: set up, then the input on top (package.json and harness.config.json merged)

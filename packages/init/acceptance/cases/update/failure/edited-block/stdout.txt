@@ -1,0 +1,10 @@
+conflict edited block:AGENTS.md#
+    --- current
+    +++ shipped
+    -Our own rule.
+    -
+     ## Harness rules
+     
+     - Commit with `/commit`. Build features and fix bugs with `/tdd`, test first.
+    ...
+update: 0 change(s), 0 effect(s), 1 conflict(s)

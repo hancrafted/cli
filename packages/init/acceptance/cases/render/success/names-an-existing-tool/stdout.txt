@@ -1,0 +1,3 @@
+Rendered the greenfield harness {{any}} into {{project}}-rendered/target
+Report: {{project}}-rendered/report.json (133 files, 15 dev dependencies, 5 commands)
+  existing: eslint.config.mjs (ESLint config)

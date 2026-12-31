@@ -1,0 +1,6 @@
+title: puts the git settings back that a command changed before it failed
+run: hancrafted init --integrations=husky
+exit: 3
+setup: committed
+env:
+  STAND_IN_FAILS: npx

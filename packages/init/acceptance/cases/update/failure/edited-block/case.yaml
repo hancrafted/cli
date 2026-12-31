@@ -1,0 +1,4 @@
+title: refuses an edited block in AGENTS.md
+run: hancrafted update
+exit: 1
+setup: set up, then an own line in the block of AGENTS.md

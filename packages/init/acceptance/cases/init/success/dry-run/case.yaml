@@ -1,0 +1,4 @@
+title: names the planned changes under --dry-run, writes nothing and starts no tool
+run: hancrafted init --integrations=oxfmt --dry-run
+exit: 0
+setup: committed

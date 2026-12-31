@@ -1,0 +1,26 @@
+{
+  "name": "mine",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "verify": "hancrafted verify all",
+    "verify:quick": "hancrafted verify quick",
+    "verify:commit": "hancrafted verify commit",
+    "verify:push": "hancrafted verify push",
+    "prepare": "husky"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.0",
+    "oxfmt": "~1.0.0",
+    "vitest": ">=5.1.2 <5.2.0",
+    "@vitest/coverage-v8": ">=5.1.2 <5.2.0",
+    "vite": "^6.4.0 || ^7.0.0 || ^8.0.0",
+    "husky": "~1.0.0",
+    "lint-staged": "~1.0.0"
+  }
+}

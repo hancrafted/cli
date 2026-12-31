@@ -1,0 +1,1 @@
+.hancrafted/manifest.json exists, so a hancrafted run already set this project up. To bring it up to date, run `hancrafted update`. Nothing was changed.

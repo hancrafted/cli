@@ -1,0 +1,4 @@
+title: refuses an edited script in package.json
+run: hancrafted update
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged)

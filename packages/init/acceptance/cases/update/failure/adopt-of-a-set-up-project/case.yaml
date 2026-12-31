@@ -1,0 +1,4 @@
+title: refuses --adopt in a project that has a manifest
+run: hancrafted update --adopt
+exit: 2
+setup: set up, then the input on top (package.json and harness.config.json merged)

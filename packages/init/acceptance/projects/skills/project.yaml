@@ -1,0 +1,3 @@
+copies:
+  .husky/commit-msg: packages/init/acceptance/support/generated-hook.txt
+  skills-lock.json: packages/init/acceptance/support/generated.txt

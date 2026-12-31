@@ -1,0 +1,4 @@
+title: accepts a project in sync under --check
+run: hancrafted update --check
+exit: 0
+setup: set up, then the input on top (package.json and harness.config.json merged)

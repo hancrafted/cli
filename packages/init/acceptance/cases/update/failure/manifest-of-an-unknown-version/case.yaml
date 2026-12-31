@@ -1,0 +1,4 @@
+title: refuses a manifest of an unknown version
+run: hancrafted update
+exit: 2
+setup: set up, then the input on top (package.json and harness.config.json merged)

@@ -1,0 +1,4 @@
+title: refuses an edited file, shows the difference and applies no other change
+run: hancrafted update
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged)

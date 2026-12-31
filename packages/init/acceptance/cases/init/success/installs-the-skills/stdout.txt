@@ -1,0 +1,24 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install yaml
+append .gitignore += .worktrees/, /.scratch/
+write  skills-lock.json (unless it exists)
+write  docs/agents/skill-home/learnings/drive/.gitkeep (unless it exists)
+append .gitattributes += * text=auto eol=lf
+run    npx --yes skills@1.9.1 experimental_install --agent claude-code
+eol    .agents/skills (CRLF to LF)
+run    node .agents/skills/drive/scripts/drive.ts setup --approve-learnings
+write  .husky/commit-msg
+run    git config core.commentChar ;
+  install npm i -D typescript@7 yaml
+  run    npx --yes skills@1.9.1 experimental_install --agent claude-code
+  eol    .agents/skills (CRLF to LF)
+  run    node .agents/skills/drive/scripts/drive.ts setup --approve-learnings
+  run    git config core.commentChar ;
+Done. Review the changes and commit when ready.

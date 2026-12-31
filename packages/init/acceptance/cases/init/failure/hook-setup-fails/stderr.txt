@@ -1,0 +1,2 @@
+init: npx husky exited with code 1
+The project is back as it was before init. Fix the cause and run init again.

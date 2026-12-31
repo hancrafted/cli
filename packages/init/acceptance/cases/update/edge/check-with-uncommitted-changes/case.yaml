@@ -1,0 +1,4 @@
+title: names what is due under --check on a tree with uncommitted changes
+run: hancrafted update --check
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged), then an uncommitted note.txt

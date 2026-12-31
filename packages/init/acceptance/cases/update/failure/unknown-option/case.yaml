@@ -1,0 +1,4 @@
+title: refuses an option it does not know and shows the usage
+run: hancrafted update --nope
+exit: 2
+setup: set up, then the input on top (package.json and harness.config.json merged)

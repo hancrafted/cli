@@ -1,0 +1,1 @@
+usage: hancrafted init [--yes] [--dry-run | --check] [--integrations=<id>[,<id>...]] [--keep=<path>[,<path>...]] | init render <out-dir> [--packs <pack>[,<pack>...]]

@@ -1,0 +1,26 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+write  docs/agents/issue-tracker.md
+write  docs/agents/triage-labels.md
+write  docs/agents/domain.md
+write  docs/agents/grilling-voice.md
+block  AGENTS.md (harness:begin..harness:end)
+write  CLAUDE.md (unless it exists)
+labels ensure needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix, wayfinder:map, wayfinder:research, wayfinder:prototype, wayfinder:grilling, wayfinder:task (gh)
+  install npm i -D typescript@7
+  label  create needs-info
+  label  create ready-for-agent
+  label  create ready-for-human
+  label  create wontfix
+  label  create wayfinder:map
+  label  create wayfinder:research
+  label  create wayfinder:prototype
+  label  create wayfinder:grilling
+  label  create wayfinder:task
+Done. Review the changes and commit when ready.

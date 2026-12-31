@@ -1,0 +1,4 @@
+title: refuses to write in a repository with uncommitted changes
+run: hancrafted update
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged), then an uncommitted note.txt

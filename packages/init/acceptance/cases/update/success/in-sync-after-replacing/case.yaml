@@ -1,0 +1,4 @@
+title: is in sync after an update
+run: hancrafted update --check
+exit: 0
+setup: after update/success/replaces-an-outdated-file, then the input on top (package.json and harness.config.json merged)

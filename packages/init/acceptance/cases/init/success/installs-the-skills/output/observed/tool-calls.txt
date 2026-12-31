@@ -1,0 +1,2 @@
+npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 yaml
+npx --yes skills@1.9.1 experimental_install --agent claude-code

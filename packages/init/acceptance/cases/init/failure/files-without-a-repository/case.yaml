@@ -1,0 +1,5 @@
+title: refuses a folder that holds files and is no git repository
+run: hancrafted init --integrations=oxfmt
+exit: 1
+git: false
+setup: no commit

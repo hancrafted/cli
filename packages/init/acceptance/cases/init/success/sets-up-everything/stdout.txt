@@ -1,0 +1,182 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install archgate@~0.62.0
+write  .archgate/adrs/HADR-001-adr-content.md
+write  .archgate/adrs/HADR-001-adr-content.rules.ts
+write  .archgate/adrs/HADR-001-adr-content.rules.test.ts
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.test.ts
+write  .archgate/adrs/HADR-003-adr-body-shape.md
+write  .archgate/adrs/HADR-003-adr-body-shape.rules.ts
+write  .archgate/adrs/HADR-003-adr-body-shape.rules.test.ts
+write  .archgate/adrs/HADR-004-adr-rules-files.md
+write  .archgate/adrs/HADR-004-adr-rules-files.rules.ts
+write  .archgate/adrs/HADR-004-adr-rules-files.rules.test.ts
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.md
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.ts
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts
+write  .archgate/adrs/HADR-006-adr-rule-markers.md
+write  .archgate/adrs/HADR-006-adr-rule-markers.rules.ts
+write  .archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts
+write  .archgate/adrs/HCODE-001-lint-and-format-toolchain.md
+write  .archgate/adrs/HCODE-002-no-suppression-directives.md
+write  .archgate/adrs/HCODE-002-no-suppression-directives.rules.ts
+write  .archgate/adrs/HCODE-002-no-suppression-directives.rules.test.ts
+write  .archgate/adrs/HCODE-003-comments.md
+write  .archgate/adrs/HCODE-003-comments.rules.ts
+write  .archgate/adrs/HCODE-003-comments.rules.test.ts
+write  .archgate/adrs/HCODE-004-pointer-markers.md
+write  .archgate/adrs/HCODE-004-pointer-markers.rules.ts
+write  .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
+write  .archgate/adrs/HCODE-005-naming.md
+write  .archgate/adrs/HCODE-005-naming.rules.ts
+write  .archgate/adrs/HCODE-005-naming.rules.test.ts
+write  .archgate/adrs/HDEP-001-dependency-admission-bar.md
+write  .archgate/adrs/HDEP-002-version-ranges.md
+write  .archgate/adrs/HDEP-002-version-ranges.rules.ts
+write  .archgate/adrs/HDEP-002-version-ranges.rules.test.ts
+write  .archgate/adrs/HDEP-003-dependency-graph-base.md
+write  .archgate/adrs/HTEST-001-test-determinism.md
+write  .archgate/adrs/HTEST-001-test-determinism.rules.ts
+write  .archgate/adrs/HTEST-001-test-determinism.rules.test.ts
+write  .archgate/adrs/HTEST-002-test-shape.md
+write  .archgate/adrs/HTEST-002-test-shape.rules.ts
+write  .archgate/adrs/HTEST-002-test-shape.rules.test.ts
+write  .archgate/adrs/HTEST-003-test-lanes.md
+write  .archgate/rule-context.testing.ts
+write  .archgate/rules.d.ts (unless it exists)
+merge  .archgate/config.json keys: domains
+symlink .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md
+symlink .claude/rules/hadr-002-adr-layout-and-frontmatter.md -> ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+symlink .claude/rules/hadr-003-adr-body-shape.md -> ../../.archgate/adrs/HADR-003-adr-body-shape.md
+symlink .claude/rules/hadr-004-adr-rules-files.md -> ../../.archgate/adrs/HADR-004-adr-rules-files.md
+symlink .claude/rules/hadr-005-adr-symlink-claude-rules.md -> ../../.archgate/adrs/HADR-005-adr-symlink-claude-rules.md
+symlink .claude/rules/hadr-006-adr-rule-markers.md -> ../../.archgate/adrs/HADR-006-adr-rule-markers.md
+symlink .claude/rules/hcode-001-lint-and-format-toolchain.md -> ../../.archgate/adrs/HCODE-001-lint-and-format-toolchain.md
+symlink .claude/rules/hcode-002-no-suppression-directives.md -> ../../.archgate/adrs/HCODE-002-no-suppression-directives.md
+symlink .claude/rules/hcode-003-comments.md -> ../../.archgate/adrs/HCODE-003-comments.md
+symlink .claude/rules/hcode-004-pointer-markers.md -> ../../.archgate/adrs/HCODE-004-pointer-markers.md
+symlink .claude/rules/hcode-005-naming.md -> ../../.archgate/adrs/HCODE-005-naming.md
+symlink .claude/rules/hdep-001-dependency-admission-bar.md -> ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md
+symlink .claude/rules/hdep-002-version-ranges.md -> ../../.archgate/adrs/HDEP-002-version-ranges.md
+symlink .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/HDEP-003-dependency-graph-base.md
+symlink .claude/rules/htest-001-test-determinism.md -> ../../.archgate/adrs/HTEST-001-test-determinism.md
+symlink .claude/rules/htest-002-test-shape.md -> ../../.archgate/adrs/HTEST-002-test-shape.md
+symlink .claude/rules/htest-003-test-lanes.md -> ../../.archgate/adrs/HTEST-003-test-lanes.md
+merge  .archgate/config.json keys: baseBranch
+install oxlint, oxlint-tsgolint
+write  .oxlintrc.json
+merge  package.json scripts: lint
+install oxfmt
+write  .oxfmtrc.json
+merge  package.json scripts: format, format:check
+install vitest@>=5.1.2 <5.2.0, @vitest/coverage-v8@>=5.1.2 <5.2.0, vite@^6.4.0 || ^7.0.0 || ^8.0.0
+write  vitest.setup.ts
+write  vitest.timeout-scale.ts
+write  vitest.config.ts
+write  vitest.slow.config.ts
+write  vitest.build.config.ts
+write  vitest.live.config.ts
+write  vitest.live.setup.ts
+merge  package.json scripts: test, test:watch, test:live
+append .gitignore += coverage/
+install knip
+write  knip.json
+merge  package.json scripts: knip
+install fallow@3.51.0
+write  .fallowrc.json
+append .gitignore += .fallow/
+merge  package.json scripts: boundaries
+install fallow@3.51.0, fallow-type-aware@3.51.0, vite@^6.4.0 || ^7.0.0 || ^8.0.0
+write  vitest.mutation.config.ts
+append .gitignore += .fallow/
+merge  package.json scripts: test:mutation
+write  markdown-harness.config.yaml (unless it exists)
+write  .archgate/markdown-harness.config.yaml (unless it exists)
+merge  package.json scripts: check:docs
+write  docs/agents/issue-tracker.md
+write  docs/agents/triage-labels.md
+write  docs/agents/domain.md
+write  docs/agents/grilling-voice.md
+block  AGENTS.md (harness:begin..harness:end)
+write  CLAUDE.md (unless it exists)
+block  CODING_STANDARDS.md (harness:begin..harness:end)
+labels ensure needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix, wayfinder:map, wayfinder:research, wayfinder:prototype, wayfinder:grilling, wayfinder:task (gh)
+merge  package.json scripts: verify, verify:quick, verify:commit, verify:push
+merge  .claude/settings.json keys: agent, autoMemoryEnabled, extraKnownMarketplaces, enabledPlugins, permissions
+install husky, lint-staged
+merge  package.json scripts: prepare
+write  .lintstagedrc.json
+append .gitattributes += .husky/* text eol=lf
+block  .husky/pre-commit (harness:begin drive..harness:end drive)
+block  .husky/pre-commit (harness:begin checks..harness:end checks)
+block  .husky/pre-push (harness:begin checks..harness:end checks)
+run    npx husky
+install yaml
+append .gitignore += .worktrees/, /.scratch/
+write  skills-lock.json (unless it exists)
+write  docs/agents/skill-home/learnings/drive/.gitkeep (unless it exists)
+append .gitattributes += * text=auto eol=lf
+run    npx --yes skills@1.9.1 experimental_install --agent claude-code
+eol    .agents/skills (CRLF to LF)
+run    node .agents/skills/drive/scripts/drive.ts setup --approve-learnings --agent-type archgate:developer
+write  .husky/commit-msg
+run    git config core.commentChar ;
+write  .github/workflows/ci.yml
+write  .github/workflows/nightly.yml
+write  .github/workflows/security.yml
+write  .github/dependabot.yml
+install promptfoo@0.128.0
+merge  package.json scripts: eval
+append .gitignore += evals/.promptfoo/, evals/skills/*/results/
+write  evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md
+write  evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md
+write  evals/harness/graders/code/ends-with-line-containing/grade.test.ts
+write  evals/harness/graders/code/ends-with-line-containing/grade.ts
+write  evals/harness/graders/grader.types.ts
+write  evals/harness/graders/verdict.pure.ts
+write  evals/harness/guards.pure.ts
+write  evals/harness/human-rating.md
+write  evals/harness/metadata.pure.ts
+write  evals/harness/tool-call.types.ts
+write  evals/harness/README.md
+write  skills/example/SKILL.md (unless it exists)
+write  skills/example/markdown-harness.config.yaml (unless it exists)
+write  evals/skills/example/promptfooconfig.yaml (unless it exists)
+write  evals/skills/example/cases/example/example.json (unless it exists)
+write  evals/skills/example/cases/example/proof/proof.json (unless it exists)
+write  evals/skills/example/cases/example/proof/EX01.good.md (unless it exists)
+write  evals/skills/example/cases/example/proof/EX01.bad.md (unless it exists)
+write  evals/skills/example/graders/code/echoes-the-message/grade.ts (unless it exists)
+write  evals/skills/example/graders/code/echoes-the-message/grade.test.ts (unless it exists)
+write  evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md (unless it exists)
+write  evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md (unless it exists)
+write  evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md (unless it exists)
+warning: promptfoo is pinned to ~0.128.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.
+write  .github/workflows/eval.yml
+  install npm i -D typescript@7 archgate@~0.62.0 oxlint oxlint-tsgolint oxfmt vitest@>=5.1.2 <5.2.0 @vitest/coverage-v8@>=5.1.2 <5.2.0 vite@^6.4.0 || ^7.0.0 || ^8.0.0 knip fallow@3.51.0 fallow-type-aware@3.51.0 husky lint-staged yaml promptfoo@0.128.0
+  run    npx husky
+  run    npx --yes skills@1.9.1 experimental_install --agent claude-code
+  eol    .agents/skills (CRLF to LF)
+  run    node .agents/skills/drive/scripts/drive.ts setup --approve-learnings --agent-type archgate:developer
+  run    git config core.commentChar ;
+  label  create needs-triage
+  label  create needs-info
+  label  create ready-for-agent
+  label  create ready-for-human
+  label  create wontfix
+  label  create wayfinder:map
+  label  create wayfinder:research
+  label  create wayfinder:prototype
+  label  create wayfinder:grilling
+  label  create wayfinder:task
+Run `npx archgate plugin install` to enable the archgate Claude plugin.
+The git hooks and npm scripts run `hancrafted` from your PATH. Check it with `command -v hancrafted` (`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in harness.config.json.
+Done. Review the changes and commit when ready.

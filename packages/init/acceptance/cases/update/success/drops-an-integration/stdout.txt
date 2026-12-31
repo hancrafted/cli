@@ -1,0 +1,8 @@
+delete file:.lintstagedrc.json
+delete file:.oxfmtrc.json
+no longer shipped: lint-staged; if nothing else uses it, remove with `npm uninstall lint-staged`
+no longer shipped: oxfmt; if nothing else uses it, remove with `npm uninstall oxfmt`
+delete json:package.json#/scripts/format
+delete json:package.json#/scripts/format:check
+record .hancrafted/manifest.json
+update: 5 change(s), 0 effect(s), 0 conflict(s)

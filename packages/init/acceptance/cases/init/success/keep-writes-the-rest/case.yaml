@@ -1,0 +1,10 @@
+title: keeps the file that --keep names, writes the rest and names the commands that it did not run
+run: hancrafted init --integrations=oxfmt,husky --keep=.oxfmtrc.json
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  copies:
+    .husky/pre-commit: packages/init/acceptance/support/generated-hook.txt
+    .lintstagedrc.json: packages/init/acceptance/support/generated.txt

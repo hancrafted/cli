@@ -1,0 +1,4 @@
+title: previews under --check on a tree with uncommitted changes
+run: hancrafted init --integrations=oxfmt --check
+exit: 0
+setup: committed, then README.md edited

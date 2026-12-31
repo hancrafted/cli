@@ -1,0 +1,6 @@
+title: puts every file back when npm install fails, and leaves the files that git ignores
+run: hancrafted init --integrations=oxfmt
+exit: 3
+setup: committed, then the ignored file secret/key
+env:
+  STAND_IN_FAILS: npm

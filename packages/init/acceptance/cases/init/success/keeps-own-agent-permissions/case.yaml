@@ -1,0 +1,7 @@
+title: keeps every permission and setting that the project gave its agent
+run: hancrafted init --integrations=claude-settings
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup

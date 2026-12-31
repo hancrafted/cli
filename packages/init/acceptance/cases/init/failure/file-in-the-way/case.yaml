@@ -1,0 +1,4 @@
+title: names a file that it would have to replace and shows the difference
+run: hancrafted init --integrations=oxfmt,github-ci
+exit: 1
+setup: committed

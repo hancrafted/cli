@@ -1,0 +1,4 @@
+title: refuses --check together with --dry-run and shows the usage
+run: hancrafted init --check --dry-run
+exit: 2
+setup: no commit

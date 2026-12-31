@@ -1,0 +1,4 @@
+title: refuses husky when git already runs the hooks of another folder
+run: hancrafted init --integrations=husky
+exit: 1
+setup: committed, git runs the hooks in .githooks

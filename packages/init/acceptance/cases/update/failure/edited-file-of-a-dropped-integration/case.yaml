@@ -1,0 +1,4 @@
+title: refuses to delete an edited file of an integration that the config drops
+run: hancrafted update
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged)

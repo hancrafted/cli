@@ -1,0 +1,112 @@
+{
+  "harnessVersion": "{{any}}",
+  "packs": [],
+  "facts": {
+    "defaultBranch": "main",
+    "packageManager": "npm",
+    "host": "none",
+    "apiDependentTools": [],
+    "commentString": "#",
+    "localCommentSettings": [],
+    "gitFolder": ""
+  },
+  "existing": [],
+  "scripts": {
+    "lint": "oxlint --type-aware .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "knip": "knip",
+    "boundaries": "fallow dead-code",
+    "test:mutation": "hancrafted verify mutation",
+    "check:docs": "hancrafted markdown check && hancrafted markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && hancrafted markdown check --each skills && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check",
+    "verify": "hancrafted verify all",
+    "verify:quick": "hancrafted verify quick",
+    "verify:commit": "hancrafted verify commit",
+    "verify:push": "hancrafted verify push",
+    "prepare": "husky",
+    "eval": "hancrafted eval"
+  },
+  "devDependencies": [
+    "typescript@7",
+    "archgate@~0.62.0",
+    "oxlint",
+    "oxlint-tsgolint",
+    "oxfmt",
+    "vitest@>=5.1.2 <5.2.0",
+    "@vitest/coverage-v8@>=5.1.2 <5.2.0",
+    "vite@^6.4.0 || ^7.0.0 || ^8.0.0",
+    "knip",
+    "fallow@3.51.0",
+    "fallow-type-aware@3.51.0",
+    "husky",
+    "lint-staged",
+    "yaml",
+    "promptfoo@0.128.0"
+  ],
+  "commands": [
+    "npx husky",
+    "npx --yes skills@1.9.1 experimental_install --agent claude-code",
+    "(normalize CRLF to LF below .agents/skills)",
+    "node .agents/skills/drive/scripts/drive.ts setup --approve-learnings --agent-type archgate:developer",
+    "git config core.commentChar ;"
+  ],
+  "retiredAdrs": [],
+  "labels": [
+    {
+      "name": "needs-triage",
+      "color": "fbca04",
+      "description": "Maintainer needs to evaluate this issue"
+    },
+    {
+      "name": "needs-info",
+      "color": "d876e3",
+      "description": "Waiting on reporter for more information"
+    },
+    {
+      "name": "ready-for-agent",
+      "color": "0e8a16",
+      "description": "Fully specified, ready for an AFK agent"
+    },
+    {
+      "name": "ready-for-human",
+      "color": "1d76db",
+      "description": "Requires human implementation"
+    },
+    {
+      "name": "wontfix",
+      "color": "ffffff",
+      "description": "Will not be actioned"
+    },
+    {
+      "name": "wayfinder:map",
+      "color": "5319e7",
+      "description": "Wayfinder: the shared map issue"
+    },
+    {
+      "name": "wayfinder:research",
+      "color": "0e8a16",
+      "description": "Wayfinder ticket: research (AFK)"
+    },
+    {
+      "name": "wayfinder:prototype",
+      "color": "1d76db",
+      "description": "Wayfinder ticket: prototype (HITL)"
+    },
+    {
+      "name": "wayfinder:grilling",
+      "color": "fbca04",
+      "description": "Wayfinder ticket: grilling or decision (HITL)"
+    },
+    {
+      "name": "wayfinder:task",
+      "color": "d93f0b",
+      "description": "Wayfinder ticket: task (HITL or AFK)"
+    }
+  ],
+  "notices": [
+    "promptfoo is pinned to ~0.128.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only."
+  ]
+}

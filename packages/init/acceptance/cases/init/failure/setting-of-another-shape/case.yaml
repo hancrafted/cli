@@ -1,0 +1,4 @@
+title: refuses a setting that is no list where it would add items
+run: hancrafted init --integrations=claude-settings
+exit: 1
+setup: committed

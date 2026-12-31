@@ -1,0 +1,4 @@
+title: lets the pre-push hook pass when hancrafted verify push passes
+run: sh .husky/pre-push
+exit: 0
+setup: set up, then the input on top (package.json and harness.config.json merged)

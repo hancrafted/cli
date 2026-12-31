@@ -5,6 +5,7 @@ printf '%s\n' "$tool $*" >> "$STAND_IN_LOG"
 case "$tool $*" in
   'npm install '*) node "$STAND_IN_NPM_INSTALL" "$@" ;;
   'npx husky') git config core.hooksPath .husky/_ ;;
+  'npm run prepare') git config core.hooksPath "$(git rev-parse --show-prefix).husky/_" ;;
   'npx '*skills@*) mkdir -p .agents/skills/drive/scripts && echo 'export {};' > .agents/skills/drive/scripts/drive.ts ;;
   'gh label list '*) printf '%s' "$STAND_IN_LABELS" ;;
 esac

@@ -1,0 +1,7 @@
+title: puts the shipped text back over an edited file under --force
+run: hancrafted update --force
+exit: 0
+setup: set up, then the input on top (package.json and harness.config.json merged)
+output:
+  projects:
+  - oxfmt

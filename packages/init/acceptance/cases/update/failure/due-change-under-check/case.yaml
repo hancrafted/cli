@@ -1,0 +1,4 @@
+title: names a due change under --check and writes nothing
+run: hancrafted update --check
+exit: 1
+setup: set up, then the input on top (package.json and harness.config.json merged)

@@ -1,0 +1,1 @@
+init: there is no terminal to ask the setup questions in; pass --yes to apply the full harness without questions

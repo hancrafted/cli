@@ -1,0 +1,4 @@
+title: refuses to replace a script of the same name in package.json
+run: hancrafted init --integrations=oxfmt
+exit: 1
+setup: committed

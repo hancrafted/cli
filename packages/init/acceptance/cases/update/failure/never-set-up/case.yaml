@@ -1,0 +1,4 @@
+title: points to init in a project that was never set up
+run: hancrafted update
+exit: 2
+setup: committed

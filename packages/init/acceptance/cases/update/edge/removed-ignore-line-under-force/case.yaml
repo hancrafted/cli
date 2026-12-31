@@ -1,0 +1,7 @@
+title: does not add a removed .gitignore line again under --force
+run: hancrafted update --force
+exit: 0
+setup: set up, then the input on top (package.json and harness.config.json merged)
+output:
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/generated-anew.txt
