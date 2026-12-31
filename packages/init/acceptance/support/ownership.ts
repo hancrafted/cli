@@ -82,7 +82,7 @@ const setups: Readonly<Record<string, Setup>> = {
   },
 };
 
-export const support: Support = {
+export const ownershipSupport: Support = {
   setups,
   observe: (project) => ({
     ...shared.observe?.(project),

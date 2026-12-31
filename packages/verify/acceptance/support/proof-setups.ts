@@ -72,4 +72,4 @@ function observeRefusal(project: string): Tree {
   return { ...others, 'observed/checks-named-in-the-refusal.txt': `${named.join('\n')}\n` };
 }
 
-export const support: Support = { setups, observe: observeRefusal, words };
+export const proofSupport: Support = { setups, observe: observeRefusal, words };

@@ -13,4 +13,4 @@ const words = (project: string) => ({
   hancrafted: commandLine().flat().map(quoted).join(' '),
 });
 
-export const support: Support = { ...shared, words };
+export const shellCommandSupport: Support = { ...shared, words };

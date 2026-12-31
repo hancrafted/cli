@@ -40,4 +40,4 @@ const setups: Readonly<Record<string, Setup>> = {
   ),
 };
 
-export const support: Support = { ...shared, setups };
+export const oldReleaseSupport: Support = { ...shared, setups };
