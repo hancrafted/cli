@@ -1,0 +1,1 @@
+npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 archgate@~0.62.0

@@ -1,0 +1,4 @@
+title: refuses when a command of the setup would write over a file of the project
+run: hancrafted init --integrations=skills
+exit: 1
+setup: committed

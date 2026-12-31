@@ -5,6 +5,3 @@ setup: committed
 output:
   projects:
   - every-setup
-  copies:
-    .husky/pre-commit: packages/init/acceptance/support/generated-hook.txt
-    .lintstagedrc.json: packages/init/acceptance/support/generated.txt

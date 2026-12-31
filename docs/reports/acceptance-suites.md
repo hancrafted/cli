@@ -62,7 +62,7 @@ No test records these as correct.
 - **Real agents and the real archgate:** the suites use stand-ins. The gate runs the real archgate on this repository.
 - **The questions of `init` and `slot init` in a terminal.**
 - **The cleanup after a merge:** an agent does it from a skill, so only an eval can show that it leaves other work alone.
-- **The full text of the rendered files of `init`:** the step `parity-init` still compares it.
+- **The source of the generated texts of `init`:** the case `render/success/renders` states each generated text once, and the other cases compare with it. The step `parity-init` holds only a part of these texts, because its allowed differences accept any text of a file they name.
 
 ## Expected approvals
 

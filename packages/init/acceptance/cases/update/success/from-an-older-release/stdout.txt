@@ -1,0 +1,2 @@
+record .hancrafted/manifest.json
+update: 1 change(s), 0 effect(s), 0 conflict(s)

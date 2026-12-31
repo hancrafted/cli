@@ -1,0 +1,4 @@
+title: shows the plan under --dry-run and changes nothing, also under --keep
+run: hancrafted init --integrations=oxfmt --keep=.oxfmtrc.json --dry-run
+exit: 0
+setup: committed

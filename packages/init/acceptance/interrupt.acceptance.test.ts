@@ -26,13 +26,24 @@ const withVariables = (project: Prepared, extra: Variables): Prepared => ({
   env: { ...project.env, ...extra },
 });
 
+const messageOf = (command: string, signal: string, stopped: string): string =>
+  `${command}: stopped by SIG${signal}; ${stopped} exited with code 130. The project is back as it was before ${command}.\n`;
+
+const undisturbedRuns = new Map<string, Answer>();
+
+function undisturbedRun(path: string): Answer {
+  const answer = undisturbedRuns.get(path) ?? answerOf(withVariables(prepared(path), WORKING_INSTALL));
+  undisturbedRuns.set(path, answer);
+  return answer;
+}
+
 const exitAndFiles = ({ exit, files }: Answer): Pick<Answer, 'exit' | 'files'> => ({ exit, files });
 
 describe('success cases', () => {
   describe.each(FAILED_INSTALLS)('a second %s', (_command, path) => {
     it('writes the same files after a failed one as a run that nothing disturbed', () => {
       // ARRANGE
-      const undisturbed = answerOf(withVariables(prepared(path), WORKING_INSTALL));
+      const undisturbed = undisturbedRun(path);
       const project = prepared(path);
       answerOf(project);
 
@@ -48,11 +59,11 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe.each(FAILED_INSTALLS)('%s that a signal stops during npm install', (_command, path) => {
+  describe.each(FAILED_INSTALLS)('%s that a signal stops during npm install', (command, path) => {
     it.each([
       ['INT', 130],
       ['TERM', 143],
-    ])('puts every file back after SIG%s and exits %i', (signal, exit) => {
+    ])('puts every file back after SIG%s, says so and exits %i', (signal, exit) => {
       // ARRANGE
       const project = prepared(path);
 
@@ -60,7 +71,10 @@ describe('failure cases', () => {
       const answer = answerOf(withVariables(project, interruptedBy(signal)));
 
       // ASSERT
-      expect(exitAndFiles(answer)).toEqual({ exit, files: project.expected.files });
+      const { files } = project.expected;
+      const stderr = messageOf(command, signal, files['observed/tool-calls.txt'].trimEnd());
+      expect(answer).toMatchObject({ exit, stderr });
+      expect(answer.files).toEqual(files);
     });
   });
 });
@@ -69,7 +83,7 @@ describe('edge cases', () => {
   describe.each(FAILED_INSTALLS)('a second %s', (_command, path) => {
     it('writes the same files after an interrupted one as a run that nothing disturbed', () => {
       // ARRANGE
-      const undisturbed = answerOf(withVariables(prepared(path), WORKING_INSTALL));
+      const undisturbed = undisturbedRun(path);
       const project = prepared(path);
       answerOf(withVariables(project, interruptedBy('INT')));
 

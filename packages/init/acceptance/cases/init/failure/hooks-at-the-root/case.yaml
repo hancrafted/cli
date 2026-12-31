@@ -1,0 +1,5 @@
+title: refuses husky in a subfolder when the root of the repository runs husky
+run: hancrafted init --integrations=husky
+exit: 1
+in: app
+setup: committed

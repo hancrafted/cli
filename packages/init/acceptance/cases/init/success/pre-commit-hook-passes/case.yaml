@@ -1,4 +1,4 @@
 title: lets the pre-commit hook pass when hancrafted verify commit passes
 run: sh .husky/pre-commit
 exit: 0
-setup: set up, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)

@@ -1,2 +1,2 @@
 copies:
-  .hancrafted/manifest.json: packages/init/acceptance/support/generated.txt
+  .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

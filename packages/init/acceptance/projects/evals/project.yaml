@@ -1,0 +1,23 @@
+copies:
+  evals/harness/README.md: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/code/ends-with-line-containing/grade.test.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/code/ends-with-line-containing/grade.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/grader.types.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/graders/verdict.pure.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/guards.pure.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/human-rating.md: packages/init/acceptance/support/generated.txt
+  evals/harness/metadata.pure.ts: packages/init/acceptance/support/generated.txt
+  evals/harness/tool-call.types.ts: packages/init/acceptance/support/generated.txt
+  evals/skills/example/cases/example/example.json: packages/init/acceptance/support/generated.txt
+  evals/skills/example/cases/example/proof/EX01.bad.md: packages/init/acceptance/support/generated.txt
+  evals/skills/example/cases/example/proof/EX01.good.md: packages/init/acceptance/support/generated.txt
+  evals/skills/example/cases/example/proof/proof.json: packages/init/acceptance/support/generated.txt
+  evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md: packages/init/acceptance/support/generated.txt
+  evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md: packages/init/acceptance/support/generated.txt
+  evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md: packages/init/acceptance/support/generated.txt
+  evals/skills/example/graders/code/echoes-the-message/grade.test.ts: packages/init/acceptance/support/generated.txt
+  evals/skills/example/graders/code/echoes-the-message/grade.ts: packages/init/acceptance/support/generated.txt
+  evals/skills/example/promptfooconfig.yaml: packages/init/acceptance/support/generated.txt
+  skills/example/SKILL.md: packages/init/acceptance/support/generated.txt

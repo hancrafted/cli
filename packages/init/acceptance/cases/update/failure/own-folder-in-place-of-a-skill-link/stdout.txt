@@ -1,0 +1,4 @@
+conflict edited folder:.claude/skills/drive
+    the skills install would delete it to put a link there; --force=.claude/skills/drive takes it
+effect skills experimental_install
+update: 0 change(s), 1 effect(s), 1 conflict(s)

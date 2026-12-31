@@ -1,0 +1,4 @@
+title: refuses a folder that stands where a file must go, and writes nothing
+run: hancrafted init --integrations=oxfmt
+exit: 1
+setup: committed

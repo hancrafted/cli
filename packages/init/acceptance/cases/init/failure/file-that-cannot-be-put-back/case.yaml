@@ -1,0 +1,8 @@
+title: names a file that it could not put back; npm changed package-lock.json, and a lock in .git stops git checkout
+run: hancrafted init --integrations=oxfmt
+exit: 3
+setup: committed
+env:
+  STAND_IN_LEAVES_FILES: npm
+  STAND_IN_FAILS: npm
+  STAND_IN_LOCKS_GIT: npm

@@ -1,4 +1,4 @@
 title: is in sync after an init that kept a file
 run: hancrafted update --check
 exit: 0
-setup: after init/success/keep-writes-the-rest, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/keep-writes-the-rest leaves, then the input on top (package.json and harness.config.json merged)

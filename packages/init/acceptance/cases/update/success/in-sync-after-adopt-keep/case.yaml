@@ -1,4 +1,4 @@
 title: is in sync after a project was adopted with a kept file
 run: hancrafted update --check
 exit: 0
-setup: after update/success/adopt-keep, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case update/success/adopt-keep leaves, then the input on top (package.json and harness.config.json merged)

@@ -1,0 +1,14 @@
+# The workflow actions are pinned by commit SHA. hancrafted update bumps them within a major, so Dependabot
+# ignores minor and patch releases and opens a pull request only for a new major. Merging one edits a tool-owned
+# workflow, so the next hancrafted update reports that workflow as conflict edited. npm is left out.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - 'version-update:semver-minor'
+          - 'version-update:semver-patch'

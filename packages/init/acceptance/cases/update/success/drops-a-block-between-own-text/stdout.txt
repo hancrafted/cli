@@ -1,0 +1,7 @@
+delete block:AGENTS.md#
+delete file:docs/agents/domain.md
+delete file:docs/agents/grilling-voice.md
+delete file:docs/agents/issue-tracker.md
+delete file:docs/agents/triage-labels.md
+record .hancrafted/manifest.json
+update: 6 change(s), 0 effect(s), 0 conflict(s)

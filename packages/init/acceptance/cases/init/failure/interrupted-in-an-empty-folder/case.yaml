@@ -1,0 +1,7 @@
+title: leaves an empty folder empty when a signal stops npm install
+run: hancrafted init --integrations=oxfmt
+exit: 130
+git: false
+setup: no commit
+env:
+  STAND_IN_INTERRUPTS: npm

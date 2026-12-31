@@ -10,10 +10,12 @@ import {
   type Variables,
   writeFiles,
 } from '../../../../tooling/acceptance/hancrafted.ts';
-import { observe } from './observe.ts';
+import { keptProject } from './kept-projects.ts';
+import { observe, showGeneratedTextsInFull } from './observe.ts';
 import { standIns } from './stand-ins.ts';
 
 const SUITE = join(REPOSITORY, 'packages/init/acceptance');
+const MANIFEST = '.hancrafted/manifest.json';
 const FORMAT_CONFIG = '.oxfmtrc.json';
 const MERGED = [CONFIG_FILE, 'package.json'];
 
@@ -28,6 +30,8 @@ function edit(project: string, path: string, change: (text: string) => string): 
   if (changed === text) throw new Error(`the setup changes nothing in ${path}`);
   writeFileSync(join(project, path), changed);
 }
+
+const withCrlf = (text: string): string => text.replaceAll('\n', '\r\n');
 
 type Json = Record<string, unknown>;
 
@@ -66,13 +70,15 @@ function putOnTop(project: string, input: string): void {
   cpSync(input, project, { recursive: true, verbatimSymlinks: true });
 }
 
-function leftBy(path: string): string {
+function runOf(path: string): string {
   const folder = join(SUITE, 'cases', path);
   const prepared = prepare({ title: basename(folder), suite: SUITE, folder }, support);
   const { exit, stderr } = answerOf(prepared);
   if (exit !== prepared.expected.exit) throw new Error(`${path} exited ${exit}: ${stderr}`);
   return prepared.project;
 }
+
+const leftBy = (path: string): string => keptProject(path, () => runOf(path));
 
 const after =
   (path: string): Setup =>
@@ -85,7 +91,9 @@ const after =
     return standIns(project);
   };
 
-const setUp = after('init/success/sets-up-the-chosen-integrations');
+const SHARED_CASE = 'init/success/sets-up-the-chosen-integrations';
+
+const setUp = after(SHARED_CASE);
 
 const setUpWith =
   (change: (project: string) => void): Setup =>
@@ -120,8 +128,12 @@ const committedAnd =
     return standIns(project);
   };
 
+const WITHOUT_LABELS = 'init/edge/no-access-to-github';
+
+const NOTE = { 'note.txt': 'not committed\n' };
+
 const CONTINUED_CASES = [
-  'init/edge/no-access-to-github',
+  WITHOUT_LABELS,
   'init/success/installs-the-skills',
   'init/success/keep-writes-the-rest',
   'update/success/adopt-force',
@@ -131,6 +143,10 @@ const CONTINUED_CASES = [
 ];
 
 const ORIGIN = ['remote', 'add', 'origin'];
+
+const projectOf = (path: string): string => `the project that the case ${path} leaves`;
+
+const SET_UP = projectOf(SHARED_CASE);
 
 const ON_TOP = 'then the input on top (package.json and harness.config.json merged)';
 
@@ -153,35 +169,55 @@ const setups: Readonly<Record<string, Setup>> = {
     git(project, ...ORIGIN, 'https://github.com/example/project.git');
     git(project, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
   }),
+  'committed, core.commentChar set to the number sign': committedAnd((project) => {
+    git(project, 'config', 'core.commentChar', '#');
+  }),
+  'committed, .npmrc with CRLF line endings': (project) => {
+    edit(project, '.npmrc', withCrlf);
+    return committedAnd(() => {})(project);
+  },
+  'committed, every generated text shown in full': committedAnd(showGeneratedTextsInFull),
   'committed, origin on gitlab.com': committedAnd((project) => {
     git(project, ...ORIGIN, 'https://gitlab.com/example/project.git');
   }),
   'committed, a folder for the render that holds mine.txt': committedAnd((project) =>
     writeFiles(`${project}-rendered`, { 'mine.txt': 'mine\n' }),
   ),
-  [`set up, ${ON_TOP}`]: setUp,
-  [`set up, ${ON_TOP}, then an uncommitted note.txt`]: setUpWith((project) =>
-    writeFiles(project, { 'note.txt': 'not committed\n' }),
+  [`${SET_UP}, ${ON_TOP}`]: setUp,
+  [`${SET_UP}, ${ON_TOP}, then an uncommitted note.txt`]: setUpWith((project) => writeFiles(project, NOTE)),
+  [`${SET_UP}, ${ON_TOP}, then .git deleted`]: setUpWith((project) =>
+    rmSync(join(project, '.git'), { recursive: true }),
   ),
-  [`set up, ${ON_TOP}, then .git deleted`]: setUpWith((project) => rmSync(join(project, '.git'), { recursive: true })),
-  'set up, then .oxfmtrc.json deleted': setUpAnd((project) => rmSync(join(project, FORMAT_CONFIG))),
-  'set up, then .oxfmtrc.json with CRLF line endings': setUpAnd((project) =>
-    edit(project, FORMAT_CONFIG, (text) => text.replaceAll('\n', '\r\n')),
+  [`${SET_UP}, then .oxfmtrc.json deleted`]: setUpAnd((project) => rmSync(join(project, FORMAT_CONFIG))),
+  [`${SET_UP}, then .oxfmtrc.json with CRLF line endings`]: setUpAnd((project) =>
+    edit(project, FORMAT_CONFIG, withCrlf),
   ),
-  'set up, then harness.config.json cut off after its first line': setUpAnd((project) =>
+  [`${SET_UP}, then harness.config.json cut off after its first line`]: setUpAnd((project) =>
     edit(project, CONFIG_FILE, (text) => text.slice(0, text.indexOf('\n') + 1)),
   ),
-  'set up, then own text around the block in AGENTS.md': setUpAnd((project) =>
+  [`${SET_UP}, ${ON_TOP}, then own text around the block in AGENTS.md`]: setUpAnd((project) =>
     edit(project, 'AGENTS.md', (text) => `# Our guide\n\n${text}\nAsk Kim first.\n`),
   ),
-  'set up, then an own line in the block of AGENTS.md': setUpAnd((project) =>
+  [`${SET_UP}, then an own line in the block of AGENTS.md`]: setUpAnd((project) =>
     edit(project, 'AGENTS.md', (text) => text.replace('\n', '\n\nOur own rule.\n')),
   ),
-  [`set up, ${ON_TOP}, then the manifest and ci.yml deleted`]: setUpAnd((project) => {
-    for (const path of ['.hancrafted/manifest.json', '.github/workflows/ci.yml']) rmSync(join(project, path));
+  [`${SET_UP}, ${ON_TOP}, then the manifest and ci.yml deleted`]: setUpAnd((project) => {
+    for (const path of ['.hancrafted', '.github']) rmSync(join(project, path), { recursive: true });
   }),
+  [`${SET_UP}, ${ON_TOP}, then the ignored paths of eval added to .gitignore`]: setUpAnd((project) =>
+    edit(project, '.gitignore', (text) => `${text}evals/.promptfoo/\nevals/skills/*/results/\n`),
+  ),
+  [`${SET_UP}, then CLAUDE.md deleted`]: setUpAnd((project) => rmSync(join(project, 'CLAUDE.md'))),
+  [`${SET_UP}, then the manifest changed to one that hancrafted 0.1.0 wrote`]: setUpAnd((project) =>
+    edit(project, MANIFEST, (text) => text.replace(/"writer": "[^"]*"/, '"writer": "0.1.0"')),
+  ),
+  [`${projectOf(WITHOUT_LABELS)}, then an uncommitted note.txt`]: (project) => {
+    const variables = after(WITHOUT_LABELS)(project);
+    writeFiles(project, NOTE);
+    return variables;
+  },
   'husky set up in the folder app, and git does not run its hooks': husky,
-  ...Object.fromEntries(CONTINUED_CASES.map((path) => [`after ${path}, ${ON_TOP}`, after(path)])),
+  ...Object.fromEntries(CONTINUED_CASES.map((path) => [`${projectOf(path)}, ${ON_TOP}`, after(path)])),
 };
 
 export const support: Support = { setups, observe };

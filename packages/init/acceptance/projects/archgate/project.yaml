@@ -3,7 +3,6 @@ copies:
   .archgate/rules.d.ts: packages/adr/packs/rules.d.ts
   .archgate/rule-context.testing.ts: packages/adr/packs/rule-context.testing.ts
   .archgate/config.json: packages/init/acceptance/support/generated.txt
-  CODING_STANDARDS.md: packages/init/acceptance/support/generated.txt
 links:
   .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-001-adr-content.md
   .claude/rules/hadr-002-adr-layout-and-frontmatter.md: ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md

@@ -1,0 +1,19 @@
+# harness:begin drive
+hancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac
+node .agents/skills/drive/scripts/drive.ts guard || exit $?
+# harness:end drive
+
+# harness:begin checks
+hancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac
+hancrafted_marker="$(git rev-parse --path-format=absolute --git-path hancrafted/skipped/pre-commit 2>/dev/null)" || hancrafted_marker=
+if command -v hancrafted >/dev/null 2>&1; then
+  hancrafted verify commit --from-hook || exit $?
+  [ -z "$hancrafted_marker" ] || rm -f "$hancrafted_marker" 2>/dev/null || :
+else
+  echo "hancrafted is not installed, so this hook skips: hancrafted verify commit --from-hook" >&2
+  if [ -n "$hancrafted_marker" ] && [ ! -f "$hancrafted_marker" ]; then
+    hancrafted_head="$(git rev-parse --verify --quiet HEAD)" || hancrafted_head=
+    { mkdir -p "$(dirname "$hancrafted_marker")" && printf 'hook=%s\ntool=%s\ncommand=%s\nskipped_at=%s\nhead=%s\n' 'pre-commit' 'hancrafted' 'hancrafted verify commit --from-hook' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hancrafted_head" > "$hancrafted_marker"; } 2>/dev/null || :
+  fi
+fi
+# harness:end checks

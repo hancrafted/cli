@@ -1,3 +1,4 @@
+note: ESLint config at eslint.config.mjs stays as it is; init does not touch it
 Planned changes:
 block  .npmrc (harness:begin..harness:end)
 merge  package.json keys: type, engines

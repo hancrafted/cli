@@ -1,0 +1,2 @@
+init: npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 oxfmt@latest exited with code 1
+The project is back as it was before init. Fix the cause and run init again.

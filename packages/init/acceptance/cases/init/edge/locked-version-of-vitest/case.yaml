@@ -1,0 +1,8 @@
+title: installs the packages that go with Vitest at the version that package-lock.json holds
+run: hancrafted init --integrations=vitest
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup
+  - vitest

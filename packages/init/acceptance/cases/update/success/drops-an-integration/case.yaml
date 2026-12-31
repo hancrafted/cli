@@ -1,10 +1,10 @@
 title: deletes the parts of an integration that the config drops and names its package
 run: hancrafted update
 exit: 0
-setup: set up, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
 output:
   copies:
-    .hancrafted/manifest.json: packages/init/acceptance/support/generated-anew.txt
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt
   removes:
   - .oxfmtrc.json
   - .lintstagedrc.json

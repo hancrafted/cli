@@ -1,0 +1,16 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install husky
+merge  package.json scripts: prepare
+append .gitattributes += .husky/* text eol=lf
+run    npx husky
+  install npm i -D typescript@7 husky
+  run    npx husky
+warning: git does not run the hooks in .husky, so commits and pushes are not checked: husky ran, but core.hooksPath is not .husky/_. Run `npm run prepare`, and fix what it prints.
+Done. Review the changes and commit when ready.

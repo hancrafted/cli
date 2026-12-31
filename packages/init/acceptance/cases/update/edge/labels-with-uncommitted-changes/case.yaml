@@ -1,0 +1,4 @@
+title: does not try the missing labels again in a repository with uncommitted changes
+run: hancrafted update
+exit: 0
+setup: the project that the case init/edge/no-access-to-github leaves, then an uncommitted note.txt

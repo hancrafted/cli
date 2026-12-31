@@ -1,0 +1,37 @@
+offer file:tsconfig.json
+    --- current
+    +++ shipped
+         "allowImportingTsExtensions": true,
+         "noEmit": true
+       },
+    -  "include": ["src", "*.ts", "*.mts"]
+    +  "include": ["src", "*.ts", "*.mts", "evals", "skills"]
+     }
+create file:evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md
+create file:evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md
+create file:evals/harness/graders/code/ends-with-line-containing/grade.test.ts
+create file:evals/harness/graders/code/ends-with-line-containing/grade.ts
+create file:evals/harness/graders/grader.types.ts
+create file:evals/harness/graders/verdict.pure.ts
+create file:evals/harness/guards.pure.ts
+create file:evals/harness/human-rating.md
+create file:evals/harness/metadata.pure.ts
+create file:evals/harness/tool-call.types.ts
+create file:evals/harness/README.md
+create file:skills/example/SKILL.md
+create file:evals/skills/example/promptfooconfig.yaml
+create file:evals/skills/example/cases/example/example.json
+create file:evals/skills/example/cases/example/proof/proof.json
+create file:evals/skills/example/cases/example/proof/EX01.good.md
+create file:evals/skills/example/cases/example/proof/EX01.bad.md
+create file:evals/skills/example/graders/code/echoes-the-message/grade.ts
+create file:evals/skills/example/graders/code/echoes-the-message/grade.test.ts
+create file:evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md
+create file:evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md
+create file:evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md
+create json:package.json#/scripts/eval
+create json:package.json#/devDependencies/promptfoo
+effect npm install --save-dev promptfoo@~0.128.0
+record .hancrafted/manifest.json
+update: 25 change(s), 1 effect(s), 0 conflict(s)
+  install npm i -D promptfoo@~0.128.0

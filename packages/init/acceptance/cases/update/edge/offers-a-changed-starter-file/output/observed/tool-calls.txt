@@ -1,0 +1,1 @@
+npm install --save-dev --save-exact=false --save-prefix=~ promptfoo@~0.128.0
