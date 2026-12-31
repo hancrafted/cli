@@ -11,7 +11,8 @@ date: 2027-01-01
 
 The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) changed these keys on 1 January 2027. [The proposed ADR texts](refactoring-adr-texts.md) give the reasons:
 
-- `verify.gitHooks` is a map from a hook to its plan. `false` drops a hook. The hooks must be installed only when the project chose `husky` or sets this key.
+- `verify.gitHooks` is a map from a hook to its plan. `false` drops a hook. The hooks must be installed only when the project chose `husky` or sets this key, and only in a plan with `preflight`.
+- `verify.plans.<name>.preflight` is new. It says whether the plan checks the checkout first, as `all`, `commit` and `push` do today.
 - `safety.allowUnlimitedShell` and `runs.keep` are new.
 - `typecheck` is a new integration.
 - `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
@@ -90,7 +91,8 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 #        map            merged by key, the nearest wins
 #        rules          own rules first, then those of the parent, then those of its parent; the first match wins
 #        other lists    replaced
-#   `--root <dir>` and `--config <file>` work on every command (NEW for all but `markdown`). A config that you name
+#   `--root <dir>` and `--config <file>` work on every command (NEW for all but `markdown`),
+#   except `markdown query`, which reads no documents and takes only --config. A config that you name
 #   with --config is used alone: nested configs are ignored, and the run writes no pass stamp.
 
 # The release that wrote the generated files. `hancrafted update` changes it.
@@ -205,7 +207,7 @@ init:
 # ---------------------------------------------------------------------------------------------------------------------
 verify:
   # The plan that each hook runs. These are the defaults. The gate fails without an installed hook only when the
-  # project chose husky or sets this key.
+  # project chose husky or sets this key, and only in a plan with `preflight: true`.
   # options: any plan, also one of your own. false: no such hook.
   # The hook file always stays the same. It says which hook it is, and verify looks up the plan here.
   # Every chosen integration needs its check in the plan of pre-push.
@@ -232,6 +234,8 @@ verify:
     docs:
       audience: developer # options: ci (a slow test fails instead of warning)
       changes: since-base # which files count as changed. options: all, staged
+      # Check node_modules, the hooks and the links first. default: false. Shipped with true: all, commit, push.
+      preflight: false
 
   # A step is one check. Shipped steps have the same form, so you can change one by its id.
   steps:
@@ -511,6 +515,7 @@ export interface MutationSettings {
 export interface Plan {
   audience: 'developer' | 'ci';
   changes: 'all' | 'staged' | 'since-base';
+  preflight?: boolean;
 }
 
 export type Lane = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';

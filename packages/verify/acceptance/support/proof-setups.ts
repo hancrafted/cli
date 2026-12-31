@@ -9,6 +9,7 @@ import { support as shared } from './setups.ts';
 const CONFIG = 'hancrafted.config.yaml';
 const HOOK = '.git/hooks/pre-push';
 const HOOK_OUTPUT = '.git/output-of-the-pre-push-hook.txt';
+const RUN_BY_HAND = '.git/exit-code-of-the-run-by-hand.txt';
 const CHECKS = '.git/checks-that-ran.txt';
 const PASS_STAMP = '.git/hancrafted/push-stamp.json';
 const CHECKS_TO_NAME = ['archgate', 'fallow', 'knip', 'markdown', 'mutation', 'oxfmt', 'oxlint', 'vitest', 'typecheck'];
@@ -29,16 +30,17 @@ function withQuietPushHook(project: string): void {
 }
 
 const companyConfig = (testBudgetMilliseconds: number): string =>
-  `project:\n  documentFiles: [docs/**/*.md]\nverify:\n  testBudgetMilliseconds: ${testBudgetMilliseconds}\n`;
+  `verify:\n  testBudgetMilliseconds: ${testBudgetMilliseconds}\n`;
 
 function changeParentAfterVerifyPush(project: string): void {
   const company = temporaryFolder();
   writeFiles(company, { [CONFIG]: companyConfig(3000) });
-  writeFiles(project, { [CONFIG]: `extends: ${relative(project, join(company, CONFIG))}\n` });
+  const parent = relative(project, join(company, CONFIG));
+  writeFiles(project, { [CONFIG]: `extends: ${parent}\nproject:\n  documentFiles: [docs/**/*.md]\n` });
   branchTopic(project);
   withQuietPushHook(project);
-  const { status, stderr } = runHancrafted(['verify', 'push'], { cwd: project, env: { PATH: SYSTEM_TOOLS } });
-  if (status !== 0) throw new Error(`verify push exited ${status}: ${stderr}`);
+  const { status } = runHancrafted(['verify', 'push'], { cwd: project, env: { PATH: SYSTEM_TOOLS } });
+  writeFiles(project, { [RUN_BY_HAND]: `${status}\n` });
   rmSync(join(project, CHECKS), { force: true });
   writeFiles(company, { [CONFIG]: companyConfig(4000) });
 }
@@ -73,8 +75,13 @@ function refusalOfTheHook(project: string): string | undefined {
   return failures.length === 0 ? undefined : failures.join('\n');
 }
 
+function observeRunByHand(project: string): Tree {
+  const file = join(project, RUN_BY_HAND);
+  return existsSync(file) ? { 'observed/exit-code-of-the-run-by-hand.txt': readFileSync(file, 'utf8') } : {};
+}
+
 function observeRefusal(project: string): Tree {
-  const seen = observe(project);
+  const seen = { ...observe(project), ...observeRunByHand(project) };
   const refusal = refusalOfTheHook(project);
   if (refusal === undefined) return seen;
   const { 'observed/checks-that-ran.txt': _checks, ...rest } = seen;

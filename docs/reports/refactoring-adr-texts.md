@@ -69,7 +69,7 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 2. The package `config` MUST find, read, check and resolve it. Each domain MUST own the schema and the defaults of its section, and MUST export both. `cli` MUST connect them, and MUST hand each command its resolved section. A command that needs a value of another section, such as `verify` the chosen integrations, MUST get exactly that value by name, and never the whole section. (Decided: Q10)
 3. An unknown key, a wrong type and broken YAML MUST stop the run before its first effect, as an invalid call, with one line `<file>:<line>:` and the key. The default exit codes apply then. A key MUST enter the schema in the change that makes it work.
 4. Three answers MUST NOT depend on the project config: `version`, `--help`, and a hook of an agent harness, which stays silent and ends with 0. A broken user config MUST be named and ignored. (Proposed for the hook, as an approved case shows today)
-5. Every command MUST accept `--root` and `--config`. A config named by `--config` MUST be used alone, with its `extends`, and that run MUST NOT write a pass stamp. (Decided: Q9)
+5. Every command MUST accept `--root` and `--config`. Only `markdown query` MUST refuse `--root`, because it reads no documents, as an approved case shows. A config named by `--config` MUST be used alone, with its `extends`, and that run MUST NOT write a pass stamp. (Decided: Q9)
 6. A shipped default MUST be a value of the same schema as a project's value. No code MAY treat a shipped plan, step, profile or field name differently from one of the project.
 7. `verify.gitHooks` MUST name the plan of each hook. Every integration that the project chose and that has a check MUST have a step in the plan that `pre-push` names, also when the project defined that plan. Without a `pre-push` hook, this holds for the plan `push`. Otherwise the config MUST be refused, with a message that names the integration first and then the plan. (Decided: Q11, Q26)
 8. A hook MUST run the plan that the map names. The hook file MUST NOT change with the map: it calls `verify commit --from-hook` or `verify push --from-hook` as today, and with `--from-hook` `verify` looks up the plan. The plan of `pre-push` writes and reads the pass stamp, whatever its name is.
@@ -179,7 +179,7 @@ Grouped by the gap test or the topic that ends the difference.
 - When `mutation` is chosen and fallow is not installed, the push MUST fail. `verify mutation` by hand stays green. (Proposed)
 - The type check is the integration `typecheck`, which a project chooses like any other. A project that chose only the markdown checks MUST be able to push TypeScript files without tsc (PV-06 consume-individually). `typecheck` adds only the check to the gate. TypeScript and `tsconfig.json` still come with every integration that needs npm packages, as today.
 - A check of an integration that the project did not choose still runs when its tool is there, and is skipped when not, as today.
-- The gate demands installed hooks only when the project chose `husky` or sets `verify.gitHooks`.
+- A plan checks the checkout first only with `preflight: true`, as `all`, `commit` and `push` do. It demands installed hooks only when the project chose `husky` or sets `verify.gitHooks`.
 - `evals` and `trivy` have no check before a push. (Proposed)
 
 ### Setup and update (`setup-owns-what-it-wrote`, `no-old-releases`, `one-integration`)
@@ -382,7 +382,7 @@ The Story changes these locked cases. The approval of this file covers them.
 | adr `failure/check-archgate-killed`, `failure/check-archgate-unknown-exit-code`, `success/sync-restores` | text | text | names the reason; names a lost edit |
 | slots `slot-init/failure/profile-of-the-project` | text | text | exit 2 stays; the line names the key in the project config |
 | the conformance cases in `packages/markdown/fixtures/` | old place | `acceptance/` | same answers, other folder |
-| `tooling/acceptance/layers.ts` | compares every file | leaves out `.hancrafted/runs/` | otherwise each run record breaks a case. One new case compares the records themselves |
+| `tooling/acceptance/layers.ts` | compares every file | leaves out `.hancrafted/runs/` in any folder | otherwise each run record breaks a case. One new case compares the records themselves |
 | every locked case that calls `hancrafted eval` | `eval` | `evals` | the name decided in ticket 98. The gap cases call `evals` already |
 
 ## 9. What has no gap test
@@ -407,6 +407,7 @@ All ADRs come first, in one pull request. Then:
 3. `exit-codes` in `slots` and `eval` before `own-defaults` in `slots` and `eval-evidence`.
 4. `one-config` in all suites before every other group whose input is `hancrafted.config.yaml`. Gap cases that build on a locked project or on a run of `init` still name the old files. The Story of `one-config` moves them with the locked cases of section 8.
 5. `path-patterns` before `nested-config` and `index-blocks`.
+6. `nested-config` before `verify-proves`, because one case there needs `extends`.
 
 ## 11. Own checks that exist already
 
