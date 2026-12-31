@@ -15,7 +15,7 @@ import type {
   ProcessResult,
 } from '@hancrafted/kernel';
 import { parse, stringify } from 'yaml';
-import type { Block } from '../../../../tooling/acceptance/cases.ts';
+import { type Block, refuseStrayFolders } from '../../../../tooling/acceptance/cases.ts';
 import { REPOSITORY } from '../../../../tooling/acceptance/hancrafted.ts';
 import { withOpenText } from '../../../../tooling/acceptance/open-text.ts';
 import { ORDINARY_SHELL } from './shell.ts';
@@ -76,6 +76,7 @@ function caseIn(folder: string): AgentCase {
 }
 
 export function agentCases(group: string, block: Block): AgentCase[] {
+  refuseStrayFolders(CASES);
   const root = join(CASES, group, block);
   return readdirSync(root).map((name) => {
     const agentCase = caseIn(join(root, name));

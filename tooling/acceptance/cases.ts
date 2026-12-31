@@ -59,6 +59,7 @@ export interface Prepared {
   readonly observe: (project: string) => Tree;
 }
 
+const BLOCKS: readonly string[] = ['success', 'failure', 'edge'] satisfies readonly Block[];
 const REQUIRED_KEYS = ['title', 'run', 'exit'];
 const KEYS = [...REQUIRED_KEYS, 'in', 'git', 'setup', 'env', 'lines', 'input', 'output'];
 const CONTENT_KEYS = ['projects', 'copies', 'links', 'removes'];
@@ -83,8 +84,18 @@ function caseFileIn(folder: string): CaseFile {
   return file;
 }
 
+export function refuseStrayFolders(cases: string): void {
+  const outsideTheBlocks = (folder: string) => readdirSync(folder).filter((name) => !BLOCKS.includes(name));
+  const stray = outsideTheBlocks(cases).flatMap((group) =>
+    outsideTheBlocks(join(cases, group)).map((name) => `${group}/${name}`),
+  );
+  if (stray.length > 0) throw new Error(`${cases}: ${stray.join()} is in none of the folders ${BLOCKS.join()}`);
+}
+
 export function casesOf(suite: string, block: Block, group = ''): Case[] {
-  const root = join(REPOSITORY, suite, 'cases', group, block);
+  const cases = join(REPOSITORY, suite, 'cases');
+  refuseStrayFolders(cases);
+  const root = join(cases, group, block);
   return readdirSync(root).map((name) => {
     const folder = join(root, name);
     return { title: `${name}: ${caseFileIn(folder).title}`, suite: join(REPOSITORY, suite), folder };
