@@ -6,6 +6,7 @@ import { commandLine, git, isolatedEnvironment, REPOSITORY, temporaryFolder, typ
 import { apply, type Layer, type Tree, treeOf } from './layers.ts';
 import { copyRepository } from './repository.ts';
 import { linesInAnyOrder, withOpenText } from './open-text.ts';
+import { filledIn, filledInCompletely, refuseUndefinedWords } from './words.ts';
 
 export type Block = 'success' | 'failure' | 'edge';
 
@@ -14,6 +15,7 @@ export type Setup = (project: string) => Variables | void;
 export interface Support {
   readonly setups?: Readonly<Record<string, Setup>>;
   readonly observe?: (project: string) => Tree;
+  readonly words?: (project: string) => Variables;
 }
 
 interface Contents extends Layer {
@@ -51,6 +53,7 @@ export interface Prepared {
   readonly case: CaseFile;
   readonly input: string;
   readonly env: Variables;
+  readonly words: Variables;
   readonly expected: Answer;
   readonly observe: (project: string) => Tree;
 }
@@ -99,11 +102,12 @@ function sharedProject(suite: string, name: string): Layer {
 const textIn = (folder: string, name: string): string =>
   existsSync(join(folder, name)) ? readFileSync(join(folder, name), 'utf8') : '';
 
-const filledIn = (text: string, project: string): string =>
-  text
-    .replaceAll('{{project}}', project)
-    .replaceAll('{{PATH}}', SYSTEM_TOOLS)
-    .replaceAll('{{node}}', dirname(process.execPath));
+const wordsFor = (project: string, own: Support['words']): Variables => ({
+  ...own?.(project),
+  project,
+  PATH: SYSTEM_TOOLS,
+  node: dirname(process.execPath),
+});
 
 function fill(root: string, { suite, folder }: Case, { projects = [], ...layer }: Contents): void {
   for (const name of projects)
@@ -129,30 +133,32 @@ function setUp(project: string, { setup }: CaseFile, setups: Support['setups'] =
   return setups[setup](project) ?? {};
 }
 
-export function prepare(testCase: Case, { setups, observe = () => ({}) }: Support = {}): Prepared {
+export function prepare(testCase: Case, { setups, observe = () => ({}), words: own }: Support = {}): Prepared {
   const { folder } = testCase;
   const file = caseFileIn(folder);
   const project = temporaryFolder();
   if (file.git !== false) git(project, 'init', '--quiet', '--initial-branch=main');
   fill(project, { ...testCase, folder: join(folder, 'input') }, file.input ?? {});
   const env = setUp(project, file, setups);
+  const words = wordsFor(project, own);
   const [input, stdout, stderr] = ['stdin.txt', 'stdout.txt', 'stderr.txt'].map((name) =>
-    filledIn(textIn(folder, name), project),
+    filledIn(textIn(folder, name), words),
   );
   const state = { ...treeOf(project), ...observe(project) };
   const files = Object.entries(expectedTree(state, testCase, file.output ?? {}));
-  const own = Object.entries(file.env ?? {}).map(([name, value]) => [name, filledIn(value, project)]);
+  const variables = Object.entries(file.env ?? {}).map(([name, value]) => [name, filledInCompletely(value, words)]);
   return {
     project,
     case: file,
     input,
     observe,
-    env: { ...env, ...Object.fromEntries(own) },
+    words,
+    env: { ...env, ...Object.fromEntries(variables) },
     expected: {
       exit: file.exit,
       stdout,
       stderr,
-      files: Object.fromEntries(files.map(([path, text]) => [path, filledIn(text, project)])),
+      files: Object.fromEntries(files.map(([path, text]) => [path, filledIn(text, words)])),
     },
   };
 }
@@ -160,9 +166,9 @@ export function prepare(testCase: Case, { setups, observe = () => ({}) }: Suppor
 const programOf = (words: readonly string[]): [string, readonly string[]] =>
   words[0] === 'hancrafted' ? commandLine(...words.slice(1)) : [words[0], words.slice(1)];
 
-export function answerOf({ project, case: file, input, env, expected, observe }: Prepared): Answer {
-  const words = typeof file.run === 'string' ? file.run.split(' ') : file.run;
-  const [program, args] = programOf(words.map((word) => filledIn(word, project)));
+export function answerOf({ project, case: file, input, env, words, expected, observe }: Prepared): Answer {
+  const command = typeof file.run === 'string' ? file.run.split(' ') : file.run;
+  const [program, args] = programOf(command.map((part) => filledInCompletely(part, words)));
   const outcome = spawnSync(program, [...args], {
     cwd: join(project, file.in ?? ''),
     env: isolatedEnvironment({ PATH: SYSTEM_TOOLS, ...env }),
@@ -173,6 +179,9 @@ export function answerOf({ project, case: file, input, env, expected, observe }:
   if (outcome.error !== undefined) throw outcome.error;
   const shown = file.lines === undefined ? withOpenText : linesInAnyOrder;
   const files = Object.entries({ ...treeOf(project), ...observe(project) });
+  refuseUndefinedWords(expected.stdout, outcome.stdout);
+  refuseUndefinedWords(expected.stderr, outcome.stderr);
+  for (const [path, text] of files) refuseUndefinedWords(expected.files[path] ?? '', text);
   return {
     exit: outcome.status,
     stdout: shown(outcome.stdout, expected.stdout),
