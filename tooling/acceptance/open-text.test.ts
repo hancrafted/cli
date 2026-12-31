@@ -57,4 +57,15 @@ describe('edge cases', () => {
     // ASSERT
     expect(shown).not.toContain(expected);
   });
+
+  it('keeps a line that only a more exact expectation fits, so the order of parallel steps does not count', () => {
+    // ARRANGE
+    const expected = 'scale ({{any}}s)\n{{any}}\ntest ({{any}}s)\nPASS\n';
+
+    // ACT
+    const shown = linesInAnyOrder('test (0.0s)\nscale (0.0s)\n2.07\nPASS\n', expected);
+
+    // ASSERT
+    expect(shown).toBe(expected);
+  });
 });
