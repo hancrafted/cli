@@ -51,7 +51,7 @@ CI runs the whole slow lane on every pull request that changes code. On your mac
 
 The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/acceptance/hancrafted.ts`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
 
-Each case is a folder in `acceptance/cases/<success|failure|edge>/`, and the core in `tooling/acceptance/` runs it. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
+Each case is a folder in `acceptance/cases/<success|failure|edge>/`, or in `acceptance/cases/<group>/<success|failure|edge>/` when a suite has groups. A case in any other folder fails the suite. The core in `tooling/acceptance/` runs the cases. Run all cases with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
 
 - `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files. The project `this repository` is a copy of the whole checkout.
 - `stdin.txt` holds the standard input.
@@ -62,6 +62,8 @@ Each case is a folder in `acceptance/cases/<success|failure|edge>/`, and the cor
 A suite can define more words in `support/`, for a value that a person cannot check, such as the name of a commit. In the suite of `verify`, `{{topic}}` is the short name of the commit on the branch `topic`, and `{{main in full}}` is the full name of the one on `main`. A case that uses a word that nobody defines fails.
 
 In the suite of `verify`, `input/then/` holds what happens to the project after its first commit, such as a later commit, another branch or a staged file. The setup that `case.yaml` names applies these steps before the command. `output/observed/` shows what no file of the project shows after the command, such as the checks that ran, the last commit and what the remote received. `checks-that-ran.txt` is sorted, because checks of one phase run at the same time. A case about the order has `checks-in-order.txt` in its place.
+
+The cases of `host` have a form of their own, because `host` has no command. Their `case.yaml` holds the title and one call: `run` starts an agent, `ask` asks a judge, and `traits` asks what `host` knows about an agent. `settings`, `files` and `ends` add the settings of the user, the files in the folder of the agent and the way its process ends. `agent-stdout.txt` and `agent-stderr.txt` hold what the agent prints. `expected.yaml` holds the start of the process, the answer or the error. In a start, `missing from the shell` lists the variables that the agent does not get. The shell is the same for every case, in `support/shell.ts` and `support/agent-cases.ts`. A key or a file that the group does not read fails the suite.
 
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
