@@ -1,0 +1,6 @@
+title: is off when nothing turns it on
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

@@ -1,0 +1,5 @@
+title: names the profile and writes nothing with --check for a file with another profile
+run: hancrafted slot init --profile=agents --check
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

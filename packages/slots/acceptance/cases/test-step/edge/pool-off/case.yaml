@@ -1,0 +1,9 @@
+title: gives a test step every core but one and the usual time limits with the pool off
+run: hancrafted verify unit
+exit: 0
+setup: 16 cores
+env:
+  HANCRAFTED_SLOTS: 'off'
+input:
+  projects:
+    - recorded-test-step

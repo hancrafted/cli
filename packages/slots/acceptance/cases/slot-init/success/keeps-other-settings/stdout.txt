@@ -1,0 +1,2 @@
+wrote {{project}}/config/hancrafted/config.json
+slot profile: mine: cpuPercent 50, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4

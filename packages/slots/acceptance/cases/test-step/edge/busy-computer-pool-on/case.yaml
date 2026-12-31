@@ -1,0 +1,9 @@
+title: makes the time limits longer on a busy computer
+run: hancrafted verify unit
+exit: 0
+setup: 16 cores that are 90 % busy
+env:
+  HANCRAFTED_SLOTS: 'on'
+input:
+  projects:
+    - recorded-test-step

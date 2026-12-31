@@ -10,7 +10,6 @@ import {
   runHancrafted,
   temporaryFolder,
   writeFiles,
-  type Outcome,
   type Variables,
 } from '../../../../tooling/acceptance/hancrafted.ts';
 
@@ -18,7 +17,6 @@ const POLL_MILLISECONDS = 20;
 
 export interface SharedMachine {
   readonly folder: string;
-  readonly settingsFile: string;
   readonly variables: Variables;
 }
 
@@ -42,15 +40,18 @@ syncBuiltinESMExports();
 `;
 }
 
-export function sharedMachine({ cores = 16, idlePercent = 100 }: Hardware = {}): SharedMachine {
+export function hardwareVariables({ cores = 16, idlePercent = 100 }: Hardware = {}): Variables {
+  const program = join(temporaryFolder(), 'fixed-hardware.mjs');
+  writeFileSync(program, fixedHardware(cores, idlePercent));
+  return { NODE_OPTIONS: `--import ${pathToFileURL(program).href}` };
+}
+
+export function sharedMachine(hardware: Hardware = {}): SharedMachine {
   const folder = temporaryFolder();
-  const hardware = join(folder, 'fixed-hardware.mjs');
-  writeFileSync(hardware, fixedHardware(cores, idlePercent));
   return {
     folder,
-    settingsFile: join(folder, 'config/hancrafted/config.json'),
     variables: {
-      NODE_OPTIONS: `--import ${pathToFileURL(hardware).href}`,
+      ...hardwareVariables(hardware),
       XDG_CONFIG_HOME: join(folder, 'config'),
       HANCRAFTED_STATE_DIRECTORY: join(folder, 'state'),
       HANCRAFTED_SLOTS: 'on',
@@ -62,19 +63,6 @@ export function writeSettings({ folder }: SharedMachine, text: string): void {
   writeFiles(folder, { 'config/hancrafted/config.json': text });
 }
 
-export function readSettings({ settingsFile }: SharedMachine): string | undefined {
-  return existsSync(settingsFile) ? readFileSync(settingsFile, 'utf8') : undefined;
-}
-
-export interface Place {
-  readonly cwd?: string;
-  readonly env?: Variables;
-}
-
-export function runOn(machine: SharedMachine, args: readonly string[], { cwd, env }: Place = {}): Outcome {
-  return runHancrafted(args, { cwd: cwd ?? temporaryFolder(), env: { ...machine.variables, ...env } });
-}
-
 export interface PoolStatus {
   readonly held: number | undefined;
   readonly capacity: number | undefined;
@@ -82,8 +70,8 @@ export interface PoolStatus {
   readonly waiting: readonly string[];
 }
 
-export function poolStatus(machine: SharedMachine, place: Place = {}): PoolStatus {
-  const { stdout } = runOn(machine, ['slot'], place);
+export function poolStatus(machine: SharedMachine, { env }: { readonly env?: Variables } = {}): PoolStatus {
+  const { stdout } = runHancrafted(['slot'], { cwd: temporaryFolder(), env: { ...machine.variables, ...env } });
   const [, held, capacity] = /(\d+) of (\d+)/.exec(stdout) ?? [];
   const [holding = '', waiting = ''] = stdout.split(/^waiting/im);
   const entries = (text: string): string[] => text.split('\n').filter((line) => /^\s+\d.*cpu/.test(line));
@@ -127,7 +115,6 @@ for argument in "$@"; do
   case "$argument" in --maxWorkers=*) workers="\${argument#--maxWorkers=}" ;; esac
 done
 echo "start ${name} $workers" >> '${events}'
-echo "$HANCRAFTED_TIMEOUT_SCALE" > '${folder}/timeout-scale'
 echo "$workers" > '${startedFile}.partial'
 mv '${startedFile}.partial' '${startedFile}'
 while kill -0 ${process.pid} 2>/dev/null && [ -d '${folder}' ] && [ ! -e '${finishFile}' ]; do sleep 0.02; done
@@ -156,9 +143,6 @@ export async function workersOnceStarted(project: Project): Promise<number> {
   await until(() => existsSync(project.startedFile));
   return Number(readFileSync(project.startedFile, 'utf8'));
 }
-
-export const timeoutScaleOf = ({ folder }: Project): number =>
-  Number(readFileSync(join(folder, 'timeout-scale'), 'utf8'));
 
 export interface TestEvent {
   readonly kind: string;

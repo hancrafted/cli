@@ -1,0 +1,1 @@
+slot init: "mine" is not a slot profile; known: shared, agents

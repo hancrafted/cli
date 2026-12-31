@@ -1,0 +1,8 @@
+title: turns 4 cores into 3 slots with the agents profile
+run: hancrafted slot
+exit: 0
+setup: 4 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_SLOT_PROFILE: 'agents'

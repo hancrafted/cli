@@ -1,0 +1,6 @@
+title: says that HANCRAFTED_SLOT_PROFILE overrides the choice that it writes
+run: hancrafted slot init --profile=agents
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOT_PROFILE: shared

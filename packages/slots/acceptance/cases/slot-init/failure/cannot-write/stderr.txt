@@ -1,0 +1,1 @@
+slot init: cannot write {{project}}/config/hancrafted/config.json: {{any}}

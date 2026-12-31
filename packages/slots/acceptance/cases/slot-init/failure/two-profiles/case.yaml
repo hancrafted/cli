@@ -1,0 +1,5 @@
+title: refuses two profiles
+run: hancrafted slot init --profile=agents --profile=shared
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

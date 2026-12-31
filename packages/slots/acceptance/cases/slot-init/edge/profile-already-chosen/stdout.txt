@@ -1,0 +1,2 @@
+{{project}}/config/hancrafted/config.json already names this profile; nothing was changed.
+slot profile: agents: cpuPercent 100, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4

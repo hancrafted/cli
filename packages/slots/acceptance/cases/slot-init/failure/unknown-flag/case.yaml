@@ -1,0 +1,5 @@
+title: refuses an unknown flag
+run: hancrafted slot init --yes --profile=agents
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

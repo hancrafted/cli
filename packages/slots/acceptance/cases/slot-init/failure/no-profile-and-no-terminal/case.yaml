@@ -1,0 +1,5 @@
+title: asks for --profile when no terminal can ask
+run: hancrafted slot init
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

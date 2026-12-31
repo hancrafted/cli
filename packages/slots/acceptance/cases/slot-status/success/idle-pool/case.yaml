@@ -1,0 +1,7 @@
+title: shows an idle pool, the shared profile and where the settings belong
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'

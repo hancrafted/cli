@@ -1,0 +1,5 @@
+title: prints its usage for --help and writes nothing
+run: hancrafted slot init --profile=agents --help
+exit: 0
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

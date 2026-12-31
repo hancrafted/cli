@@ -1,0 +1,3 @@
+title: prints its usage for -h
+run: hancrafted slot -h
+exit: 0

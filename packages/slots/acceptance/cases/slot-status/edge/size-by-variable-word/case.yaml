@@ -1,0 +1,8 @@
+title: ignores many in HANCRAFTED_CPU_SLOTS
+run: hancrafted slot
+exit: 0
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_CPU_SLOTS: many

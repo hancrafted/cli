@@ -1,0 +1,8 @@
+title: turns 1 core into 1 slot with the agents profile
+run: hancrafted slot
+exit: 0
+setup: 1 core
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_SLOT_PROFILE: 'agents'
