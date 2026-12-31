@@ -1,0 +1,9 @@
+title: refuses a push when only the checkout has a lockfile and runs no checks
+run: [git, push, origin, topic]
+exit: 1
+setup: branch topic with the pre-push hook
+input:
+  projects: [project]
+  removes: [package-lock.json]
+  copies:
+    then/edit/package-lock.json: packages/verify/acceptance/projects/project/files/package-lock.json
