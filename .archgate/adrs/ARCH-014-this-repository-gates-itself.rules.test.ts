@@ -7,6 +7,9 @@ import { fakeRuleContext } from '../rule-context.testing';
 const CI = '.github/workflows/ci.yml';
 const BUILD = 'npm run -s build:bin:linux-x64';
 
+const share = (value: string): string => `\n        env:\n          CI_SHARD: ${value}`;
+const SHARE_OF_THE_MATRIX = share('${{ strategy.job-index }}/${{ strategy.job-total }}');
+
 const workflow = (...commands: string[]): string => commands.map((command) => `      - run: ${command}`).join('\n');
 
 const REPOSITORY = {
@@ -20,6 +23,7 @@ const REPOSITORY = {
     '|',
     'hancrafted verify static',
     'hancrafted verify unit',
+    'hancrafted verify slow',
     'hancrafted verify build',
     'hancrafted verify acceptance',
   ),
@@ -50,6 +54,8 @@ describe('failure cases', () => {
     ['a config without ciBinary', { 'harness.config.json': '{}' }],
     ['CI without a plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify unit', 'npm ci') }],
     ['CI without the acceptance plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify acceptance', 'npm ci') }],
+    ['CI without the slow plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify slow', 'npm ci') }],
+    ['a share with a fixed number of jobs', { [CI]: `${REPOSITORY[CI]}${share('0/2')}` }],
     ['CI without the build of the binary', { [CI]: REPOSITORY[CI].replace(BUILD, 'npm ci') }],
     [
       'CI that downloads a release',
@@ -75,6 +81,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('self-gate passes jobs that take their share of a plan from the matrix', async () => {
+    // ARRANGE
+    const changed = { [CI]: `${REPOSITORY[CI]}${SHARE_OF_THE_MATRIX}` };
+    // ACT
+    const actual = await messages('self-gate', changed);
+    // ASSERT
+    expect(actual).toEqual([]);
+  });
+
   it('checks-enter-a-plan fails a check that is chained to an install', async () => {
     // ARRANGE
     const changed = { [CI]: `${REPOSITORY[CI]}\n${workflow('npm ci --ignore-scripts&&tsc --noEmit')}` };
@@ -102,6 +117,6 @@ describe('edge cases', () => {
     // ACT
     await ruleSet.rules['self-gate'].check(ctx);
     // ASSERT
-    expect(violations).toHaveLength(7);
+    expect(violations).toHaveLength(8);
   });
 });

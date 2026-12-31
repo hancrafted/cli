@@ -29,7 +29,8 @@ The release workflow is outside this decision.
 
 1. `.husky/pre-commit` and `.husky/pre-push` MUST run `node packages/cli/src/main.ts verify commit --from-hook` and `verify push --from-hook`, and nothing else.
 2. The script `gate` MUST be `node packages/cli/src/main.ts verify all`.
-3. CI MUST run the plans `static`, `unit`, `build` and `acceptance` with a binary that it builds from the commit under test through `ciBinary`. It MUST NOT download a release.
+3. CI MUST run the plans `static`, `unit`, `slow`, `build` and `acceptance` with a binary that it builds from the commit under test through `ciBinary`. It MUST NOT download a release.
+4. A plan MAY run in several CI jobs that share its test files. Each job MUST take its share from its place in the job matrix, so that no test file is left out.
 
 ### 2. One way in for a check (📜 Rule: `checks-enter-a-plan`)
 
@@ -68,7 +69,7 @@ The release workflow is outside this decision.
 
 ## Compliance and Enforcement
 
-1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `ciBinary` and the plans in `ci.yml`.
+1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `ciBinary`, and the plans and their shares in `ci.yml`.
 2. **Rule** `checks-enter-a-plan` (archgate, error): each one-line `run:` of `ci.yml` installs, builds the binary or runs a plan.
 3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow. One for another platform repeats a step of a plan.
 

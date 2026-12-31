@@ -8,7 +8,8 @@ const HOOKS: Readonly<Record<string, string>> = {
 };
 const GATE = `${ENTRY} all`;
 const CI = '.github/workflows/ci.yml';
-const CI_PLANS = ['static', 'unit', 'build', 'acceptance'];
+const CI_PLANS = ['static', 'unit', 'slow', 'build', 'acceptance'];
+const SHARE = 'CI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}';
 const CONFIG = 'harness.config.json';
 
 const RELEASE_DOWNLOAD_RE = /releases\/(?:latest\/)?download|gh release download/;
@@ -72,6 +73,9 @@ async function checkCi(ctx: RuleContext): Promise<void> {
     });
   for (const command of required.filter((needed) => !commands.includes(needed)))
     ctx.report.violation({ message: `CI never runs '${command}' ${SELF_GATE}.`, file: CI });
+  const shares = workflow.split('\n').filter((line) => line.includes('CI_SHARD:'));
+  if (shares.some((line) => line.trim() !== SHARE))
+    ctx.report.violation({ message: `Each share of a plan must be '${SHARE}' ${SELF_GATE}.`, file: CI });
   if (RELEASE_DOWNLOAD_RE.test(workflow))
     ctx.report.violation({
       message: `CI downloads a release; build the binary from the commit ${SELF_GATE}.`,
@@ -83,7 +87,7 @@ export default {
   rules: {
     'self-gate': {
       description:
-        'Both git hooks and the gate script start hancrafted from packages/cli/src/main.ts, and ci.yml runs static, unit, build and acceptance with a binary built from the commit.',
+        'Both git hooks and the gate script start hancrafted from packages/cli/src/main.ts, and ci.yml runs static, unit, slow, build and acceptance with a binary built from the commit.',
       severity: 'error',
       async check(ctx) {
         await checkHooks(ctx);

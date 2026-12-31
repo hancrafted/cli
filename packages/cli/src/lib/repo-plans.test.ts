@@ -108,11 +108,11 @@ describe('success cases', () => {
       expect(compared).toBeGreaterThan(built);
     });
 
-    it('unit runs the whole slow lane after the fast tests and the browser install', async () => {
+    it('unit runs the fast tests alone, and slow runs the whole slow lane after the browser install', async () => {
       // ARRANGE
-      const expected = [['test'], ['browser'], ['slow']];
+      const expected = { unit: [['test']], slow: [['browser'], ['slow']] };
       // ACT
-      const phases = await phasesOf('unit');
+      const phases = { unit: await phasesOf('unit'), slow: await phasesOf('slow') };
       // ASSERT
       expect(phases).toEqual(expected);
     });
@@ -159,7 +159,7 @@ describe('failure cases', () => {
       expect(new Set(names).size).toBe(names.length);
     });
 
-    it.each(['quick', 'commit', 'all', 'push', 'static', 'unit', 'nightly', 'build', 'acceptance', 'mutation'])(
+    it.each(['quick', 'commit', 'all', 'push', 'static', 'unit', 'slow', 'nightly', 'build', 'acceptance', 'mutation'])(
       '%s runs no two bun compiles in one phase, since concurrent compiles in one folder can share a temp file',
       async (plan) => {
         // ARRANGE

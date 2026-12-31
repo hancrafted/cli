@@ -1,9 +1,9 @@
 name: CI
 
 # Pushes to main and every pull request. A branch with an open pull request runs once, on the pull request.
-# Every pull request and every push runs the static, unit, build and acceptance jobs, with one exception: a docs-only
-# pull request (docsGlobs in harness.config.json) skips the last three when their plans have no step left to run.
-# This file is kept by hand: the acceptance job is not in the template of hancrafted update.
+# Every pull request and every push runs the static, unit, slow, build and acceptance jobs, with one exception: a docs-only
+# pull request (docsGlobs in harness.config.json) skips the last four when their plans have no step left to run.
+# This file is kept by hand: the slow and acceptance jobs and the parts are not in the template of hancrafted update.
 # The gate job is the one check to require in branch protection.
 on:
   push:
@@ -64,6 +64,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       unit: ${{ steps.verdicts.outputs.unit }}
+      slow: ${{ steps.verdicts.outputs.slow }}
       build: ${{ steps.verdicts.outputs.build }}
       acceptance: ${{ steps.verdicts.outputs.acceptance }}
     steps:
@@ -94,7 +95,7 @@ jobs:
           const { execFileSync } = require('node:child_process');
           const { appendFileSync } = require('node:fs');
           const { env } = require('node:process');
-          for (const plan of ['unit', 'build', 'acceptance']) {
+          for (const plan of ['unit', 'slow', 'build', 'acceptance']) {
             const verdict = execFileSync('hancrafted', ['verify', plan, '--skippable'], { encoding: 'utf8' }).trim();
             console.log(plan + ': ' + verdict);
             appendFileSync(env.GITHUB_OUTPUT, plan + '=' + verdict + '\n');
@@ -147,11 +148,16 @@ jobs:
       - name: Static checks
         run: hancrafted verify static
 
+  # Each part runs its share of the test files. CI_SHARD comes from the matrix, so a part more or less needs no other change.
   unit:
-    name: unit
+    name: unit (${{ matrix.part }})
     needs: [binary, changes]
     if: ${{ !cancelled() && needs.binary.result == 'success' && !(needs.changes.result == 'success' && needs.changes.outputs.unit == 'skip') }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -193,7 +199,57 @@ jobs:
           fs.chmodSync(binary, 0o755);
           fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Fast test suite
+        env:
+          CI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
         run: hancrafted verify unit
+
+  slow:
+    name: slow
+    needs: [binary, changes]
+    if: ${{ !cancelled() && needs.binary.result == 'success' && !(needs.changes.result == 'success' && needs.changes.outputs.slow == 'skip') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Restore the archgate binary
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.archgate/bin
+          key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Download the hancrafted binary built from this commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hancrafted-binary
+          path: ${{ runner.temp }}/hancrafted-binary
+      - name: Install hancrafted
+        shell: node {0}
+        env:
+          HANCRAFTED_BINARY: '${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64'
+        run: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { env } = require('node:process');
+          const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
+          fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+          fs.chmodSync(binary, 0o755);
+          fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
+      - name: Slow test suite
+        run: hancrafted verify slow
 
   # With no build script and no build-plan step, this job passes and prints only the verify:build line.
   build:
@@ -249,10 +305,14 @@ jobs:
         run: hancrafted verify build
 
   acceptance:
-    name: acceptance
+    name: acceptance (${{ matrix.part }})
     needs: [binary, changes]
     if: ${{ !cancelled() && needs.binary.result == 'success' && !(needs.changes.result == 'success' && needs.changes.outputs.acceptance == 'skip') }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -294,12 +354,14 @@ jobs:
           fs.chmodSync(binary, 0o755);
           fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Acceptance suites
+        env:
+          CI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
         run: hancrafted verify acceptance
 
-  # Fails unless static, unit, build and acceptance all passed. A skipped job other than static counts only when the changes job said skip.
+  # Fails unless static, unit, slow, build and acceptance all passed. A skipped job other than static counts only when the changes job said skip.
   gate:
     name: gate
-    needs: [changes, static, unit, build, acceptance]
+    needs: [changes, static, unit, slow, build, acceptance]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -312,9 +374,9 @@ jobs:
           const needs = JSON.parse(env.NEEDS);
           const { changes } = needs;
           const saidSkip = (id) => changes.result === 'success' && changes.outputs[id] === 'skip';
-          const maySkip = (id) => ['unit', 'build', 'acceptance'].includes(id) && saidSkip(id);
+          const maySkip = (id) => ['unit', 'slow', 'build', 'acceptance'].includes(id) && saidSkip(id);
           const accepted = (id) => needs[id].result === 'success' || (needs[id].result === 'skipped' && maySkip(id));
-          const refused = ['static', 'unit', 'build', 'acceptance'].filter((id) => !accepted(id));
+          const refused = ['static', 'unit', 'slow', 'build', 'acceptance'].filter((id) => !accepted(id));
           for (const id of refused) console.error('::error::' + id + ': ' + needs[id].result);
           if (refused.length > 0) exit(1);
-          console.log('static, unit, build and acceptance passed, or had nothing to run on a docs-only change');
+          console.log('static, unit, slow, build and acceptance passed, or had nothing to run on a docs-only change');

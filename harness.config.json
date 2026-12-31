@@ -314,17 +314,17 @@
       "name": "browser",
       "command": "npm",
       "args": ["run", "-s", "install:browser"],
-      "plans": ["unit"],
+      "plans": ["slow"],
       "lane": "code",
-      "phase": 2
+      "phase": 1
     },
     {
       "name": "slow",
       "command": "npm",
       "args": ["run", "-s", "test:slow"],
-      "plans": ["unit"],
+      "plans": ["slow"],
       "lane": "code",
-      "phase": 3
+      "phase": 2
     },
     {
       "name": "fallow-dead-code",
