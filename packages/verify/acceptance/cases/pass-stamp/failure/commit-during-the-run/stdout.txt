@@ -1,5 +1,5 @@
-▶ verify:push c064f0e53926: runs in a temporary worktree of refs/heads/topic
-a build input changed since 62595f41933658335841654ef79dd43979a97a86: building
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
+a build input changed since {{main in full}}: building
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ docs ({{any}}s)
@@ -12,4 +12,4 @@ tsc gave up
 ✔ lint ({{any}}s)
 ✔ knip ({{any}}s)
 ✔ boundaries ({{any}}s)
-✖ verify:push c064f0e53926: FAIL in typecheck
+✖ verify:push {{topic}}: FAIL in typecheck

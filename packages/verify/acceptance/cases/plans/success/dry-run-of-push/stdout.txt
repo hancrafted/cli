@@ -1,4 +1,4 @@
-a build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: building
+a build input changed since {{main in full}}: building
 verify:push (with preflight)
   phase 1: archgate, docs, format
   phase 2: lint, typecheck, test, knip, boundaries

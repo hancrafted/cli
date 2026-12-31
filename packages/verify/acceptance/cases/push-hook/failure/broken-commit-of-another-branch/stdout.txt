@@ -1,5 +1,5 @@
-▶ verify:push ee1cc70dc581: runs in a temporary worktree of refs/heads/broken
-a build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: building
+▶ verify:push {{broken}}: runs in a temporary worktree of refs/heads/broken
+a build input changed since {{main in full}}: building
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ docs ({{any}}s)
@@ -12,4 +12,4 @@ tsc gave up
 ✔ knip ({{any}}s)
 ✔ boundaries ({{any}}s)
 ✔ lint ({{any}}s)
-✖ verify:push ee1cc70dc581: FAIL in typecheck
+✖ verify:push {{broken}}: FAIL in typecheck

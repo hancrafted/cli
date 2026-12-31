@@ -1,5 +1,5 @@
-▶ verify:push bfbcdf833ca7: runs in a temporary worktree of refs/heads/topic
-no build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: skipping the build
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
+no build input changed since {{main in full}}: skipping the build
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ format ({{any}}s)
@@ -11,10 +11,10 @@ no build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: skipping 
 ✔ boundaries ({{any}}s)
 ✔ slow ({{any}}s)
 ✔ mutation ({{any}}s)
-✔ verify:push bfbcdf833ca7: PASS
-✔ pass stamp written for bfbcdf833ca7: the pre-push hook lets this commit through without a rerun
-▶ verify:push ee1cc70dc581: runs in a temporary worktree of refs/heads/broken
-a build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: building
+✔ verify:push {{topic}}: PASS
+✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun
+▶ verify:push {{broken}}: runs in a temporary worktree of refs/heads/broken
+a build input changed since {{main in full}}: building
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ docs ({{any}}s)
@@ -27,4 +27,4 @@ tsc gave up
 ✔ lint ({{any}}s)
 ✔ boundaries ({{any}}s)
 ✔ knip ({{any}}s)
-✖ verify:push ee1cc70dc581: FAIL in typecheck
+✖ verify:push {{broken}}: FAIL in typecheck

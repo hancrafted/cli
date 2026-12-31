@@ -14,4 +14,4 @@ no merge-base with absent: building
 ✔ build ({{any}}s)
 ✔ build-tests ({{any}}s)
 ✔ verify:push: PASS
-✔ pass stamp written for 4a7ee4be1115: the pre-push hook lets this commit through without a rerun
+✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun

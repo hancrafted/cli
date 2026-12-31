@@ -1,5 +1,5 @@
-▶ verify:push b7ffc769974f: runs in a temporary worktree of refs/heads/topic
-a build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: building
+▶ verify:push {{topic}}: runs in a temporary worktree of refs/heads/topic
+a build input changed since {{main in full}}: building
 ✔ preflight: node_modules, hooks and links are healthy
 ✔ archgate ({{any}}s)
 ✔ docs ({{any}}s)
@@ -13,5 +13,5 @@ a build input changed since bfbcdf833ca793f1106bd2948aec0e7faec248ad: building
 ✔ mutation ({{any}}s)
 ✔ build ({{any}}s)
 ✔ build-tests ({{any}}s)
-✔ verify:push b7ffc769974f: PASS
-✔ pass stamp written for b7ffc769974f: the pre-push hook lets this commit through without a rerun
+✔ verify:push {{topic}}: PASS
+✔ pass stamp written for {{topic}}: the pre-push hook lets this commit through without a rerun

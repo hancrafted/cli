@@ -1,2 +1,2 @@
-[topic f6247bb] partial
- 1 file changed, 1 insertion(+), 1 deletion(-)
+[topic {{any}}] partial
+ 1 file changed, {{any}}

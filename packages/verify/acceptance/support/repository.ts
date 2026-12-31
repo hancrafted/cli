@@ -9,20 +9,16 @@ import {
 } from '../../../../tooling/acceptance/hancrafted.ts';
 import type { Tree } from '../../../../tooling/acceptance/layers.ts';
 
-export const SAME_DATE_FOR_EVERY_COMMIT: Variables = {
-  GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z',
-  GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
-};
-
 export const SYSTEM_TOOLS = '/usr/bin:/bin';
 
 const STEPS_AFTER_THE_FIRST_COMMIT = '.git/then';
 const CHECKS = '.git/checks-that-ran.txt';
 const REMOTE = '.git/remote.git';
+const SHORT_NAME_LENGTH = 12;
 const COMMIT_NAME = /\b[0-9a-f]{40}\b/g;
 
 function gitOutcome(folder: string, args: readonly string[]) {
-  const env = isolatedEnvironment({ PATH: SYSTEM_TOOLS, ...SAME_DATE_FOR_EVERY_COMMIT });
+  const env = isolatedEnvironment({ PATH: SYSTEM_TOOLS });
   return spawnSync('git', args, { cwd: folder, env, encoding: 'utf8', timeout: 110_000 });
 }
 
@@ -108,5 +104,22 @@ export function observe(project: string): Tree {
       /^(?!worktree ).*\n/gm,
       '',
     ),
+  };
+}
+
+const branchWords = (branch: string, commit: string): [string, string][] => [
+  [branch, commit.slice(0, SHORT_NAME_LENGTH)],
+  [`${branch} in full`, commit],
+];
+
+export function words(project: string): Variables {
+  if (!existsSync(join(project, '.git'))) return {};
+  const branches = gitSays(project, 'for-each-ref', '--format=%(refname:short) %(objectname)', 'refs/heads');
+  const lines = branches.split('\n').filter(Boolean);
+  return {
+    ...Object.fromEntries(
+      lines.map((line) => line.split(' ')).flatMap(([branch, commit]) => branchWords(branch, commit)),
+    ),
+    'staged files': gitSays(project, 'write-tree').slice(0, SHORT_NAME_LENGTH),
   };
 }

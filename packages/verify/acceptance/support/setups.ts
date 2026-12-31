@@ -10,10 +10,10 @@ import {
   gitIn,
   installHook,
   observe,
-  SAME_DATE_FOR_EVERY_COMMIT,
   setStepsAside,
   SYSTEM_TOOLS,
   take,
+  words,
 } from './repository.ts';
 
 type Change = (project: string) => void;
@@ -39,7 +39,6 @@ const branchTopic =
     beforeEdits(project);
     take(project, 'edit');
     last(project);
-    return SAME_DATE_FOR_EVERY_COMMIT;
   };
 
 function withPushHook(project: string): void {
@@ -50,7 +49,7 @@ function withPushHook(project: string): void {
 function verifyPushByHand(project: string, exit: number): void {
   const { status, stdout, stderr } = runHancrafted(['verify', 'push'], {
     cwd: project,
-    env: { PATH: SYSTEM_TOOLS, ...SAME_DATE_FOR_EVERY_COMMIT },
+    env: { PATH: SYSTEM_TOOLS },
   });
   if (status !== exit) throw new Error(`verify push exited ${status}: ${stdout}${stderr}`);
   forgetChecks(project);
@@ -109,7 +108,6 @@ const setups: Readonly<Record<string, Setup>> = {
     startRepository(project);
     gitIn(project, 'add', '--all');
     installHook(project, 'pre-commit');
-    return SAME_DATE_FOR_EVERY_COMMIT;
   },
   'branch topic with the pre-push hook': branchTopic(withPushHook),
   'branch topic with the pre-push hook, tag v1 on the branch broken': branchTopic((project) => {
@@ -133,4 +131,4 @@ const setups: Readonly<Record<string, Setup>> = {
   ),
 };
 
-export const support: Support = { setups, observe };
+export const support: Support = { setups, observe, words };

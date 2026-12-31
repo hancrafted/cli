@@ -59,6 +59,10 @@ Each case is a folder in `acceptance/cases/<success|failure|edge>/`, and the cor
 - `output/` holds only the files that the command creates or changes. Without it, the command must change nothing.
 - `stdout.txt` and `stderr.txt` hold the exact text. Without the file, the command must print nothing there. `{{project}}` stands for the folder of the project, and `{{any}}` for text that a case leaves open. With `lines: in any order`, the order of the printed lines does not count.
 
+A suite can define more words in `support/`, for a value that a person cannot check, such as the name of a commit. In the suite of `verify`, `{{topic}}` is the short name of the commit on the branch `topic`, and `{{main in full}}` is the full name of the one on `main`. A case that uses a word that nobody defines fails.
+
+In the suite of `verify`, `input/then/` holds what happens to the project after its first commit, such as a later commit, another branch or a staged file. The setup that `case.yaml` names applies these steps before the command. `output/observed/` shows what no file of the project shows after the command, such as the checks that ran, the last commit and what the remote received.
+
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
 The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new file, a removed `.fails` and a suite that moved as a whole to a new folder. It refuses every other change, also a new test in an existing file, so put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.

@@ -1,1 +1,1 @@
-✔ verify:push: skipped, 134450d26c6d already passed with this config and lockfile
+✔ verify:push: skipped, {{topic}} already passed with this config and lockfile
