@@ -36,7 +36,7 @@ const FIXTURE = /^(?:cases|projects)\//;
 const SHARED_PROJECT = /^projects\/[^/]+$/;
 const EXPECTED_ANSWER = /\/expected[^/]*\.json$/;
 const VERBATIM = /(\/\/[^\n]*\n|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/;
-const GAP_MARK = /(?<=\b(?:it|test)(?:\.\w+)*)\.fails\b/;
+const GAP_MARK = /(?<=(?:^|[;{}]|=>)(?:it|test)(?:\.\w+)*)\.fails(?=[.(<])/;
 
 export const isAcceptanceFile = (path: string): boolean => ACCEPTANCE_FILE.test(path);
 
@@ -46,19 +46,27 @@ const suiteOf = (path: string): string => ACCEPTANCE_FILE.exec(path)?.[1] ?? '';
 
 const withoutLayout = (code: string): string => code.replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
 
-const comparable = (text: string): string =>
-  text
-    .split(VERBATIM)
-    .map((part, index) => (index % 2 === 1 ? part : withoutLayout(part)))
-    .join('');
+const isVerbatim = (index: number): boolean => index % 2 === 1;
+
+const comparable = (text: string): string[] =>
+  text.split(VERBATIM).map((part, index) => (isVerbatim(index) ? part : withoutLayout(part)));
 
 const escaped = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
+const gapCount = (parts: readonly string[]): number =>
+  parts.reduce((sum, part, index) => sum + (isVerbatim(index) ? 0 : part.split(GAP_MARK).length - 1), 0);
+
+const keepsOrClosesGaps = (code: string, after: string): boolean =>
+  new RegExp(`^${code.split(GAP_MARK).map(escaped).join('(?:\\.fails)?')}$`).test(after);
+
 function closesOnlyGaps(base: string, head: string): boolean {
-  const parts = comparable(base).split(GAP_MARK);
+  const before = comparable(base);
   const after = comparable(head);
-  if (after.split(GAP_MARK).length >= parts.length) return false;
-  return new RegExp(`^${parts.map(escaped).join('(?:\\.fails)?')}$`).test(after);
+  if (after.length !== before.length || gapCount(after) >= gapCount(before)) return false;
+  return before.every((part, index) => {
+    const now = after[index] ?? '';
+    return isVerbatim(index) ? now === part : keepsOrClosesGaps(part, now);
+  });
 }
 
 const isConformance = (suite: string): boolean => suite.endsWith(CONFORMANCE);

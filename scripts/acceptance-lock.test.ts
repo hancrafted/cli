@@ -139,6 +139,24 @@ describe('failure cases', () => {
       expect(actual).toEqual([`${SUITE} changed`]);
     });
 
+    it.each([
+      ['single quotes', `'it.fails'`, `'it'`],
+      ['double quotes', `"test.fails"`, `"test"`],
+      ['a template', '`it.fails(1)`', '`it(1)`'],
+      ['a pattern', '/it.fails(1)/', '/it(1)/'],
+    ])('refuses an expected text in %s that loses the word .fails', (_name, expected, changed) => {
+      // ARRANGE
+      const suiteWith = (call: string, text: string) => ({
+        [SUITE]: `${call}('a', () => {\n  expect(1).toBe(${text});\n});\n`,
+      });
+      // ACT
+      const alone = refused(suiteWith('it', expected), suiteWith('it', changed));
+      const besideClosedGap = refused(suiteWith('it.fails', expected), suiteWith('it', changed));
+      // ASSERT
+      expect(alone).toEqual([`${SUITE} changed`]);
+      expect(besideClosedGap).toEqual([`${SUITE} changed`]);
+    });
+
     it('refuses a test that moved away from its expected file', () => {
       // ARRANGE
       const base = { [SUITE]: 'a', [GOLDEN]: '1' };
@@ -218,6 +236,21 @@ describe('edge cases', () => {
       // ARRANGE
       const base = `it.fails(\n  'a name',\n  () => {},\n);\n`;
       const head = `it('a name', () => {});\n`;
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it.each([
+      ['inside a block', `describe('d', () => {\n  it.fails('a', () => {});\n});\n`],
+      ['with a table of values', `it.fails.each([1])('a', () => {});\n`],
+      ['after a comment', `// ARRANGE\nit.fails('a', () => {});\n`],
+      ['inside a loop', `[1].forEach(() => it.fails('a', () => {}));\n`],
+      ['whose expected text holds the same words', `it.fails('a', () => {\n  expect(1).toBe('it.fails');\n});\n`],
+    ])('accepts a closed gap %s', (_name, base) => {
+      // ARRANGE
+      const head = base.replace('.fails', '');
       // ACT
       const actual = refused({ [SUITE]: base }, { [SUITE]: head });
       // ASSERT

@@ -17,15 +17,17 @@ Nine Acceptance suites record what users of this repository can rely on before t
 | `packages/cli/` | 24 | choice of a command, help, arguments, exit codes |
 | `packages/eval/` | 68 | offline runs with stand-ins, report, judge, export |
 | `packages/host/` | 73 | how agents and judges start and answer, isolated runs |
-| `packages/init/` | 127 | setup and update, the files of the user, the generated texts |
+| `packages/init/` | 128 | setup and update, the files of the user, the generated texts |
 | `packages/markdown/` | 92 | each subcommand, beside the 169 older conformance cases |
 | `packages/slots/` | 59 | `slot status`, `slot init`, test steps that share the pool |
-| `packages/verify/` | 141 | plans, hooks, pass stamp, kind of change |
-| `tooling/` | 193 | boundaries, documents, agent guide, gate steps, acceptance lock, release |
+| `packages/verify/` | 142 | plans, hooks, pass stamp, kind of change |
+| `tooling/` | 194 | boundaries, documents, agent guide, gate steps, acceptance lock, release |
 
 Some behaviour stays in test code, because no folder can state it: a signal during a run, two commands in a row, an open pipe, processes that race, and the real adapters of `host`.
 
 The first version of every suite was too loose, although each break of its author turned a case red. The reviewers' own breaks led to 62 findings that had to be closed. Four kinds came back in most suites: a stand-in that ignores unknown arguments and so hides a narrowed check, an action that deletes a user's file, a check that passes over nothing, and a wrong setting that is ignored in silence.
+
+A later review by another model planted more faults and found three that no case caught, and a bug in the acceptance lock ([ticket 119](https://github.com/hancrafted/cli/issues/119)). All four have a case or a test now. More faults of this kind can exist, so the unit tests stay during the refactoring.
 
 ## Bugs in today's code
 
