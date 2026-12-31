@@ -1,0 +1,20 @@
+name: TypeScript 7.1 spike
+on:
+  push:
+    branches: ['spike/tsrs-71']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix .cache/compilers --ignore-scripts --no-save --no-audit --no-fund typescript@7.1.2 tsrs@7.1.1
+      - run: uptime && nproc && python3 .github/tsrs-spike.py
