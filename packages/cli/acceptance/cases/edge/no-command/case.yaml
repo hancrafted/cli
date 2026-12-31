@@ -1,3 +1,4 @@
+# Open: decision 2 in docs/reports/acceptance-suites.md
 title: shows the help when no command is given
 run: hancrafted
 exit: 0

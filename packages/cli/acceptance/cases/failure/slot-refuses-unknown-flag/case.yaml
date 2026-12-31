@@ -1,3 +1,3 @@
-title: chooses slot and exits with its 2 for refused arguments
+title: refuses an unknown flag of slot with exit 2 and shows the usage
 run: hancrafted slot --no-such-flag
 exit: 2

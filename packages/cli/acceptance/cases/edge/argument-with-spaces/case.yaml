@@ -1,4 +1,4 @@
-title: hands over an argument with spaces, signs and capital letters unchanged
+title: hands over an argument with signs, capital letters and a space at its end unchanged
 run:
   - hancrafted
   - adr
@@ -6,5 +6,5 @@ run:
   - --pack
   - hmod
   - --pack
-  - 'Two Words & "quotes" *'
+  - 'Two Words & "quotes" * '
 exit: 2

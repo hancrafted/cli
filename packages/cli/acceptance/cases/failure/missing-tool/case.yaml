@@ -1,5 +1,5 @@
-title: exits with the 3 of a command that misses a tool on the machine
+title: exits with 3 when archgate is not installed
 run: hancrafted adr check
 exit: 3
 env:
-  PATH: '{{project}}/empty'
+  PATH: '{{project}}/no-tools-here'

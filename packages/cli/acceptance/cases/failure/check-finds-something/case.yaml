@@ -1,3 +1,3 @@
-title: exits with the 1 of a command whose check found something
+title: exits with 1 when the check of a command finds a violation
 run: hancrafted markdown check
 exit: 1

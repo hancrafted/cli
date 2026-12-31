@@ -1,1 +1,1 @@
-adr: unknown optional ADR pack "Two Words & "quotes" *" (optional packs: hmod, evl)
+adr: unknown optional ADR pack "Two Words & "quotes" * " (optional packs: hmod, evl)

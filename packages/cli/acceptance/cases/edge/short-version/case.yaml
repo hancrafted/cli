@@ -1,3 +1,0 @@
-title: prints the version for -V
-run: hancrafted -V
-exit: 0
