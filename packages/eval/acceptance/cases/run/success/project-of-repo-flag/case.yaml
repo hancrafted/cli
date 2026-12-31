@@ -1,0 +1,8 @@
+title: runs the suite of the project that --repo names and writes nothing into the current folder
+run: hancrafted eval greeter --repo ..
+exit: 0
+in: elsewhere
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects:
+    - greeter

@@ -1,0 +1,13 @@
+- case: GRT01
+  agent: claude
+  reply: come in, please
+  passed: true
+  graders:
+    - grader: file://graders/code/says-please/grade.ts
+      passed: true
+      reason: it says please
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa
+- case: GRT02
+  agent: claude
+  passed: false
+  error: no stored output for this case in the last run; run without --regrade first

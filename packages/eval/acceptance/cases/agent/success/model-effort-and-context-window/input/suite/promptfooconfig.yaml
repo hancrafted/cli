@@ -1,0 +1,19 @@
+description: greeter
+providers:
+  - id: hancrafted:provider
+    label: claude
+    config:
+      agent: claude
+      model: agent-model-1
+      effort: low
+      contextWindow: 1000000
+prompts:
+  - '{{message}}'
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+tests: file://cases/*/*.json

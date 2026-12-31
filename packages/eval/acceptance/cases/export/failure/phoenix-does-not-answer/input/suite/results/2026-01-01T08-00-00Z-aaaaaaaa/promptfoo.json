@@ -1,0 +1,7 @@
+{
+  "results": {
+    "results": [
+      {"traceId": "00000000000000000000000000000001", "prompt": {"raw": "the stored prompt"}, "response": {"output": "the stored reply"}}
+    ]
+  }
+}

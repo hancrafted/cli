@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: claude
+  reply: a confidential reply, content switches 1111
+  passed: true
+  graders:
+    - grader: file://graders/code/gives-a-reason/grade.ts
+      passed: true
+      reason: a confidential reason

@@ -1,0 +1,10 @@
+title: keeps the prompt, the reply and the reason of a grader out of the traces
+run: hancrafted eval greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects:
+    - greeter
+    - claude

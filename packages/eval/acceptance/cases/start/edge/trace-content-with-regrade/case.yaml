@@ -1,0 +1,7 @@
+title: refuses --trace-content with --regrade, because no agent runs
+run: hancrafted eval greeter --regrade --trace-content
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects:
+    - greeter

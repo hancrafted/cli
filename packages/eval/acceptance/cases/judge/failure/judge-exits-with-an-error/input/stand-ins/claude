@@ -1,0 +1,4 @@
+#!/bin/bash
+echo '{"pass": true, "score": 1, "reason": "a warm greeting"}'
+echo broken >&2
+exit 3

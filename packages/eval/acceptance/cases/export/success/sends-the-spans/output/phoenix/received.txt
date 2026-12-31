@@ -1,0 +1,6 @@
+POST http://127.0.0.1:6006/v1/traces
+greeter
+first span
+second span
+the stored prompt
+the stored reply

@@ -1,0 +1,22 @@
+description: greeter
+providers:
+  - id: hancrafted:provider
+    label: fake
+    config:
+      agent: fake
+prompts:
+  - '{{message}}'
+defaultTest:
+  options:
+    provider:
+      id: hancrafted:judge
+      config:
+        model: judge-model-1
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+tests: file://cases/*/*.json

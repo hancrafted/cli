@@ -1,0 +1,5 @@
+- span: fake
+- span: fake_cli.interaction
+- span: grader llm-rubric
+- span: grader provider agent:copilot-judge
+- span: promptfoo.test_case

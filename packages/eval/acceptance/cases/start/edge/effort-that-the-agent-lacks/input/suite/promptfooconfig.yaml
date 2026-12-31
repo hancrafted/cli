@@ -1,0 +1,17 @@
+description: greeter
+providers:
+  - id: hancrafted:provider
+    label: claude
+    config:
+      agent: claude
+      effort: enormous
+prompts:
+  - '{{message}}'
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+tests: file://cases/*/*.json

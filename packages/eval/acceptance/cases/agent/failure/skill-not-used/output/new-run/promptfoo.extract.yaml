@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: claude
+  reply: good morning
+  passed: false
+  graders:
+    - grader: skill-used
+      passed: false
+      reason: "Missing required skill(s): greeter. Actual skills: (none)"

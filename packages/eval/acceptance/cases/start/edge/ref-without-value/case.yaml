@@ -1,0 +1,7 @@
+title: refuses --ref without a value
+run: hancrafted eval greeter --ref
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects:
+    - greeter

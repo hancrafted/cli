@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "the real copilot would have started" > "$0.started"
+exit 1

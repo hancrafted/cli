@@ -1,0 +1,4 @@
+- span: fake
+- span: grader llm-rubric
+- span: grader provider agent:claude-judge
+- span: promptfoo.test_case

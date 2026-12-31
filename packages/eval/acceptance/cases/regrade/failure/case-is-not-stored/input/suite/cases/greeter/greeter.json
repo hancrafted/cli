@@ -1,0 +1,14 @@
+[
+  {
+    "description": "GRT01 · the agent is polite",
+    "vars": {"message": "good morning"},
+    "assert": [{"type": "javascript", "value": "file://graders/code/says-please/grade.ts"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the agent is polite"}
+  },
+  {
+    "description": "GRT02 · the agent is brief",
+    "vars": {"message": "good morning"},
+    "assert": [{"type": "javascript", "value": "file://graders/code/says-please/grade.ts"}],
+    "metadata": {"id": "GRT02", "suite": "greeter", "why": "the agent is brief"}
+  }
+]

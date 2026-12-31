@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: fake
+  reply: skill=first edition note=none msg=good morning
+  passed: false
+  graders:
+    - grader: llm-rubric
+      passed: false
+      reason: a run against the real claude CLI spends subscription runs; set EVALS_LIVE=1 to opt in

@@ -1,0 +1,9 @@
+title: refuses an effort that the agent does not have, and names the efforts of each agent
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: /usr/bin/false
+input:
+  projects:
+    - greeter

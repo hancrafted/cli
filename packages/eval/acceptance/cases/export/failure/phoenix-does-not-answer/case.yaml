@@ -1,0 +1,7 @@
+title: says how to start Phoenix when it does not answer
+run: hancrafted eval export greeter
+exit: 1
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects:
+    - greeter

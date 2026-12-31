@@ -1,0 +1,40 @@
+greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+[OtlpReceiver] Listening on http://127.0.0.1:{{any}}
+[EvaluatorTracing] OTLP receiver successfully started on port {{any}} for tracing
+[OtelSdk] OpenTelemetry SDK initialized successfully
+Starting evaluation eval-{{any}}
+Running 1 test cases (up to 4 at a time)...
+[OtelSdk] OpenTelemetry SDK shut down successfully
+[OtlpReceiver] Server stopped
+[EvaluatorTracing] OTLP receiver stopped successfully
+
+┌────────────────────────────────────────────────────────────┬────────────────────────────────────────────────────────────┐
+│ message                                                    │ [fake] {{message}}                                         │
+├────────────────────────────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ good morning                                               │ [PASS] skill=first edition note=none msg=good morning      │
+└────────────────────────────────────────────────────────────┴────────────────────────────────────────────────────────────┘
+✓ Eval complete (ID: eval-{{any}})
+
+» View results: promptfoo view
+» Share with your team: https://promptfoo.app
+» Feedback: https://promptfoo.dev/feedback
+
+
+Results:
+  ✓ 1 passed (100%)
+  0 failed (0%)
+  0 errors (0%)
+Duration: {{any}} (concurrency: 4)
+
+Writing output to {{project}}/evals/skills/greeter/results/{{any}}/promptfoo.json
+
+# Pass report
+
+pass@N: some of the N graded runs pass. pass^N: all N graded runs pass; it says the behaviour is reliable. A run a grader could not grade counts under Not graded, outside both.
+
+| Provider | Case | Grader | Runs passed | Not graded | pass@N | pass^N |
+| --- | --- | --- | --- | --- | --- | --- |
+| fake | GRT01 · the agent greets | (all graders) | 1/1 | 0 | pass@1 yes | pass^1 yes |
+| fake | GRT01 · the agent greets | contains | 1/1 | 0 | pass@1 yes | pass^1 yes |
+report in evals/skills/greeter/results/{{any}}/report.md
+4 spans in evals/skills/greeter/results/{{any}}/traces.json

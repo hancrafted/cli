@@ -1,0 +1,4 @@
+- span: claude
+- span: grader javascript
+  gen_ai.evaluation.explanation: a confidential reason
+- span: promptfoo.test_case

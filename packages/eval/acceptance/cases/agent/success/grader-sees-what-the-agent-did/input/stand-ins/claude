@@ -1,0 +1,10 @@
+#!/bin/bash
+git tag marker "$(git hash-object -w NOTE.md)"
+echo hello > greeting.txt
+rm NOTE.md
+echo careful >&2
+cat <<'END'
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Write","input":{"file_path":"greeting.txt"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Skill","input":{"skill":"greeter"}}]}}
+{"type":"result","is_error":false,"result":"done"}
+END

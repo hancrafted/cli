@@ -1,0 +1,10 @@
+title: fails a case whose fixture holds the skill under test, and starts no agent
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects:
+    - greeter
+    - claude

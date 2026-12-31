@@ -1,0 +1,1 @@
+no runs in {{project}}/evals/skills/greeter/results that hold promptfoo.json; run `hancrafted eval <skill>` first

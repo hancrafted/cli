@@ -1,0 +1,4 @@
+#!/bin/bash
+echo called >> "$0.calls"
+number=$(grep -c called "$0.calls")
+echo "{\"type\":\"result\",\"is_error\":false,\"result\":\"number $number\"}"

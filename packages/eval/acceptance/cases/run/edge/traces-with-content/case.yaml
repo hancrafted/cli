@@ -1,0 +1,10 @@
+title: puts what was said into the traces with --trace-content, and says so
+run: hancrafted eval greeter --trace-content
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects:
+    - greeter
+    - claude

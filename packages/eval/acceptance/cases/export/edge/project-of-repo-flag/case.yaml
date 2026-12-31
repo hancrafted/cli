@@ -1,0 +1,9 @@
+title: exports from the project that --repo names
+run: hancrafted eval export greeter --repo ..
+exit: 0
+in: elsewhere
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects:
+    - greeter
+    - stored-runs

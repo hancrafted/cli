@@ -1,0 +1,8 @@
+- case: GRT01
+  agent: claude
+  reply: good morning
+  passed: true
+  graders:
+    - grader: skill-used
+      passed: true
+      reason: "Observed required skill(s): greeter. Actual skills: greeter"

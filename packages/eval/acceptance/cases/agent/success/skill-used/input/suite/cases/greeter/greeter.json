@@ -1,0 +1,8 @@
+[
+  {
+    "description": "GRT01 · the agent greets",
+    "vars": {"message": "good morning"},
+    "assert": [{"type": "skill-used", "value": "greeter"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the agent greets"}
+  }
+]

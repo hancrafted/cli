@@ -1,0 +1,27 @@
+- case: GRT01
+  agent: claude
+  reply: come in, please
+  passed: true
+  graders:
+    - grader: file://graders/code/says-please/grade.ts
+      passed: true
+      reason: it says please
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa
+- case: GRT01
+  agent: claude
+  reply: go away
+  passed: false
+  graders:
+    - grader: file://graders/code/says-please/grade.ts
+      passed: false
+      reason: it does not say please
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa
+- case: GRT01
+  agent: claude
+  reply: what now
+  passed: false
+  graders:
+    - grader: file://graders/code/says-please/grade.ts
+      passed: false
+      reason: it does not say please
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa

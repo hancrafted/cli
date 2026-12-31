@@ -1,0 +1,7 @@
+title: installs the skill from the last commit
+run: hancrafted eval greeter
+exit: 0
+setup: the suite is evals/skills/greeter, the commit after the tag start changes the skill
+input:
+  projects:
+    - greeter

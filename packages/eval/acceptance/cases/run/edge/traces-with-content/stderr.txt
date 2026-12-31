@@ -1,0 +1,1 @@
+trace content is on: this run's traces will contain prompt, response and tool content

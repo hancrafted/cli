@@ -1,0 +1,7 @@
+title: sends each span to Phoenix on this machine, with the prompt and the reply, under the name of the suite
+run: hancrafted eval export greeter
+exit: 0
+setup: the suite is evals/skills/greeter, Phoenix runs
+input:
+  projects:
+    - greeter

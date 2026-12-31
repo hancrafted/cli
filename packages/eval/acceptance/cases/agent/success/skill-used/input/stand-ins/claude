@@ -1,0 +1,5 @@
+#!/bin/bash
+cat <<'END'
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"greeter"}}]}}
+{"type":"result","is_error":false,"result":"good morning"}
+END

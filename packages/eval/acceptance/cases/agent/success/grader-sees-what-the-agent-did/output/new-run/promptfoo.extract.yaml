@@ -1,0 +1,45 @@
+- case: GRT01
+  agent: claude
+  reply: done
+  passed: true
+  graders:
+    - grader: file://graders/code/shows-what-it-gets/grade.ts
+      passed: true
+      reason: |-
+        {
+          "toolCalls": [
+            {
+              "name": "Write",
+              "input": {
+                "file_path": "greeting.txt"
+              }
+            },
+            {
+              "name": "Skill",
+              "input": {
+                "skill": "greeter"
+              }
+            }
+          ],
+          "skillCalls": [
+            {
+              "name": "greeter",
+              "input": {
+                "skill": "greeter"
+              }
+            }
+          ],
+          "toolCallsObserved": true,
+          "files": {
+            "greeting.txt": "hello\n"
+          },
+          "removedFiles": [
+            "NOTE.md"
+          ],
+          "changedRefs": [
+            "refs/tags/marker"
+          ],
+          "exitCode": 0,
+          "stderr": "careful\n",
+          "timedOut": false
+        }

@@ -1,0 +1,8 @@
+title: names a run that is not stored
+run: hancrafted eval export greeter ffffffff
+exit: 1
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects:
+    - greeter
+    - stored-runs

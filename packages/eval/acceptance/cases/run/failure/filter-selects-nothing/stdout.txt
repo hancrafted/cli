@@ -1,0 +1,7 @@
+greeter at HEAD ({{any}}), results in evals/skills/greeter/results/{{any}}
+
+# Pass report
+
+no results in this run.
+report in evals/skills/greeter/results/{{any}}/report.md
+0 spans in evals/skills/greeter/results/{{any}}/traces.json

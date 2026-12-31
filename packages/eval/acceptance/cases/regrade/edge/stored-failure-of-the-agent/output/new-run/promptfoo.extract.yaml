@@ -1,0 +1,6 @@
+- case: GRT01
+  agent: claude
+  reply: come in, please
+  passed: false
+  error: "run failed: exit 1"
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa

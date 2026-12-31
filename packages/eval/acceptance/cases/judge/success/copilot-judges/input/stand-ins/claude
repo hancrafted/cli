@@ -1,0 +1,6 @@
+#!/bin/bash
+asked="$0.asked"
+case "$*" in *'The reply is friendly'*) echo 'got the rubric' >> "$asked" ;; esac
+case "$*" in *'msg=good morning'*) echo 'got the reply' >> "$asked" ;; esac
+case "$*" in *'--model judge-model-1'*) echo 'runs as judge-model-1' >> "$asked" ;; esac
+echo '{"pass": false, "score": 0, "reason": "Claude rejects"}'
