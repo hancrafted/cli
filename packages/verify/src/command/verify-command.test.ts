@@ -97,7 +97,9 @@ describe('success cases', () => {
       // ASSERT
       for (const { code, out, err, ran } of actual) {
         expect(code).toBe(0);
-        expect(out).toContain('usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]');
+        expect(out).toContain(
+          'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|acceptance|mutation]',
+        );
         expect(err).toBe('');
         expect(ran).toEqual([]);
       }
@@ -160,7 +162,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(code).toBe(2);
       expect(err.join('')).toContain(
-        'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]',
+        'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|acceptance|mutation]',
       );
     });
 

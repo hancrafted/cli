@@ -167,6 +167,7 @@ export const PLANS: Readonly<Record<PlanName, PlanSpec>> = {
   unit: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [[vitest('fast', [])]] }) },
   nightly: { ...CI, changes: 'none', phases: () => ({ phases: NIGHTLY_PHASES() }) },
   build: { ...CI, changes: 'sinceBase', phases: (config) => ({ phases: ciBuildPhases(config.buildScript) }) },
+  acceptance: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [] }) },
 };
 
 export const NO_CHANGES: Changes = { kind: 'none' };
