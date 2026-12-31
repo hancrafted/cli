@@ -45,7 +45,7 @@ The source of a skill of this repository is `skills/<name>/`, and the principles
 
 `harness.config.json` holds the values that the ADR rules read: the source globs, the package glob, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (HCODE-006). The audit log `.audit/hancrafted-monorepo.tsv` records why. `.fallowrc.json` is generated from the zones. List a narrower zone before a broader one, since fallow takes the first zone that matches.
 
-CI runs the whole slow lane on every pull request that changes code, in a job of its own through the plan `slow`. The jobs `unit` and `acceptance` run in two parts each, and every part takes its share of the test files from `CI_SHARD`. To change the number of parts, change only the list `part` in `ci.yml`. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
+CI runs the whole slow lane on every pull request that changes code, in a job of its own through the plan `slow`. The jobs `unit` and `acceptance` run in several parts, and every part takes its share of the test files from `CI_SHARD`. To change the number of parts, change only the list `part` in `ci.yml`. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
 
 ## Acceptance suites
 

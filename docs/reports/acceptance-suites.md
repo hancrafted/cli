@@ -17,7 +17,7 @@ Nine Acceptance suites record what users of this repository can rely on before t
 | `packages/cli/` | 24 | choice of a command, help, arguments, exit codes |
 | `packages/eval/` | 68 | offline runs with stand-ins, report, judge, export |
 | `packages/host/` | 73 | how agents and judges start and answer, isolated runs |
-| `packages/init/` | 128 | setup and update, the files of the user, the generated texts |
+| `packages/init/` | 129 | setup and update, the files of the user, the generated texts |
 | `packages/markdown/` | 92 | each subcommand, beside the 169 older conformance cases |
 | `packages/slots/` | 59 | `slot status`, `slot init`, test steps that share the pool |
 | `packages/verify/` | 143 | plans, hooks, pass stamp, kind of change |
