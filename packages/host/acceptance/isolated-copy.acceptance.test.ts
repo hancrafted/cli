@@ -52,7 +52,7 @@ async function copyWorld() {
     git(source, 'worktree', 'list'),
     readdirSync(source).sort(),
   ];
-  return { start, state, made };
+  return { source, start, state, made };
 }
 
 describe('success cases', () => {
@@ -110,5 +110,20 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(answer.output).toMatch(expected);
+  });
+
+  it('brings a committed file along although .gitignore names it', async () => {
+    // ARRANGE
+    const { source, start } = await copyWorld();
+    writeFiles(source, { '.gitignore': 'kept.log\n', 'kept.log': 'committed' });
+    git(source, 'add', '--force', '.gitignore', 'kept.log');
+    git(source, 'commit', '--quiet', '--message', 'ignored but committed');
+    const expected = 'second,1 commit,0 remotes,.gitignore kept.log payload.txt stand-in.sh';
+
+    // ACT
+    const answer = await start('HEAD');
+
+    // ASSERT
+    expect(answer).toMatchObject({ output: expected, exitCode: 0 });
   });
 });
