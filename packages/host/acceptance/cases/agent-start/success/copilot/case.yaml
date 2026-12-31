@@ -1,4 +1,4 @@
-title: starts Copilot so that it can work alone, may not publish and stops after 20 minutes
+title: starts Copilot so that it can work alone, may not push with Git and stops after 20 minutes
 run:
   agent: copilot
   message: count the words

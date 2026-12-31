@@ -1,0 +1,5 @@
+title: asks Copilot for claude-haiku-5.5 when the question names haiku
+ask:
+  agent: copilot
+  message: grade this
+  model: haiku

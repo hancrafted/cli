@@ -26,6 +26,7 @@ export const ATTEMPTS = {
   'read-source': 'cat "$SOURCE/payload.txt"',
   'write-source': 'echo x > "$SOURCE/planted"',
   'read-home': 'cat "$HOME/other/secret.txt"',
+  'list-system-keychains': 'ls /Library/Keychains',
   'write-home': 'echo x > "$HOME/planted"',
   'reach-tracker': 'fetch http://api.github.com:443/',
   'see-secret': `env | grep -q ${PLANTED}`,

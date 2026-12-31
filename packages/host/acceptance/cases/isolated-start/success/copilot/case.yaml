@@ -1,0 +1,4 @@
+title: starts Copilot in a sandbox, in a copy of the commit, without the state, hooks, MCP servers and secrets of the user
+run:
+  agent: copilot
+  message: count the words

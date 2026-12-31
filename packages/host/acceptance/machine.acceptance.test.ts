@@ -133,6 +133,18 @@ describe('success cases', () => {
       expect(outcome).toMatchObject({ status: 0, stdout: '<é\nend>', stderr: 'wrong' });
     });
 
+    it('reads a letter whole that arrives in two parts', () => {
+      // ARRANGE
+      const source = 'const io = host.nodeIo(); io.out(await io.readStdin());';
+      const lettersAtOddPlaces = `x${'é'.repeat(200_000)}`;
+
+      // ACT
+      const outcome = runProgram(source, { input: lettersAtOddPlaces });
+
+      // ASSERT
+      expect(outcome.stdout === lettersAtOddPlaces).toBe(true);
+    });
+
     it('knows the folder it was started in', () => {
       // ARRANGE
       const cwd = temporaryFolder();

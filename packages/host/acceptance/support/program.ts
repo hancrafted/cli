@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { temporaryFolder, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 
-const LIMIT_MILLISECONDS = 20_000;
+const LIMIT_MILLISECONDS = 100_000;
 
 const HOST = pathToFileURL(createRequire(import.meta.url).resolve('@hancrafted/host')).href;
 

@@ -1,0 +1,1 @@
+error: 'cannot run codex isolated: its own command sandbox cannot start inside ours (docs/decision-records/0003-which-agents-run-isolated.md)'

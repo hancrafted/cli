@@ -1,0 +1,90 @@
+# isolated-agents.acceptance.test.ts tries the rules of the sandbox with a real one, so they are left out here.
+command: /usr/bin/sandbox-exec
+arguments:
+  - -p
+  - (the rules of the sandbox)
+  - claude
+  - -p
+  - count the words
+  - --output-format
+  - stream-json
+  - --verbose
+  - --session-id
+  - '00000001-0000-4000-8000-000000000000'
+  - --permission-mode
+  - acceptEdits
+  - --allowedTools
+  - "Read,Write,Edit,Glob,Grep,Agent,Task,Skill,\
+    Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),\
+    Bash(git rev-parse:*),Bash(git check-ignore:*),Bash(git ls-files:*),Bash(git mv:*),\
+    Bash(ls:*),Bash(mkdir:*),Bash(date:*),Bash(test:*),\
+    Bash(bash:*)"
+  - --disallowedTools
+  - "Bash(git push:*),Bash(git config:*),Bash(git remote:*),\
+    Bash(git -C:*),Bash(git --git-dir:*),Bash(git --work-tree:*),\
+    CronCreate,RemoteTrigger,WebSearch"
+  - --setting-sources
+  - project,local
+  - --model
+  - a-model
+  - --effort
+  - low
+  - --autocompact
+  - '1000000'
+  - --no-session-persistence
+  - --strict-mcp-config # loads no MCP server
+  - --no-chrome
+  - --settings
+  - '{"disableRemoteControl":true,"disableClaudeAiConnectors":true,"autoMemoryEnabled":false,"enableArtifact":false}'
+folder: a temporary folder, removed afterwards
+files in the folder:
+  .git/info/exclude: ".iso-tmp/\n" # Git does not see the temporary files of the agent
+time limit in seconds: 1
+environment beyond the shell:
+  PATH: /usr/bin:/bin
+  CLAUDE_CODE_OAUTH_TOKEN: made-up-token # from the keychain, not from the shell
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1'
+  CLAUDE_CODE_DISABLE_CRON: '1'
+  CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1'
+  CLAUDE_CODE_SKIP_PROMPT_HISTORY: '1'
+  ENABLE_CLAUDEAI_MCP_SERVERS: 'false'
+  # The only way to the network is the proxy of the run. Its port is a free one.
+  HTTP_PROXY: http://127.0.0.1:{{any}}
+  HTTPS_PROXY: http://127.0.0.1:{{any}}
+  ALL_PROXY: http://127.0.0.1:{{any}}
+  http_proxy: http://127.0.0.1:{{any}}
+  https_proxy: http://127.0.0.1:{{any}}
+  all_proxy: http://127.0.0.1:{{any}}
+  NO_PROXY: localhost,127.0.0.1
+  no_proxy: localhost,127.0.0.1
+  TMPDIR: /tmp/iso-1/copy/.iso-tmp
+  TMP: /tmp/iso-1/copy/.iso-tmp
+  TEMP: /tmp/iso-1/copy/.iso-tmp
+  CLAUDE_CODE_TMPDIR: /tmp/iso-1/copy/.iso-tmp
+  GIT_CONFIG_GLOBAL: /dev/null
+  GIT_CONFIG_NOSYSTEM: '1'
+  GIT_TERMINAL_PROMPT: '0'
+  DO_NOT_TRACK: '1'
+  DISABLE_TELEMETRY: '1'
+  DISABLE_ERROR_REPORTING: '1'
+  DISABLE_AUTOUPDATER: '1'
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+  COPILOT_AUTO_UPDATE: 'false'
+  ADDED: 'yes'
+missing from the shell:
+  - ANTHROPIC_API_KEY
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - CODEX_API_KEY
+  - COPILOT_GITHUB_TOKEN
+  - EDITOR
+  - GEMINI_API_KEY
+  - GH_TOKEN
+  - GITHUB_TOKEN
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - NPM_TOKEN
+  - OPENAI_API_KEY
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

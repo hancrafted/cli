@@ -1,0 +1,5 @@
+title: asks Copilot for claude-opus-5.5 when the question names opus
+ask:
+  agent: copilot
+  message: grade this
+  model: opus

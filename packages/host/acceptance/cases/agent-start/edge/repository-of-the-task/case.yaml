@@ -1,4 +1,5 @@
 title: leaves out a Git variable also when the task names it
+# expected.yaml lists GIT_DIR under "missing from the shell": the agent gets neither the value of the task nor that of the shell.
 run:
   agent: claude
   message: count the words

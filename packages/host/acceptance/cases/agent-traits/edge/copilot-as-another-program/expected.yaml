@@ -1,2 +1,5 @@
+efforts: [none, minimal, low, medium, high, xhigh, max]
+contextWindows: [1000000]
+files: {}
 skillFolder: .github/skills
 toolCallsObserved: true

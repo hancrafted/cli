@@ -1,3 +1,6 @@
+efforts: [low, medium, high, xhigh, max]
+contextWindows: [1000000]
+files: {}
 skillFolder: .claude/skills
 toolCallsObserved: true
 refusal: a run against the real claude CLI spends subscription runs; opt in first

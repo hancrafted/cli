@@ -1,2 +1,5 @@
+efforts: [none, low, medium, high, xhigh, max]
+contextWindows: [872000]
+files: {}
 skillFolder: .agents/skills
 toolCallsObserved: true

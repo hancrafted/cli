@@ -1,0 +1,4 @@
+title: refuses to run Codex isolated and says why
+run:
+  agent: codex
+  message: count the words

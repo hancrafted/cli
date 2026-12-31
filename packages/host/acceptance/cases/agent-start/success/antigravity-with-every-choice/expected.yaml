@@ -21,3 +21,11 @@ time limit in seconds: 1
 environment beyond the shell:
   PATH: /usr/bin:/bin
   ADDED: 'yes'
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

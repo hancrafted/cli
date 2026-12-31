@@ -1,0 +1,10 @@
+title: hands an isolated Claude each choice and variable of the task
+run:
+  agent: claude
+  message: count the words
+  model: a-model
+  effort: low
+  contextWindow: 1000000
+  timeoutMilliseconds: 1000
+  environment:
+    ADDED: 'yes'

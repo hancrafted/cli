@@ -1,14 +1,14 @@
 command: codex
 arguments:
-  - --ask-for-approval
+  - --ask-for-approval # nobody is there to answer a question
   - never
   - exec
   - --json
-  - --ephemeral
+  - --ephemeral # saves no session
   - --ignore-user-config
   - --ignore-rules
   - --sandbox
-  - workspace-write
+  - workspace-write # writes only in the folder and has no network, so git push fails too
   - --web-search
   - disabled
   - --disable
@@ -25,3 +25,11 @@ files in the folder: {}
 time limit in seconds: 1200
 environment beyond the shell:
   PATH: /usr/bin:/bin
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_ENDPOINT
+  - OTEL_EXPORTER_OTLP_HEADERS
+  - TRACEPARENT

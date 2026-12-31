@@ -36,3 +36,9 @@ environment beyond the shell:
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
   OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:4318
   OTEL_RESOURCE_ATTRIBUTES: eval.run_id=run-7
+missing from the shell:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENABLE_TELEMETRY
+  - GIT_AUTHOR_NAME
+  - GIT_DIR
+  - OTEL_EXPORTER_OTLP_HEADERS
