@@ -1,0 +1,8 @@
+# Ticket 9, force-kept-part. Today the part stays kept, so every later change to it is kept back.
+title: records a kept file that already matches as managed when --force names it, and writes no other file
+run: hancrafted update --force=.github/workflows/ci.yml
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then ci.yml kept with --keep and still equal to the shipped text
+output:
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt

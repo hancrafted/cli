@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "packages/shop/README.md",
+  "config": "packages/shop/hancrafted.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "packages/shop/README.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "page",
+          "intent": "The rule page."
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "title",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

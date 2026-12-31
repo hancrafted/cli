@@ -1,0 +1,5 @@
+# Today the help says that a run with --keep "runs no command", and then npm install runs.
+title: names npm install among the commands that still run with --keep
+run: hancrafted init --help
+exit: 0
+setup: no commit

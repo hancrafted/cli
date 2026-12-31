@@ -1,0 +1,3 @@
+delete file:.github/workflows/nightly.yml
+record .hancrafted/manifest.json
+update: 2 change(s), 0 effect(s), 0 conflict(s)

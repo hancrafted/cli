@@ -1,0 +1,16 @@
+{
+  "command": "index",
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "written": [
+      "llms.txt"
+    ],
+    "unchanged": [],
+    "refused": []
+  }
+}

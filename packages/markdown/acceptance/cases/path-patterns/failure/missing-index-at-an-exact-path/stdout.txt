@@ -1,0 +1,26 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 1,
+      "invalidIndexes": 1
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/api/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

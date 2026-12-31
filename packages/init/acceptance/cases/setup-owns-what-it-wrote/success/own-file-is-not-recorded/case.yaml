@@ -1,0 +1,11 @@
+# Today the manifest records tsconfig.json with the digest of the shipped text, although init skipped it.
+# A present file with other text gets no record, as ARCH-006 update-manifest says.
+title: does not record a file of the project that it left alone as written
+run: hancrafted init --integrations=oxfmt
+exit: 0
+setup: committed
+output:
+  projects:
+  - oxfmt
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

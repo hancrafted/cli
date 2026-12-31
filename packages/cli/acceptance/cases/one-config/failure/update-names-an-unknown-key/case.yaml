@@ -1,0 +1,3 @@
+title: refuses a config with an unknown key and names file, line and key
+run: hancrafted update --check
+exit: 2

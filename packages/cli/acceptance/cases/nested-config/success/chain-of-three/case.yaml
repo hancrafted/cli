@@ -1,0 +1,3 @@
+title: a config extends a config that extends the root
+run: hancrafted markdown query packages/shop/docs/api/pay.md
+exit: 0

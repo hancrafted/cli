@@ -1,0 +1,9 @@
+nested:
+  excludeFolders: ['skills/*/fixtures/']
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        fileNames: [README.md]
+        fields: { title: { presence: required } }

@@ -1,0 +1,2 @@
+verify:quick
+  phase 1: lint, format, typecheck, test

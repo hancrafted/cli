@@ -1,0 +1,3 @@
+title: leaves a marker block alone that the config does not name
+run: hancrafted markdown index
+exit: 0

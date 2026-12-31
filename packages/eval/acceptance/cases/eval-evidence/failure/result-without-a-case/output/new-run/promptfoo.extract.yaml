@@ -1,0 +1,3 @@
+- agent: fake
+  reply: hello
+  passed: true

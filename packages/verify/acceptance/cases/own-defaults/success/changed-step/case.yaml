@@ -1,0 +1,9 @@
+# The command, the lane and the plans of the step stay as shipped.
+title: changes one shipped step by its id and keeps the values that the config leaves out
+run: hancrafted verify static
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

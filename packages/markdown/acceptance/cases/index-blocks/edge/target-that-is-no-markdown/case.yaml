@@ -1,0 +1,3 @@
+title: writes a list into a file that is no markdown
+run: hancrafted markdown index
+exit: 0

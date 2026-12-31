@@ -1,0 +1,9 @@
+title: lets slot init choose an own profile and keeps its definition
+run: hancrafted slot init --profile=night
+exit: 0
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'

@@ -1,0 +1,3 @@
+title: says what --base really judges
+run: hancrafted adr --help
+exit: 0

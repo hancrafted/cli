@@ -1,0 +1,3 @@
+title: matches a folder and every folder below it with **
+run: hancrafted markdown query --batch docs/a.md docs/api/v1/a.md other/docs/a.md
+exit: 0

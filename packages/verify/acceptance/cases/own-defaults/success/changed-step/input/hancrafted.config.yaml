@@ -1,0 +1,6 @@
+project:
+  baseBranch: main
+verify:
+  steps:
+    typecheck:
+      args: [--noEmit, --strict]

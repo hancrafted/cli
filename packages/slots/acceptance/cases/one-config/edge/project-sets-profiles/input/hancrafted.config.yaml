@@ -1,0 +1,5 @@
+slots:
+  enabled: true
+  profiles:
+    night:
+      cpuPercent: 100

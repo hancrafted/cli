@@ -1,0 +1,5 @@
+run: the run of this folder
+traces:
+  - case: GRT01
+    agent: fake
+    spans: []

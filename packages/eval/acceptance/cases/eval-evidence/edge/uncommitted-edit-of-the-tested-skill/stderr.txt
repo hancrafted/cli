@@ -1,0 +1,2 @@
+warning: skills/farewell {{any}}skills/farewell/SKILL.md
+eval grades the committed HEAD, not them; commit them or pass --ref <commit>

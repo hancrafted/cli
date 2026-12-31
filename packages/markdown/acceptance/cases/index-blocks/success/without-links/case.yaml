@@ -1,0 +1,3 @@
+title: lists the title without a link when the block says so
+run: hancrafted markdown index
+exit: 0

@@ -1,0 +1,17 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "docs",
+  "config": "rules/strict.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}

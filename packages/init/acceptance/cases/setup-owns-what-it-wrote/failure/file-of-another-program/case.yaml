@@ -1,0 +1,9 @@
+# Only npm writes package-lock.json and node_modules/, so notes.txt cannot come from the setup.
+# Today init deletes it and does not say so.
+title: leaves a file that another program created alone when the setup fails, and names it
+run: hancrafted init --integrations=oxfmt
+exit: 3
+setup: committed, and another program writes the file ANOTHER_PROGRAM_WRITES while npm runs
+env:
+  ANOTHER_PROGRAM_WRITES: notes.txt
+  STAND_IN_FAILS: npm

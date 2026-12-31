@@ -1,0 +1,3 @@
+title: a project makes a call without a command fail
+run: hancrafted
+exit: 2

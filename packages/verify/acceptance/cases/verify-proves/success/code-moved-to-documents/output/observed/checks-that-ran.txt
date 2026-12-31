@@ -1,0 +1,5 @@
+archgate check, ADRs of changed files: docs/sum.md
+docs-check
+fast tests of changed files: docs/sum.md
+lint-staged
+tsc --noEmit

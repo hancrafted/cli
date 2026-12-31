@@ -1,0 +1,13 @@
+# The case locks the file itself and opens it again, because the comparison of the files must read it.
+# The rule names a type, so the command must read the file.
+title: ends with 3 when audit cannot read a governed file
+run:
+  - sh
+  - -c
+  - |
+    chmod 000 docs/locked.md
+    {{hancrafted}} markdown audit
+    code=$?
+    chmod 644 docs/locked.md
+    exit $code
+exit: 3

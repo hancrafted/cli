@@ -1,0 +1,11 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: ['packages/*/docs/']
+        intent: Every document is listed
+  indexes:
+    blocks:
+      domains:
+        target: AGENTS.md
+        sources: { folders: ['packages/*/docs/'], fileNames: [index.md] }

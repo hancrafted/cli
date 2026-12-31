@@ -1,0 +1,17 @@
+{
+  "command": "index",
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "written": [
+      "docs/index.md",
+      "docs/api/index.md"
+    ],
+    "unchanged": [],
+    "refused": []
+  }
+}

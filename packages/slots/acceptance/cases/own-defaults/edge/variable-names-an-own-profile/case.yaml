@@ -1,0 +1,10 @@
+title: finds an own profile that HANCRAFTED_SLOT_PROFILE names
+run: hancrafted slot
+exit: 0
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_SLOT_PROFILE: quiet

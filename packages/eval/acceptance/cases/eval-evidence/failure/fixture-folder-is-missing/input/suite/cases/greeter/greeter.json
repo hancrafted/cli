@@ -1,0 +1,8 @@
+[
+  {
+    "description": "GRT01 · the agent greets",
+    "vars": {"message": "good morning", "fixture": "note-present"},
+    "assert": [{"type": "not-contains", "value": "good night"}],
+    "metadata": {"id": "GRT01", "suite": "greeter", "why": "the agent greets"}
+  }
+]

@@ -1,0 +1,3 @@
+title: with extends a file that no own rule selects gets the inherited rule
+run: hancrafted markdown query packages/shop/README.md
+exit: 0

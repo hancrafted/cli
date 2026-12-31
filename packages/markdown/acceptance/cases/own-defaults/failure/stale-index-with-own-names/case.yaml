@@ -1,0 +1,3 @@
+title: reports an index that lists other fields than the config names
+run: hancrafted markdown check
+exit: 1

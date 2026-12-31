@@ -1,0 +1,4 @@
+title: ends with 1 under --check when changes are due beside a kept file
+run: hancrafted init --integrations=oxfmt --keep=.oxfmtrc.json --check
+exit: 1
+setup: committed

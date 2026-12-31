@@ -1,0 +1,3 @@
+title: a config named on the command line is used alone, so nested configs are ignored
+run: hancrafted markdown query docs/a.md --config strict.yaml
+exit: 0

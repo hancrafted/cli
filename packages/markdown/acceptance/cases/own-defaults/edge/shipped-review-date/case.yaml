@@ -1,0 +1,3 @@
+title: does not read stale_after once the config names another field
+run: 'hancrafted markdown assess docs/plan.md --now 2000-01-02T00:00:00Z'
+exit: 0

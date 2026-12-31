@@ -1,0 +1,5 @@
+slot pool: 0 of {{any}} cpu slots held
+holding: nothing
+waiting: nobody
+slot profile: shared: {{any}}
+slot settings: {{any}}

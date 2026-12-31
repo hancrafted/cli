@@ -1,0 +1,7 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: other
+        intent: The rule other.
+        fileNames: [a.md]
+        fields: { owner: { presence: required } }

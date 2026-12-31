@@ -1,0 +1,7 @@
+{
+  "results": {
+    "results": [
+      {"provider": {"id": "agent:copilot", "label": "copilot"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent is friendly", "metadata": {"id": "GRT01"}}, "response": {"output": "good morning", "metadata": {}}, "success": true}
+    ]
+  }
+}

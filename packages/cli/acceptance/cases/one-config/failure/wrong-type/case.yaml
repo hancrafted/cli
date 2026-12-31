@@ -1,0 +1,3 @@
+title: refuses a value of the wrong type and names the key
+run: hancrafted adr sync
+exit: 2

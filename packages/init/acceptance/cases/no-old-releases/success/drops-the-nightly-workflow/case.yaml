@@ -1,0 +1,10 @@
+# Today the command takes this config for one of an old release and puts nightly back into it.
+title: deletes the nightly workflow when the config drops nightly and keeps github-ci
+run: hancrafted update
+exit: 0
+setup: github-ci and nightly set up, then nightly taken out of harness.config.json
+output:
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt
+  removes:
+  - .github/workflows/nightly.yml

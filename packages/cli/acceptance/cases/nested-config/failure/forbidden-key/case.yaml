@@ -1,0 +1,3 @@
+title: refuses a nested config that sets a key which the root did not allow
+run: hancrafted adr packs list
+exit: 2

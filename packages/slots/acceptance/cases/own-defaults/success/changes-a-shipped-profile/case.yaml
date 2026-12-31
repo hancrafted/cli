@@ -1,0 +1,10 @@
+# Half of 16 cores are 8 slots. The keys that the user leaves out keep the shipped values, such as the slots for a push.
+title: lets the user change one number of a shipped profile
+run: hancrafted slot
+exit: 0
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'

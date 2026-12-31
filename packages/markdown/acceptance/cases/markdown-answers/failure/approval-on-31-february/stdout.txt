@@ -1,0 +1,38 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "docs/plan.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "notes",
+            "ruleIntent": "Every note says what it is",
+            "violations": [
+              {
+                "field": "verified[0].at",
+                "value": "2026-02-31T10:00:00Z",
+                "violation": "FRONTMATTER__FORMAT_MISMATCH",
+                "requirement": {
+                  "format": "datetime"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

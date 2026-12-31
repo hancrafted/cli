@@ -1,0 +1,4 @@
+slots:
+  profiles:
+    quiet:
+      cpuPercent: 50

@@ -1,0 +1,47 @@
+{
+  "command": "query",
+  "batch": true,
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "paths": [
+    "packages/cart/docs/a.md",
+    "packages/cart/docs/deep/a.md",
+    "packages/cart/api/docs/a.md"
+  ],
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "results": [
+      {
+        "governance": "governed",
+        "path": "packages/cart/docs/a.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rule": {
+              "ruleId": "notes",
+              "intent": "Every note says what it is"
+            },
+            "requirements": {
+              "fields": [
+                {
+                  "field": "type",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "governance": "invisible",
+        "path": "packages/cart/docs/deep/a.md"
+      },
+      {
+        "governance": "invisible",
+        "path": "packages/cart/api/docs/a.md"
+      }
+    ]
+  }
+}

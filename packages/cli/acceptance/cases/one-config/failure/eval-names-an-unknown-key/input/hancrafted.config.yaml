@@ -1,0 +1,4 @@
+project:
+  baseBranch: main
+verfy:
+  testBudgetMilliseconds: 3000

@@ -1,0 +1,8 @@
+# The config chooses no integration. Today every check is skipped and the push goes through.
+title: refuses a push of TypeScript when tsc is missing, and names the type check
+run: [git, push, origin, topic]
+exit: 1
+setup: branch topic with a pre-push hook that writes its output to a file
+input:
+  projects: [project]
+  removes: [node_modules/.bin, vitest.slow.config.ts, vitest.build.config.ts]

@@ -1,0 +1,3 @@
+#!/bin/bash
+echo asked >> "$0.asked"
+echo '{"pass": true, "score": 1, "reason": "friendly"}'

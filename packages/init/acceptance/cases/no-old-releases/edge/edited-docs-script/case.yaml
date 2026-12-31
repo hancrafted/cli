@@ -1,0 +1,5 @@
+# Today the command takes this edit for the text of an old release and replaces it.
+title: refuses an edited script also when the edit is what an old release once added
+run: hancrafted update
+exit: 1
+setup: markdown-harness set up, then the check of the learnings added to the script check:docs

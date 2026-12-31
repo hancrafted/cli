@@ -1,0 +1,45 @@
+usage: hancrafted init [--yes] [--dry-run | --check] [--integrations=<id>[,<id>...]] [--keep=<path>[,<path>...]] | init render <out-dir> [--packs <pack>[,<pack>...]]
+
+init --yes installs every integration below with no questions, into the project at the current folder:
+  archgate — deterministic ADR governance
+  oxlint — type-aware linting
+  oxfmt — formatting with import sorting
+  vitest — testing
+  knip — unused files, deps & exports
+  fallow — dependency graph & module boundaries
+  mutation — mutation testing (advisory at pre-push, hard gate nightly)
+  markdown-harness — frontmatter governance for agent-maintained docs
+  agent docs — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels
+  verify — local CI plans (quick, commit, all, push) run by the hancrafted binary
+  claude settings — archgate agent and plugin, unattended allowlist, .env read deny
+  husky — git hooks + commit verification
+  skills — curated agent skills pinned by commit, drive set up for worktrees
+  github-ci — gate workflow: static, unit and build on every pull request (GitHub Actions)
+  nightly — slow lane, test budget and mutation gate on a schedule, an issue on failure (GitHub Actions)
+  trivy — security workflow: dependency, config and secret scan on pull requests and weekly (GitHub Actions)
+  dependabot — weekly pull requests that bump the GitHub Actions pins
+  eval — promptfoo skill evals, the grader kit and an example suite
+  eval-manual — live skill evals, started by hand from the Actions tab, never on push (GitHub Actions)
+
+ADR packs
+  init --yes installs the core ADR pack only and writes "adrPacks": [] to harness.config.json.
+  An optional pack (hmod or evl) is chosen afterwards with hancrafted adr sync --pack <id>. That records it under "adrPacks" in
+  harness.config.json, and every later hancrafted adr sync keeps the packs that list names.
+  hancrafted adr packs list shows every pack and its ADRs.
+
+--dry-run prints the plan and writes nothing. init render <out-dir> renders the harness into a folder.
+
+On a project that already has files, init judges the plan with the rules update uses (a base of nothing: every differing file is a
+conflict). Each conflict prints with its diff, nothing is written, and the exit code is 1.
+  --check {{any}}exits 1{{any}}change{{any}}
+  --integrations=<ids>  installs only these integrations, with no prompt (the sub-options take their defaults)
+  --keep={{any}}
+{{any}}
+{{any}}
+With husky, a core.hooksPath this repository sets to a folder other than .husky/_ in the folder init runs in is a conflict;
+one from the global or system git config gets a note. In a folder below the repository root, husky runs from the root
+(prepare is "cd .. && husky <folder>/.husky"), and a root that already runs husky is a conflict. With skills, a
+core.commentChar or core.commentString this repository sets is a conflict when git reads it last and its value starts
+with #. A .hancrafted/manifest.json stops init: run
+hancrafted update.
+

@@ -1,0 +1,3 @@
+title: takes the first title field of the list that a file has
+run: hancrafted markdown index
+exit: 0

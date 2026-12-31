@@ -1,0 +1,8 @@
+extends: ../../hancrafted.config.yaml
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: api-page
+        intent: The rule api-page.
+        folders: [./]
+        fields: { endpoint: { presence: required } }

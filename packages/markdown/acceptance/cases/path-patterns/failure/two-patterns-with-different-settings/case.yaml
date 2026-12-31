@@ -1,0 +1,11 @@
+# Nobody decided whether the names stand in the JSON answer or on stderr, so the case looks for them in both.
+title: refuses two patterns with different settings for one folder and names both
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown index 2>&1)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/*/' -e '*/reports/' | sort -u
+    exit $code
+exit: 2

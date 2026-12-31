@@ -1,0 +1,13 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "skills/a/notes.md",
+  "config": "skills/hancrafted.config.yaml",
+  "result": {
+    "governance": "invisible",
+    "path": "skills/a/notes.md"
+  }
+}

@@ -1,0 +1,3 @@
+title: matches below a dot folder that the pattern names
+run: hancrafted markdown query --batch .github/a.md .github/notes/a.md .github/.cache/a.md
+exit: 0

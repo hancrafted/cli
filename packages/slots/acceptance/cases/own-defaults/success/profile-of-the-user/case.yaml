@@ -1,0 +1,11 @@
+# shop/ is the project, and user/ is the configuration folder of the user, usually ~/.config.
+# Of 16 cores, one always stays outside the pool. The numbers behind the name of the profile stay open.
+title: uses a profile that the user defines and names the settings file
+run: hancrafted slot
+exit: 0
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'

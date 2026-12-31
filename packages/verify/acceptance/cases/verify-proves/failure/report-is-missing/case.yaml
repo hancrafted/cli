@@ -1,0 +1,10 @@
+title: fails a CI plan when the fast tests leave no report
+run: hancrafted verify unit
+exit: 1
+setup: branch topic
+env:
+  CI: 'true'
+input:
+  projects: [project]
+  copies:
+    node_modules/.bin/vitest: packages/verify/acceptance/support/tools/vitest-with-a-given-report.sh

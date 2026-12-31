@@ -1,0 +1,4 @@
+run: the run of this folder
+traces:
+  - agent: fake
+    spans: []

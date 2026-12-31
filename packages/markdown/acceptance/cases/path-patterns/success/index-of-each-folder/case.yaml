@@ -1,0 +1,3 @@
+title: writes the index of each folder that a pattern matches
+run: hancrafted markdown index
+exit: 0

@@ -1,0 +1,3 @@
+title: writes each link relative to the folder of the target
+run: hancrafted markdown index
+exit: 0

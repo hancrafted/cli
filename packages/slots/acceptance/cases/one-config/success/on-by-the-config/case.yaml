@@ -1,0 +1,4 @@
+title: switches the pool on with slots.enabled of the project config
+run: hancrafted slot
+exit: 0
+setup: 16 cores

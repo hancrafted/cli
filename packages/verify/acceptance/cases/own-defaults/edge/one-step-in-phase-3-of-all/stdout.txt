@@ -1,0 +1,4 @@
+verify:all (with preflight)
+  phase 1: archgate, docs, format
+  phase 2: lint, typecheck, test, knip, boundaries
+  phase 3: smoke

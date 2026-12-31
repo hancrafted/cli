@@ -1,0 +1,8 @@
+{
+  "testResults": [
+    {
+      "name": "src/sum.test.ts",
+      "assertionResults": [{ "fullName": "adds numbers", "status": "passed" }]
+    }
+  ]
+}

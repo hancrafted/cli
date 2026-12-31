@@ -1,0 +1,11 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/guides/]
+        intent: Every document is listed
+  indexes:
+    blocks:
+      guides:
+        target: START.md
+        sources: { folders: [docs/guides/] }

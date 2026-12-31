@@ -1,0 +1,4 @@
+# Today the rule checks no file, and the command ends with 0.
+title: finds a violation in a dot folder that a rule names
+run: hancrafted markdown check
+exit: 1

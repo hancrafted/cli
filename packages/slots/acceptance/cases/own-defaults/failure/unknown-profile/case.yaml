@@ -1,0 +1,9 @@
+title: lists the own profiles too for an unknown name and changes nothing
+run: hancrafted slot init --profile=typo
+exit: 2
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'

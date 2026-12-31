@@ -1,0 +1,9 @@
+# Today init also writes .npmrc, .nvmrc, tsconfig.json, .gitignore, type and engines, and installs TypeScript.
+title: adds only what the markdown integration uses
+run: hancrafted init --integrations=markdown-harness
+exit: 0
+setup: committed
+output:
+  copies:
+    markdown-harness.config.yaml: packages/init/acceptance/support/generated.txt
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

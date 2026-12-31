@@ -1,0 +1,5 @@
+# The same answer as "update --check". Today it is 0.
+title: ends with 1 under --check when changes are due
+run: hancrafted init --integrations=oxfmt --check
+exit: 1
+setup: committed

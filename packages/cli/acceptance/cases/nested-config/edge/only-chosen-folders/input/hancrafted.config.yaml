@@ -1,0 +1,9 @@
+nested:
+  folders: ['packages/**/']
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        fileNames: [SKILL.md]
+        fields: { title: { presence: required } }

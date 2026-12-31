@@ -1,0 +1,6 @@
+title: ends with 3 when Phoenix answers with an error
+run: hancrafted eval export greeter
+exit: 3
+setup: the suite is evals/skills/greeter, Phoenix answers each request with status 500
+input:
+  projects: [greeter, phoenix]

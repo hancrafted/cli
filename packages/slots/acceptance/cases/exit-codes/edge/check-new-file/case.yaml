@@ -1,0 +1,5 @@
+title: ends with 1 and writes nothing with --check when the settings file is missing
+run: hancrafted slot init --profile=agents --check
+exit: 1
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

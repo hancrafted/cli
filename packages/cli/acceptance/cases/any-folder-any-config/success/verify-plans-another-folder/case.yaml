@@ -1,0 +1,3 @@
+title: shows the plan of the folder after --root
+run: hancrafted verify quick --dry-run --root other
+exit: 0

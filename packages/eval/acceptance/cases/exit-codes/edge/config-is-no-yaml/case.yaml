@@ -1,0 +1,6 @@
+title: ends with 2 when the config is no YAML
+run: hancrafted eval greeter
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects: [greeter]

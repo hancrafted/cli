@@ -1,0 +1,11 @@
+title: names both numbers also when the test step fails
+run: hancrafted verify unit
+exit: 1
+setup: 16 cores
+lines: in any order
+env:
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_CPU_SLOTS: '2'
+input:
+  projects:
+    - recorded-test-step

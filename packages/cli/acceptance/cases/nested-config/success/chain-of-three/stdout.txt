@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "packages/shop/docs/api/pay.md",
+  "config": "packages/shop/docs/api/hancrafted.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "packages/shop/docs/api/pay.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "api-page",
+          "intent": "The rule api-page."
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "endpoint",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

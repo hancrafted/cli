@@ -1,0 +1,8 @@
+# Today the command prints the usage and no reason. The exit code is the one of today, and nobody decided another one.
+title: names the link that leaves the root
+run: hancrafted markdown check
+exit: 2
+in: corpus
+input:
+  links:
+    corpus/docs/linked.md: '../../outside/private.md'

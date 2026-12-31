@@ -1,0 +1,9 @@
+- case: GRT01
+  agent: claude
+  reply: good morning
+  passed: true
+  graders:
+    - grader: contains
+      passed: true
+      reason: Assertion passed
+  regradedFrom: 2026-01-01T08-00-00Z-aaaaaaaa

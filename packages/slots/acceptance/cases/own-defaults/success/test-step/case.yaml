@@ -1,0 +1,10 @@
+# The stand-in for vitest writes how many tests may run at once. Today it is 4, the number of the shared profile.
+title: gives a test step the maxTestSlots of the own profile
+run: hancrafted verify unit
+exit: 0
+git: false
+in: shop
+setup: 16 cores
+env:
+  XDG_CONFIG_HOME: '{{project}}/user'
+  HANCRAFTED_SLOTS: 'on'

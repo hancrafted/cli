@@ -1,0 +1,8 @@
+# The JSON answer is left out, because nobody decided how it shows a block.
+title: passes the check when every block is current
+run:
+  - sh
+  - -c
+  - |
+    {{hancrafted}} markdown check > /dev/null
+exit: 0

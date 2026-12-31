@@ -1,0 +1,5 @@
+title: ends with 2 for a broken settings file and leaves it alone
+run: hancrafted slot init --profile=agents
+exit: 2
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

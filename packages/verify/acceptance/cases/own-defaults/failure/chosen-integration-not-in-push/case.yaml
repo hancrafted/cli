@@ -1,0 +1,7 @@
+title: refuses a config that takes the check of a chosen integration out of the plan push
+run: hancrafted verify push
+exit: 2
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

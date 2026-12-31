@@ -1,0 +1,9 @@
+# Today the agent runs in an empty workspace, and the case can pass.
+title: fails a case whose fixture folder is missing, names the folder and starts no agent
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter, claude]

@@ -1,0 +1,2 @@
+hancrafted markdown index: docs/index.md: could not be written
+hancrafted markdown index: no file was written

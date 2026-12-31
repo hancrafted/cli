@@ -1,0 +1,47 @@
+{
+  "command": "query",
+  "batch": true,
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "paths": [
+    "docs/Api/Readme.md",
+    "docs/api/Readme.md",
+    "docs/Api/readme.md"
+  ],
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "results": [
+      {
+        "governance": "governed",
+        "path": "docs/Api/Readme.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rule": {
+              "ruleId": "notes",
+              "intent": "Every note says what it is"
+            },
+            "requirements": {
+              "fields": [
+                {
+                  "field": "type",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "governance": "invisible",
+        "path": "docs/api/Readme.md"
+      },
+      {
+        "governance": "invisible",
+        "path": "docs/Api/readme.md"
+      }
+    ]
+  }
+}

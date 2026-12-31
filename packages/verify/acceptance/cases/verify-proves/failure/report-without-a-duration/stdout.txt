@@ -1,0 +1,3 @@
+{{any}} test ({{any}}s)
+{{any}}adds numbers{{any}}
+✖ verify:unit: FAIL in {{any}}

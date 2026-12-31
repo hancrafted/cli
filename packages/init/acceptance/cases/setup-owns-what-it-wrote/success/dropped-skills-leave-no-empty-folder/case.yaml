@@ -1,0 +1,14 @@
+# --force names the skill because the stand-in for the installer writes other text than the lock pins.
+# Today the empty folder .agents/skills stays.
+title: leaves no empty folder when the config drops the skills
+run: hancrafted update --force=.agents/skills/drive
+exit: 0
+setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and harness.config.json merged)
+output:
+  projects:
+  - oxfmt
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt
+  removes:
+  - .agents
+  - .husky

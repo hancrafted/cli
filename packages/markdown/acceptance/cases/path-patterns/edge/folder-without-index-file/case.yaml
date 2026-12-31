@@ -1,0 +1,4 @@
+# An index file that is missing at an exact path is still created or reported, as today.
+title: skips a folder without an index file when only a pattern matches it
+run: hancrafted markdown index
+exit: 0

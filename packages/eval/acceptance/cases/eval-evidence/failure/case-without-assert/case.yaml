@@ -1,0 +1,7 @@
+# The report may count the case as failed or as not graded, but not as passed.
+title: fails a case that has no assert
+run: hancrafted eval greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects: [greeter]

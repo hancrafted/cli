@@ -1,0 +1,7 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        folders: [docs/]
+        fields: { title: { presence: required } }

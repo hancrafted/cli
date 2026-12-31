@@ -1,0 +1,2 @@
+hancrafted markdown check: docs/api/: {{any}}
+hancrafted markdown check: {{any}}hancrafted markdown index{{any}}

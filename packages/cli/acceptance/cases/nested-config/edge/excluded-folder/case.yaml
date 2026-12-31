@@ -1,0 +1,3 @@
+title: an excluded config is ignored and the next config above governs its files
+run: hancrafted markdown query skills/a/fixtures/SKILL.md
+exit: 0

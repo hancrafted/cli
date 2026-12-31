@@ -1,0 +1,9 @@
+project:
+  baseBranch: main
+init:
+  integrations: [oxlint]
+verify:
+  steps:
+    lint:
+      runsIn:
+        - { plan: all, phase: 2 }

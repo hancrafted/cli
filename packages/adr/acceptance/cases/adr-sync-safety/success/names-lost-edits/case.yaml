@@ -1,0 +1,11 @@
+# "wrote" stays the word for a file that was missing.
+title: says for each replaced file that its text differed
+run: hancrafted adr sync
+exit: 0
+input:
+  projects: [synced]
+  removes: [.archgate/adrs/HTEST-001-test-determinism.rules.ts]
+output:
+  copies:
+    .archgate/adrs/HADR-001-adr-content.md: packages/adr/packs/adrs/HADR-001-adr-content.md
+    .archgate/adrs/HTEST-001-test-determinism.rules.ts: packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts

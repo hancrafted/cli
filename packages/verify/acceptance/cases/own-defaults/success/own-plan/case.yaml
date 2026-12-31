@@ -1,0 +1,7 @@
+title: runs a plan and a step that only the project defines
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,75 @@
+note: {{any}}.archgate/{{any}}ADRs{{any}}
+Planned changes (dry run):
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  harness.config.json (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install archgate@~0.62.0
+write  .archgate/adrs/HADR-001-adr-content.md
+write  .archgate/adrs/HADR-001-adr-content.rules.ts
+write  .archgate/adrs/HADR-001-adr-content.rules.test.ts
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts
+write  .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.test.ts
+write  .archgate/adrs/HADR-003-adr-body-shape.md
+write  .archgate/adrs/HADR-003-adr-body-shape.rules.ts
+write  .archgate/adrs/HADR-003-adr-body-shape.rules.test.ts
+write  .archgate/adrs/HADR-004-adr-rules-files.md
+write  .archgate/adrs/HADR-004-adr-rules-files.rules.ts
+write  .archgate/adrs/HADR-004-adr-rules-files.rules.test.ts
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.md
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.ts
+write  .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts
+write  .archgate/adrs/HADR-006-adr-rule-markers.md
+write  .archgate/adrs/HADR-006-adr-rule-markers.rules.ts
+write  .archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts
+write  .archgate/adrs/HCODE-001-lint-and-format-toolchain.md
+write  .archgate/adrs/HCODE-002-no-suppression-directives.md
+write  .archgate/adrs/HCODE-002-no-suppression-directives.rules.ts
+write  .archgate/adrs/HCODE-002-no-suppression-directives.rules.test.ts
+write  .archgate/adrs/HCODE-003-comments.md
+write  .archgate/adrs/HCODE-003-comments.rules.ts
+write  .archgate/adrs/HCODE-003-comments.rules.test.ts
+write  .archgate/adrs/HCODE-004-pointer-markers.md
+write  .archgate/adrs/HCODE-004-pointer-markers.rules.ts
+write  .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
+write  .archgate/adrs/HCODE-005-naming.md
+write  .archgate/adrs/HCODE-005-naming.rules.ts
+write  .archgate/adrs/HCODE-005-naming.rules.test.ts
+write  .archgate/adrs/HDEP-001-dependency-admission-bar.md
+write  .archgate/adrs/HDEP-002-version-ranges.md
+write  .archgate/adrs/HDEP-002-version-ranges.rules.ts
+write  .archgate/adrs/HDEP-002-version-ranges.rules.test.ts
+write  .archgate/adrs/HDEP-003-dependency-graph-base.md
+write  .archgate/adrs/HTEST-001-test-determinism.md
+write  .archgate/adrs/HTEST-001-test-determinism.rules.ts
+write  .archgate/adrs/HTEST-001-test-determinism.rules.test.ts
+write  .archgate/adrs/HTEST-002-test-shape.md
+write  .archgate/adrs/HTEST-002-test-shape.rules.ts
+write  .archgate/adrs/HTEST-002-test-shape.rules.test.ts
+write  .archgate/adrs/HTEST-003-test-lanes.md
+write  .archgate/rule-context.testing.ts
+write  .archgate/rules.d.ts (unless it exists)
+merge  .archgate/config.json keys: domains
+symlink .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md
+symlink .claude/rules/hadr-002-adr-layout-and-frontmatter.md -> ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+symlink .claude/rules/hadr-003-adr-body-shape.md -> ../../.archgate/adrs/HADR-003-adr-body-shape.md
+symlink .claude/rules/hadr-004-adr-rules-files.md -> ../../.archgate/adrs/HADR-004-adr-rules-files.md
+symlink .claude/rules/hadr-005-adr-symlink-claude-rules.md -> ../../.archgate/adrs/HADR-005-adr-symlink-claude-rules.md
+symlink .claude/rules/hadr-006-adr-rule-markers.md -> ../../.archgate/adrs/HADR-006-adr-rule-markers.md
+symlink .claude/rules/hcode-001-lint-and-format-toolchain.md -> ../../.archgate/adrs/HCODE-001-lint-and-format-toolchain.md
+symlink .claude/rules/hcode-002-no-suppression-directives.md -> ../../.archgate/adrs/HCODE-002-no-suppression-directives.md
+symlink .claude/rules/hcode-003-comments.md -> ../../.archgate/adrs/HCODE-003-comments.md
+symlink .claude/rules/hcode-004-pointer-markers.md -> ../../.archgate/adrs/HCODE-004-pointer-markers.md
+symlink .claude/rules/hcode-005-naming.md -> ../../.archgate/adrs/HCODE-005-naming.md
+symlink .claude/rules/hdep-001-dependency-admission-bar.md -> ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md
+symlink .claude/rules/hdep-002-version-ranges.md -> ../../.archgate/adrs/HDEP-002-version-ranges.md
+symlink .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/HDEP-003-dependency-graph-base.md
+symlink .claude/rules/htest-001-test-determinism.md -> ../../.archgate/adrs/HTEST-001-test-determinism.md
+symlink .claude/rules/htest-002-test-shape.md -> ../../.archgate/adrs/HTEST-002-test-shape.md
+symlink .claude/rules/htest-003-test-lanes.md -> ../../.archgate/adrs/HTEST-003-test-lanes.md
+merge  .archgate/config.json keys: baseBranch
+Dry run — nothing was changed.

@@ -1,0 +1,4 @@
+# The command returns the outcome "answeredNo". Only the map in the config knows the number.
+title: a project gives an outcome its own number
+run: hancrafted markdown check
+exit: 4
