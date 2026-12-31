@@ -65,7 +65,7 @@ const KEYS = [...REQUIRED_KEYS, 'in', 'git', 'setup', 'env', 'lines', 'input', '
 const CONTENT_KEYS = ['projects', 'copies', 'links', 'removes'];
 const ENTRIES = ['case.yaml', 'input', 'output', 'stdin.txt', 'stdout.txt', 'stderr.txt'];
 const THIS_REPOSITORY = 'this repository';
-const SYSTEM_TOOLS = '/usr/bin:/bin';
+export const SYSTEM_TOOLS = '/usr/bin:/bin';
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 } as const;
 
 const unknownKeys = (part: string, value: object | undefined, known: readonly string[]): string[] =>

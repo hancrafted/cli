@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
 import { REPOSITORY, temporaryFolder, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
 
 const SUPPORT = join(REPOSITORY, 'packages/init/acceptance/support');
@@ -9,9 +10,9 @@ const REAL_TOOLS = ['git', 'sh', 'basename', 'date', 'dirname', 'mkdir', 'rm', '
 const logs = new Map<string, string>();
 
 function located(tool: string): string {
-  const candidates = (process.env.PATH ?? '').split(delimiter).map((folder) => join(folder, tool));
+  const candidates = SYSTEM_TOOLS.split(delimiter).map((folder) => join(folder, tool));
   const found = candidates.find((candidate) => existsSync(candidate));
-  if (found === undefined) throw new Error(`the tests need ${tool} on PATH`);
+  if (found === undefined) throw new Error(`the tests need ${tool} in ${SYSTEM_TOOLS}`);
   return found;
 }
 
