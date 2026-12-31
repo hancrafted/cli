@@ -2,6 +2,6 @@
 echo "npm $*" >> .git/commands
 mkdir -p dist
 case "$3" in
-  build:bin) echo built > dist/hancrafted ;;
-  build:bin:linux-x64) echo built > dist/hancrafted-linux-x64 ;;
+  build:bin) cp package.json dist/hancrafted ;;
+  build:bin:linux-x64) cp package.json dist/hancrafted-linux-x64 ;;
 esac

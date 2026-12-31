@@ -8,3 +8,6 @@ setup: every tool writes down how it is called
 input:
   projects:
     - plans
+output:
+  copies:
+    dist/hancrafted: package.json

@@ -8,3 +8,7 @@ setup: every tool writes down how it is called, and what each npm script runs
 input:
   projects:
     - plans
+output:
+  copies:
+    dist/hancrafted: package.json
+    dist/hancrafted-linux-x64: package.json

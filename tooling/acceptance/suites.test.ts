@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join, matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPOSITORY } from './hancrafted.ts';
+import { git, REPOSITORY } from './hancrafted.ts';
 
 const FIXTURE = /\/acceptance\/(?:cases|projects)\//;
 const INSIDE_CASE = /\/(?:input|output|projects)\//;
@@ -48,6 +48,19 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(problems).toEqual([]);
+  });
+
+  it('has no fixture that Git ignores, because a fresh checkout would lack it', () => {
+    // ARRANGE
+    const fixtures = ['packages', 'tooling'].flatMap((root) =>
+      ['cases', 'projects'].map((name) => `:(glob)${root}/*/acceptance/${name}/**`),
+    );
+
+    // ACT
+    const ignored = git(REPOSITORY, 'ls-files', '--others', '--ignored', '--exclude-standard', '--', ...fixtures);
+
+    // ASSERT
+    expect(ignored).toBe('');
   });
 
   it('has no Acceptance test file that no lane runs', () => {
