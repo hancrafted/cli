@@ -27,7 +27,7 @@ Some behaviour stays in test code, because no folder can state it: a signal duri
 
 The first version of every suite was too loose, although each break of its author turned a case red. The reviewers' own breaks led to 62 findings that had to be closed. Four kinds came back in most suites: a stand-in that ignores unknown arguments and so hides a narrowed check, an action that deletes a user's file, a check that passes over nothing, and a wrong setting that is ignored in silence.
 
-A later review by another model planted more faults and found three that no case caught, and a bug in the acceptance lock ([ticket 119](https://github.com/hancrafted/cli/issues/119)). All four have a case or a test now. More faults of this kind can exist, so the unit tests stay during the refactoring.
+A later review by another model planted more faults and found three that no case caught, and a bug in the acceptance lock ([ticket 119](https://github.com/hancrafted/cli/issues/119)). All four have a case or a test now. A second review found cases that no test ran, another way past the lock and two unsafe updates that no case caught ([ticket 125](https://github.com/hancrafted/cli/issues/125)). They are covered too. More faults of this kind can exist, so the unit tests stay during the refactoring.
 
 ## Bugs in today's code
 
@@ -83,7 +83,8 @@ No case records these as correct without a comment.
 
 - **Linux and Windows:** the authors ran the suites on macOS. CI runs them on Linux.
 - **The macOS sandbox:** CI skips the tests that need it.
-- **The compiled binary:** the variable `ACCEPTANCE_BINARY` runs a suite against it, but no gate step sets the variable.
+- **The compiled binary, in part:** CI repeats the suites of `adr`, `cli`, `eval`, `init` and `markdown` with it. The other suites and the local gate use the source.
+- **A missing last newline** in a case with `lines: in any order` ([ticket 124](https://github.com/hancrafted/cli/issues/124)).
 - **Real agents and the real archgate:** the suites use stand-ins. The gate runs the real archgate on this repository.
 - **The questions of `init` and `slot init` in a terminal.**
 - **The cleanup after a merge:** an agent does it from a skill, so only an eval can show that it leaves other work alone.
