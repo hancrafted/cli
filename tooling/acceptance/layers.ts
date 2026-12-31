@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { chmodSync, cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { readlinkSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -49,6 +50,11 @@ export function apply(root: string, layer: Layer): void {
     cpSync(layer.folder, root, { recursive: true, verbatimSymlinks: true });
 }
 
+function contentsOf(file: string): [string, string] {
+  const bytes = readFileSync(file);
+  return isUtf8(bytes) ? ['', bytes.toString('utf8')] : [' (not UTF-8)', bytes.toString('latin1')];
+}
+
 export function treeOf(root: string, below = ''): Tree {
   const names = readdirSync(join(root, below)).filter((name) => name !== '.git');
   return Object.fromEntries(
@@ -58,7 +64,8 @@ export function treeOf(root: string, below = ''): Tree {
       if (status.isDirectory()) return Object.entries(treeOf(root, path));
       if (status.isSymbolicLink()) return [[path, `link to ${readlinkSync(join(root, path))}`]];
       const mark = (status.mode & 0o100) === 0 ? '' : ' (executable)';
-      return [[`${path}${mark}`, readFileSync(join(root, path), 'utf8')]];
+      const [encoding, contents] = contentsOf(join(root, path));
+      return [[`${path}${mark}${encoding}`, contents]];
     }),
   );
 }
