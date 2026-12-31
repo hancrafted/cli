@@ -55,6 +55,7 @@ export interface Prepared {
   readonly env: Variables;
   readonly words: Variables;
   readonly expected: Answer;
+  readonly written: Tree;
   readonly observe: (project: string) => Tree;
 }
 
@@ -116,15 +117,19 @@ function fill(root: string, { suite, folder }: Case, { projects = [], ...layer }
   apply(root, { ...layer, folder });
 }
 
-function expectedTree(state: Tree, testCase: Case, { removes = [], ...output }: Contents): Tree {
+function writtenTree(words: Variables, testCase: Case, { removes: _removes, ...output }: Contents): Tree {
   const written = temporaryFolder();
   fill(written, { ...testCase, folder: join(testCase.folder, 'output') }, output);
+  const files = Object.entries(treeOf(written));
+  return Object.fromEntries(files.map(([path, text]) => [path, filledIn(text, words)]));
+}
+
+function keptTree(state: Tree, testCase: Case, { removes = [] }: Contents): Tree {
   const before = Object.entries(state);
   const isUnder = (gone: string, path: string): boolean => path === gone || path.startsWith(`${gone}/`);
   const absent = removes.filter((gone) => !before.some(([path]) => isUnder(gone, path)));
   if (absent.length > 0) throw new Error(`${testCase.folder}: output removes ${absent.join()}, not in the input`);
-  const kept = before.filter(([path]) => !removes.some((gone) => isUnder(gone, path)));
-  return { ...Object.fromEntries(kept), ...treeOf(written) };
+  return Object.fromEntries(before.filter(([path]) => !removes.some((gone) => isUnder(gone, path))));
 }
 
 function setUp(project: string, { setup }: CaseFile, setups: Support['setups'] = {}): Variables {
@@ -145,7 +150,8 @@ export function prepare(testCase: Case, { setups, observe = () => ({}), words: o
     filledIn(textIn(folder, name), words),
   );
   const state = { ...treeOf(project), ...observe(project) };
-  const files = Object.entries(expectedTree(state, testCase, file.output ?? {}));
+  const output = file.output ?? {};
+  const written = writtenTree(words, testCase, output);
   const variables = Object.entries(file.env ?? {}).map(([name, value]) => [name, filledInCompletely(value, words)]);
   return {
     project,
@@ -154,19 +160,15 @@ export function prepare(testCase: Case, { setups, observe = () => ({}), words: o
     observe,
     words,
     env: { ...env, ...Object.fromEntries(variables) },
-    expected: {
-      exit: file.exit,
-      stdout,
-      stderr,
-      files: Object.fromEntries(files.map(([path, text]) => [path, filledIn(text, words)])),
-    },
+    expected: { exit: file.exit, stdout, stderr, files: { ...keptTree(state, testCase, output), ...written } },
+    written,
   };
 }
 
 const programOf = (words: readonly string[]): [string, readonly string[]] =>
   words[0] === 'hancrafted' ? commandLine(...words.slice(1)) : [words[0], words.slice(1)];
 
-export function answerOf({ project, case: file, input, env, words, expected, observe }: Prepared): Answer {
+export function answerOf({ project, case: file, input, env, words, expected, written, observe }: Prepared): Answer {
   const command = typeof file.run === 'string' ? file.run.split(' ') : file.run;
   const [program, args] = programOf(command.map((part) => filledInCompletely(part, words)));
   const outcome = spawnSync(program, [...args], {
@@ -181,11 +183,11 @@ export function answerOf({ project, case: file, input, env, words, expected, obs
   const files = Object.entries({ ...treeOf(project), ...observe(project) });
   refuseUndefinedWords(expected.stdout, outcome.stdout);
   refuseUndefinedWords(expected.stderr, outcome.stderr);
-  for (const [path, text] of files) refuseUndefinedWords(expected.files[path] ?? '', text);
+  for (const [path, text] of files) refuseUndefinedWords(written[path] ?? '', text);
   return {
     exit: outcome.status,
     stdout: shown(outcome.stdout, expected.stdout),
     stderr: shown(outcome.stderr, expected.stderr),
-    files: Object.fromEntries(files.map(([path, text]) => [path, withOpenText(text, expected.files[path] ?? '')])),
+    files: Object.fromEntries(files.map(([path, text]) => [path, withOpenText(text, written[path] ?? '')])),
   };
 }
