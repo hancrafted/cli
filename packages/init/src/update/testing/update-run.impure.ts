@@ -45,8 +45,9 @@ function machineFor(real: Ports, behaviour: Behaviour, handlers: FireSignal[]): 
   };
   const pathFirst: Record<string, string> =
     behaviour.firstOnPath === undefined ? {} : { PATH: `${behaviour.firstOnPath}:${process.env.PATH}` };
+  const path = behaviour.gitMissing === true ? { PATH: '/nowhere' } : pathFirst;
   const baseEnvironment: typeof real.machine.baseEnvironment = (extra = {}, omit) =>
-    real.machine.baseEnvironment({ ...pathFirst, ...extra }, omit);
+    real.machine.baseEnvironment({ ...path, ...extra }, omit);
   return { ...real.machine, baseEnvironment, onInterrupt };
 }
 

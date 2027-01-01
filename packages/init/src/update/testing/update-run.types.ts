@@ -21,4 +21,5 @@ export interface Behaviour {
   failWrite?: (path: string) => boolean;
   failRemove?: (path: string) => boolean;
   firstOnPath?: string;
+  gitMissing?: true;
 }
