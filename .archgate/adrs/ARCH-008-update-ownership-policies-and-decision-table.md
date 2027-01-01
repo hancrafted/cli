@@ -38,6 +38,7 @@ Options:
 
    | policy | current | decision | `--force` |
    | --- | --- | --- | --- |
+   | kept | equals shipped | none; stays `kept` | `=<path>` makes its record `tool` |
    | any | equals shipped | none; record adopted | none |
    | tool | absent, no record | create | create |
    | tool | absent, recorded | conflict `deleted` | create |
@@ -56,7 +57,7 @@ Options:
    | retired tool | theirs, unknown | conflict | delete |
    | retired seed, union | any | leave; record dropped | leave |
 
-2. A record `adr sync` owns is not retired. `adr sync` owns a record in a repo that tracks `packages/adr/packs/packs.json`, a path reserved for the pack sources (`holdsPackSources`). There it owns every record it may write or delete under any `adrPacks`: the files, seeds, `.claude/rules` links and domains of every pack, the links of unscoped pack ADRs, and the retired pack ADR files and links on disk. Update drops these records with no decision, and init writes none of them, whatever `integrations` selects. In any other repo update and init write the selected packs as before.
+2. A record `adr sync` owns is not retired. `adr sync` owns a record in a repo that tracks `packages/adr/packs/packs.json`, a path reserved for the pack sources (`holdsPackSources`). There it owns every record it may write or delete under any `adr.packs`: the files, seeds, `.claude/rules` links and domains of every pack, the links of unscoped pack ADRs, and the retired pack ADR files and links on disk. Update drops these records with no decision, and init writes none of them, whatever `init.integrations` selects. In any other repo update and init write the selected packs as before.
 
 ## Do's and Don'ts
 
@@ -89,6 +90,10 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** the first row of the table. The Story `setup-owns-what-it-wrote` builds it. Until then, a part that equals the shipped text stays `kept`, also with `--force=<path>`.
+
+**Not built yet:** the keys `adr.packs` and `init.integrations`. The Story `one-config` builds them. Until then, they are `adrPacks` and `integrations` in `harness.config.json`.
+
 1. **Rule** `decide-vocabulary-matches-adr` (archgate, error): the policies in `part.types.ts`, the decisions, conflict reasons and provenances in `decide.types.ts`, against §1.
 2. **Tests:** `decide.test.ts`, `reconcile` through `update-command-*.test.ts`, `conflicts.test.ts`.
 3. **Review:** every change to the table.
@@ -100,4 +105,4 @@ Options:
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md)
 - [ARCH-009 What Force and Keep Take](./ARCH-009-what-force-and-keep-take.md)
 - [ARCH-010 Update Installed State](./ARCH-010-update-installed-state.md)
-- [ARCH-012 Update Apply Order and Exit Codes](./ARCH-012-update-apply-order-and-exit-codes.md)
+- [ARCH-012 Update Apply Order](./ARCH-012-update-apply-order.md)

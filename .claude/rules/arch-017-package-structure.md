@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-017-package-structure.md

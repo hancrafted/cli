@@ -6,7 +6,7 @@ domain: harness-adr
 rules: true
 files: ['.archgate/adrs/*.md']
 paths: ['.archgate/adrs/*.md']
-description: 'What an ADR holds: one decision, no project-specific prose, project values in harness.config.json, and a size budget.'
+description: 'What an ADR holds: one decision, no project-specific prose, project values in the config of the tool that enforces the ADR, and a size budget.'
 ---
 
 # ADR Content
@@ -19,7 +19,7 @@ Options:
 
 1. **One large ADR per area.** Few files, but every read pays for every decision in the area.
 2. **One decision per ADR, project values in prose.** Small files, but each project forks the text.
-3. **One decision per ADR, project values in `harness.config.json`.** Small and portable files; the rules read the values. Chosen.
+3. **One decision per ADR, project values in the config of the tool that enforces it.** Small and portable files; each value has one home, beside the check that uses it. Chosen.
 
 ## Decision
 
@@ -31,7 +31,7 @@ Options:
 ### 2. Portable prose
 
 1. An ADR MUST NOT name a project, a repository, an issue, a person or a date.
-2. A value that differs between projects (source globs, exemptions, zones, the base branch) MUST live in `harness.config.json`. The ADR names the key; its rules read the value.
+2. A value that differs between projects (source globs, exemptions, zones, the base branch) MUST live in the config of the tool that enforces the ADR, such as `.oxlintrc.json`. The ADR names the key. An archgate rule brings its own values (HADR-004 adr-rules-files).
 
 ### 3. Size budget (📜 Rule: `adr-size-budget`)
 
@@ -42,7 +42,7 @@ Options:
 ### Do's
 
 1. **DO** split an ADR when it holds two constraints that apply on their own. (Decision 1)
-2. **DO** put a project value in `harness.config.json` and name its key in the ADR. (Decision 2)
+2. **DO** put a project value in the config of the tool that enforces the ADR, and name its key in the ADR. (Decision 2)
 3. **DO** keep each ADR under the character budget. (Decision 3, 📜 Rule: `adr-size-budget`)
 4. **DO** write one-line imperatives before explanation.
 
@@ -57,19 +57,21 @@ Options:
 **Positive:**
 
 1. **Low context cost:** each read loads one small decision.
-2. **Portable:** the same ADR file works in every project that has a `harness.config.json`.
+2. **Portable:** the same ADR file works in every project that runs the tools it names.
 3. **Updatable:** the CLI can overwrite a harness ADR because no project edits its text.
 
 **Negative:**
 
 1. **More files:** one decision per ADR gives more ADRs to list and link.
-2. **Indirection:** a reader must open `harness.config.json` to see a project's value.
+2. **Indirection:** a reader must open the config of the tool to see a project's value.
 
 **Risks:**
 
-1. **A project edits a harness ADR in place.** The next CLI run overwrites the edit. **Mitigation:** project values live in `harness.config.json`, which the CLI never overwrites; a project decision goes in a project ADR in a non-reserved domain.
+1. **A project edits a harness ADR in place.** The next CLI run overwrites the edit. **Mitigation:** project values live in the config of the tool, outside the ADR; a project decision goes in a project ADR in a non-reserved domain.
 
 ## Compliance and Enforcement
+
+**Not built yet:** archgate rules that read no setting (§2.2). The Story `lint-plugin` builds them, and the Story `document-folders` moves the values of HDOC-001 document-folders. Until then, some shipped rules read project values from `harness.config.json`.
 
 1. **Rule** `adr-size-budget` (archgate, error): every `.archgate/adrs/*.md` file.
 2. **Review:** one decision per ADR (§1) and portable prose (§2).
@@ -80,4 +82,5 @@ Options:
 
 - [HADR-002 ADR Layout and Frontmatter](./HADR-002-adr-layout-and-frontmatter.md)
 - [HADR-003 ADR Body Shape](./HADR-003-adr-body-shape.md)
+- [HADR-004 ADR Rules Files](./HADR-004-adr-rules-files.md) — which tool enforces an ADR.
 - [archgate](https://archgate.dev/) — ADR discovery and the rule model.

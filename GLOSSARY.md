@@ -38,6 +38,22 @@ _Avoid_: checkpoint, approval step
 the tests that prove the intended behaviour of a package or a tooling folder through its public interface, written before the implementation, as mechanical checks or agent evals, in its folder `acceptance/`. Analogous to the acceptance test of a machine before it goes into production.
 _Avoid_: end-to-end suite
 
+**Gap test**:
+an Acceptance case that states wanted behaviour and fails today. The change that closes the gap removes its mark.
+_Avoid_: pending test, todo test
+
+**Package approved**:
+the Maintainer has approved all Acceptance cases of a package, so its inside may change without a further question.
+_Avoid_: locked package
+
+**Nested config**:
+a `hancrafted.config.yaml` in a folder below the root config. It alone governs the files of its folder.
+_Avoid_: child config, override
+
+**Eject**:
+to copy a part of hancrafted into another repository, so that it runs there without the CLI.
+_Avoid_: export, vendor
+
 **Maintainer**:
 the person who decides about this repository: approves terms, ADRs and decision records, and signs the foundation documents. A skill that is used in other repositories can define the word for itself.
 _Avoid_: owner, admin

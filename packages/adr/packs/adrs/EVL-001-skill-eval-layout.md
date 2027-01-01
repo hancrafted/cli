@@ -4,9 +4,9 @@ id: EVL-001
 title: 'Skill Eval Layout'
 domain: harness-eval
 rules: true
-files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'harness.config.json']
-paths: ['**/evals/skills/**', '**/evals/harness/smoke/**']
-description: 'A skill eval contains only the promptfoo config, cases, fixtures and graders. Each suite has one case file named for its folder.'
+files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'harness.config.json', 'hancrafted.config.yaml']
+paths: ['**/evals/skills/**', '**/evals/shared/**', '**/evals/harness/smoke/**']
+description: 'A skill eval contains only the promptfoo config, cases, fixtures and graders. Each suite has one case file named for its folder, and what several suites use is in one shared folder.'
 ---
 
 # Skill Eval Layout
@@ -21,9 +21,9 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 
 ### 1. Eval parts (📜 Rule: `eval-parts`)
 
-1. `evals/skills/` MUST hold only skill folders. Each MUST contain `promptfooconfig.yaml`. Only `cases/`, `fixtures/` and `graders/` MAY accompany it.
-2. Tests of a skill's own files MUST live with the skill. Tests that run across skills MUST live under `evals/harness/`. A grader's tests belong with its grader under EVL-004.
-3. A smoke suite for the eval runner MUST live at `evals/harness/smoke/`. It follows the same layout, case, fixture and grader rules as a skill eval. Installing the pack does not require an adopter to create a smoke suite.
+1. `evals.suiteFolders` in `hancrafted.config.yaml` names the folders that hold suites, `evals/skills/` by default. Each of them MUST hold only skill folders. Each skill folder MUST contain `promptfooconfig.yaml`. Only `cases/`, `fixtures/` and `graders/` MAY accompany it.
+2. Tests of a skill's own files MUST live with the skill. Tests that run across skills MUST live under `evals/harness/`. A grader's tests belong with its grader under EVL-004. Shared graders and fixtures are in the folder that `evals.sharedFolder` names, `evals/shared/` by default.
+3. The smoke suite for the eval runner is part of the Acceptance suite of the package that holds the runner. It follows the same layout, case, fixture and grader rules as a skill eval. Installing the pack does not require an adopter to create a smoke suite.
 4. Generated, ignored run results are not authored entries. A committed result MUST fail. A skill with a config alone needs no empty folders.
 
 ### 2. Suite discovery (📜 Rule: `suite-files`)
@@ -37,13 +37,14 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 
 1. **DO** put the config next to the folders it reads. (Decision 1, 📜 Rule: `eval-parts`)
 2. **DO** keep a test of a skill's reference notes beside the skill. (Decision 1)
-3. **DO** run the smoke suite from the eval runner's own folder. (Decision 1)
+3. **DO** run the smoke suite with the Acceptance suite of the eval runner. (Decision 1)
 4. **DO** put the cases of `echo` in `cases/echo/echo.json`. (Decision 2, 📜 Rule: `suite-files`)
 5. **DO** store the proof index in `cases/echo/proof/proof.json`. (Decision 2)
+6. **DO** put a grader or a fixture that several suites use in `evals.sharedFolder`. (Decision 1)
 
 ### Don'ts
 
-1. **DON'T** put a test directly in `evals/skills/`. (Decision 1)
+1. **DON'T** put a test directly in a folder of `evals.suiteFolders`. (Decision 1)
 2. **DON'T** commit a run report beside the config. (Decision 1)
 3. **DON'T** create a dummy skill to host the smoke suite. (Decision 1)
 4. **DON'T** put `echo.json` directly in `cases/`. (Decision 2)
@@ -71,6 +72,8 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 2. **A custom config selects fewer cases.** **Mitigation:** review the `tests` glob against the suite tree.
 
 ## Compliance and Enforcement
+
+**Not built yet:** the keys `evals.suiteFolders` and `evals.sharedFolder`, the shared folder, and the smoke suite inside the Acceptance suite. The Story `one-config` builds the keys and the Story `eval-evidence` the rest. Until then, the suites are in `evals/skills/`, the shared graders in `evals/harness/graders/` and the smoke suite in `evals/harness/smoke/`, and both rules read these fixed folders.
 
 1. **Archgate:** `eval-parts` and `suite-files` report errors on the authored tree. Neither runs promptfoo.
 2. **Review:** check the subject of each moved test. Run the smoke suite with a stand-in CLI.

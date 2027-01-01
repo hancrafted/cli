@@ -4,7 +4,7 @@ id: HCODE-004
 title: 'Pointer Markers'
 domain: harness-code
 rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '**/*.md', 'harness.config.json']
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '**/*.md', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
 description: 'A pointer marker (decision:, spec:, evidence:, debt:) names one in-repo target, sits directly above its code, and its target is checked offline; an external URL fails.'
 ---
@@ -22,18 +22,19 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 1. A pointer is `// <label>: <target>`, or `/* <label>: <target> */` in CSS, alone on its line, directly above the code it explains. Pointers MAY stack.
 2. The labels are closed:
 
-   | Label       | Target                                                                                    |
-   | ----------- | ----------------------------------------------------------------------------------------- |
-   | `decision:` | an ADR Decision anchor `<ADR-ID> §<n>[.<m>]`, or a `docs/decision-records/<file>.md` path |
-   | `spec:`     | a repo markdown heading, `<path>.md#<heading-slug>`                                       |
-   | `evidence:` | a repo file that records an outside source                                                |
-   | `debt:`     | a repo file that records an accepted shortcut: its cost and what removes it               |
+   | Label | Target |
+   | --- | --- |
+   | `decision:` | an ADR Decision anchor `<ADR-ID> §<n>[.<m>]`, or the path of a record in any folder `decision-records/` that the config governs |
+   | `spec:` | a repo markdown heading, `<path>.md#<heading-slug>` |
+   | `evidence:` | a repo file that records an outside source |
+   | `debt:` | a repo file that records an accepted shortcut: its cost and what removes it |
 
 ### 2. Offline targets (📜 Rule: `pointer-targets`)
 
 1. Every target MUST resolve in the repository: the ADR and its anchor, the file, the heading slug (GitHub style).
 2. An external URL MUST fail: an outside fact enters through a repo file and `evidence:`, and a shortcut through a repo file and `debt:`, so each is judged once.
 3. A blank line under a pointer MUST fail, so a pointer always names the code below it.
+4. A marker behind code on the same line MUST fail.
 
 ## Do's and Don'ts
 
@@ -48,6 +49,7 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 1. **DON'T** put a URL in a pointer. (Decision 2)
 2. **DON'T** add text after the target. (Decision 1)
 3. **DON'T** invent a label; the four above are the set. (Decision 1)
+4. **DON'T** put a pointer behind code on the same line. (Decision 2)
 
 ## Consequences
 
@@ -66,10 +68,12 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 
 ## Compliance and Enforcement
 
-1. **Rule** `pointer-targets` (archgate, error): every pointer in a governed file (`sourceGlobs` less this ADR's `adrExemptions`).
+**Not built yet:** the plugin for oxlint, records in every governed folder `decision-records/`, and the check of a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `pointer-targets` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It accepts only records in `docs/decision-records/`.
+
+1. **Rule** `pointer-targets` (plugin for oxlint, error): every pointer in a governed file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **HCODE-003** admits the pointer as a marker; this ADR judges its target.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

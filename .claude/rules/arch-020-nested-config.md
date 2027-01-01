@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-020-nested-config.md

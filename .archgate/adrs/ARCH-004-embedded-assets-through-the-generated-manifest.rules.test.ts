@@ -80,9 +80,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('searches every workspace named in package.json and scripts, and no other folder', async () => {
+  it('searches every workspace named in package.json, tooling and scripts, and no other folder', async () => {
     // ARRANGE
-    const named = ['packages/kernel/src/a.ts', 'packages/adr/src/b.ts', 'packages/cli/src/c.ts', 'scripts/d.ts'];
+    const named = [
+      'packages/kernel/src/a.ts',
+      'packages/adr/src/b.ts',
+      'packages/cli/src/c.ts',
+      'tooling/release/g.ts',
+      'scripts/d.ts',
+    ];
     const unnamed = ['packages/eval/src/e.ts', 'tools/f.ts'];
     const { ctx, violations } = makeCtx(Object.fromEntries([...named, ...unnamed].map((file) => [file, READ_URL])));
     // ACT

@@ -3,8 +3,6 @@ title: What the architecture leaves out
 description: Which shared abstractions, packages and ports were considered and left out, where three parts belong, and the reason for each. Read it before you propose one of them.
 type: technical-decision
 status: accepted
-verified:
-  - { by: human:hancrafted, at: 2026-12-29T10:49:48Z }
 ---
 
 # What the architecture leaves out
@@ -14,6 +12,8 @@ verified:
 Some abstractions were considered and left out, and three parts have their place for a reason. Code cannot show what is missing on purpose or why something is where it is. An agent that does not know the reason proposes the same abstraction again, which the tenets SA-04 and SA-06 do not prevent.
 
 ## Decision
+
+**Not built yet:** the key `project.zones` and the package `config`, which reads `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the package graph, `verify` owns the schema of that file, and `init` reads it through `verify/contract`.
 
 The following MUST NOT be added while its reason holds:
 
@@ -25,8 +25,7 @@ The following MUST NOT be added while its reason holds:
 | A shared parser for arguments | The commands have different grammars, and `eval` hands arguments on to promptfoo. |
 | Dependency injection, plugins or lazy loading of commands | One static binary bundles everything. Reconsider lazy loading when a slow start was measured. |
 | A port for logs | `io.out` and `io.err` are enough. |
-| A package for `harness.config.json` | `verify` owns the schema, and `init` reads it through `verify/contract`. |
-| A second file with the package graph | `zoneGlobs` in `harness.config.json` holds it. |
+| A second file with the package graph | `project.zones` in `hancrafted.config.yaml` holds it. |
 | The `exec:` provider of promptfoo | It drops the metadata of a row. The embedded scripts keep it. |
 | A package or a gate step for `update` | It uses the planner of `init`, and ARCH-003 allows no edge to `init`. A gate must not fail because a newer binary exists on one computer. |
 | A lease for a port or another single resource in the pool | Each eval run picks its own free port, so runs share nothing. |

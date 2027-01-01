@@ -16,14 +16,14 @@ async function sourceGlobs(ctx: RuleContext): Promise<string[] | undefined> {
   if (!isRecord(root)) return undefined;
   const listed = Array.isArray(root.workspaces) ? root.workspaces : [];
   const workspaces = listed.filter((entry): entry is string => typeof entry === 'string');
-  return [...workspaces.map((entry) => `${entry}/**/*.ts`), 'scripts/**/*.ts'];
+  return [...workspaces.map((entry) => `${entry}/**/*.ts`), 'tooling/**/*.ts', 'scripts/**/*.ts'];
 }
 
 export default {
   rules: {
     'no-self-relative-reads': {
       description:
-        'No file of a workspace package or of scripts/ reads import.meta.url, import.meta.dirname or import.meta.filename, except packages/host and test files: a self-relative read finds the source tree, which the compiled binary does not have.',
+        'No file of a workspace package, of tooling/ or of scripts/ reads import.meta.url, import.meta.dirname or import.meta.filename, except packages/host and test files: a self-relative read finds the source tree, which the compiled binary does not have.',
       severity: 'error',
       async check(ctx) {
         const globs = await sourceGlobs(ctx);

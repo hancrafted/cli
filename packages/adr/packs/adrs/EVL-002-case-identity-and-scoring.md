@@ -6,7 +6,7 @@ domain: harness-eval
 rules: true
 files: ['**/evals/skills/*/cases/**', '**/evals/harness/smoke/cases/**']
 paths: ['**/evals/skills/*/cases/**', '**/evals/harness/smoke/cases/**']
-description: 'A case has a stable ID, a reason and assertions that can fail. Its proof stays outside the input that promptfoo reads.'
+description: 'A case has a stable ID, a reason and at least one grader that can fail it. Its proof stays outside the input that promptfoo reads.'
 ---
 
 # Case Identity and Scoring
@@ -30,6 +30,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 
 1. An assertion MUST NOT set `weight` to zero.
 2. A case file MUST NOT contain `"proof"`, `labeled-outputs`, `examples/` or `/proof/`. The proof index names the case, never the reverse.
+3. A case MUST have at least one grader that can fail it. A row without a grader, a run without a result and a selection without a case MUST fail.
 
 ### 3. Proof rounds
 
@@ -46,6 +47,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 3. **DO** explain which mistake the case catches. (Decision 1)
 4. **DO** remove an unwanted assertion rather than give it zero weight. (Decision 2, 📜 Rule: `case-scoring`)
 5. **DO** supply tool calls and changed files in a JSON round when the grader reads them. (Decision 3)
+6. **DO** give each case a grader that can fail it. (Decision 2)
 
 ### Don'ts
 
@@ -54,6 +56,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 3. **DON'T** use the description as the proof key. (Decision 1)
 4. **DON'T** put the expected output in `metadata.proof`. (Decision 2)
 5. **DON'T** require every grader to fail a round that demonstrates one mistake. (Decision 3)
+6. **DON'T** read a run without a result as a pass. (Decision 2)
 
 ## Consequences
 
@@ -62,7 +65,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 1. **Comparison:** case order no longer determines identity.
 2. **Filtering:** suite metadata agrees with the path.
 3. **Review:** the reason travels with the case.
-4. **Scoring:** zero weight cannot hide a failure.
+4. **Scoring:** zero weight, a missing grader or an empty selection cannot hide a failure.
 5. **Proof:** a known-bad round can isolate one mistake.
 
 **Negative:**
@@ -78,8 +81,11 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 
 ## Compliance and Enforcement
 
+**Not built yet:** the failure of a row without a grader, of a run without a result and of a selection without a case (§2.3). The Story `eval-evidence` builds it. Until then, such a run can look green, and review checks that each case has a grader that can fail it.
+
 1. **Archgate:** `case-identity` and `case-scoring` report errors before a run.
-2. **Offline test:** execute the proof index and check both verdicts. Review the reason and the chosen counterexample together.
+2. **Eval command:** a row without a grader, a run without a result and a selection without a case fail the run.
+3. **Offline test:** execute the proof index and check both verdicts. Review the reason and the chosen counterexample together.
 
 **Exceptions:** a separate ADR requires human approval.
 

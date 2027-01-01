@@ -4,9 +4,9 @@ id: HCODE-003
 title: 'Comments'
 domain: harness-code
 rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', 'harness.config.json']
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
-description: 'Governed code carries no prose comment: a reason moves down a ladder into a name, a type, a test, a pointer marker or the commit body. Only registered markers survive, and JSDoc on exports is allowed only in the files harness.config.json lists.'
+description: 'Governed code carries no prose comment: a reason moves down a ladder into a name, a type, a test, a pointer marker or the commit body. Only registered markers survive, and JSDoc on exports is allowed only in the files of a public API that the settings of the hancrafted plugin for oxlint list.'
 ---
 
 # Comments
@@ -20,8 +20,8 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 ### 1. No prose comments (📜 Rule: `no-comments`)
 
 1. Governed code MUST carry no prose comment: `//`, `/* */`, JSDoc `/** */`, JSX `{/* */}` or CSS `/* */`. Only a registered marker, bare, survives (§4).
-2. Governed files are the `sourceGlobs` of `harness.config.json`, less the `adrExemptions` globs for this ADR. Files under `fixtures/` and `*.generated.*` files are out of scope.
-3. JSDoc directly above an exported declaration is allowed in the files that `jsdocGlobs` in `harness.config.json` lists, for a library's public API.
+2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope.
+3. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
 
 ### 2. The ladder
 
@@ -36,7 +36,7 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 ### 4. Marker registry
 
-1. A marker is admitted only when a tool reads it, and nothing may follow it on its line.
+1. A marker is admitted only when a tool reads it. Text after a marker MUST fail, also behind code.
 2. The registry, mirrored by the rule; the two MUST NOT differ:
 
    | Marker                                            | Read by   |
@@ -54,11 +54,11 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 2. **DO** turn an invariant into a test named for it. (Decision 3)
 3. **DO** point at a decision when the reader must see it at the line: `// decision: HCODE-003 §2`. (Decision 3)
 4. **DO** keep markers bare: `// ARRANGE`, `// @ts-expect-error`. (Decision 4)
-5. **DO** list a library's entry points in `jsdocGlobs` when its exports need API docs. (Decision 1, 📜 Rule: `no-comments`)
+5. **DO** list a library's entry points in the setting for the public API when its exports need API docs. (Decision 1, 📜 Rule: `no-comments`)
 
 ### Don'ts
 
-1. **DON'T** write JSDoc on an export outside `jsdocGlobs`; move the contract into its type and a test. (Decision 1)
+1. **DON'T** write JSDoc on an export outside the public API; move the contract into its type and a test. (Decision 1)
 2. **DON'T** put text after a marker: `// ARRANGE the inputs`. (Decision 4)
 3. **DON'T** leave a comment in an empty `catch`; remove the `try` or handle the error. (Decision 1)
 
@@ -73,19 +73,21 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 **Negative:**
 
 1. **Long reasons go dark at read time:** what fits no name lives in the commit body.
-2. **IDE hover is gone** outside `jsdocGlobs`.
+2. **IDE hover is gone** outside the public API.
 
 **Risks:**
 
 1. **A reason is deleted as a restatement.** **Mitigation:** the commit body lists every moved reason, and review checks it against the diff.
-2. **`jsdocGlobs` grows to cover everything.** **Mitigation:** review reads every change to `harness.config.json`.
+2. **The setting for the public API grows to cover everything.** **Mitigation:** review reads every change to `.oxlintrc.json`.
 
 ## Compliance and Enforcement
 
-1. **Rule** `no-comments` (archgate, error): every governed file. It finds comments with its own lexer and checks the registry table against its own list.
+**Not built yet:** the plugin for oxlint with its settings, test data as the only exempt fixtures, and the check of text after a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `no-comments` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It leaves out every file under `fixtures/`, and it allows JSDoc in the files that `jsdocGlobs` lists.
+
+1. **Rule** `no-comments` (plugin for oxlint, error): every governed file. It finds comments with its own lexer and checks the registry table against its own list.
 2. **Review:** names, and reasons moved down the ladder.
 
-**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

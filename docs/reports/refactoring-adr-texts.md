@@ -7,7 +7,7 @@ date: 2027-01-01
 
 # Proposed ADR texts of the refactoring
 
-These texts belong to the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. They are a proposal and wait for the approval of the Maintainer. This version of 1 January 2027 contains the answers to the two reviews on [pull request 127](https://github.com/hancrafted/cli/pull/127). Until the ADRs change, the ADR of today holds.
+These texts belong to the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved them on 1 January 2027. They contain the answers to the two reviews on [pull request 127](https://github.com/hancrafted/cli/pull/127). The ADRs state these texts now. Where this report and an ADR differ, the ADR holds.
 
 One approval covers this file and the gap tests. After it, all ADR files change in one pull request into the integration branch, before the first Story (Decided: Q23). So every Story is judged by the rules that it works towards:
 
@@ -430,3 +430,31 @@ HADR-004 adr-rules-files will demand an approval for each check that is own code
 | `plant-audit` | planted faults leave the tree clean | it reads the format of the audit scripts. Proposed: drop it with the audit files |
 | the tests `knowledge-config`, `vitest-configs`, `oxfmt-adopter-parity`, `promptfoo-pin` | several configs agree with each other | they compare files that belong to different tools |
 | `short-check` | an agent that starts here knows the visions | it asks real agents |
+
+## 12. The Stories that the ADRs name
+
+An ADR that describes something that does not exist yet has a paragraph "Not built yet" with the name of its Story. Section 10 gives the order where it matters.
+
+| Story | Builds |
+| --- | --- |
+| `evals-rename` | the command and the package `evals` |
+| `exit-codes` | named outcomes and the map `exitCodes` |
+| `one-config` | `hancrafted.config.yaml`, the package `config`, `--root` and `--config` everywhere |
+| `path-patterns` | one matcher, wildcards in every key |
+| `nested-config` | discover, then resolve |
+| `own-defaults` | shipped plans, steps and profiles as plain values; own plans; `verify.gitHooks`; `preflight` |
+| `verify-proves` | required checks, the stamp, the integration `typecheck` |
+| `setup-owns-what-it-wrote` | manifest, recovery, kept parts |
+| `no-old-releases` | removes ARCH-007, ARCH-011 and the code for old releases |
+| `one-integration` | `init` with a few integrations |
+| `adr-sync-safety` | `adr sync` and `adr check` |
+| `slot-minimum` | the pool and its user config |
+| `adapters-agree` | ports, `host`, the package graph, tooling zones |
+| `markdown-answers` | answers of `markdown`, `index-blocks` included |
+| `document-folders` | HDOC-001 inside `hancrafted markdown check` |
+| `lint-plugin` | the plugin for oxlint and the archgate rules without settings |
+| `package-structure` | the folders of every package and tooling folder |
+| `eval-evidence` | graders, cases and runs of evals |
+| `agent-permissions` | limits for agents, `safety` |
+| `run-records` | `.hancrafted/runs/` |
+| `eject` | `hancrafted eject` |

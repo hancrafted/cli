@@ -31,7 +31,7 @@ Options:
 2. A part absent from the init commit has no base, so a differing tool part is `conflict unknown`. A repo outside git, or with no such commit, has no base for any part.
 3. A manifest with no union record MUST take its union bases from the init commit too, so an entry there and gone now is a removal. A manifest an adopt recorded holds a record of every union part present or created (ARCH-006 §2.1), so this rule does not read the first commit for it.
 4. Setup choices missing from `harness.config.json` MUST be inferred from the tree and written back add-only. The first write run records the manifest.
-5. This bootstrap applies to a run without `--adopt`. A run with `--adopt` takes no base from git history (ARCH-013 §2).
+5. This bootstrap applies to a run without `--adopt`. A run with `--adopt` takes no base from git history (ARCH-013).
 
 ### 2. Migrations of older records
 
@@ -74,6 +74,8 @@ Options:
 2. **The dev dependency evidence is not proof.** Two unreleased writers between the first-manifest init and 0.3.0, `fc5683e4` and `eec0f2dc`, never frozen, could record a `tool` eval script without installing promptfoo. In a repo one of them made, a hand-written `"~0.127.0"` meets every condition of §2.4 and is replaced. **Mitigation:** neither writer shipped in a release; a write run needs a clean tree and prints every replaced path, so `git diff` reverts it.
 
 ## Compliance and Enforcement
+
+**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
 
 1. **Tests:** the "a repo made before the manifest", nightly, `check:docs`, "a dev dependency an older init wrote without a record" and "a hand-installed promptfoo" cases in `update-command-*.test.ts`; the promptfoo case of `init --check` in `init-existing.test.ts`; `migrate.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
 2. **Review:** no rule reads this ADR.

@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-024-ejected-parts.md

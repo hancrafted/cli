@@ -4,9 +4,9 @@ id: HMOD-002
 title: 'File Classifiers and Names'
 domain: harness-module
 rules: true
-files: ['**/src/**', 'harness.config.json']
+files: ['**/src/**', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/src/**']
-description: 'Position decides the public surface and one suffix decides the discipline: root files have no classifier, every deeper file has exactly one of .pure, .impure, .types or .test, and every name is a kebab-case subject.'
+description: 'Position decides the public surface and one suffix decides the discipline: root files have no classifier, every deeper file has exactly one of .pure, .impure, .types, .test or .testing, and every name is a kebab-case subject.'
 ---
 
 # File Classifiers and Names
@@ -19,8 +19,8 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ### 1. One classifier (📜 Rule: `hmod-file-names`)
 
-1. A Package root file, a file directly in a folder that `packageGlob` names, MUST be a kebab-case entry point with no classifier.
-2. Every file below a Package root MUST carry exactly one classifier: `.pure` (HMOD-004), `.impure` (HMOD-005), `.types` (HMOD-003) or `.test`. The test lanes `.slow.test`, `.build.test` and `.live.test` (HTEST-003) count as `.test`.
+1. A Package root file, a file directly in a folder that the options of the hancrafted plugin in `.oxlintrc.json` name, MUST be a kebab-case entry point with no classifier.
+2. Every file below a Package root MUST carry exactly one classifier: `.pure` (HMOD-004), `.impure` (HMOD-005), `.types` (HMOD-003), `.test`, or `.testing` for test support. The test lanes `.slow.test`, `.build.test`, `.acceptance.test` and `.live.test` (HTEST-003) count as `.test`.
 3. A doubled classifier, an unclassified subfolder file and a classified root file MUST fail.
 4. A `*.generated.*` file is out of scope: its generator names it, and nothing hand-written lives there.
 
@@ -57,14 +57,16 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 **Risks:**
 
-1. **Four classifiers do not fit some file.** **Mitigation:** the misfit surfaces as a review question and can amend this ADR.
+1. **The classifiers do not fit some file.** **Mitigation:** the misfit surfaces as a review question and can amend this ADR.
 
 ## Compliance and Enforcement
 
-1. **Rule** `hmod-file-names` (archgate, error): governed files inside the Package folders that `packageGlob` names, `*.generated.*` files excluded.
+**Not built yet:** the plugin for oxlint, the lane `.acceptance.test` and the classifier `.testing`. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-file-names` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. The rule refuses both new suffixes below a Package root.
+
+1. **Rule** `hmod-file-names` (plugin for oxlint, error): governed files inside the Package folders that the options of the plugin name, `*.generated.*` files excluded.
 2. **Review:** a name states its subject.
 
-**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

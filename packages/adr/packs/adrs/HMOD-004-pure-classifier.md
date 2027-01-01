@@ -4,7 +4,7 @@ id: HMOD-004
 title: 'The pure Classifier'
 domain: harness-module
 rules: true
-files: ['**/*.pure.*', 'harness.config.json']
+files: ['**/*.pure.*', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/*.pure.*']
 description: 'A .pure file holds members whose result is a function of their arguments alone: no ambient read, no Node builtin but node:path, no import of an .impure file, no mutation of arguments or module state.'
 ---
@@ -31,7 +31,7 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 
 ### 3. No effects
 
-1. A `.pure` file MUST NOT import a Node builtin other than `node:path`, or an `.impure` file.
+1. A `.pure` file MUST NOT import a Node builtin other than `node:path`, or an `.impure` file, also of its own zone. Every zone gets a part for its `*.pure.ts` files, without a list of packages. The graph check MUST see this.
 2. A `.pure` file MUST NOT mutate its arguments or hold module-level state.
 
 ## Do's and Don'ts
@@ -46,7 +46,7 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 
 1. **DON'T** call anything whose result can vary for the same arguments. (Decision 1)
 2. **DON'T** alias `Math` or `Date`, compute a member name, reach a host global or call `path.resolve`. (Decision 2)
-3. **DON'T** import `node:fs` or an `.impure` file from a `.pure` file. (Decision 3)
+3. **DON'T** import `node:fs` or an `.impure` file from a `.pure` file, also not within one zone. (Decision 3)
 
 ## Consequences
 
@@ -65,11 +65,13 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 
 ## Compliance and Enforcement
 
-1. **Rule** `pure-no-ambient-reads` (archgate, error): governed `*.pure.*` files.
-2. **Graph tool:** a rule pack bans Node builtins other than `node:path` (bare and `node:` forms) in `*.pure.*`, and a zone rule bans `.pure` to `.impure` edges (§3.1).
+**Not built yet:** the plugin for oxlint, and the part for `*.pure.ts` files in every zone. The Story `lint-plugin` builds the first and the Story `adapters-agree` the second. Until then, the archgate rule `pure-no-ambient-reads` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The graph check can miss an import of an `.impure` file within one zone, so review checks it.
+
+1. **Rule** `pure-no-ambient-reads` (plugin for oxlint, error): governed `*.pure.*` files, as the settings of the plugin in `.oxlintrc.json` name them.
+2. **Graph tool:** a rule pack bans Node builtins other than `node:path` (bare and `node:` forms) in `*.pure.*`, and the part of each zone for its `*.pure.ts` files bans `.pure` to `.impure` edges (§3.1).
 3. **Review:** mutation and module state (§3.2).
 
-**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

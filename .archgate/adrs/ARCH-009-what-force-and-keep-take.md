@@ -28,15 +28,15 @@ Options:
 ### 1. Reach of each flag
 
 1. A bare `--force` MUST take only tool conflicts. It MUST NOT re-add a removed union entry, re-attach a kept part or take a skill folder.
-2. `--force=<path>[,<path>...]` MUST take every refusal on the named paths that a flag can take, including a union entry, a kept part and a skill folder.
+2. `--force=<path>[,<path>...]` MUST take every refusal on the named paths that a flag can take, including a union entry, a kept part and a skill folder. This includes a kept part that already matches the shipped text.
 3. `--keep=<path>[,<path>...]` MUST turn every tool part of the named paths into a `kept` record, per path, until `--force=<path>` takes it back. A path that holds no tool part is exit 2. A path both kept and forced, a bare `--force` beside `--force=<path>`, or a flag with `--check`, is a usage error.
 4. `--force` naming a path update does not ship prints a warning and goes on.
 
 ### 2. Refusals no flag takes
 
-1. A seed the user edited MUST never be written, not under any `--force`. The three setup-choice keys of `harness.config.json` (`integrations`, `oxlintRules`, `huskyHooks`) are the one add-only exception.
+1. A seed the user edited MUST never be written, not under any `--force`. The three setup-choice keys of `hancrafted.config.yaml` (`init.integrations`, `init.lintRules`, `verify.gitHooks`) are the one add-only exception.
 2. A JSON value of another type above a part, the root included, not an object where update writes below it or not a list where it adds an item, MUST be `conflict reshaped`, naming the file, the pointer and the user's value. A root that is not an object, `null` included, or a file that is not valid JSON MUST be `conflict reshaped` on every tool and seed part the file holds; its union parts are left alone unless `--force=<path>` names the file, so 22 of the 33 parts of `package.json` are refused, and all 33 under `--force=package.json`. Only an edit, or `--keep` on that path, resolves it, and the refusal names the edit first.
-3. A per-skill markdown config (`skills/<name>/markdown-harness.config.yaml`) is never a part.
+3. A per-skill markdown config (`skills/<name>/hancrafted.config.yaml`) is never a part.
 
 ## Do's and Don'ts
 
@@ -70,6 +70,10 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** `--force=<path>` for a kept part that already matches. The Story `setup-owns-what-it-wrote` builds it. Until then, such a part stays `kept`.
+
+**Not built yet:** the file `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the setup choices are `integrations`, `oxlintRules` and `huskyHooks` in `harness.config.json`, and the config of a skill is `markdown-harness.config.yaml`.
+
 1. **Tests:** `args.test.ts`, the `--force`, `--keep`, union, seed and reshaped cases in `update-command-*.test.ts`.
 2. **Review:** no rule reads this ADR; a change to a flag's reach is reviewed against §1.
 
@@ -79,4 +83,4 @@ Options:
 
 - [ARCH-008 Update Ownership Policies and the Decision Table](./ARCH-008-update-ownership-policies-and-decision-table.md)
 - [ARCH-010 Update Installed State](./ARCH-010-update-installed-state.md)
-- [ARCH-012 Update Apply Order and Exit Codes](./ARCH-012-update-apply-order-and-exit-codes.md)
+- [ARCH-012 Update Apply Order](./ARCH-012-update-apply-order.md)

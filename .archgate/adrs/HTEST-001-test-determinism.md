@@ -4,7 +4,7 @@ id: HTEST-001
 title: 'Test Determinism'
 domain: harness-test
 rules: true
-files: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json']
+files: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: 'A test is deterministic and proves real behaviour: no mocks, spies, snapshots, skipped or focused tests, ambient clocks or ambient randomness.'
 ---
@@ -25,7 +25,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 ### 2. Real assertions
 
 1. A test MUST run real code against an expected value written by hand.
-2. Mock frameworks (`vi.mock`, `vi.spyOn`, `vi.stubGlobal`, `jest.*`), snapshot matchers, and `.skip`, `.only` or `.todo` MUST NOT be committed.
+2. Mock frameworks (`vi.mock`, `vi.spyOn`, `vi.stubGlobal`, `vi.stubEnv`, `jest.*`), snapshot matchers, and `.skip`, `.only` or `.todo` MUST NOT be committed. `it.fails` MAY stand only in an Acceptance test that states wanted behaviour, until the change that brings it.
 3. When a collaborator must be replaced, the stand-in MUST be written by hand, in the test file or in a shared test helper it imports, where a reader sees what it does.
 
 ## Do's and Don'ts
@@ -42,8 +42,9 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 1. **DON'T** call `Date.now()`, `Math.random()` or `performance.now()` in a test. (Decision 1)
 2. **DON'T** commit `.only`, `.skip` or `.todo`. (Decision 2)
 3. **DON'T** use `toMatchSnapshot` or any matcher ending in `Snapshot`. (Decision 2)
-4. **DON'T** call `vi.mock`, `vi.spyOn`, `vi.mocked` or `vi.stubGlobal`. (Decision 2)
+4. **DON'T** call `vi.mock`, `vi.spyOn`, `vi.mocked`, `vi.stubGlobal` or `vi.stubEnv`. (Decision 2)
 5. **DON'T** assert a value that the code under test computed. (Decision 2)
+6. **DON'T** use `it.fails` outside an Acceptance test that states wanted behaviour. (Decision 2)
 
 ## Consequences
 
@@ -63,10 +64,12 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 ## Compliance and Enforcement
 
-1. **Rule** `test-determinism` (archgate, error): every governed test file (`sourceGlobs` less this ADR's `adrExemptions`).
+**Not built yet:** the plugin for oxlint, and the check of `it.fails`. The Story `lint-plugin` builds them. Until then, the archgate rule `test-determinism` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. Review checks `it.fails`.
+
+1. **Rule** `test-determinism` (plugin for oxlint, error): every governed test file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** network access, tautological assertions, and stand-ins that grow framework behaviour.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

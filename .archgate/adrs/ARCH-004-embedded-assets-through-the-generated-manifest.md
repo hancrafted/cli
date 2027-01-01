@@ -4,8 +4,8 @@ id: ARCH-004
 title: 'Embedded Assets Through the Generated Manifest'
 domain: architecture
 rules: true
-files: ['package.json', 'packages/**/*.ts', 'scripts/**/*.ts']
-paths: ['packages/host/**', 'packages/cli/src/main.ts', 'scripts/gen-embedded.ts']
+files: ['package.json', 'packages/**/*.ts', 'tooling/**/*.ts', 'scripts/**/*.ts']
+paths: ['packages/host/**', 'packages/cli/src/main.ts', 'tooling/**/gen-embedded.ts', 'scripts/gen-embedded.ts']
 description: 'Assets reach code through the kernel Assets port; the compiled binary embeds them through a generated table; no file outside host reads its own location, which the binary does not have.'
 ---
 
@@ -26,19 +26,19 @@ Options:
 ### 1. One port
 
 1. Domain code MUST reach an asset only through the `Assets` port of `kernel`, by id.
-2. An id MUST be the repo-relative path of a file under an asset root named in `scripts/embedded-table.ts`.
+2. An id MUST be the repo-relative path of a file under an asset root that `embedded-table.ts` in `tooling/` names. An id MUST NOT leave its asset root.
 3. `host` MUST implement the port twice: `treeAssets` reads a source tree and `embeddedAssets` reads the table the binary carries.
 
 ### 2. One manifest
 
-1. The table MUST be `packages/cli/src/embedded.generated.ts`, written by `scripts/gen-embedded.ts` with one `import ... with { type: 'file' }` per asset, and MUST NOT be edited by hand.
+1. The table MUST be `packages/cli/src/embedded.generated.ts`, written by `gen-embedded.ts` in `tooling/` with one `import ... with { type: 'file' }` per asset, and MUST NOT be edited by hand.
 2. The table MUST leave out the ADR files of a pack that `packs.json` marks `unreleased`. `npm run gen:embedded:check` MUST fail on any other file the roots hold and the table lacks, or the reverse, and MUST run in the verify plans `static`, `all` and `push`.
-3. `scripts/binary-smoke.ts` MUST run the compiled binary from an empty folder in the verify plans `all`, `push` and `build`.
+3. `binary-smoke.ts` in `tooling/` MUST run the compiled binary from an empty folder in the verify plans `all`, `push` and `build`.
 4. `packages/cli/src/main.ts` MUST choose `embeddedAssets` when `process.versions.bun` is set and `treeAssets` otherwise, wrapped in `releasedAssets` unless the working folder is the source tree, and MUST import the table dynamically, since node cannot load a `type: 'file'` import.
 
 ### 3. No self-relative read (📜 Rule: `no-self-relative-reads`)
 
-1. A file of a workspace package or of `scripts/` MUST NOT read `import.meta.url`, `import.meta.dirname` or `import.meta.filename`, except in `packages/host` and in test files.
+1. A file of a workspace package or of `tooling/` MUST NOT read `import.meta.url`, `import.meta.dirname` or `import.meta.filename`, except in `packages/host` and in test files.
 2. A test file MAY read them to find its fixtures, since a test runs from the source tree.
 3. Code that needs the source tree under node MUST take it from `sourceTreeRoot()` in `host`.
 
@@ -48,7 +48,7 @@ Options:
 
 1. **DO** read an asset with `ports.assets.text(id)` and list a folder with `ports.assets.list(prefix)`. (Decision 1)
 2. **DO** run `npm run gen:embedded` after adding, renaming or deleting a file under an asset root. (Decision 2)
-3. **DO** add a new asset root to `scripts/embedded-table.ts`. (Decision 2)
+3. **DO** add a new asset root to `embedded-table.ts` in `tooling/`. (Decision 2)
 4. **DO** ask `host` for `sourceTreeRoot()` when node needs the checkout. (Decision 3)
 
 ### Don'ts
@@ -56,7 +56,8 @@ Options:
 1. **DON'T** read an asset with `node:fs` or a path built from the location of the reading file. (Decision 1)
 2. **DON'T** edit `embedded.generated.ts` by hand. (Decision 2)
 3. **DON'T** add a fallback that reads the tree when the table lacks an entry. (Decision 2)
-4. **DON'T** read `import.meta.url`, `import.meta.dirname` or `import.meta.filename` outside `host` and tests. (Decision 3, 📜 Rule: `no-self-relative-reads`)
+4. **DON'T** ask the port for an id that leads out of an asset root. (Decision 1)
+5. **DON'T** read `import.meta.url`, `import.meta.dirname` or `import.meta.filename` outside `host` and tests. (Decision 3, 📜 Rule: `no-self-relative-reads`)
 
 ## Consequences
 
@@ -79,7 +80,11 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Rule** `no-self-relative-reads` (archgate, error): every `.ts` file of a workspace package and of `scripts/`, except `packages/host`, test files and the pack assets.
+**Not built yet:** `embedded-table.ts`, `gen-embedded.ts` and `binary-smoke.ts` in `tooling/`. The Story `package-structure` moves them. Until then, they are in `scripts/`, and the rule covers both folders.
+
+**Not built yet:** a source tree adapter that lists nothing for a prefix outside an asset root. The Story `adapters-agree` builds it. Until then, `treeAssets` refuses to read such an id, but lists files for some of these prefixes.
+
+1. **Rule** `no-self-relative-reads` (archgate, error): every `.ts` file of a workspace package and of `tooling/`, except `packages/host`, test files and the pack assets.
 2. **gen-embedded `--check`** (verify): the table equals the tree without the files of an unreleased pack.
 3. **Binary smoke** (verify): the compiled binary runs from an empty folder.
 4. **Review:** a new asset root, and any change to the table that is not generator output.

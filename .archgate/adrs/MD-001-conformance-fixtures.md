@@ -57,6 +57,8 @@ The previous runner code was larger than the product it checked. A single data-d
 
 ## Compliance and Enforcement
 
+**Not built yet:** the conformance cases in the Acceptance suite of `markdown`, as ARCH-018 acceptance-suites asks. The Story `package-structure` moves them there and shortens this ADR to one sentence: every fault code that the config contract declares MUST appear in one refused case. Until then, this whole ADR holds.
+
 1. **vitest:** `conformance.test.ts` runs in the gate.
 2. **Review:** diffs to expected files.
 
@@ -64,5 +66,6 @@ The previous runner code was larger than the product it checked. A single data-d
 
 ## References
 
+- [ARCH-018 Acceptance Suites](./ARCH-018-acceptance-suites.md)
 - [HTEST-002 Test Shape](./HTEST-002-test-shape.md)
 - [ARCH-001 One Binary, One Command Contract](./ARCH-001-one-binary-one-command-contract.md)

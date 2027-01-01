@@ -6,6 +6,7 @@ import { fakeRuleContext } from '../rule-context.testing';
 
 const DRAW = 'skills/draw/SKILL.md';
 const DEEP = 'skills/principles/principle-one/SKILL.md';
+const IN_A_PACKAGE = 'packages/pool/skills/drain/SKILL.md';
 const REFERENCE = 'skills/draw/references/colours.md';
 
 async function violationsOf(rule: keyof typeof ruleSet.rules, files: Record<string, string>) {
@@ -56,13 +57,13 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('fails a skill with one line or one token too many', async () => {
+  it('fails a skill with one line or one token too many, also in a package', async () => {
     // ARRANGE
-    const files = { [DRAW]: 'a\n'.repeat(501), [DEEP]: 'a'.repeat(20_001) };
+    const files = { [IN_A_PACKAGE]: 'a\n'.repeat(501), [DRAW]: 'a\n'.repeat(501), [DEEP]: 'a'.repeat(20_001) };
     // ACT
     const actual = await violationsOf('skill-size-budget', files);
     // ASSERT
-    expect(actual).toEqual([DRAW, DEEP]);
+    expect(actual).toEqual([IN_A_PACKAGE, DRAW, DEEP]);
   });
 
   it.each([

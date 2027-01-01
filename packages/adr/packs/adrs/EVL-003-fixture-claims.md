@@ -29,7 +29,7 @@ A list of files catches deletions but says nothing about content. A test that di
 ### 2. File coverage (📜 Rule: `fixture-coverage`)
 
 1. Every fixture file, including files under hidden folders, MUST be an explicit input to a claim in `fixtures/fixtures.json`. Paths MUST stay within the named fixture. A folder name or a wildcard alone does not cover a file.
-2. A claim MUST state an expected observation. `content` names the text or value to check. `absence` names a path that must not exist. `comparison` names both fixtures and the expected difference. `derived` names a supported check, its inputs and its expected result.
+2. A claim MUST state an expected observation. `content` names the text or value to check. `absence` names a path that must not exist. `comparison` names both fixtures and the expected difference. `derived` names a supported check, its inputs and its expected result. A `derived` check MUST be declared by the suite that uses it. The pack MUST NOT name a check of one skill.
 3. An absence claim MUST NOT count as coverage of a present file. A missing input, unknown claim kind or fixture with no claims MUST fail.
 4. The same offline test that runs proof rounds MUST evaluate every claim, regardless of the fixture's internal layout. It MUST run the skill's own checks for derived facts without invoking an agent.
 
@@ -42,6 +42,7 @@ A list of files catches deletions but says nothing about content. A test that di
 3. **DO** name the line of the note that matters to the case. (Decision 2, 📜 Rule: `fixture-coverage`)
 4. **DO** check the field that distinguishes an expired profile from a valid one. (Decision 2)
 5. **DO** check both sides of a comparison. (Decision 2)
+6. **DO** declare a `derived` check in the suite that uses it. (Decision 2)
 
 ### Don'ts
 
@@ -65,7 +66,7 @@ A list of files catches deletions but says nothing about content. A test that di
 
 1. Moving a case can require an index edit.
 2. A large fixture needs more claims.
-3. A new derived check needs support in the offline runner.
+3. A new derived check needs a declaration in its suite.
 
 **Risks:**
 
@@ -73,6 +74,8 @@ A list of files catches deletions but says nothing about content. A test that di
 2. **The case and index share the same mistake.** **Mitigation:** review the claimed state against `metadata.why`.
 
 ## Compliance and Enforcement
+
+**Not built yet:** the declaration of a `derived` check by its suite (§2.2). The Story `eval-evidence` builds it. Until then, the supported checks are a fixed list in the pack and in the offline runner.
 
 1. **Archgate:** `case-fixture` and `fixture-coverage` report selection and coverage errors. They do not execute skill code.
 2. **Offline test:** evaluate the claims against the files. Review the expected observations independently of the inputs.

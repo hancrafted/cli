@@ -4,8 +4,8 @@ id: HDEP-002
 title: 'Version Ranges'
 domain: harness-dep
 rules: true
-files: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc', 'harness.config.json']
-paths: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc']
+files: ['**/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc', 'harness.config.json']
+paths: ['**/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc']
 description: 'Every dependency is a ~ range or an exact pin, and .npmrc sets save-prefix=~ before the first install.'
 ---
 
@@ -19,7 +19,7 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ### 1. Two range forms (📜 Rule: `dependency-range-form`)
 
-1. Every `dependencies` and `devDependencies` entry of the root `package.json` and of each workspace manifest MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
+1. Every `dependencies` and `devDependencies` entry of the root `package.json`, of each workspace manifest, and of a `package.json` in a tooling folder or a grader kit that ships MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
 2. A dependency that names another workspace package of the same repository MAY be `*`, `workspace:*`, `workspace:~` or `workspace:^`, since the package manager links the workspace folder.
 3. A `catalog:` reference MAY stand for a range; the entry it names, in `catalog` or `catalogs` of `pnpm-workspace.yaml`, of yarn's `.yarnrc.yml` or of the root `package.json`, MUST itself be `~x.y.z` or an exact `x.y.z`.
 4. The workspace manifests are the folders of the root `workspaces` field and of the `packages` list in `pnpm-workspace.yaml`.
@@ -59,12 +59,15 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `dependency-range-form` on the root `package.json`, every workspace manifest and the catalogs of `pnpm-workspace.yaml`, `npmrc-save-prefix` on `.npmrc`. An `adrExemptions` glob in `harness.config.json` can exempt either file.
+**Not built yet:** rules without a setting, and the check of a `package.json` in a tooling folder or a grader kit. The Story `lint-plugin` builds them. Until then, `dependency-range-form` checks the root `package.json`, every workspace manifest and the catalogs, and an `adrExemptions` glob in `harness.config.json` can exempt a file.
+
+1. **Rules** (archgate, error): `dependency-range-form` on every `package.json` that git tracks and on the catalogs of `pnpm-workspace.yaml`, `npmrc-save-prefix` on `.npmrc`. Neither reads a setting (HADR-004 adr-rules-files).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
 ## References
 
 - [HDEP-001 Dependency Admission Bar](./HDEP-001-dependency-admission-bar.md)
+- [HADR-004 ADR Rules Files](./HADR-004-adr-rules-files.md)
 - [npm package.json dependencies](https://docs.npmjs.com/cli/configuring-npm/package-json#dependencies)
 - [npm config save-prefix](https://docs.npmjs.com/cli/using-npm/config#save-prefix)

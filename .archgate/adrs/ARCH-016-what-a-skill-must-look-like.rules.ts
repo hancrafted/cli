@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 // decision: ARCH-016 §1
-const SKILL_FILES = 'skills/**/SKILL.md';
+const SKILL_FILES = ['skills/**/SKILL.md', 'packages/*/skills/**/SKILL.md'];
 const MAX_LINES = 500;
 const MAX_TOKENS = 5000;
 const CHARACTERS_PER_TOKEN = 4;
@@ -20,7 +20,7 @@ interface Skill {
 }
 
 async function skillsOf(ctx: RuleContext): Promise<Skill[]> {
-  const files = (await ctx.glob(SKILL_FILES)).sort();
+  const files = (await Promise.all(SKILL_FILES.map((glob) => ctx.glob(glob)))).flat().sort();
   return Promise.all(
     files.map(async (file) => ({
       file,
