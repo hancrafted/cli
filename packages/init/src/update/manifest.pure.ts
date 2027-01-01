@@ -23,7 +23,7 @@ export const MANIFEST_PATH = '.hancrafted/manifest.json';
 
 const SCHEMA = 1;
 
-const FRESH_SETUP = `For a fresh setup, set aside only ${MANIFEST_PATH}, commit and run \`hancrafted init\`.`;
+const FRESH_SETUP = `For a fresh setup, copy the skills you edited out of .agents/skills, set aside only ${MANIFEST_PATH}, commit and run \`hancrafted init\`.`;
 
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
@@ -118,8 +118,8 @@ function refuseAhead(raw: Raw, binary: string): void {
 export function parseManifest(text: string, binary: string): Manifest {
   const raw = parseJson(text);
   refuseAhead(raw, binary);
-  rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels'], '');
   const writer = checkHeader(raw);
+  rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels'], '');
   if (!isRaw(raw.parts)) throw new ManifestError('parts is not an object');
   const parts: Record<PartKey, Recorded> = {};
   for (const [key, value] of Object.entries(raw.parts)) {

@@ -221,13 +221,23 @@ describe('failure cases', () => {
       (_name, schema, writer) => {
         // ARRANGE
         const text = JSON.stringify({ schema, writer, parts: {} });
-        const advice = 'For a fresh setup, set aside only .hancrafted/manifest.json, commit and run `hancrafted init`.';
+        const advice =
+          'For a fresh setup, copy the skills you edited out of .agents/skills, set aside only .hancrafted/manifest.json, commit and run `hancrafted init`.';
         // ACT
         const attempt = () => parseManifest(text, BINARY);
         // ASSERT
         expect(attempt).toThrow(advice);
       },
     );
+
+    it('names the fresh setup also when the unknown schema comes with an unknown field', () => {
+      // ARRANGE
+      const text = JSON.stringify({ schema: 2, writer: '0.2.0', parts: {}, writtenAt: 'now' });
+      // ACT
+      const attempt = () => parseManifest(text, BINARY);
+      // ASSERT
+      expect(attempt).toThrow(/schema is not 1.*fresh setup/);
+    });
 
     it.each([
       ['an unknown top-level field', { schema: 1, writer: '0.9.0', parts: {}, labels: 'x' }],
@@ -246,6 +256,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('parseManifest', () => {
+    it('reads a manifest with an empty parts object', () => {
+      // ARRANGE
+      const text = '{ "schema": 1, "writer": "0.2.0", "parts": {} }';
+      // ACT
+      const manifest = parseManifest(text, BINARY);
+      // ASSERT
+      expect(manifest).toEqual({ schema: 1, writer: '0.2.0', parts: {} });
+    });
+  });
+
   describe('serializeManifest', () => {
     it('writes an empty parts object for an empty manifest', () => {
       // ARRANGE

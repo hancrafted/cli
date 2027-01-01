@@ -704,6 +704,7 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** do what the answer names.
   - Without a manifest, run `hancrafted update --adopt`, and answer each part with `--keep` or `--force`.
-  - With an unknown schema, move `.hancrafted/manifest.json` away, leave the run records beside it, commit, and run `hancrafted init`.
-  - With another lock version, copy the skills that you edited out of `.agents/skills`, run the `npx skills@1.9.1 experimental_install` command of the answer, commit, and run the update again.
+  - With an unknown schema, copy the skills that you edited out of `.agents/skills`, because `init` puts back the installed text without a question. Move `.hancrafted/manifest.json` away, leave the run records beside it, commit, and run `hancrafted init`. When `init` names a file in `docs/drive/` that its command would rewrite, move that file away too.
+  - With a version 1 lock, copy the skills that you edited out of `.agents/skills`, run the `npx skills@1.9.1 experimental_install` command of the answer, commit, and run the update again.
+  - With any other lock, also a broken one, bring the last version 2 back from the git history, commit, and run the update again. The installer refuses such a lock. Without a version 2 in the history, move the lock away instead.
 - **Why:** update reads only what the current release writes. It no longer reads a base from the git history, and it no longer migrates an older setup choice, record or lock. The earlier entries of this report that describe such a migration are history.

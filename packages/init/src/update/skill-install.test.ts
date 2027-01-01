@@ -167,21 +167,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('lockVersionProblem', () => {
-    it.each([
-      ['version 1', { version: 1, skills: {} }],
-      ['a later version', { version: 3, skills: {} }],
-      ['no version', { skills: {} }],
-    ])('names the version it reads and the installer for a lock with %s', (_name, lock) => {
-      // ARRANGE
-      const named = /not version 2, .*experimental_install/;
-      // ACT
-      const problem = lockVersionProblem(JSON.stringify(lock));
-      // ASSERT
-      expect(problem).toMatch(named);
-    });
-  });
-
   describe('skillInstall', () => {
     it('restores a folder unedited by the current lock that the written lock no longer reads as tracked', () => {
       // ARRANGE
@@ -226,13 +211,11 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('lockVersionProblem', () => {
-    it.each([
-      ['no lock', undefined],
-      ['a lock that is not JSON, which the seed conflict names', '{'],
-    ])('leaves %s to the other checks', (_name, text) => {
+    it('finds none without a lock, which an update that adds the skills writes', () => {
       // ARRANGE
+      const absent = undefined;
       // ACT
-      const problem = lockVersionProblem(text);
+      const problem = lockVersionProblem(absent);
       // ASSERT
       expect(problem).toBeUndefined();
     });

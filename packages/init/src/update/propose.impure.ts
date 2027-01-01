@@ -97,11 +97,16 @@ function writtenLock({ entries, lockText, textOf }: Planned): string | undefined
   return files.has(LOCK_FILE) ? files.get(LOCK_FILE) : lockText;
 }
 
+function refuseOtherLock({ command, parts, lockText }: Planned): void {
+  if (command !== 'update' || !parts.some(({ locator }) => locator.kind === 'skill')) return;
+  const problem = lockVersionProblem(lockText);
+  if (problem !== undefined) throw new UpdateStop(2, `update: ${problem}`);
+}
+
 function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillInstall {
   const { ports, cwd } = session;
-  const { parts, entries, command, lockText } = planned;
-  const problem = parts.some(({ locator }) => locator.kind === 'skill') ? lockVersionProblem(lockText) : undefined;
-  if (problem !== undefined) throw new UpdateStop(2, `${command}: ${problem}`);
+  const { parts, entries, lockText } = planned;
+  refuseOtherLock(planned);
   const locked = lockedSkills(lockText, parts);
   const shippedPaths = parts.map(({ locator }) => pathOf(locator));
   warnUnshipped(args, [...shippedPaths, ...skillPaths([...locked.keys()])], session);

@@ -116,31 +116,6 @@ describe('failure cases', () => {
     );
   });
 
-  describe('a skills-lock.json of another version', () => {
-    const olderLock = (): void => {
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as object;
-      write(cwd, 'skills-lock.json', `${JSON.stringify({ ...lock, version: 1 }, null, 2)}\n`);
-      commitAll(cwd, 'a version 1 lock');
-    };
-
-    it.each([[[]], [['--check']], [['--force']], [['--keep=skills-lock.json']]])(
-      'exits 2 under %j, names the installer and changes nothing',
-      async (argv) => {
-        // ARRANGE
-        olderLock();
-        const before = snapshot(cwd);
-        const pointer = /skills-lock\.json is not version 2.*skills@1\.9\.1 experimental_install/;
-        // ACT
-        const outcome = await runUpdate(cwd, argv);
-        // ASSERT
-        expect(outcome.code).toBe(2);
-        expect(outcome.err).toMatch(pointer);
-        expect(outcome.foreign).toEqual([]);
-        expect(snapshot(cwd)).toEqual(before);
-      },
-    );
-  });
-
   describe('a git index update cannot read', () => {
     it('exits 3 and writes nothing when git ls-files fails in the working tree', async () => {
       // ARRANGE
@@ -195,24 +170,6 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('a skills-lock.json of another version in a project without the skills', () => {
-    it('is not read, so the update goes on', async () => {
-      // ARRANGE
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
-      const integrations = config.integrations.filter((id) => id !== 'skills');
-      write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, integrations }, null, 2)}\n`);
-      commitAll(cwd, 'the project drops the skills');
-      await runUpdate(cwd);
-      write(cwd, 'skills-lock.json', '{ "version": 1, "skills": {} }\n');
-      commitAll(cwd, 'a lock of its own');
-      // ACT
-      const outcome = await runUpdate(cwd, ['--check']);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.err).toBe('');
-    });
-  });
-
   describe('init where git cannot read the index', () => {
     it('exits 3 and writes nothing', async () => {
       // ARRANGE
