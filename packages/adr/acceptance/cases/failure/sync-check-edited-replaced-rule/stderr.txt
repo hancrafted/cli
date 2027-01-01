@@ -1,0 +1,2 @@
+.archgate/adrs/HCODE-005-naming.rules.ts is retired and still present; adr sync deletes it, and its text differs from the shipped one
+adr sync --check: 1 difference(s) from the packs (core); run 'hancrafted adr sync'

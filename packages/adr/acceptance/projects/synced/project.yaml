@@ -1,4 +1,5 @@
 copies:
+  .oxlintrc.json: packages/adr/acceptance/support/lint-config.json
   .archgate/adrs/: 'packages/adr/packs/adrs/{HADR,HCODE,HDEP,HTEST}-*'
   .archgate/oxlint-plugin/: packages/adr/packs/oxlint-plugin/*
   .archgate/rules.d.ts: packages/adr/packs/rules.d.ts

@@ -1,0 +1,11 @@
+title: names the code rules that nothing checks when --keep holds a config of oxlint without them
+run: hancrafted init --integrations=archgate,oxlint --keep=.oxlintrc.json --dry-run
+exit: 0
+setup: committed
+input:
+  projects:
+    - archgate
+  copies:
+    .oxlintrc.json: packages/init/acceptance/support/own-lint-config.json
+  removes:
+    - .archgate/config.json

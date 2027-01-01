@@ -44,13 +44,16 @@ wrote .archgate/oxlint-plugin/comment-scan.pure.ts
 wrote .archgate/oxlint-plugin/comment-scan.types.ts
 wrote .archgate/oxlint-plugin/comments.pure.ts
 wrote .archgate/oxlint-plugin/file-names.pure.ts
+wrote .archgate/oxlint-plugin/governed-files.pure.ts
 wrote .archgate/oxlint-plugin/index.ts
 wrote .archgate/oxlint-plugin/jsx-steps.pure.ts
+wrote .archgate/oxlint-plugin/literal-texts.pure.ts
 wrote .archgate/oxlint-plugin/markdown-anchors.pure.ts
 wrote .archgate/oxlint-plugin/marked-bodies.pure.ts
 wrote .archgate/oxlint-plugin/marker-registry.impure.ts
 wrote .archgate/oxlint-plugin/no-comments.impure.ts
 wrote .archgate/oxlint-plugin/package-folders.pure.ts
+wrote .archgate/oxlint-plugin/package.json
 wrote .archgate/oxlint-plugin/path-patterns.pure.ts
 wrote .archgate/oxlint-plugin/plugin.types.ts
 wrote .archgate/oxlint-plugin/pointer-targets.impure.ts
@@ -83,4 +86,4 @@ linked .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/H
 linked .claude/rules/htest-001-test-determinism.md -> ../../.archgate/adrs/HTEST-001-test-determinism.md (it was missing)
 linked .claude/rules/htest-002-test-shape.md -> ../../.archgate/adrs/HTEST-002-test-shape.md (it was missing)
 linked .claude/rules/htest-003-test-lanes.md -> ../../.archgate/adrs/HTEST-003-test-lanes.md (it was missing)
-adr sync: 85 change(s) (core)
+adr sync: 88 change(s) (core)

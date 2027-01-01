@@ -1,3 +1,20 @@
+note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets, hancrafted/unit-suffix-in-full, hancrafted/test-determinism, hancrafted/suite-three-blocks, hancrafted/test-body-aaa: there is no config of oxlint. Install oxlint and create .oxlintrc.json with this text:
+{
+  "jsPlugins": [
+    "./.archgate/oxlint-plugin/index.ts"
+  ],
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error"
+  }
+}
 create file:.archgate/adrs/HADR-001-adr-content.md
 create file:.archgate/adrs/HADR-001-adr-content.rules.ts
 create file:.archgate/adrs/HADR-001-adr-content.rules.test.ts
@@ -44,13 +61,16 @@ create file:.archgate/oxlint-plugin/comment-scan.pure.ts
 create file:.archgate/oxlint-plugin/comment-scan.types.ts
 create file:.archgate/oxlint-plugin/comments.pure.ts
 create file:.archgate/oxlint-plugin/file-names.pure.ts
+create file:.archgate/oxlint-plugin/governed-files.pure.ts
 create file:.archgate/oxlint-plugin/index.ts
 create file:.archgate/oxlint-plugin/jsx-steps.pure.ts
+create file:.archgate/oxlint-plugin/literal-texts.pure.ts
 create file:.archgate/oxlint-plugin/markdown-anchors.pure.ts
 create file:.archgate/oxlint-plugin/marked-bodies.pure.ts
 create file:.archgate/oxlint-plugin/marker-registry.impure.ts
 create file:.archgate/oxlint-plugin/no-comments.impure.ts
 create file:.archgate/oxlint-plugin/package-folders.pure.ts
+create file:.archgate/oxlint-plugin/package.json
 create file:.archgate/oxlint-plugin/path-patterns.pure.ts
 create file:.archgate/oxlint-plugin/plugin.types.ts
 create file:.archgate/oxlint-plugin/pointer-targets.impure.ts
@@ -94,5 +114,5 @@ create json:.archgate/config.json#/baseBranch
 create json:package.json#/devDependencies/archgate
 effect npm install --save-dev archgate@~0.62.0
 record .hancrafted/manifest.json
-update: 95 change(s), 1 effect(s), 0 conflict(s)
+update: 98 change(s), 1 effect(s), 0 conflict(s)
   install npm i -D archgate@~0.62.0

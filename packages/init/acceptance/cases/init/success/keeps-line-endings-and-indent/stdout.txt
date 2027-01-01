@@ -54,13 +54,16 @@ write  .archgate/oxlint-plugin/comment-scan.pure.ts
 write  .archgate/oxlint-plugin/comment-scan.types.ts
 write  .archgate/oxlint-plugin/comments.pure.ts
 write  .archgate/oxlint-plugin/file-names.pure.ts
+write  .archgate/oxlint-plugin/governed-files.pure.ts
 write  .archgate/oxlint-plugin/index.ts
 write  .archgate/oxlint-plugin/jsx-steps.pure.ts
+write  .archgate/oxlint-plugin/literal-texts.pure.ts
 write  .archgate/oxlint-plugin/markdown-anchors.pure.ts
 write  .archgate/oxlint-plugin/marked-bodies.pure.ts
 write  .archgate/oxlint-plugin/marker-registry.impure.ts
 write  .archgate/oxlint-plugin/no-comments.impure.ts
 write  .archgate/oxlint-plugin/package-folders.pure.ts
+write  .archgate/oxlint-plugin/package.json
 write  .archgate/oxlint-plugin/path-patterns.pure.ts
 write  .archgate/oxlint-plugin/plugin.types.ts
 write  .archgate/oxlint-plugin/pointer-targets.impure.ts

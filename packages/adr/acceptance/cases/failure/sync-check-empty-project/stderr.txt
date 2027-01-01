@@ -44,13 +44,16 @@
 .archgate/oxlint-plugin/comment-scan.types.ts is missing
 .archgate/oxlint-plugin/comments.pure.ts is missing
 .archgate/oxlint-plugin/file-names.pure.ts is missing
+.archgate/oxlint-plugin/governed-files.pure.ts is missing
 .archgate/oxlint-plugin/index.ts is missing
 .archgate/oxlint-plugin/jsx-steps.pure.ts is missing
+.archgate/oxlint-plugin/literal-texts.pure.ts is missing
 .archgate/oxlint-plugin/markdown-anchors.pure.ts is missing
 .archgate/oxlint-plugin/marked-bodies.pure.ts is missing
 .archgate/oxlint-plugin/marker-registry.impure.ts is missing
 .archgate/oxlint-plugin/no-comments.impure.ts is missing
 .archgate/oxlint-plugin/package-folders.pure.ts is missing
+.archgate/oxlint-plugin/package.json is missing
 .archgate/oxlint-plugin/path-patterns.pure.ts is missing
 .archgate/oxlint-plugin/plugin.types.ts is missing
 .archgate/oxlint-plugin/pointer-targets.impure.ts is missing
@@ -83,4 +86,4 @@
 .claude/rules/htest-001-test-determinism.md is missing
 .claude/rules/htest-002-test-shape.md is missing
 .claude/rules/htest-003-test-lanes.md is missing
-adr sync --check: 85 difference(s) from the packs (core); run 'hancrafted adr sync'
+adr sync --check: 88 difference(s) from the packs (core); run 'hancrafted adr sync'

@@ -1,0 +1,18 @@
+.archgate/adrs/EVL-001-skill-eval-layout.md is retired and still present
+.archgate/adrs/EVL-001-skill-eval-layout.rules.test.ts is retired and still present
+.archgate/adrs/EVL-001-skill-eval-layout.rules.ts is retired and still present
+.archgate/adrs/EVL-002-case-identity-and-scoring.md is retired and still present
+.archgate/adrs/EVL-002-case-identity-and-scoring.rules.test.ts is retired and still present
+.archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts is retired and still present
+.archgate/adrs/EVL-003-fixture-claims.md is retired and still present
+.archgate/adrs/EVL-003-fixture-claims.rules.test.ts is retired and still present
+.archgate/adrs/EVL-003-fixture-claims.rules.ts is retired and still present
+.archgate/adrs/EVL-004-grader-contracts.md is retired and still present
+.archgate/adrs/EVL-004-grader-contracts.rules.test.ts is retired and still present
+.archgate/adrs/EVL-004-grader-contracts.rules.ts is retired and still present
+.archgate/config.json does not hold the pack domains
+.claude/rules/evl-001-skill-eval-layout.md is a stale link
+.claude/rules/evl-002-case-identity-and-scoring.md is a stale link
+.claude/rules/evl-003-fixture-claims.md is a stale link
+.claude/rules/evl-004-grader-contracts.md is a stale link
+adr sync --check: 17 difference(s) from the packs (core, hmod); run 'hancrafted adr sync'

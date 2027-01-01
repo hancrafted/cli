@@ -51,13 +51,16 @@
 .archgate/oxlint-plugin/comment-scan.types.ts: file tool
 .archgate/oxlint-plugin/comments.pure.ts: file tool
 .archgate/oxlint-plugin/file-names.pure.ts: file tool
+.archgate/oxlint-plugin/governed-files.pure.ts: file tool
 .archgate/oxlint-plugin/index.ts: file tool
 .archgate/oxlint-plugin/jsx-steps.pure.ts: file tool
+.archgate/oxlint-plugin/literal-texts.pure.ts: file tool
 .archgate/oxlint-plugin/markdown-anchors.pure.ts: file tool
 .archgate/oxlint-plugin/marked-bodies.pure.ts: file tool
 .archgate/oxlint-plugin/marker-registry.impure.ts: file tool
 .archgate/oxlint-plugin/no-comments.impure.ts: file tool
 .archgate/oxlint-plugin/package-folders.pure.ts: file tool
+.archgate/oxlint-plugin/package.json: file tool
 .archgate/oxlint-plugin/path-patterns.pure.ts: file tool
 .archgate/oxlint-plugin/plugin.types.ts: file tool
 .archgate/oxlint-plugin/pointer-targets.impure.ts: file tool

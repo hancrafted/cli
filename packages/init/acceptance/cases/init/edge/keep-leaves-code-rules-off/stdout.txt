@@ -1,0 +1,46 @@
+note: archgate harness at .archgate/ stays as it is; init does not touch it
+init: no tool has written this project yet; each part is judged against what {{any}} writes
+note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets, hancrafted/unit-suffix-in-full, hancrafted/test-determinism, hancrafted/suite-three-blocks, hancrafted/test-body-aaa: .oxlintrc.json does not switch them on. To switch them on, add these entries to .oxlintrc.json. Where a key is there already, add to its value; where a rule is there already, replace its value:
+{
+  "jsPlugins": [
+    "./.archgate/oxlint-plugin/index.ts"
+  ],
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error"
+  }
+}
+create block:.npmrc#
+create file:.nvmrc
+create file:harness.config.json
+create json:harness.config.json#/integrations
+create json:harness.config.json#/oxlintRules
+create json:harness.config.json#/huskyHooks
+create line:.gitignore#node_modules/
+create line:.gitignore#.env
+create file:tsconfig.json
+kept file:.oxlintrc.json
+create json:package.json#/type
+create json:package.json#/engines/node
+create json:package.json#/scripts/lint
+create json:.archgate/config.json#/domains/harness-adr
+create json:.archgate/config.json#/domains/harness-code
+create json:.archgate/config.json#/domains/harness-dep
+create json:.archgate/config.json#/domains/harness-test
+create json:.archgate/config.json#/baseBranch
+create json:package.json#/devDependencies/typescript
+create json:package.json#/devDependencies/archgate
+create json:package.json#/devDependencies/oxlint
+create json:package.json#/devDependencies/oxlint-tsgolint
+create json:harness.config.json#/hancraftedVersion
+effect npm install --save-dev typescript@7 archgate@~0.62.0 oxlint@latest oxlint-tsgolint@latest
+record .hancrafted/manifest.json
+init: 23 change(s), 1 effect(s), 0 conflict(s)
+Preview — nothing was changed.
