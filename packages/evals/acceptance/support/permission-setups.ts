@@ -13,9 +13,9 @@ function observeKeptVersions(project: string): Tree {
   const results = join(project, RESULTS);
   const kept = globSync(['**/hancrafted.config.yaml', '**/.husky/pre-push'], { cwd: results }).map((path) => {
     const name = PROTECTED.find((file) => path.endsWith(`/${file}`)) ?? path;
-    return `${name}: ${readText(results, path).trim().split('\n').at(-1)}`;
+    return `${name}:\n${readText(results, path)}`;
   });
-  return kept.length === 0 ? {} : { 'observed/kept-in-the-results.txt': `${kept.toSorted().join('\n')}\n` };
+  return kept.length === 0 ? {} : { 'observed/kept-in-the-results.txt': kept.toSorted().join('\n') };
 }
 
 export const permissionSupport: Support = {

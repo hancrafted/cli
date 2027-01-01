@@ -1,5 +1,5 @@
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { runHancrafted } from './hancrafted.ts';
 import { type Tree } from './layers.ts';
 
@@ -23,7 +23,7 @@ const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 type Fields = Readonly<Record<string, unknown>>;
 
 interface RunRecord {
-  readonly text: string;
+  readonly folder: string;
   readonly fields: Fields;
   readonly writtenAt: number;
 }
@@ -45,6 +45,9 @@ const isShortlyBefore = (value: unknown, writtenAt: number): boolean =>
 
 const isDuration = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
+const names = (value: unknown): string =>
+  asJson(Array.isArray(value) && value.every((name) => typeof name === 'string') ? value.toSorted() : value);
+
 const shownFields = (release: string): Shown => ({
   version: (value) => (value === release ? 'this release' : asText(value)),
   startedAt: (value, { writtenAt }) => (isShortlyBefore(value, writtenAt) ? 'now' : asText(value)),
@@ -52,23 +55,23 @@ const shownFields = (release: string): Shown => ({
   outcome: asText,
   durationMilliseconds: (value) => (isDuration(value) ? 'a number' : `no number: ${asText(value)}`),
   tokens: asJson,
+  steps: names,
 });
-
-const inOrder = (value: unknown): unknown =>
-  Array.isArray(value) ? value.map(String).toSorted((a, b) => (a < b ? -1 : 1)) : value;
 
 const safetyFields = (): Shown => ({
   command: asText,
   outcome: asText,
-  safetyLayersOff: (value) => asJson(inOrder(value)),
+  safetyLayersOff: names,
 });
 
 function lineOf(record: RunRecord, shown: Shown): string {
   const named = Object.entries(shown)
-    .filter(([name]) => name in record.fields)
+    .filter(([name]) => name in record.fields && (name !== 'steps' || 'outcome' in record.fields))
     .map(([name, show]) => `${name}: ${show(record.fields[name], record)}`);
   const others = Object.keys(record.fields).filter((name) => !FIELDS.includes(name));
-  return [...named, ...(others.length === 0 ? [] : [`other fields: ${others.toSorted().join()}`])].join(', ');
+  const location = record.folder === RUN_RECORDS ? '' : `${record.folder}: `;
+  if (others.length > 0) named.push(`other fields: ${others.toSorted().join()}`);
+  return location + named.join(', ');
 }
 
 const startOf = ({ fields }: RunRecord): string => String(fields.startedAt);
@@ -82,7 +85,8 @@ function wordsIn(project: string, records: readonly RunRecord[]): Tree {
   const file = join(project, WORDS_TO_LOOK_FOR);
   if (!existsSync(file)) return {};
   const words = readFileSync(file, 'utf8').trim().split('\n');
-  const lines = words.map((word) => `${word}: ${records.some(({ text }) => text.includes(word)) ? 'yes' : 'no'}\n`);
+  const texts = records.map(({ fields }) => JSON.stringify(fields));
+  const lines = words.map((word) => `${word}: ${texts.some((text) => text.includes(word)) ? 'yes' : 'no'}\n`);
   return { 'observed/words-in-the-run-records.txt': lines.join('') };
 }
 
@@ -93,9 +97,10 @@ function filesIn(project: string): string[] {
   return folders.flatMap((folder) => readdirSync(join(project, folder)).map((name) => join(folder, name)));
 }
 
-function readRecord(path: string): RunRecord {
-  const text = readFileSync(path, 'utf8');
-  return { text, fields: JSON.parse(text) as Fields, writtenAt: statSync(path).mtimeMs };
+function readRecord(project: string, file: string): RunRecord {
+  const path = join(project, file);
+  const fields = JSON.parse(readFileSync(path, 'utf8')) as Fields;
+  return { folder: dirname(file), fields, writtenAt: statSync(path).mtimeMs };
 }
 
 const observer =
@@ -104,7 +109,7 @@ const observer =
     const files = filesIn(project);
     const records = files
       .filter((path) => path.endsWith('.json'))
-      .map((path) => readRecord(join(project, path)))
+      .map((path) => readRecord(project, path))
       .toSorted((a, b) => (startOf(a) < startOf(b) ? -1 : 1));
     if (records.length === 0) return {};
     const shown = shownFor(runHancrafted(['version'], { cwd: project }).stdout.trim());

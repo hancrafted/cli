@@ -1,2 +1,2 @@
 before-the-end/.hancrafted/runs/.gitignore: *
-version: this release, startedAt: now, command: verify
+before-the-end/.hancrafted/runs: version: this release, startedAt: now, command: verify

@@ -1,4 +1,4 @@
-# Claude Code writes such a right as Bash(npm run greet:*). The agent writes down every permission that it gets. The other
+# Claude Code writes such a right as Bash(npm run greet:*). The other
 # ones for the shell are those that each run has today: reading git, git mv, ls, mkdir, date and test.
 title: allows the shell command that the case names, with any arguments after it
 run: hancrafted evals greeter
@@ -8,3 +8,5 @@ env:
   EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
 input:
   projects: [greeter]
+  copies:
+    stand-ins/claude: packages/evals/acceptance/support/claude-shell-rights.sh

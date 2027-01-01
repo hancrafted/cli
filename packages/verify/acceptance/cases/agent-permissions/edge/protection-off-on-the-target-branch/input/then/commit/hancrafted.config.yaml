@@ -12,6 +12,6 @@ verify:
     check-links:
       command: sh
       args: [check-links.sh]
-      lane: docs
+      lane: always
       runsIn:
         - { plan: links, phase: 1 }

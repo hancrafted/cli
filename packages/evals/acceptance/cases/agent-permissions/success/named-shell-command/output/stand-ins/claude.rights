@@ -1,5 +1,4 @@
 --allowedTools
---allowedTools Agent
 --allowedTools Bash(date:*)
 --allowedTools Bash(git check-ignore:*)
 --allowedTools Bash(git diff:*)
@@ -13,12 +12,5 @@
 --allowedTools Bash(mkdir:*)
 --allowedTools Bash(npm run greet:*)
 --allowedTools Bash(test:*)
---allowedTools Edit
---allowedTools Glob
---allowedTools Grep
---allowedTools Read
---allowedTools Skill
---allowedTools Task
---allowedTools Write
 --permission-mode
 --permission-mode acceptEdits

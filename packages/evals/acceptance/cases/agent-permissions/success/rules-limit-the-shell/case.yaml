@@ -6,3 +6,5 @@ env:
   EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
 input:
   projects: [greeter, claude]
+  copies:
+    stand-ins/claude: packages/evals/acceptance/support/claude-shell-rights.sh

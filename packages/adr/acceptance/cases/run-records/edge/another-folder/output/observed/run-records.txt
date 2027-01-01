@@ -1,2 +1,2 @@
 logs/.hancrafted/runs/.gitignore: *
-version: this release, startedAt: now, command: adr sync, outcome: succeeded, durationMilliseconds: a number
+logs/.hancrafted/runs: version: this release, startedAt: now, command: adr sync, outcome: succeeded, durationMilliseconds: a number

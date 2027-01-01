@@ -46,7 +46,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 1. When the end of the record cannot be written after the work, the run MUST end as `environmentFailed`, and MUST say what changed and whether it is safe to run it again. The started record stays.
 2. A run that already ended as `answeredNo` or `invalidCall` MUST keep that outcome and name both problems.
-3. A run that somebody stops with Ctrl+C MUST end its record with the outcome `interrupted`, and a run that SIGTERM stops with `terminated`. Only a run that was killed or still runs has a record without an end.
+3. A run that somebody stops with Ctrl+C MUST end its record with the outcome `interrupted`, and a run that SIGTERM stops with `terminated`. A record without an end means the run is still in progress, was killed or could not write its end (§4.1).
 
 ### 5. Where records stay
 
