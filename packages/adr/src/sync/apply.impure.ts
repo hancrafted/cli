@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { absolute } from './observe.impure.ts';
+import { absolute } from './read-input.impure.ts';
 import type { Change } from './sync.types.ts';
 
 function put(fs: Fs, path: AbsolutePath, text: string): void {

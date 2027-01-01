@@ -348,5 +348,45 @@
     "path": "tooling/release/acceptance/projects/grader-kit/files/packages/evals/evals/harness/verdict.ts",
     "sha256": "36550e3e7917cf628bccb9c7421672df0a94c15abad0701c2baa0793273cd2ac",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-archgate-killed/case.yaml",
+    "sha256": "4b5cdbdc4d5a85fe3dd971b66f523b1751ce2a68289ceec62e211e098de2e964",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-archgate-unknown-exit-code/case.yaml",
+    "sha256": "be392a1b98c14464c33f0517ea19e8fab4935a67caedcc94c68995a9116ad833",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-crash-as-json/case.yaml",
+    "sha256": "d582375106c88ef007993a98585851a595c0371101396f2dcf3d0739b709d117",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-rule-crashed/case.yaml",
+    "sha256": "1b780dc5e267236f6879b0bada239c09454fc0f5e2812ef2e1c375ae95f16e75",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-restores/case.yaml",
+    "sha256": "aadfaa546704a3bdbc4400a3ca12c96574b7ab73fdefa6da32f7d7143172e591",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-restores/stdout.txt",
+    "sha256": "4508812c34eaec2c49a32e15f146e57036bc1740af5a2628767e3b4a91a51533",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-archgate-killed/stderr.txt",
+    "sha256": "2554b59845b166bca033479c37c7da27f50970a698dabcfca8acd73c8e73067d",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/check-archgate-unknown-exit-code/stderr.txt",
+    "sha256": "4009b79613f79ce7f797d851b2f351e203a978e8baee76b73c25024287f2021f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]

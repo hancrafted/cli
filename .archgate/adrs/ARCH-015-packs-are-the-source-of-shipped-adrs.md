@@ -78,11 +78,10 @@ Options:
 
 **Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to an ADR of the domain `ARCH` and adds the rest of the ADR to the pack, so that it ships. It also changes the tests of the catalog that refuse this. Today no pack holds it. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
 
-**Not built yet:** Decision 4. The Story `adr-sync-safety` builds it. Until then, `adr sync` goes on when it cannot read a config, and replaces an edited copy without saying that its text differed.
-
 1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
 3. **vitest:** the catalog refuses an unreleased ADR in `history` and, until the Story `lint-plugin`, never ships HCODE-006.
+4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
