@@ -10,7 +10,7 @@ const ALLOWED_IMPORTERS: readonly RegExp[] = [
 ];
 
 const SLOTS_INDEX = 'packages/slots/src/index.ts';
-const ALLOWED_EXPORT = /^export (type\b|\{ (slotPool|createSlotCommand) \} from )/;
+const ALLOWED_EXPORT = /^export (type\b|\{ (slotPool|createSlotCommand|slotSettings) \} from )/;
 
 const SUFFIX = '(ARCH-005 [slot-seam])';
 
@@ -18,7 +18,7 @@ export default {
   rules: {
     'slot-seam': {
       description:
-        'Only packages/cli/src/lib/compose.impure.ts and the test files of cli import @hancrafted/slots, and it exports only slotPool, createSlotCommand and types; every other file reaches the pool through the kernel SlotPool interface.',
+        'Only packages/cli/src/lib/compose.impure.ts and the test files of cli import @hancrafted/slots, and it exports only slotPool, createSlotCommand, slotSettings and types; every other file reaches the pool through the kernel SlotPool interface.',
       severity: 'error',
       async check(ctx) {
         const imports = await ctx.grepFiles(SLOTS_SPECIFIER, 'packages/**/*.ts');
@@ -34,7 +34,7 @@ export default {
         for (const { file, line, content } of exported) {
           if (ALLOWED_EXPORT.test(content)) continue;
           ctx.report.violation({
-            message: `'${file}' exports more than slotPool and createSlotCommand. Keep the package deletable: add no third export ${SUFFIX}.`,
+            message: `'${file}' exports more than slotPool, createSlotCommand and slotSettings. Keep the package deletable: add no fourth export ${SUFFIX}.`,
             file,
             line,
           });

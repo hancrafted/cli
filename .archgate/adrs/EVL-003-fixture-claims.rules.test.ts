@@ -7,7 +7,7 @@ import ruleSet from './EVL-003-fixture-claims.rules';
 
 const caseFixture = ruleSet.rules['case-fixture'];
 const coverage = ruleSet.rules['fixture-coverage'];
-const EVAL = 'packages/eval/evals/skills/refine';
+const EVAL = 'packages/evals/evals/skills/refine';
 const SMOKE = 'evals/harness/smoke';
 const SESSION = '.scratch/refine/2026-12-11-show-words';
 const CLEAN = '';

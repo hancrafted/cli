@@ -14,8 +14,8 @@ The gate fails when a generated file is out of date, and names the command that 
 | a vision, a principle, a playbook, a glossary or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
-| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
-| a file of the grader kit, listed in `packages/eval/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
+| an asset that the binary carries, below `packages/adr/packs/`, `packages/evals/assets/`, `packages/host/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
+| a file of the grader kit, listed in `packages/evals/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003, ARCH-017 and ARCH-018 first |
 
 In this repository, `hancrafted` means `node packages/cli/src/main.ts`.
@@ -37,7 +37,7 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `sample-skill`, which only the harness tests install, in `eval`.
+The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init` and `markdown-harness` in `markdown`. `sample-skill` is test data: only the tests of the eval harness install it, from `packages/evals/evals/harness/testing/skills/`.
 
 ## Gate and exemptions
 
@@ -71,7 +71,7 @@ A test for behaviour that does not exist yet starts with `it.fails`. It turns re
 
 The gate compares the case folders with the tests that Vitest collects. Name the runner `<group>.acceptance.test.ts`, or `<package>.acceptance.test.ts` for a suite without groups. Keep the folder name at the start of the test title, followed by `: ` and the title from `case.yaml`. The block, runner and folder name must identify one case.
 
-CI runs every suite from source. It also runs the suites of `adr`, `cli`, `eval`, `init` and `markdown` against the binary built from the same commit. To repeat both runs locally, run `npm run build:bin`, then `ACCEPTANCE_ALSO_RUN_BINARY="$PWD/dist/hancrafted" npm run test:acceptance`. Use `-- --project binary` to run only the second set. The cases use a noninteractive terminal so that colour codes do not change the expected output.
+CI runs every suite from source. It also runs the suites of `adr`, `cli`, `evals`, `init` and `markdown` against the binary built from the same commit. To repeat both runs locally, run `npm run build:bin`, then `ACCEPTANCE_ALSO_RUN_BINARY="$PWD/dist/hancrafted" npm run test:acceptance`. Use `-- --project binary` to run only the second set. The cases use a noninteractive terminal so that colour codes do not change the expected output.
 
 The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new case, a new shared project, a new test file, a new helper in `support/`, a `.fails` that is removed from a test file, and a suite that moved as a whole to a new `acceptance/` folder. It refuses every other change, also a new file in a case or a shared project that the target branch has, and a new test in an existing file. So put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.
 

@@ -1,7 +1,11 @@
 /// <reference path="../rules.d.ts" />
 
 // decision: ARCH-016 §1
-const SKILL_FILES = ['skills/**/SKILL.md', 'packages/*/skills/**/SKILL.md'];
+const SKILL_FILES = [
+  'skills/**/SKILL.md',
+  'packages/*/skills/**/SKILL.md',
+  'packages/evals/evals/harness/testing/skills/**/SKILL.md',
+];
 const MAX_LINES = 500;
 const MAX_TOKENS = 5000;
 const CHARACTERS_PER_TOKEN = 4;

@@ -6,8 +6,10 @@ root=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-git -C "$root" archive "$rev" packages/eval/evals/harness | tar -x -C "$work"
-cd "$work/packages/eval/evals/harness"
+harness=packages/evals/evals/harness
+git -C "$root" cat-file -e "$rev:$harness" 2>/dev/null || harness=packages/eval/evals/harness
+git -C "$root" archive "$rev" "$harness" | tar -x -C "$work"
+cd "$work/$harness"
 
 find . -type f \( -name '*.ts' -o -name '*.mjs' \) ! -name '*.test.ts' ! -path './fixtures/*' | sort >"$work/source"
 find . -type f -name '*.test.ts' ! -path './fixtures/*' | sort >"$work/tests"

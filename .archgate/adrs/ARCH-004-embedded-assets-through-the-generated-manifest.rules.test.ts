@@ -90,7 +90,7 @@ describe('edge cases', () => {
       'tooling/release/g.ts',
       'scripts/d.ts',
     ];
-    const unnamed = ['packages/eval/src/e.ts', 'tools/f.ts'];
+    const unnamed = ['packages/evals/src/e.ts', 'tools/f.ts'];
     const { ctx, violations } = makeCtx(Object.fromEntries([...named, ...unnamed].map((file) => [file, READ_URL])));
     // ACT
     await rule.check(ctx);

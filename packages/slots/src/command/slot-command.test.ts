@@ -3,35 +3,32 @@ import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createSlotCommand } from '../index.ts';
-import type { SlotCommandSettings } from './slot-command.types.ts';
 
 const FILE = '/config/config.json' as AbsolutePath;
+const AGENTS_CHOSEN = '{"slotProfile":"agents"}';
+const NUMBERS_AFTER_CPU_PERCENT = 'pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4';
 const profiles = [
-  { name: 'shared', numbers: 'cpuPercent 75' },
-  { name: 'agents', numbers: 'cpuPercent 100' },
+  { name: 'shared', numbers: `cpuPercent 75, ${NUMBERS_AFTER_CPU_PERCENT}` },
+  { name: 'agents', numbers: `cpuPercent 100, ${NUMBERS_AFTER_CPU_PERCENT}` },
 ];
-
-type Choices = ReturnType<SlotCommandSettings['choices']>;
-
-const usable: Choices = { kind: 'usable', values: {}, current: 'agents', profiles };
 
 interface Terminal {
   readonly argv?: readonly string[];
-  readonly before?: Choices;
-  readonly after?: Choices;
+  readonly before?: string;
+  readonly after?: string;
 }
 
-async function init(answer: string | undefined, { argv = [], before = usable, after = before }: Terminal = {}) {
-  const ports = memoryPorts({ interactive: true });
+async function init(answer: string | undefined, { argv = [], before = AGENTS_CHOSEN, after = before }: Terminal = {}) {
+  const ports = memoryPorts({ interactive: true, files: { [FILE]: before } });
   const asked: unknown[][] = [];
   const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
   const command = createSlotCommand(ports, {
     status: () => [],
     file: FILE,
-    choices: () => (asked.length === 0 ? before : after),
     override: undefined,
     ask: async (...question) => {
       asked.push(question);
+      ports.fs.write(FILE, after);
       return answer;
     },
   });
@@ -62,17 +59,17 @@ describe('failure cases', () => {
       // ACT
       const actual = await init(cancelled);
       // ASSERT
-      expect(actual.file).toEqual({ kind: 'missing' });
+      expect(actual.file).toEqual({ kind: 'text', text: AGENTS_CHOSEN });
       expect(actual.code).toBe(0);
     });
 
     it('asks nothing and exits 1 when the settings file is broken', async () => {
       // ARRANGE
-      const before: Choices = { kind: 'broken', reason: 'it is not valid JSON' };
+      const before = '{"slotProfile":';
       // ACT
       const actual = await init('shared', { before });
       // ASSERT
-      expect(actual).toEqual({ code: 1, asked: [], file: { kind: 'missing' } });
+      expect(actual).toEqual({ code: 1, asked: [], file: { kind: 'text', text: before } });
     });
   });
 });
@@ -95,7 +92,7 @@ describe('edge cases', () => {
       // ACT
       const actual = await init('shared', { argv });
       // ASSERT
-      expect(actual).toEqual({ code: 2, asked: [], file: { kind: 'missing' } });
+      expect(actual).toEqual({ code: 2, asked: [], file: { kind: 'text', text: AGENTS_CHOSEN } });
     });
 
     it('writes nothing after the question when --check or --dry-run asked for a preview', async () => {
@@ -104,15 +101,15 @@ describe('edge cases', () => {
       // ACT
       const actual = await Promise.all(flags.map((flag) => init('shared', { argv: [flag] })));
       // ASSERT
-      expect(actual.map(({ code, file }) => [code, file.kind])).toEqual([
-        [0, 'missing'],
-        [0, 'missing'],
+      expect(actual.map(({ code, file }) => [code, file])).toEqual([
+        [0, { kind: 'text', text: AGENTS_CHOSEN }],
+        [0, { kind: 'text', text: AGENTS_CHOSEN }],
       ]);
     });
 
     it('keeps what another program wrote to the file while the question was open', async () => {
       // ARRANGE
-      const after: Choices = { ...usable, values: { added: 1 } };
+      const after = '{"added":1}';
       // ACT
       const actual = await init('shared', { after });
       // ASSERT

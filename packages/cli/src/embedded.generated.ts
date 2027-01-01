@@ -100,9 +100,9 @@ import asset96 from '../../adr/packs/oxlint-plugin/unit-suffix.pure.ts' with { t
 import asset97 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset98 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
 import asset99 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset100 from '../../eval/assets/exchange.mjs' with { type: 'file' };
-import asset101 from '../../eval/assets/judge.mjs' with { type: 'file' };
-import asset102 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset100 from '../../evals/assets/exchange.mjs' with { type: 'file' };
+import asset101 from '../../evals/assets/judge.mjs' with { type: 'file' };
+import asset102 from '../../evals/assets/provider.mjs' with { type: 'file' };
 import asset103 from '../../host/assets/fake-cli.sh' with { type: 'file' };
 import asset104 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
 import asset105 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
@@ -221,9 +221,9 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/packs.json': asset97,
   'packages/adr/packs/rule-context.testing.ts': asset98,
   'packages/adr/packs/rules.d.ts': asset99,
-  'packages/eval/assets/exchange.mjs': asset100,
-  'packages/eval/assets/judge.mjs': asset101,
-  'packages/eval/assets/provider.mjs': asset102,
+  'packages/evals/assets/exchange.mjs': asset100,
+  'packages/evals/assets/judge.mjs': asset101,
+  'packages/evals/assets/provider.mjs': asset102,
   'packages/host/assets/fake-cli.sh': asset103,
   'packages/init/assets/agent-docs/domain.md': asset104,
   'packages/init/assets/agent-docs/grilling-voice.md': asset105,

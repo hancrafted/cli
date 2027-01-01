@@ -7,6 +7,7 @@ import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
 import { cpuRequest } from '../schedule/cpu-request.pure.ts';
+import { loweredMinimumNote } from '../schedule/step-report.pure.ts';
 import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
 import type { MutationContext } from './mutation.types.ts';
@@ -17,7 +18,7 @@ async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Prom
 }
 
 async function runFallow(args: string[], context: MutationContext): Promise<number> {
-  const { ports, pool, cwd, stepSizes } = context;
+  const { ports, pool, cwd, io, stepSizes } = context;
   const launcher = ports.proc.which('fallow', cwd);
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
   const commonDir = await gitCommonDir(ports, cwd);
@@ -26,7 +27,9 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
   const owner: LeaseOwner = { repo: commonDir ?? cwd, worktree: cwd, label: 'mutation' };
   const request = cpuRequest('test', 'other', { cores: ports.machine.cores, stepSizes });
   const lease = await pool.acquire(request, owner);
+  const note = loweredMinimumNote(owner.label, lease);
   try {
+    if (note !== undefined) io.out(note);
     const environment = ports.machine.baseEnvironment({
       ...(cache === null ? {} : { FALLOW_CACHE_DIR: cache }),
       ...lease.environment,

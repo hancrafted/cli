@@ -10,7 +10,7 @@ import { outputSteps, writesOutputs } from './build-lock.pure.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 import { execStep, failedOnOutputs, outputProblems, rerunStep } from './exec-step.impure.ts';
 import type { RunContext, StepResult } from './schedule.types.ts';
-import { describeRequirement, stepReport } from './step-report.pure.ts';
+import { describeRequirement, loweredMinimumNote, stepReport } from './step-report.pure.ts';
 
 type Outcome = StepResult;
 
@@ -31,13 +31,15 @@ interface Scope {
 
 type Exec = (lease: Lease) => Promise<StepRun>;
 
-async function underLease(step: Step, { plan, context }: Scope, exec: Exec): Promise<StepRun> {
+async function underLease(step: Step, { plan, context, io }: Scope, exec: Exec): Promise<StepRun> {
   const { ports, stepSizes } = context;
   const request: SlotRequest = cpuRequestFor(step, plan.name, { cores: ports.machine.cores, stepSizes });
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
+  const note = loweredMinimumNote(step.name, lease);
   const pinned = plan.audience === 'ci' && ports.machine.continuousIntegration;
   try {
+    if (note !== undefined) io.out(note);
     return await exec(pinned ? { ...lease, timeoutScale: 1 } : lease);
   } finally {
     lease.release();

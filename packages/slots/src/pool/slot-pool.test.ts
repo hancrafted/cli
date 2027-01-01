@@ -96,6 +96,18 @@ describe('success cases', () => {
       });
     });
 
+    it('says with both numbers that it lowered a minimum above the capacity, and says nothing for one that fits', async () => {
+      // ARRANGE
+      const pool = machine().poolFor(11, 2);
+      const fitting = await pool.acquire(cpu(2, 4), owner);
+      fitting.release();
+      // ACT
+      const lowered = await pool.acquire(cpu(3, 4), owner);
+      // ASSERT
+      expect([lowered.cpu, lowered.loweredMinimum]).toEqual([2, { asked: 3, available: 2 }]);
+      expect([fitting.cpu, fitting.loweredMinimum]).toEqual([2, undefined]);
+    });
+
     it('splits the capacity between two processes and never grants more than the pool owns', async () => {
       // ARRANGE
       const world = machine();

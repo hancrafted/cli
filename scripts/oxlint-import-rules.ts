@@ -4,9 +4,9 @@ const PATH_MODULE = /^(?:node:)?path(?:\/(?:posix|win32))?$/;
 const PLATFORM_MEMBERS = new Set(['posix', 'win32']);
 const RESOLVE = 'resolve';
 const PATH_MESSAGE = 'path.resolve reads the process cwd; resolve against a root only in packages/host';
-const SKILL_FOLDER = /(?:^|[\\/])packages[\\/]eval[\\/]skills[\\/]([^\\/]+)[\\/]/;
+const SKILL_FOLDER = /(?:^|[\\/])packages[\\/]evals[\\/]evals[\\/]harness[\\/]testing[\\/]skills[\\/]([^\\/]+)[\\/]/;
 const SKILL_MESSAGE =
-  'A skill script imports only its own skill; move what two skills share out of packages/eval/skills';
+  'A skill script imports only its own skill; move what two skills share out of packages/evals/evals/harness/testing/skills';
 
 interface Node {
   type: string;

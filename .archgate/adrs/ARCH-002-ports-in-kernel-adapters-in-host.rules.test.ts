@@ -60,11 +60,11 @@ describe('success cases', () => {
   it.each([
     [
       'two packages use',
-      { 'packages/eval/src/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Fs, Pool') },
+      { 'packages/evals/src/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Fs, Pool') },
     ],
     [
       'an eval harness also uses',
-      { 'packages/eval/evals/harness/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Pool') },
+      { 'packages/evals/evals/harness/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Pool') },
     ],
     ['host implements', { 'packages/host/src/pool.ts': imports('Pool') }],
   ])('passes an interface that %s', async (_name, users) => {
@@ -112,13 +112,13 @@ describe('failure cases', () => {
     // ARRANGE
     const files = {
       [KERNEL]: 'export interface Pool {}\n',
-      'packages/eval/src/a.ts': imports('Pool'),
+      'packages/evals/src/a.ts': imports('Pool'),
       'packages/verify/src/b.test.ts': imports('Pool'),
     };
     // ACT
     const actual = await interfaceMessages(files);
     // ASSERT
-    expect(actual).toEqual([expect.stringContaining("'Pool' is in kernel, but it has one user, 'eval'")]);
+    expect(actual).toEqual([expect.stringContaining("'Pool' is in kernel, but it has one user, 'evals'")]);
   });
 
   it.each([

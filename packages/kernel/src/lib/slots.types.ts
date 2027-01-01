@@ -22,6 +22,7 @@ export interface Lease {
   readonly id: LeaseId;
   readonly cpu: number;
   readonly timeoutScale: number;
+  readonly loweredMinimum?: { readonly asked: number; readonly available: number } | undefined;
   readonly environment: Readonly<Record<string, string>>;
   release(): void;
 }

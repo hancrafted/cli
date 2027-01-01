@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRATCH="$(mkdir -p "${1:?scratch dir}" && cd "$1" && pwd)"
 BIN="${HANCRAFTED_BIN:-$HERE/dist/hancrafted}"
 SRC="${DOGFOOD_SRC:-$HOME/Developer/refine-dogfood}"
-EVAL="$HERE/packages/eval"
+EVAL="$HERE/packages/evals"
 REV="$(git -C "$HERE" rev-parse --short=8 HEAD)"
 DOG="$SCRATCH/dog"
 OUT="$SCRATCH/transcript.md"
@@ -113,8 +113,8 @@ rm -rf evals/skills/fake-cli/cases evals/skills/fake-cli/promptfooconfig.yaml
 rsync -a --exclude results "$EVAL/evals/skills/fake-cli/" evals/skills/fake-cli/
 commit '3.9 refresh fake-cli' "$(message fakecli \
   "test(dogfood): refresh the fake-cli suite from cli $REV" \
-  "The phase 1 copy named its provider by file path and kept its case flat. The suite in packages/eval at cli $REV uses the hancrafted:provider id and cases/echo/echo.json." \
-  Changed 'evals/skills/fake-cli matches packages/eval.' 'fake-cli refresh')"
+  "The phase 1 copy named its provider by file path and kept its case flat. The suite in packages/evals at cli $REV uses the hancrafted:provider id and cases/echo/echo.json." \
+  Changed 'evals/skills/fake-cli matches packages/evals.' 'fake-cli refresh')"
 
 printf '\n## Step 4: predicates\n' >> "$OUT"
 run '4.1 verify push' 0 hancrafted verify push
@@ -160,12 +160,12 @@ record '4.12 nothing offered or planned' "$?" 1
 printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
 {
   printf '\n## U6e update and refresh\n\n'
-  printf 'Binary `hancrafted version` %s, cli commit %s. `hancrafted update` brought this repo to the binary, then skills/refine, evals/skills/refine and evals/skills/fake-cli were copied again from packages/eval at that commit (the 26-case suite). Every commit ran the hooks; none used `HUSKY=0`. The rehearsal script is `scripts/dogfood-rehearsal.sh` in the cli repo.\n\n' "$("$BIN" version)" "$REV"
+  printf 'Binary `hancrafted version` %s, cli commit %s. `hancrafted update` brought this repo to the binary, then skills/refine, evals/skills/refine and evals/skills/fake-cli were copied again from packages/evals at that commit (the 26-case suite). Every commit ran the hooks; none used `HUSKY=0`. The rehearsal script is `scripts/dogfood-rehearsal.sh` in the cli repo.\n\n' "$("$BIN" version)" "$REV"
   printf '| Id | Now | Evidence |\n| --- | --- | --- |\n'
   printf '| F1 | still a hand fix | hooks call `hancrafted` from PATH; a symlink outside the repo (U7 install) |\n'
   printf '| F2 | by design | every commit written to the commit-msg contract |\n'
   printf '| F3 | gone | the grader kit ships graders/, guards.pure.ts and metadata.pure.ts; update took metadata.pure.ts with --force; ports.ts dropped |\n'
-  printf '| F4 | gone | refine in packages/eval has no workspace imports |\n'
+  printf '| F4 | gone | refine in packages/evals has no workspace imports |\n'
   printf '| F5 | gone | the kit ships human-rating.md |\n'
   printf '| F6 | gone | the shipped .fallowrc.json holds the hand fix; taken with --force |\n'
   printf '| F7 | gone | init ignores promptfoo in knip.json when eval is chosen; update records knip.json as the tool'"'"'s |\n'
@@ -178,7 +178,7 @@ printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
   printf '| F14 | not rechecked | no `npm audit` (network) |\n'
   printf '| F15 | still | workflows download the cli release asset for hancraftedVersion; none exists until U7, and the step now says so |\n'
   printf '| F16 | gone | update wrote the eval script, the example skill and suite, and hancraftedVersion |\n'
-  printf '| F17 | still a hand fix | refine copied from packages/eval; skills-lock.json has no refine |\n'
+  printf '| F17 | still a hand fix | refine copied from packages/evals; skills-lock.json has no refine |\n'
   printf '| F18 | new, hand fix | the 4 rubric.live.test.ts import harness/testing/rubric-judge.ts, which needs the cli checkout and no kit ships; dropped |\n'
   printf '| F19 | new, hand fix | init writes `.scratch/` with no leading slash, which hides the fixture Session folders; a negation line |\n'
   printf '| F20 | new | `markdown check --each skills` lists skills/example, which update wrote, as ungoverned (exit 0) |\n'
@@ -190,7 +190,7 @@ printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
 npx oxfmt DOGFOOD.md > /dev/null 2>&1
 commit '3.10 commit DOGFOOD.md' "$(message dogfood \
   'docs(dogfood): record the U6e update, refresh and predicates' \
-  'DOGFOOD.md gains the friction status after hancrafted update and the refresh from packages/eval, and the measured predicate table.' \
+  'DOGFOOD.md gains the friction status after hancrafted update and the refresh from packages/evals, and the measured predicate table.' \
   Added 'A U6e section: F1 to F17 now, F18 to F22 new, predicate exits.' 'U6e record')"
 run '4.13 update --check after the record' 0 hancrafted update --check
 run '4.14 verify push after the record' 0 hancrafted verify push

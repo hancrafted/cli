@@ -8,8 +8,8 @@ import ruleSet from './EVL-001-skill-eval-layout.rules';
 const parts = ruleSet.rules['eval-parts'];
 const suites = ruleSet.rules['suite-files'];
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
-const SKILL = 'packages/eval/evals/skills/echo/';
-const SMOKE = 'packages/eval/evals/harness/smoke/';
+const SKILL = 'packages/evals/evals/skills/echo/';
+const SMOKE = 'packages/evals/evals/harness/smoke/';
 
 const wellFormed = (folder: string): Record<string, string> => ({
   [`${folder}promptfooconfig.yaml`]: 'tests: cases/*/*.json',
@@ -45,8 +45,8 @@ describe('success cases', () => {
   it('passes files outside an eval, such as the shared graders and harness tests', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
-      'packages/eval/evals/harness/launcher.test.ts': 'test',
-      'packages/eval/evals/harness/graders/verdict.pure.ts': 'export {};',
+      'packages/evals/evals/harness/launcher.test.ts': 'test',
+      'packages/evals/evals/harness/graders/verdict.pure.ts': 'export {};',
     });
     // ACT
     await parts.check(ctx);
@@ -59,7 +59,7 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('fails a test that sits directly in evals/skills/', async () => {
     // ARRANGE
-    const loose = 'packages/eval/evals/skills/layout.test.ts';
+    const loose = 'packages/evals/evals/skills/layout.test.ts';
     const { ctx, violations } = fakeRuleContext({ ...wellFormed(SKILL), [loose]: 'test' });
     // ACT
     await parts.check(ctx);
@@ -139,7 +139,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('fails a hidden file beside the config and a hidden file directly in evals/skills/', async () => {
     // ARRANGE
-    const hidden = [`${SKILL}.DS_Store`, 'packages/eval/evals/skills/.DS_Store'];
+    const hidden = [`${SKILL}.DS_Store`, 'packages/evals/evals/skills/.DS_Store'];
     const { ctx, violations } = fakeRuleContext({ ...wellFormed(SKILL), [hidden[0]]: '', [hidden[1]]: '' });
     // ACT
     await parts.check(ctx);

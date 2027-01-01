@@ -98,7 +98,7 @@ Nothing in a profile is fixed. `slotProfiles` in `~/.config/hancrafted/config.js
 | `cpuPercent` | 75 | 100 | Share of the cores that become slots. At least one core always stays outside the pool. |
 | `pushReserve` | 2 | 2 | Slots kept free for `verify push`. The pool never keeps more than a sixth of its slots free. |
 | `toolMaximum` | 2 | 2 | Most slots that a tool step, such as lint, asks for. |
-| `testMinimum` | 3 | 3 | Fewest slots that a test step starts with. |
+| `testMinimum` | 3 | 3 | Fewest slots that a test step starts with. A smaller pool lowers it, and the run says so. |
 | `testMaximum` | 4 | 4 | Most slots that a test step asks for. |
 
 A wrong value or a broken file never fails a gate. The pool ignores it, and `hancrafted slot` names it.

@@ -50,6 +50,24 @@ describe('success cases', () => {
       expect(asked).toEqual([{ kind: 'cpu', minimum: 3, maximum: 4, priority: 'other' }]);
     });
 
+    it('says with both numbers that the pool lowered its minimum', async () => {
+      // ARRANGE
+      const lowering: SlotPool = {
+        ...pool,
+        acquire: async (...wanted) => ({
+          ...(await pool.acquire(...wanted)),
+          loweredMinimum: { asked: 3, available: 2 },
+        }),
+      };
+      const { out, run } = setup({}, 0, lowering);
+      // ACT
+      await run(true);
+      // ASSERT
+      expect(out).toContain(
+        '! mutation asks for at least 3 slots and runs with 2, because the pool has no more for it\n',
+      );
+    });
+
     it('runs the fallow in node_modules/.bin with its cache under the git common directory, streaming its output', async () => {
       // ARRANGE
       const { ports, run } = setup();

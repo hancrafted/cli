@@ -1,4 +1,4 @@
-import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
+import type { Lease, SlotPriority, SlotRequest } from '@hancrafted/kernel';
 
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import type { Conditions, Grant, PoolLimits, Standing } from './pool.types.ts';
@@ -56,6 +56,10 @@ function cpuStartable(request: SlotRequest, free: Free, conditions: Conditions):
 
 function startable(request: SlotRequest, free: Free, conditions: Conditions): Holding | undefined {
   return free.cpuTicketWaits ? undefined : cpuStartable(request, free, conditions);
+}
+
+export function loweredMinimum({ minimum: asked }: SlotRequest, { cpu: available }: Holding): Lease['loweredMinimum'] {
+  return asked > available ? { asked, available } : undefined;
 }
 
 export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {

@@ -5,7 +5,7 @@ import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { withMutex } from '../mutex/mutex.impure.ts';
 import type { LeaseRecord, RecordBase, TicketRecord } from '../store/records.types.ts';
 import type { PoolContext } from './admission.types.ts';
-import { decide, heldAs } from './grant.pure.ts';
+import { decide, heldAs, loweredMinimum } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { Grant, Standing } from './pool.types.ts';
 import { HEARTBEAT_MILLISECONDS, litter, reclaimable } from './reclaim.pure.ts';
@@ -95,6 +95,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
     id: record.id,
     cpu: record.holding.cpu,
     timeoutScale,
+    loweredMinimum: loweredMinimum(holder.ticket.request, record.holding),
     environment: {},
     release() {
       if (holder.standing === 'released') return;

@@ -41,7 +41,7 @@ describe('success cases', () => {
       // ARRANGE
       const source = "import { home } from '../lib/home.ts';\nexport const here = home;\n";
       // ACT
-      const output = lint(SKILL_RULE, 'packages/eval/skills/refine/scripts/phase.ts', source);
+      const output = lint(SKILL_RULE, 'packages/evals/evals/harness/testing/skills/refine/scripts/phase.ts', source);
       // ASSERT
       expect(output).not.toContain(SKILL_RULE);
     });
@@ -90,7 +90,7 @@ describe('failure cases', () => {
       ['a type-only import', "import type { Home } from '../../drive/scripts/home.ts';\nexport type There = Home;\n"],
     ])('refuses a skill script that reaches another skill through %s', (_case, source) => {
       // ARRANGE
-      const file = 'packages/eval/skills/refine/scripts/phase.ts';
+      const file = 'packages/evals/evals/harness/testing/skills/refine/scripts/phase.ts';
       // ACT
       const output = lint(SKILL_RULE, file, source);
       // ASSERT
@@ -116,7 +116,7 @@ describe('edge cases', () => {
       // ARRANGE
       const source = "import { home } from '../skills/refine/scripts/home.ts';\nexport const there = home;\n";
       // ACT
-      const output = lint(SKILL_RULE, 'packages/eval/evals/probe.ts', source);
+      const output = lint(SKILL_RULE, 'packages/evals/evals/probe.ts', source);
       // ASSERT
       expect(output).not.toContain(SKILL_RULE);
     });

@@ -42,7 +42,7 @@ const writes = (actions: Action[]) => actions.filter((action) => action.kind ===
 const installs = (): string[] => calls.filter((call) => call.args.includes('--save-dev')).flatMap((call) => call.args);
 
 const kitSource = (relative: string): string =>
-  readFileSync(join(treeRoot, 'packages/eval/evals/harness', relative), 'utf8');
+  readFileSync(join(treeRoot, 'packages/evals/evals/harness', relative), 'utf8');
 
 const EXAMPLE_EVAL = 'evals/skills/example';
 

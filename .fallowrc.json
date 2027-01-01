@@ -16,7 +16,7 @@
   ],
   "ignorePatterns": [
     "packages/adr/packs/rules.d.ts",
-    "packages/eval/assets/**",
+    "packages/evals/assets/**",
     ".archgate/**",
     "packages/markdown/skills/**",
     ".claude/**",
@@ -189,40 +189,40 @@
         "patterns": ["packages/markdown/src/**"]
       },
       {
-        "name": "eval:src:test",
-        "patterns": ["packages/eval/src/**/*.test.ts"]
+        "name": "evals:src:test",
+        "patterns": ["packages/evals/src/**/*.test.ts"]
       },
       {
-        "name": "eval:smoke",
-        "patterns": ["packages/eval/evals/harness/smoke/**"]
+        "name": "evals:input-skills",
+        "patterns": ["packages/evals/evals/harness/testing/skills/**"]
       },
       {
-        "name": "eval:test",
-        "patterns": ["packages/eval/evals/harness/**/*.test.ts", "packages/eval/evals/harness/testing/**"]
+        "name": "evals:smoke",
+        "patterns": ["packages/evals/evals/harness/smoke/**"]
       },
       {
-        "name": "eval:pure",
-        "patterns": ["packages/eval/src/**/*.pure.ts"]
+        "name": "evals:test",
+        "patterns": ["packages/evals/evals/harness/**/*.test.ts", "packages/evals/evals/harness/testing/**"]
       },
       {
-        "name": "eval",
-        "patterns": ["packages/eval/src/**"]
+        "name": "evals:pure",
+        "patterns": ["packages/evals/src/**/*.pure.ts"]
       },
       {
-        "name": "eval:edge",
-        "patterns": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"]
+        "name": "evals",
+        "patterns": ["packages/evals/src/**"]
       },
       {
-        "name": "eval:core",
-        "patterns": ["packages/eval/evals/harness/**"]
+        "name": "evals:edge",
+        "patterns": ["packages/evals/evals/harness/promptfoo/**", "packages/evals/evals/harness/phoenix/**"]
       },
       {
-        "name": "eval:input-skills",
-        "patterns": ["packages/eval/skills/**"]
+        "name": "evals:core",
+        "patterns": ["packages/evals/evals/harness/**"]
       },
       {
-        "name": "eval:assets",
-        "patterns": ["packages/eval/assets/**"]
+        "name": "evals:assets",
+        "patterns": ["packages/evals/assets/**"]
       },
       {
         "name": "skill:claude-project-context",
@@ -294,8 +294,8 @@
           "adr:contract",
           "init",
           "init:pure",
-          "eval",
-          "eval:pure",
+          "evals",
+          "evals:pure",
           "markdown",
           "markdown:pure"
         ]
@@ -502,39 +502,39 @@
         ]
       },
       {
-        "from": "eval:src:test",
-        "allow": ["kernel", "host", "host:pure", "eval", "eval:pure"]
+        "from": "evals:src:test",
+        "allow": ["kernel", "host", "host:pure", "evals", "evals:pure"]
       },
       {
-        "from": "eval:smoke",
-        "allow": ["eval:core", "eval:edge"]
-      },
-      {
-        "from": "eval:test",
-        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge"]
-      },
-      {
-        "from": "eval:pure",
-        "allow": ["kernel", "eval:core", "eval:edge", "eval"]
-      },
-      {
-        "from": "eval",
-        "allow": ["kernel", "eval:core", "eval:edge", "eval:pure"]
-      },
-      {
-        "from": "eval:edge",
-        "allow": ["kernel", "eval:core"]
-      },
-      {
-        "from": "eval:core",
-        "allow": ["kernel"]
-      },
-      {
-        "from": "eval:input-skills",
+        "from": "evals:input-skills",
         "allow": []
       },
       {
-        "from": "eval:assets",
+        "from": "evals:smoke",
+        "allow": ["evals:core", "evals:edge"]
+      },
+      {
+        "from": "evals:test",
+        "allow": ["kernel", "host", "host:pure", "evals:core", "evals:edge"]
+      },
+      {
+        "from": "evals:pure",
+        "allow": ["kernel", "evals:core", "evals:edge", "evals"]
+      },
+      {
+        "from": "evals",
+        "allow": ["kernel", "evals:core", "evals:edge", "evals:pure"]
+      },
+      {
+        "from": "evals:edge",
+        "allow": ["kernel", "evals:core"]
+      },
+      {
+        "from": "evals:core",
+        "allow": ["kernel"]
+      },
+      {
+        "from": "evals:assets",
         "allow": []
       },
       {
@@ -586,10 +586,10 @@
           "verify",
           "verify:pure",
           "adr:packs",
-          "eval",
-          "eval:pure",
-          "eval:core",
-          "eval:assets",
+          "evals",
+          "evals:pure",
+          "evals:core",
+          "evals:assets",
           "cli"
         ]
       },
@@ -610,10 +610,10 @@
           "verify",
           "verify:pure",
           "adr:packs",
-          "eval",
-          "eval:pure",
-          "eval:core",
-          "eval:assets",
+          "evals",
+          "evals:pure",
+          "evals:core",
+          "evals:assets",
           "cli:pure"
         ]
       },
@@ -720,11 +720,11 @@
           "callee": ["process.*"]
         },
         {
-          "from": "eval:pure",
+          "from": "evals:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
-          "from": "eval",
+          "from": "evals",
           "callee": ["process.*"]
         },
         {

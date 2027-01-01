@@ -9,10 +9,10 @@ const constantIn = (path: string, name: string): string | undefined =>
 
 const initVersion = constantIn('packages/init/src/integrations/eval.pure.ts', 'PROMPTFOO_VERSION');
 const builtAgainst = constantIn(
-  'packages/eval/evals/harness/promptfoo/promptfoo-version.pure.ts',
+  'packages/evals/evals/harness/promptfoo/promptfoo-version.pure.ts',
   'PROMPTFOO_BUILT_AGAINST',
 );
-const dependency = (JSON.parse(read('packages/eval/package.json')) as { devDependencies: Record<string, string> })
+const dependency = (JSON.parse(read('packages/evals/package.json')) as { devDependencies: Record<string, string> })
   .devDependencies.promptfoo;
 
 describe('success cases', () => {

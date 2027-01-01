@@ -22,7 +22,7 @@
     ".archgate/adrs/H*",
     "!.archgate/adrs/HCODE-006*",
     "packages/init/assets/**",
-    "packages/eval/assets/**",
+    "packages/evals/assets/**",
     "packages/adr/packs/adrs/**",
     "packages/adr/packs/*.{ts,json}",
     "**/*.generated.ts",

@@ -10,7 +10,7 @@ const scoring = ruleSet.rules['case-scoring'];
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
 const IDENTITY_TAG = '(EVL-002 [case-identity])';
 const SCORING_TAG = '(EVL-002 [case-scoring])';
-const SKILL = 'packages/eval/evals/skills/echo/';
+const SKILL = 'packages/evals/evals/skills/echo/';
 const SMOKE = 'evals/harness/smoke/';
 const ECHO = `${SKILL}cases/echo/echo.json`;
 const SPEC = `${SKILL}cases/spec/spec.json`;
