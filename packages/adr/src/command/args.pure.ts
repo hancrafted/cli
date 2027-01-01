@@ -7,7 +7,7 @@ export const HELP = `${USAGE}
 
 adr check      Judge every ADR over every file with the project's own archgate (node_modules/.bin, then PATH).
                Prints a readable report; --output json prints archgate's machine format.
-               --base <ref> judges only the files changed since that ref.
+               --base <ref> judges an ADR only when a file in its scope changed since that ref, and then every file in its scope.
 adr sync       Copy the shipped ADR packs into .archgate and link the scoped ADRs for Claude Code.
                --check reports a difference and changes nothing.
 adr packs list Show each pack, whether it is required, and the ADRs in it.

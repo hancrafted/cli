@@ -90,6 +90,7 @@ describe('success cases', () => {
       // ARRANGE
       const synced = {
         ...ADOPTER,
+        '/project/harness.config.json': '{ "adrPacks": [] }',
         [`/project/${HELD_ADR}`]: markdown('EVL-001', "['c/**']"),
       };
       // ACT

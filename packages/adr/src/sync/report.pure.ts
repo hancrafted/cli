@@ -1,4 +1,5 @@
-import type { Change, ChoiceRecord, Conflict } from './sync.types.ts';
+import { PROJECT_CONFIG } from './pack-choice.pure.ts';
+import type { Change, ChoiceRecord, Conflict, Unreadable } from './sync.types.ts';
 
 const LINK_PROBLEMS = {
   missing: 'is missing',
@@ -13,7 +14,9 @@ const RELINKED = {
 export function describeApplied(change: Change): string {
   switch (change.kind) {
     case 'write':
-      return `wrote ${change.path}`;
+      return change.why === 'missing'
+        ? `wrote ${change.path}`
+        : `replaced ${change.path} (its text differed from the shipped one)`;
     case 'config':
       return `updated the pack domains in ${change.path}`;
     case 'delete':
@@ -42,6 +45,12 @@ export function describeDrift(change: Change): string {
 
 export const describeConflict = (conflict: Conflict): string =>
   `${conflict.path} is a file or folder, not a link; adr sync replaces only links. Move it away and run adr sync again.`;
+
+export const describeUnreadable = ({ path, reason }: Unreadable): string =>
+  `${path} cannot be read (${reason}). Nothing was changed. Repair it and run adr sync again.`;
+
+export const describeUnchosen = (packs: readonly string[]): string =>
+  `${PROJECT_CONFIG} has no "adrPacks", but this project holds ADRs of ${packs.join(', ')}. Nothing was changed. Add "adrPacks": [${packs.map((pack) => `"${pack}"`).join(', ')}] to keep them, or "adrPacks": [] to remove them.`;
 
 export const describeRecorded = ({ path, packs }: ChoiceRecord): string =>
   `recorded the pack choice (${packs.join(', ')}) in ${path}`;

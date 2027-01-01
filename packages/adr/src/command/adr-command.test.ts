@@ -186,7 +186,9 @@ describe('success cases', () => {
       const actual = await run(['sync'], {}, first.ports);
       // ASSERT
       expect(textAt(actual, '.archgate/adrs/HADR-002-plain.md')).toBe(PACKS[`${ROOT}/adrs/HADR-002-plain.md`]);
-      expect(actual.out).toContain('wrote .archgate/adrs/HADR-002-plain.md');
+      expect(actual.out).toContain(
+        'replaced .archgate/adrs/HADR-002-plain.md (its text differed from the shipped one)',
+      );
     });
 
     it('removes the ADR and link of an optional pack once adrPacks no longer lists it', async () => {
@@ -307,7 +309,7 @@ describe('success cases', () => {
     it.each([
       [0, 0],
       [1, 1],
-      [2, 1],
+      [2, 3],
       [127, 3],
       [null, 3],
     ])('answers archgate exit %s with hancrafted exit %s', async (archgateCode, expected) => {
@@ -450,6 +452,19 @@ describe('failure cases', () => {
       expect(actual.err).toContain('archgate is not installed');
     });
 
+    it.each([
+      [127, 'archgate ended with the exit code 127'],
+      [null, 'archgate was killed'],
+    ])('names the reason as JSON too when archgate ends with %s', async (code, reason) => {
+      // ARRANGE
+      const respond = () => ({ code, stdout: '', stderr: '', milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check', '--output', 'json'], seed);
+      // ASSERT
+      expect(actual.err).toContain(reason);
+    });
+
     it('exits 3 and names the archgate version that added --output when archgate rejects it, with no ADR hint', async () => {
       // ARRANGE
       const respond = () => ({ code: 1, stdout: '', stderr: "error: unknown option '--output'\n", milliseconds: 0 });
@@ -548,6 +563,7 @@ describe('edge cases', () => {
         // ASSERT
         expect([actual.code, actual.err, actual.out.startsWith(expected)]).toEqual([0, '', true]);
         expect(actual.out).toContain('adrPacks');
+        expect(actual.out).toContain('--base <ref> judges an ADR only when a file in its scope changed since that ref');
       },
     );
   });

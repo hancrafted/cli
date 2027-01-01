@@ -9,10 +9,6 @@ const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
 const ARCHGATE_VIOLATIONS = 1;
 const ARCHGATE_RULE_ERROR = 2;
 
-const refused = (code: number | null): boolean => code === ARCHGATE_VIOLATIONS || code === ARCHGATE_RULE_ERROR;
-
-const exitCodeOf = (code: number | null): ExitCode => (code === 0 ? 0 : refused(code) ? 1 : 3);
-
 const OUTPUT_FLAG_ADDED_IN = '0.52.0';
 const OUTPUT_FLAG_UNKNOWN = /unknown option '--output'/;
 
@@ -25,6 +21,14 @@ const REFUSED_HINT =
 const unsupportedOutputNote = (tool: string): string =>
   `adr: ${tool} does not know --output, which archgate added in ${OUTPUT_FLAG_ADDED_IN}; install archgate ${OUTPUT_FLAG_ADDED_IN} or newer (the npm package runs the binary cached in ~/.archgate/bin, whatever version the project pins)\n`;
 
+const CRASHED_NOTE =
+  "adr check: a rule crashed, so the ADRs are not fully checked; archgate marks the rule with 'Rule error', repair it in .archgate/adrs/ and run adr check again\n";
+
+const noAnswerNote = (code: number | null): string =>
+  code === null
+    ? 'adr: archgate was killed, so the ADRs are not fully checked; run adr check again\n'
+    : `adr: archgate ended with the exit code ${code}, which it does not document, so the ADRs are not fully checked; run 'archgate check' to see why\n`;
+
 type CheckArgs = Extract<AdrArgs, { kind: 'check' }>;
 
 const closingOf = (
@@ -32,8 +36,11 @@ const closingOf = (
   { code, stderr }: { code: number | null; stderr: string },
   output: CheckArgs['output'],
 ): { note: string; exit: ExitCode } => {
+  if (code === 0) return { note: '', exit: 0 };
   if (outputFlagUnsupported(code, stderr)) return { note: unsupportedOutputNote(tool), exit: 3 };
-  return { note: refused(code) && output === 'console' ? REFUSED_HINT : '', exit: exitCodeOf(code) };
+  if (code === ARCHGATE_VIOLATIONS) return { note: output === 'console' ? REFUSED_HINT : '', exit: 1 };
+  if (code === ARCHGATE_RULE_ERROR) return { note: output === 'console' ? CRASHED_NOTE : '', exit: 3 };
+  return { note: noAnswerNote(code), exit: 3 };
 };
 
 export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io }: Session): Promise<ExitCode> {

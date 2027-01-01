@@ -22,7 +22,13 @@ export interface Desired {
 
 export type LinkState = 'missing' | 'other' | 'wrong' | 'ok';
 
+export interface Unreadable {
+  readonly path: string;
+  readonly reason: string;
+}
+
 export interface Observed {
+  readonly unreadable: readonly Unreadable[];
   readonly texts: Readonly<Record<string, string | undefined>>;
   readonly config: Readonly<Record<string, unknown>> | undefined;
   readonly adrFolder: readonly string[];
@@ -59,9 +65,17 @@ export type ProjectPlace =
   | { readonly kind: 'none' };
 
 export interface ProjectConfig {
+  readonly kind: 'config';
   readonly text: string | undefined;
-  readonly packs: readonly string[];
+  readonly packs: readonly string[] | undefined;
 }
+
+export type ProjectConfigRead = ProjectConfig | { readonly kind: 'unreadable'; readonly input: Unreadable };
+
+export type InputRead =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'unreadable'; readonly input: Unreadable };
 
 export interface ChoiceRecord {
   readonly path: string;

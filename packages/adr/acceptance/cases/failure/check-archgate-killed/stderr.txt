@@ -1,0 +1,1 @@
+adr: archgate was killed, so the ADRs are not fully checked; run adr check again
