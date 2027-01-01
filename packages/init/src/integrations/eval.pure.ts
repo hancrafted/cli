@@ -7,7 +7,7 @@ const GRADER_KIT_FOLDER = 'evals/harness';
 
 const EVAL_GITIGNORE_LINES = ['evals/.promptfoo/', 'evals/skills/*/results/'];
 
-const PINNED_NOTICE = `promptfoo is pinned to ~${PROMPTFOO_VERSION}, the version \`hancrafted eval\` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.`;
+const PINNED_NOTICE = `promptfoo is pinned to ~${PROMPTFOO_VERSION}, the version \`hancrafted evals\` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.`;
 
 const KIT_README = `# Grader kit
 
@@ -42,7 +42,7 @@ export const evalSuites: Integration = {
     }));
     return [
       { kind: 'installDeps', dev: [`promptfoo@${PROMPTFOO_VERSION}`] },
-      { kind: 'mergePackageJson', patch: { scripts: { eval: 'hancrafted eval' } } },
+      { kind: 'mergePackageJson', patch: { scripts: { eval: 'hancrafted evals' } } },
       { kind: 'appendLines', path: '.gitignore', lines: EVAL_GITIGNORE_LINES },
       ...kit,
       { kind: 'writeFile', path: `${GRADER_KIT_FOLDER}/README.md`, contents: KIT_README, overwrite: true },
