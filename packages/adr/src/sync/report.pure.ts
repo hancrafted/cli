@@ -47,10 +47,13 @@ export const describeConflict = (conflict: Conflict): string =>
   `${conflict.path} is a file or folder, not a link; adr sync replaces only links. Move it away and run adr sync again.`;
 
 export const describeUnreadable = ({ path, reason }: Unreadable): string =>
-  `${path} cannot be read (${reason}). Nothing was changed. Repair it and run adr sync again.`;
+  `${path} cannot be read (${reason}). Nothing was changed. Repair it and run the command again.`;
 
-export const describeUnchosen = (packs: readonly string[]): string =>
-  `${PROJECT_CONFIG} has no "adrPacks", but this project holds ADRs of ${packs.join(', ')}. Nothing was changed. Add "adrPacks": [${packs.map((pack) => `"${pack}"`).join(', ')}] to keep them, or "adrPacks": [] to remove them.`;
+const packSetting = (packs: readonly string[]): string =>
+  `"adrPacks": [${packs.map((pack) => `"${pack}"`).join(', ')}]`;
+
+export const describeUnchosen = (installed: readonly string[], requested: readonly string[]): string =>
+  `${PROJECT_CONFIG} has no "adrPacks", but this project holds ADRs of ${installed.join(', ')}. Nothing was changed. Add ${packSetting([...requested, ...installed])} to keep them, or ${packSetting(requested)} to remove them.`;
 
 export const describeRecorded = ({ path, packs }: ChoiceRecord): string =>
   `recorded the pack choice (${packs.join(', ')}) in ${path}`;

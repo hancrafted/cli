@@ -61,7 +61,7 @@ const projectPorts = (seed: MemorySeed = {}) =>
 
 const run = (argv: string[], seed: MemorySeed = {}, ports = projectPorts(seed)) => runAt(ports, CWD, argv);
 
-const WITH_PROJECT = { '/project/.archgate/config.json': '{}' };
+const WITH_PROJECT = { '/project/.archgate/adrs/ARCH-001-ours.md': 'our decision' };
 
 const textAt = (outcome: Outcome, path: string): string | undefined => {
   const read = outcome.ports.fs.read(`${CWD}/${path}` as AbsolutePath);
@@ -569,19 +569,19 @@ describe('edge cases', () => {
   });
 
   describe('adr sync in a folder that is a project of its own', () => {
-    it.each(['.archgate', '.git', 'harness.config.json'])('runs where the folder holds %s', async (marker) => {
-      // ARRANGE
-      const inside = '/project/packages/foo' as AbsolutePath;
-      const files = {
-        '/project/.git': 'gitdir: elsewhere',
-        [`${inside}/${marker}`]: marker === '.archgate' ? '' : '{}',
-      };
-      const ports = memoryPorts({ assets: PACKS, files });
-      // ACT
-      const actual = await runAt(ports, inside, ['sync']);
-      // ASSERT
-      expect(actual.code).toBe(0);
-    });
+    it.each(['.archgate/config.json', '.git', 'harness.config.json'])(
+      'runs where the folder holds %s',
+      async (path) => {
+        // ARRANGE
+        const inside = '/project/packages/foo' as AbsolutePath;
+        const files = { '/project/.git': 'gitdir: elsewhere', [`${inside}/${path}`]: '{}' };
+        const ports = memoryPorts({ assets: PACKS, files });
+        // ACT
+        const actual = await runAt(ports, inside, ['sync']);
+        // ASSERT
+        expect(actual.code).toBe(0);
+      },
+    );
   });
 
   describe('adr sync', () => {

@@ -77,6 +77,11 @@ export type InputRead =
   | { readonly kind: 'missing' }
   | { readonly kind: 'unreadable'; readonly input: Unreadable };
 
+export interface OpenChoice {
+  readonly requested: readonly string[];
+  readonly unchosen: readonly Pack[];
+}
+
 export interface ChoiceRecord {
   readonly path: string;
   readonly text: string;

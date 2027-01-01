@@ -2,7 +2,8 @@ import { posix } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { ADRS_TARGET, CONFIG_PATH, RULES_FOLDER } from './desire.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
-import { absolute, readInput, unlistedFolder } from './read-input.impure.ts';
+import { absolute, readInput, unreadableFolders } from './read-input.impure.ts';
+import { retiredAdrFiles } from './retire.pure.ts';
 import type { Desired, DesiredLink, InputRead, LinkState, Observed } from './sync.types.ts';
 
 function linkState(fs: Fs, cwd: AbsolutePath, link: DesiredLink): LinkState {
@@ -23,17 +24,19 @@ function configOf(read: InputRead): Observed['config'] {
 export function observe(fs: Fs, cwd: AbsolutePath, desired: Desired): Observed {
   const config = readInput(fs, cwd, CONFIG_PATH);
   const texts = [...desired.files, ...desired.seeds].map(({ path }) => ({ path, read: readInput(fs, cwd, path) }));
-  const folders = [ADRS_TARGET, posix.dirname(RULES_FOLDER), RULES_FOLDER].flatMap((path) =>
-    unlistedFolder(fs, cwd, path),
+  const adrFolder = fs.list(absolute(cwd, ADRS_TARGET))?.map((entry) => entry.name) ?? [];
+  const retired = retiredAdrFiles(adrFolder, desired.retire).map((file) =>
+    readInput(fs, cwd, `${ADRS_TARGET}/${file}`),
   );
-  const files = [config, ...texts.map(({ read }) => read)].flatMap((read) =>
+  const folders = [ADRS_TARGET, RULES_FOLDER].flatMap((path) => unreadableFolders(fs, cwd, path));
+  const files = [config, ...texts.map(({ read }) => read), ...retired].flatMap((read) =>
     read.kind === 'unreadable' ? [read.input] : [],
   );
   return {
     unreadable: folders.length > 0 ? folders : files,
     texts: Object.fromEntries(texts.map(({ path, read }) => [path, read.kind === 'text' ? read.text : undefined])),
     config: configOf(config),
-    adrFolder: fs.list(absolute(cwd, ADRS_TARGET))?.map((entry) => entry.name) ?? [],
+    adrFolder,
     links: Object.fromEntries(desired.links.map((link) => [link.path, linkState(fs, cwd, link)])),
     ruleLinks:
       fs

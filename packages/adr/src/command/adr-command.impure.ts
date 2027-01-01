@@ -10,7 +10,7 @@ import { planSync } from '../sync/plan.pure.ts';
 import { choiceRecord } from '../sync/pack-choice.pure.ts';
 import { readProjectConfig } from '../sync/project-packs.impure.ts';
 import { placeOf, ROOT_MARKERS } from '../sync/project-root.impure.ts';
-import { packsWithoutChoice, refusalsOf } from '../sync/refusal.pure.ts';
+import { openChoiceOf, refusalsOf } from '../sync/refusal.pure.ts';
 import {
   describeApplied,
   describeConflict,
@@ -19,8 +19,7 @@ import {
   describeUnreadable,
   describeUnrecorded,
 } from '../sync/report.pure.ts';
-import type { ChoiceRecord, Conflict, Desired } from '../sync/sync.types.ts';
-import type { Pack } from '../catalog/catalog.types.ts';
+import type { ChoiceRecord, Conflict, Desired, OpenChoice } from '../sync/sync.types.ts';
 import type { AdrArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
@@ -48,13 +47,8 @@ function reportConflicts(conflicts: readonly Conflict[], command: string, io: Io
   return 1;
 }
 
-function reportSync(applied: readonly string[], selected: string, io: Io): ExitCode {
-  for (const line of applied) io.out(`${line}\n`);
-  io.out(
-    applied.length === 0
-      ? `adr sync: already in sync (${selected})\n`
-      : `adr sync: ${applied.length} change(s) (${selected})\n`,
-  );
+function reportSync(count: number, selected: string, io: Io): ExitCode {
+  io.out(count === 0 ? `adr sync: already in sync (${selected})\n` : `adr sync: ${count} change(s) (${selected})\n`);
   return 0;
 }
 
@@ -75,20 +69,26 @@ interface Chosen {
   readonly desired: Desired;
   readonly selected: string;
   readonly records: readonly ChoiceRecord[];
-  readonly withoutChoice: readonly Pack[];
+  readonly choice: OpenChoice;
 }
 
 function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session): ExitCode {
-  const { desired, selected, records, withoutChoice } = chosen;
+  const { desired, selected, records, choice } = chosen;
   const observed = observe(ports.fs, cwd, desired);
-  const refusals = refusalsOf(observed, desired, withoutChoice);
+  const refusals = refusalsOf(observed, desired, choice);
   if (refusals.length > 0) return refuse(refusals, io);
   const { changes, conflicts } = planSync(desired, observed);
   if (conflicts.length > 0) return reportConflicts(conflicts, args.check ? 'adr sync --check' : 'adr sync', io);
   if (args.check) return reportDrift([...changes.map(describeDrift), ...records.map(describeUnrecorded)], selected, io);
-  for (const change of changes) applyChange(ports.fs, cwd, change);
-  for (const { path, text } of records) applyChange(ports.fs, cwd, { kind: 'write', path, text, why: 'differs' });
-  return reportSync([...changes.map(describeApplied), ...records.map(describeRecorded)], selected, io);
+  for (const change of changes) {
+    applyChange(ports.fs, cwd, change);
+    io.out(`${describeApplied(change)}\n`);
+  }
+  for (const record of records) {
+    applyChange(ports.fs, cwd, { kind: 'write', path: record.path, text: record.text, why: 'differs' });
+    io.out(`${describeRecorded(record)}\n`);
+  }
+  return reportSync(changes.length + records.length, selected, io);
 }
 
 function sync(args: SyncArgs, session: Session): ExitCode {
@@ -103,7 +103,7 @@ function sync(args: SyncArgs, session: Session): ExitCode {
     desired: desire(catalog, selection.packs),
     selected: selection.packs.map((pack) => pack.id).join(', '),
     records: record === undefined ? [] : [record],
-    withoutChoice: packsWithoutChoice(config, catalog.manifest.packs, selection.packs),
+    choice: openChoiceOf(config, catalog.manifest.packs, selection.packs),
   };
   return applyChosen(args, chosen, session);
 }
