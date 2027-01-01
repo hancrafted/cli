@@ -1,12 +1,14 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import { readText } from '../apply/file-access.impure.ts';
 import { messageOf } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import { answersOf, choicesOf } from './choices.pure.ts';
 import { bootstrapManifest } from './bootstrap.impure.ts';
+import { answersOf, choicesOf } from './choices.pure.ts';
 import { inferChoices } from './infer.impure.ts';
 import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
 import type { Manifest, Recorded } from './manifest.types.ts';

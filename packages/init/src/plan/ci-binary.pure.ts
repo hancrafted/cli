@@ -1,4 +1,5 @@
 import { posix, win32 } from 'node:path';
+
 import type { CiBinary } from './plan.types.ts';
 
 const KEYS = ['command', 'path'];

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { headingsFaults, maxLevelFaults } from './spine-faults.pure.ts';
 
 const AT = 'body-structure.rules[0]';

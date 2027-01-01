@@ -1,4 +1,5 @@
 import type { ExitCode } from '@hancrafted/kernel';
+
 import type { EachResponse, EachRunResponse } from '../../../response-contract/index.ts';
 import { eachResponse, serializeResponse } from '../../../response-contract/index.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from '../run/exit-codes.pure.ts';

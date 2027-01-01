@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative, resolve } from 'node:path';
+
 import type { HostEntry, HostEntryKind, HostRead } from './node-host.types.ts';
 
 let hostBase = '.';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { BodyStructureRule } from '../../section.ts';
 import { candidatesFor, pathsToAudit, pathsToOpen, bodySelectionFor, winnerFor } from './body-rules.pure.ts';
 

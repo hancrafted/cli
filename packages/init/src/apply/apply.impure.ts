@@ -1,3 +1,6 @@
+import { ofKind } from '../plan/of-kind.pure.ts';
+import type { Action } from '../plan/plan.types.ts';
+import { commandStep, ensureGitRepoStep, installStep } from './apply-commands.impure.ts';
 import {
   appendStep,
   ensurePackageJsonStep,
@@ -8,10 +11,7 @@ import {
   symlinkStep,
   writeStep,
 } from './apply-files.impure.ts';
-import { commandStep, ensureGitRepoStep, installStep } from './apply-commands.impure.ts';
 import { ensureLabels } from './labels.impure.ts';
-import { ofKind } from '../plan/of-kind.pure.ts';
-import type { Action } from '../plan/plan.types.ts';
 import type { ApplyContext, ApplyReport } from './session.types.ts';
 
 export async function apply(actions: Action[], session: ApplyContext): Promise<ApplyReport> {

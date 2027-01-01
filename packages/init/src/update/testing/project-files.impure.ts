@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { gitTestEnvironment } from '../../testing.ts';
 
 export const cleanEnvironment = (): Record<string, string> => gitTestEnvironment(process.env);

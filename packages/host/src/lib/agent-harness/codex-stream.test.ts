@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseCodexStream } from './codex-stream.pure.ts';
 
 const lines = (...events: readonly unknown[]): string => events.map((event) => JSON.stringify(event)).join('\n');

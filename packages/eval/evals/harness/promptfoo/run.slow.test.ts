@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');

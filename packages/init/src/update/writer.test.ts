@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { writerIsAhead } from './writer.pure.ts';
 
 describe('success cases', () => {

@@ -11,10 +11,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+
 import { STALE_PREFIX } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
-import { ASSET_ROOTS } from './embedded-table.ts';
 import { invoke, note } from './adopter-eval-process.ts';
+import { ASSET_ROOTS } from './embedded-table.ts';
 import { buildPrevious, npmEnvironment, WARM_STEP } from './update-e2e-previous.ts';
 
 const FIXTURES = resolve('packages/init/fixtures/inits');

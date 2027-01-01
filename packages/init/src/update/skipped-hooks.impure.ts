@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { SKIPPED_HOOK_NAMES, SKIPPED_HOOKS_GIT_PATH, skippedHookLine } from '@hancrafted/verify/contract';
 

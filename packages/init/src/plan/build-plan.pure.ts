@@ -1,13 +1,13 @@
 import type { Facts } from '../detect/facts.types.ts';
-import { formatJson } from './json-format.pure.ts';
-import type { Action, AdrSyncRecords, JsonObject, PlanInput } from './plan.types.ts';
 import { ARCHGATE_CONFIG_PATH } from '../integrations/archgate.pure.ts';
-import { pointerSegment } from '../update/json-pointer.pure.ts';
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
+import { pointerSegment } from '../update/json-pointer.pure.ts';
+import { formatJson } from './json-format.pure.ts';
+import type { Action, AdrSyncRecords, JsonObject, PlanInput } from './plan.types.ts';
+import { registry } from './registry.pure.ts';
 import { has } from './selection.pure.ts';
 import { decideTypescript } from './typescript-policy.pure.ts';
-import { registry } from './registry.pure.ts';
 
 const NODE_RANGE = '>=24 <25 || >=26';
 

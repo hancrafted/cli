@@ -1,4 +1,5 @@
 import type { Assets } from '@hancrafted/kernel';
+
 import { readCatalog } from '../catalog/catalog.impure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { desire } from './desire.pure.ts';

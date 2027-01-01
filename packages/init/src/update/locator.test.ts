@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { partKey, pathOf, relPath } from './locator.pure.ts';
 import type { Locator, RelPath } from './part.types.ts';
 

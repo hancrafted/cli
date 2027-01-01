@@ -1,12 +1,13 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
-import type { Decision, Force } from './decide.types.ts';
+
 import { decide } from './decide.pure.ts';
+import type { Decision, Force } from './decide.types.ts';
 import { digester } from './digest.pure.ts';
-import type { Recorded } from './manifest.types.ts';
 import { relPath } from './locator.pure.ts';
-import type { Locator, Part, Policy } from './part.types.ts';
 import { partKey } from './locator.pure.ts';
+import type { Recorded } from './manifest.types.ts';
+import type { Locator, Part, Policy } from './part.types.ts';
 
 const digest = digester(memoryPorts().hash);
 

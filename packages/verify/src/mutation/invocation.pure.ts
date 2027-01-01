@@ -1,7 +1,7 @@
-import type { MutationMode, MutationFacts, Invocation, Outcome } from './invocation.types.ts';
 import { join } from 'node:path';
 
 import type { MutationSettings } from '../plan/plan.types.ts';
+import type { MutationMode, MutationFacts, Invocation, Outcome } from './invocation.types.ts';
 
 export const RUNNER_CONFIG = 'vitest.mutation.config.ts';
 

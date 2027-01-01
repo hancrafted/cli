@@ -1,4 +1,5 @@
 import type { Hash } from '@hancrafted/kernel';
+
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';

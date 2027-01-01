@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+
 import { describeDrift, fallowConfigOf, packageGlobsOf, zoneGlobsOf, type FallowConfig } from './fallow-config.ts';
 
 const CONFIG_FILE = 'harness.config.json';

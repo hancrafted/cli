@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { partKey, relPath } from './locator.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Locator, Part } from './part.types.ts';

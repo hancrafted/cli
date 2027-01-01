@@ -1,4 +1,5 @@
 import type { AgentName, ProcessResult } from '@hancrafted/kernel';
+
 import type { SignInToken } from './agent-cli.types.ts';
 
 const TOKEN = /^[\x21-\x7e]+$/;

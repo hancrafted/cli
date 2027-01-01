@@ -1,6 +1,7 @@
 import type { Command } from '@hancrafted/kernel';
-import { HELP, parseArgs, USAGE } from './command/args.pure.ts';
+
 import { runAdr } from './command/adr-command.impure.ts';
+import { HELP, parseArgs, USAGE } from './command/args.pure.ts';
 import type { AdrPorts } from './command/session.types.ts';
 
 export { releasedAssets } from './catalog/catalog.impure.ts';

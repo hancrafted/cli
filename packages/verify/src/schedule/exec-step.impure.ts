@@ -1,5 +1,7 @@
 import { delimiter, join } from 'node:path';
+
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
+
 import { parseVitestReport } from '../budget/budget.pure.ts';
 import { testArgs } from '../budget/load.pure.ts';
 import { hookIndex } from '../facts/git-facts.pure.ts';

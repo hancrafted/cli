@@ -1,4 +1,5 @@
 import type { Lease } from '@hancrafted/kernel';
+
 import { isRecord } from '../guards.pure.ts';
 
 export interface RunContext {

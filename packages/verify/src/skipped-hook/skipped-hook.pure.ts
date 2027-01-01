@@ -1,4 +1,5 @@
 import type { FsRead } from '@hancrafted/kernel';
+
 import type { SkipMarkerShell, SkippedHook, SkippedHookName } from './skipped-hook.types.ts';
 
 export const SKIPPED_HOOKS_GIT_PATH = 'hancrafted/skipped';

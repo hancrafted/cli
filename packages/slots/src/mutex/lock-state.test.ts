@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { at } from '../fixtures/records.pure.ts';
 import { decodeMutexOwner, highestGeneration, mutexLitter, vacant } from './lock-state.pure.ts';
 import type { Generation } from './mutex.types.ts';

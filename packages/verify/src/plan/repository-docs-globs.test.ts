@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
+
 import { changeKind } from './change-kind.pure.ts';
 
 const { docsGlobs } = JSON.parse(readFileSync(new URL('../../../../harness.config.json', import.meta.url), 'utf8')) as {

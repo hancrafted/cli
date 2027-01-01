@@ -1,4 +1,5 @@
 import type { Ports } from '@hancrafted/kernel';
+
 import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 

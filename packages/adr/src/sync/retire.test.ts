@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { RetirePolicy } from '../catalog/catalog.types.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { antigravitySpec } from './antigravity.pure.ts';
 import { claudeSpec } from './claude.pure.ts';
 import { codexSpec } from './codex.pure.ts';

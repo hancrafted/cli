@@ -1,4 +1,5 @@
 import type { SlotPriority } from '@hancrafted/kernel';
+
 import type { Changes, Plan, PlanAudience, Step, VerifyConfig } from './plan.types.ts';
 
 export type HookKind = 'commit' | 'push';

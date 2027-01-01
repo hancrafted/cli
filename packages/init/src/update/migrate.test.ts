@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { digester } from './digest.pure.ts';
 import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
 import type { Manifest, Recorded } from './manifest.types.ts';

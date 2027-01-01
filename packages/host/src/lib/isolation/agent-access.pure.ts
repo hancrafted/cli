@@ -1,4 +1,5 @@
 import type { IsolatedAgentName } from '@hancrafted/kernel';
+
 import type { AccessDescription } from './isolation.types.ts';
 
 export const AGENT_ACCESS: Readonly<Record<Exclude<IsolatedAgentName, 'fake'>, AccessDescription>> = {

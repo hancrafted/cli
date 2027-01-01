@@ -1,5 +1,6 @@
 import type { AbsolutePath, Lease, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { leasePool } from './lease-pool.impure.ts';
 
 const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'test' };

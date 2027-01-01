@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { GREENFIELD } from '../testing.ts';
 import type { Facts } from './facts.types.ts';
 import { assertCanApply, assertNoConflicts, assertNotInitialised, HarnessStop } from './guard.pure.ts';

@@ -1,6 +1,6 @@
 import type { PackageJsonPatch } from '../plan/plan.types.ts';
-import { jsonPrinter } from '../update/json-pointer.pure.ts';
 import type { JsonObject } from '../plan/plan.types.ts';
+import { jsonPrinter } from '../update/json-pointer.pure.ts';
 import { keepingLayout } from './keep-layout.pure.ts';
 
 export function minimalPackageJson(name: string): string {

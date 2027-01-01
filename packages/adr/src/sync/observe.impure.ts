@@ -1,5 +1,7 @@
 import { posix } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { ADRS_TARGET, CONFIG_PATH, RULES_FOLDER } from './desire.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
 import type { Desired, DesiredLink, LinkState, Observed } from './sync.types.ts';

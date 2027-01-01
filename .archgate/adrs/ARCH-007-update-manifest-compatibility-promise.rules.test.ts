@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-007-update-manifest-compatibility-promise.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-007-update-manifest-compatibility-promise.rules';
 
 const SHAPES = 'packages/init/src/update/manifest-shape.pure.ts';
 const FIRST = 'packages/init/fixtures/inits/first.json';

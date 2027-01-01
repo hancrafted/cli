@@ -1,8 +1,10 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath, ProcessEnvironment } from '@hancrafted/kernel';
+import { afterEach, describe, expect, it } from 'vitest';
+
 import { nodeMachine } from './node-machine.impure.ts';
 import { createNodeProc } from './node-proc.impure.ts';
 

@@ -11,9 +11,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
+
 import { createUpdateCommand } from '../index.ts';
 import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
 

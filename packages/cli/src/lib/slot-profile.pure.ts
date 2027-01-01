@@ -1,4 +1,5 @@
 import type { AbsolutePath, FsRead } from '@hancrafted/kernel';
+
 import type { ResolvedSlotProfile, SlotProfile, SlotProfileSelection, UserSettings } from './slot-profile.types.ts';
 
 const DEFAULT_NAME = 'shared';

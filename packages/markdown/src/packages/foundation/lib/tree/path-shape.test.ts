@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { normalisePath } from './path-shape.pure';
 
 describe('success cases', () => {

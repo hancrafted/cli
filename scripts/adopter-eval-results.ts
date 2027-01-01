@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { excerpt } from './adopter-eval-environment.ts';
 import { EXPECTED_ROWS } from './adopter-eval-suite.ts';
 

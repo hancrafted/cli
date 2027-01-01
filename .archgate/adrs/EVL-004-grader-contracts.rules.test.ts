@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './EVL-004-grader-contracts.rules';
+
 import { fakeRuleContext, type Reported } from '../rule-context.testing';
+import ruleSet from './EVL-004-grader-contracts.rules';
 
 const folders = ruleSet.rules['grader-folders'];
 const examples = ruleSet.rules['grader-examples'];

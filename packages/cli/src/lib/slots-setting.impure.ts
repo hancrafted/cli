@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { userSettingsOf } from './slot-profile.pure.ts';
 import type { UserSettings } from './slot-profile.types.ts';
 

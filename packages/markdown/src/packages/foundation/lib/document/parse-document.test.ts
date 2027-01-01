@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseDocument } from './parse-document.pure';
 
 describe('success cases', () => {

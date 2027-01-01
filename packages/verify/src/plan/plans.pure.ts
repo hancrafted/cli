@@ -1,6 +1,6 @@
-import type { PlanBuilt, ClassifiedPlan, PlanSpec, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
 import type { BinNeed, Changes, LaneId, Plan, PlanName, SinceBase, Step, VerifyConfig } from './plan.types.ts';
+import type { PlanBuilt, ClassifiedPlan, PlanSpec, SnapshotSplit } from './plans.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,

@@ -1,4 +1,5 @@
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { isStringList } from '../catalog/guards.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
 import { absolute } from './observe.impure.ts';

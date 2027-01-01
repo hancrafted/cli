@@ -1,5 +1,6 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { fixtureFolder } from './fixture-folder.ts';
 
 describe('success cases', () => {

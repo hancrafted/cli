@@ -1,4 +1,5 @@
 import { dirname, isAbsolute, join, relative } from 'node:path';
+
 import type { AbsolutePath, Fs, Hash, ProcessRequest } from '@hancrafted/kernel';
 
 interface LockEntry {

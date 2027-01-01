@@ -1,4 +1,5 @@
 import type { AgentHarness } from '@hancrafted/kernel';
+
 import type { AgentSettings } from '../settings.types.ts';
 import { judgeAgentFrom, parseJudgeConfig } from './judge-config.pure.ts';
 import type { JudgeCall, LeasedCall, ProviderResult } from './shim-protocol.pure.ts';

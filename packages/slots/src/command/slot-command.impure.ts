@@ -1,5 +1,7 @@
 import { dirname, isAbsolute } from 'node:path';
+
 import type { AbsolutePath, Command, ExitCode, Fs, Io, Ports } from '@hancrafted/kernel';
+
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotChoices, SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
 

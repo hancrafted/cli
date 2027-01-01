@@ -5,11 +5,13 @@ import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath, AgentAnswer, AgentTask, IsolatedAgentName } from '@hancrafted/kernel';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { treeAssets } from '../node-assets.impure.ts';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
-import { treeAssets } from '../node-assets.impure.ts';
 import { sourceTreeRoot } from '../source-tree.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
 

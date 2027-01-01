@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Plan } from '../plan/plan.types.ts';
 import { describePlan } from './describe-plan.pure.ts';
 

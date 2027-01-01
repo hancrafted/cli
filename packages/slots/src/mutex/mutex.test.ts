@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, EpochMilliseconds, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { after, watched } from '../fixtures/watched-clock.impure.ts';
 import { withMutex } from './mutex.impure.ts';
 

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+
 import { eventsOf } from './short-check-events.ts';
 import { HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
 import { CHECKS, checkNamed, type Check, type Fact, type Trial } from './short-check-questions.ts';
@@ -129,11 +130,7 @@ const markedIfHidden = (outcome: Outcome, answer: Answer | SubagentAnswer): Outc
     ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` }
     : outcome;
 
-interface Evidence {
-  readonly check: Check;
-  readonly trial: Trial;
-  readonly seen: string;
-}
+type Evidence = { readonly check: Check; readonly trial: Trial; readonly seen: string };
 
 function judgeAny({ check, trial, seen }: Evidence, answer: Answer | SubagentAnswer): Outcome {
   const refusal = 'messages' in answer ? judgeSubagent(answer, check, trial) : undefined;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { rulesIn } from './oxlint-rules.pure.ts';
 

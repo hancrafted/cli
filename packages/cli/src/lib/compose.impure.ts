@@ -6,13 +6,14 @@ import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancr
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { createSlotCommand, slotPool } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
+
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
 import { describeSlotProfile, slotChoicesOf, slotProfileOf } from './slot-profile.pure.ts';
+import { describeSnapshot } from './slot-status.pure.ts';
 import { readHarnessConfig, readUserSettings } from './slots-setting.impure.ts';
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
-import { describeSnapshot } from './slot-status.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 

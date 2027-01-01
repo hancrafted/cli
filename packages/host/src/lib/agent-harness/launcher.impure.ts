@@ -1,4 +1,5 @@
 import type { Ports, ProcessEnvironment } from '@hancrafted/kernel';
+
 import type { IsolatedEnvironment } from '../isolation/isolation.types.ts';
 import type { CliResult, Launch, LaunchPorts } from './agent-cli.types.ts';
 import { isTelemetryVariable } from './export-environment.pure.ts';

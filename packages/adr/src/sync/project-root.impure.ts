@@ -1,5 +1,7 @@
 import { posix } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import type { ProjectPlace } from './sync.types.ts';
 
 export const ROOT_MARKERS = ['.git', '.archgate', 'harness.config.json'] as const;

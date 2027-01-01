@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { connectionVerdict } from './connect-policy.pure.ts';
 
 const access = { hosts: ['api.model.invalid', 'api.team.plans.invalid'], signInHosts: ['signin.invalid'] };

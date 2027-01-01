@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { newIndex, withRegion } from './marked-region.pure.ts';
 
 const START = '<!-- indexes:start -->';

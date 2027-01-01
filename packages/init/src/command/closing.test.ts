@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Answers } from '../plan/plan.types.ts';
 import { closingNotes } from './closing.pure.ts';
 

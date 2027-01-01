@@ -1,5 +1,6 @@
-import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
 import type { AgentName, AgentHarness } from '@hancrafted/kernel';
+import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
+
 import { parseProviderConfig } from './agent-choice.ts';
 
 const FILE_PREFIX = 'file://';

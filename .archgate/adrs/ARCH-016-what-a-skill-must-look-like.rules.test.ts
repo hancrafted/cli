@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-016-what-a-skill-must-look-like.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-016-what-a-skill-must-look-like.rules';
 
 const DRAW = 'skills/draw/SKILL.md';
 const DEEP = 'skills/principles/principle-one/SKILL.md';

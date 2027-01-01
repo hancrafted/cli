@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { linesAt, messagesAt, projectLinter } from './lint-project.testing.ts';
 
 const lintProject = projectLinter(import.meta.dirname);

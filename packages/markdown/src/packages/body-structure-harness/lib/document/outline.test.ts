@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { sectionsOf } from './outline.pure.ts';
 
 const headingsOf = (body: string) => sectionsOf(body).map(({ heading }) => heading);

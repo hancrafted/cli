@@ -1,4 +1,5 @@
 import { Lexer, Tokenizer, type Token, type Tokens } from 'marked';
+
 import type { BlockKind, OutlineSection } from './document.types.ts';
 
 const LOOSE_OPENINGS = [

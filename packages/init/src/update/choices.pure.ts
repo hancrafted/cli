@@ -1,6 +1,6 @@
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
-import type { CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { ciBinaryOf } from '../plan/ci-binary.pure.ts';
+import type { CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { registry } from '../plan/registry.pure.ts';
 import type { Answers, Choices, Declared, Settled } from './choices.types.ts';
 

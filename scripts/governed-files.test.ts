@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { matchesGlob, resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 const repository = resolve(import.meta.dirname, '..');

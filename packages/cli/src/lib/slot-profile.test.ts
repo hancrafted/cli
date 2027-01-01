@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+
 import { slotChoicesOf, slotProfileOf, userSettingsOf } from './slot-profile.pure.ts';
 
 const shared = { cpuPercent: 75, pushReserve: 2, toolMaximum: 2, testMinimum: 3, testMaximum: 4 };

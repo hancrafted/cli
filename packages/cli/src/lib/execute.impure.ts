@@ -1,7 +1,8 @@
-import type { Surroundings } from './execute.types.ts';
 import type { Command, ExitCode } from '@hancrafted/kernel';
-import { HANCRAFTED_VERSION } from './version.pure.ts';
+
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
+import type { Surroundings } from './execute.types.ts';
+import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 export async function execute(
   argv: readonly string[],

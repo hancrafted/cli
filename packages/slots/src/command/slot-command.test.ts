@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createSlotCommand } from '../index.ts';
 import type { SlotCommandSettings } from './slot-command.types.ts';
 

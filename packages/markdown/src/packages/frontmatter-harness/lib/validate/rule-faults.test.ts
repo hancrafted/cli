@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { ruleFaults } from './rule-faults.pure';
 
 const AT = 'frontmatter.rules[0]';

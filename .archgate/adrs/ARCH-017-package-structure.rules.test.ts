@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet, { problemsOf } from './ARCH-017-package-structure.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet, { problemsOf } from './ARCH-017-package-structure.rules';
 
 const RULES_FILE = '.archgate/adrs/ARCH-017-package-structure.rules.ts';
 const STORY = 'tidy-up';

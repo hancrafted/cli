@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './EVL-001-skill-eval-layout.rules';
+
 import { fakeRuleContext, type Reported } from '../rule-context.testing';
+import ruleSet from './EVL-001-skill-eval-layout.rules';
 
 const parts = ruleSet.rules['eval-parts'];
 const suites = ruleSet.rules['suite-files'];

@@ -1,5 +1,6 @@
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
+
 import type { Tree } from './parity-init-diff.ts';
 
 export function snapshotTree(root: string, skip: readonly string[] = []): Tree {

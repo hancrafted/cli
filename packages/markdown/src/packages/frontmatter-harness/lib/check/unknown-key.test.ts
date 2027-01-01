@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { FrontmatterRule } from '../../section.ts';
 import { unknownKeyViolations } from './unknown-key.pure';
 

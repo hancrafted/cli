@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { matchesFormat } from './value-format.pure';
 
 describe('success cases', () => {

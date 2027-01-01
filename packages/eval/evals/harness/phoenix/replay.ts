@@ -1,5 +1,6 @@
 import { ProtobufTraceSerializer } from '@opentelemetry/otlp-transformer';
 import { resourceFromAttributes } from '@opentelemetry/resources';
+
 import type { Span } from '../run-rows.types.ts';
 import { assertLoopback, PHOENIX_URL } from './loopback.pure.ts';
 

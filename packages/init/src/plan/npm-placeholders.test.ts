@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { npmPlaceholdersOf } from './npm-placeholders.pure.ts';
 
 const NPM_INIT = { name: 'app', version: '1.0.0', main: 'index.js', license: 'ISC', type: 'commonjs' };

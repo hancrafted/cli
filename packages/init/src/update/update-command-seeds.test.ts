@@ -1,9 +1,11 @@
 import { cpSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
 import { fakeSkillText } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { relPath } from './locator.pure.ts';
-import { describe, expect, it } from 'vitest';
 import { current, cwd, startEachTestFromCurrent, status, useCopyOf } from './testing/case-repository.impure.ts';
 import { skillsInstalls } from './testing/foreign-installs.pure.ts';
 import { editFolder, lockOf, missingFolder, MY_EDIT } from './testing/installed-skills.impure.ts';

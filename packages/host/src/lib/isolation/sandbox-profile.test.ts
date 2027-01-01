@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+
 import type { ProfilePaths } from './isolation.types.ts';
 import { sandboxProfile } from './sandbox-profile.pure.ts';
 

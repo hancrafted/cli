@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { AssessConditions, FrontmatterRule } from '../../section.ts';
 import { effectivePrompt } from './assess-prompt.pure';
 

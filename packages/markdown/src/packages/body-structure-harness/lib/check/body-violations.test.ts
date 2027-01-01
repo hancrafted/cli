@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { BodyStructureRule, HeadingEntry } from '../../section.ts';
 import { bodyViolations } from './body-violations.pure.ts';
 

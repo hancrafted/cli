@@ -1,13 +1,15 @@
-import type { MutationContext } from './mutation.types.ts';
 import { join } from 'node:path';
+
 import type { AbsolutePath, ExitCode, LeaseOwner } from '@hancrafted/kernel';
-import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
+
 import { readConfig } from '../facts/config.impure.ts';
-import type { VerifyConfig } from '../plan/plan.types.ts';
+import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
+import type { VerifyConfig } from '../plan/plan.types.ts';
 import { cpuRequest } from '../schedule/cpu-request.pure.ts';
 import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
+import type { MutationContext } from './mutation.types.ts';
 
 async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Promise<string | null> {
   const { ports, cwd } = context;

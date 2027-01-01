@@ -1,7 +1,8 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, ExitCode, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createInitCommand } from '../index.ts';
 
 const CWD = '/project' as AbsolutePath;

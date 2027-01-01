@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { closesSpine, writesClosureBeyondDefault } from './spine-closure.pure.ts';
 
 describe('success cases', () => {

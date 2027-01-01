@@ -1,5 +1,6 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { suiteFolder } from './suite-folder.pure.ts';
 
 const repo = '/repo' as AbsolutePath;

@@ -1,13 +1,14 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
-import { runArchgate } from '../check/archgate.impure.ts';
+
 import { readCatalog } from '../catalog/catalog.impure.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
-import { desire } from '../sync/desire.pure.ts';
+import { runArchgate } from '../check/archgate.impure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
+import { desire } from '../sync/desire.pure.ts';
 import { observe } from '../sync/observe.impure.ts';
-import { planSync } from '../sync/plan.pure.ts';
 import { choiceRecord } from '../sync/pack-choice.pure.ts';
+import { planSync } from '../sync/plan.pure.ts';
 import { readProjectConfig } from '../sync/project-packs.impure.ts';
 import { placeOf, ROOT_MARKERS } from '../sync/project-root.impure.ts';
 import {

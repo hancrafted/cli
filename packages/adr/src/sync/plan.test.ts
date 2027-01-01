@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { planSync } from './plan.pure.ts';
 import type { Change, Desired, Observed } from './sync.types.ts';
 

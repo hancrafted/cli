@@ -1,4 +1,5 @@
 import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
+
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities } from '../facts/capabilities.impure.ts';
 import type { Capabilities } from '../facts/capabilities.types.ts';

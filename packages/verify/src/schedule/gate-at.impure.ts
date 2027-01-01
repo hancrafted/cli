@@ -1,8 +1,9 @@
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
+
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { gitCommonDir } from '../facts/git-facts.impure.ts';
-import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import type { Planned } from '../plan/plans.types.ts';
+import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from './run-plan.impure.ts';
 import type { Session } from './schedule.types.ts';
 

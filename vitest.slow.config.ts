@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
+
 import { defineConfig } from 'vitest/config';
+
 import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'init', 'cli'];

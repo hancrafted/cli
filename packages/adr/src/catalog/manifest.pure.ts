@@ -1,7 +1,7 @@
-import type { Selection } from './manifest.types.ts';
-import type { Pack, PackManifest } from './catalog.types.ts';
 import { prefixOf } from './adr-id.pure.ts';
+import type { Pack, PackManifest } from './catalog.types.ts';
 import { isRecord, isStringList } from './guards.pure.ts';
+import type { Selection } from './manifest.types.ts';
 import { isPackId, PACK_IDS } from './pack-ids.pure.ts';
 
 export const MANIFEST_FILE = 'packs.json';

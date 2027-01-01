@@ -3,8 +3,10 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { runInNewContext } from 'node:vm';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+
 import type { CiBinary } from '../plan/plan.types.ts';
 import { GREENFIELD } from '../testing.ts';
 import { ciWorkflow } from './github-ci-workflow.pure.ts';

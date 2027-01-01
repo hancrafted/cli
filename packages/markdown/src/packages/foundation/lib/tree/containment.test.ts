@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isInsideRoot } from './containment.pure';
 
 const ROOT = '/corpus';

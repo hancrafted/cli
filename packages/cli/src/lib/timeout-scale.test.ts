@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { idleFraction, timeoutScaleFor } from './timeout-scale.pure.ts';
 
 describe('success cases', () => {

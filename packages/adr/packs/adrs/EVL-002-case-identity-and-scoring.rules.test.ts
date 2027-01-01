@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './EVL-002-case-identity-and-scoring.rules';
+
 import { fakeRuleContext, type Reported } from '../rule-context.testing';
+import ruleSet from './EVL-002-case-identity-and-scoring.rules';
 
 const identity = ruleSet.rules['case-identity'];
 const scoring = ruleSet.rules['case-scoring'];

@@ -1,11 +1,13 @@
 import path from 'node:path';
+
 import type { AbsolutePath, AgentHarness, Ports } from '@hancrafted/kernel';
+
 import { fixtureFolder } from '../fixture-folder.ts';
 import { isRecord } from '../guards.pure.ts';
-import { runFailure, runMetadata } from '../run-metadata.pure.ts';
 import type { AgentRequest, Checkout } from '../ports.ts';
-import { workspaceAgent, type WorkspaceAgentPorts } from '../workspace-agent.ts';
 import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
+import { runFailure, runMetadata } from '../run-metadata.pure.ts';
+import { workspaceAgent, type WorkspaceAgentPorts } from '../workspace-agent.ts';
 import { parseProviderConfig } from './agent-choice.ts';
 import { readRun } from './results-reader.ts';
 import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './shim-protocol.pure.ts';

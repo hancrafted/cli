@@ -5,8 +5,10 @@ import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath, AgentAnswer, AgentHarness, IsolatedAgentName, Proc } from '@hancrafted/kernel';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 const commands = [{ name: 'markdown', summary: 'Check markdown' }] as const;

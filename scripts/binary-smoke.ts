@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
 import { projectProblems } from './binary-smoke-project.ts';
 import { invoke, platformShape, run, withoutVariables, withToolsOnPath, writeStubTool } from './binary-smoke-tools.ts';
 import { treeDifferences } from './parity-init-diff.ts';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { ModuleClaim } from '../../../response-contract/index.ts';
 import { pathGovernance } from './path-governance.pure';
 

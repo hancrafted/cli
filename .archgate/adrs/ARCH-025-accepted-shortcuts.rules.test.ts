@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-025-accepted-shortcuts.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-025-accepted-shortcuts.rules';
 
 function makeCtx(files: Record<string, unknown>) {
   const asText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));

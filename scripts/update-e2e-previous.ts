@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
 import { invoke, note, type Result } from './adopter-eval-process.ts';
 
 export const BEFORE_THE_MANIFEST = '744c3182aa84f1f30378170593041063351eb8b2';

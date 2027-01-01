@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { frontmatterBlock } from './frontmatter-block.pure';
 
 describe('success cases', () => {

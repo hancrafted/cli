@@ -1,8 +1,9 @@
 import type { AbsolutePath, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { at, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
-import type { LeaseRecord, TicketRecord } from './records.types.ts';
 import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
 
 const owner: LeaseOwner = {
   repo: '/repo' as AbsolutePath,

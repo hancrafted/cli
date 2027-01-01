@@ -1,6 +1,9 @@
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+
 import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
-import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
+
+import { UpdateStop } from '../update/update-stop.pure.ts';
+import type { DetectPorts } from './detect.types.ts';
 import {
   apiDependentTools,
   baseBranchOf,
@@ -19,8 +22,7 @@ import {
   typescriptMajorOf,
   zoneGlobsOf,
 } from './facts.pure.ts';
-import type { DetectPorts } from './detect.types.ts';
-import { UpdateStop } from '../update/update-stop.pure.ts';
+import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
 
 async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<string | undefined> {
   const environment = ports.machine.baseEnvironment();

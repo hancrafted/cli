@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { compiles, dialectPattern } from './pattern-dialect.pure.ts';
 
 describe('success cases', () => {

@@ -1,8 +1,10 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs, Hash, Ports, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+
 import { apply } from './apply/apply.impure.ts';
-import { planHarness } from './plan/plan-harness.impure.ts';
 import type { Facts } from './detect/facts.types.ts';
+import { planHarness } from './plan/plan-harness.impure.ts';
 import type { Action, Answers } from './plan/plan.types.ts';
 import { installSkills } from './update/fake-skills.impure.ts';
 

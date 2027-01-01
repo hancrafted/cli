@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-002-ports-in-kernel-adapters-in-host.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-002-ports-in-kernel-adapters-in-host.rules';
 
 type Kernel = Record<string, readonly string[]>;
 

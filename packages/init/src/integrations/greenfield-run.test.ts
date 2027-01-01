@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import type { ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { Answers } from '../plan/plan.types.ts';
 import {
   calls,

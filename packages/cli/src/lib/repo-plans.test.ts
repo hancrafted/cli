@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { compose } from './compose.impure.ts';
 
 const repository = resolve(process.cwd(), '..', '..') as AbsolutePath;

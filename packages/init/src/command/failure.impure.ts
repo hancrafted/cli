@@ -1,4 +1,5 @@
 import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
+
 import { Stopped } from '../apply/stopped.pure.ts';
 import type { Stopping } from './failure.types.ts';
 

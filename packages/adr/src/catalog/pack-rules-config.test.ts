@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { fakeRuleContext } from '../../packs/rule-context.testing.ts';
 
 interface FakeRule {

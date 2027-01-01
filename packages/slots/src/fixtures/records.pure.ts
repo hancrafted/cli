@@ -6,6 +6,7 @@ import type {
   SlotPriority,
   SlotRequest,
 } from '@hancrafted/kernel';
+
 import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 
 type Fields<T> = Partial<Omit<T, 'id'>> & { readonly id?: string };

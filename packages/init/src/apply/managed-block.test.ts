@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { applyManagedBlock } from './managed-block.pure.ts';
 import type { Block } from './managed-block.types.ts';
 

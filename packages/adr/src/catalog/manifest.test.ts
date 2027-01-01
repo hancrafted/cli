@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { domainsOf, parseManifest, selectPacks } from './manifest.pure.ts';
 
 const valid = {

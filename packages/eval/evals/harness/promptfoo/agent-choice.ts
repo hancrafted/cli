@@ -1,4 +1,5 @@
 import type { AgentName, AgentHarness } from '@hancrafted/kernel';
+
 import { isRecord } from '../guards.pure.ts';
 
 const AGENTS: readonly AgentName[] = ['claude', 'copilot', 'antigravity', 'codex', 'fake'];

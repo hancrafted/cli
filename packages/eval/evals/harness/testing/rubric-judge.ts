@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 

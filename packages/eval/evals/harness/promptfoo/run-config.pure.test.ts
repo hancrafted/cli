@@ -1,7 +1,8 @@
 import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
-import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
 import { prepareConfig } from './run-config.pure.ts';
 
 const traitsOf = hostAgentHarness(memoryPorts()).traits;

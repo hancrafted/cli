@@ -1,4 +1,5 @@
 import type { EpochMilliseconds } from '@hancrafted/kernel';
+
 import type { Generation, MutexOwner } from './mutex.types.ts';
 
 const MUTEX_STALE_MILLISECONDS = 10_000;

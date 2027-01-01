@@ -1,5 +1,6 @@
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, InterruptSignal, Io, Ports, ProcessRequest } from '@hancrafted/kernel';
+
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
 import { fakeInstalls, SILENT, withPinnedGitConfig } from '../../testing.ts';
 import { CURRENT_ASSETS } from './shipped-assets.impure.ts';

@@ -1,6 +1,8 @@
-import type { LeaseStore } from './lease-store.types.ts';
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
+import type { LeaseStore } from './lease-store.types.ts';
 import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const RECORD_SUFFIX = '.json';

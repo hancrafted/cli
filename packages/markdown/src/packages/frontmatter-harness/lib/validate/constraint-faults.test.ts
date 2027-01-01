@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { constraintFaults } from './constraint-faults.pure';
 
 const AT = 'frontmatter.rules[0].fields.slug';

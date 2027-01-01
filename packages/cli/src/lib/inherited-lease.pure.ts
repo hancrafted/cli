@@ -1,5 +1,6 @@
-import type { InheritedLease } from './inherited-lease.types.ts';
 import type { LeaseId } from '@hancrafted/kernel';
+
+import type { InheritedLease } from './inherited-lease.types.ts';
 
 export const INHERITED_LEASE_VARIABLE = 'HANCRAFTED_LEASE';
 

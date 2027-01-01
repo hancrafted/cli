@@ -1,13 +1,7 @@
-import type {
-  Announcement,
-  BuildLockHolder,
-  BuildLockPorts,
-  BuildLockRequest,
-  HolderNow,
-  Observed,
-} from './build-lock.types.ts';
 import { join } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import {
   buildLockLitter,
   buildLockVerdict,
@@ -27,6 +21,14 @@ import {
   unreleasedLine,
   waitLine,
 } from './build-lock.pure.ts';
+import type {
+  Announcement,
+  BuildLockHolder,
+  BuildLockPorts,
+  BuildLockRequest,
+  HolderNow,
+  Observed,
+} from './build-lock.types.ts';
 
 const POLL_MILLISECONDS = 500;
 

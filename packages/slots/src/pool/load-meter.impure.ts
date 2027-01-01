@@ -1,4 +1,5 @@
 import type { CpuTimes, EpochMilliseconds, Ports } from '@hancrafted/kernel';
+
 import { idleFraction } from './load.pure.ts';
 
 const FRESH_SAMPLE_MILLISECONDS = 200;

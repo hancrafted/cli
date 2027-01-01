@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import type { ToolCall } from './tool-call.types.ts';
 
 export type Checkout = 'main' | 'linked-worktree';

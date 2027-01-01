@@ -1,7 +1,9 @@
-import type { Generation, MutexOwner, MutexPorts } from './mutex.types.ts';
 import { basename, join } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import { decodeMutexOwner, highestGeneration, mutexLitter, stagingName, trashName, vacant } from './lock-state.pure.ts';
+import type { Generation, MutexOwner, MutexPorts } from './mutex.types.ts';
 
 const RETRY_MILLISECONDS = 15;
 const OWNER_FILE = 'owner.json';

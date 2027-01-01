@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { MANIFEST_SHAPES, manifestShape } from './manifest-shape.pure.ts';
 import { writerIsAhead } from './writer.pure.ts';
 

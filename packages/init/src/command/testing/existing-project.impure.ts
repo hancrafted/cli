@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach } from 'vitest';
+
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
 import { gitTestEnvironment, withPinnedGitConfig } from '../../testing.ts';
 import type { Faking, Outcome } from './existing-project.types.ts';

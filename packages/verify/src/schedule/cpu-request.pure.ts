@@ -1,4 +1,5 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
+
 import type { PlanName, Step } from '../plan/plan.types.ts';
 import { PLANS } from '../plan/plans.pure.ts';
 import type { CpuBasis, StepSizes } from './schedule.types.ts';

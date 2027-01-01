@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { extract } from './extract.pure.ts';
 import { inject } from './inject.pure.ts';
 import { relPath } from './locator.pure.ts';

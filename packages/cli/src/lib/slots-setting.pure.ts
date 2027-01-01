@@ -1,5 +1,6 @@
-import type { SlotsSetting } from './slots-setting.types.ts';
 import type { Machine } from '@hancrafted/kernel';
+
+import type { SlotsSetting } from './slots-setting.types.ts';
 
 type Variables = Readonly<Record<string, string | undefined>>;
 

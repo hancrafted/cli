@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-015-packs-are-the-source-of-shipped-adrs.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-015-packs-are-the-source-of-shipped-adrs.rules';
 
 const MANIFEST = {
   domains: { 'harness-code': 'HCODE' },

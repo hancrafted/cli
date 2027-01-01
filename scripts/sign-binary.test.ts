@@ -11,7 +11,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { commandProblems, signCommands, verifyCommands } from './sign-binary.ts';
 
 const SCRIPT = resolve('scripts/sign-binary.ts');

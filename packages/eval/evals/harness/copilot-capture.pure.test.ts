@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { capturingKeys, captureNote, captureWarning } from './copilot-capture.pure.ts';
 
 describe('success cases', () => {

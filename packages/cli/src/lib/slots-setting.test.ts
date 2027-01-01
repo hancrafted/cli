@@ -1,5 +1,6 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
 
 const POSIX = 'darwin';

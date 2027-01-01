@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
+
 import { installFor, latestScripts, RELEASES, versionScripts } from './install-commands.ts';
 
 const README_LINES = readFileSync('README.md', 'utf8').split('\n');

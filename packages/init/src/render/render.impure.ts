@@ -1,17 +1,19 @@
 import { basename, isAbsolute, join } from 'node:path';
+
+import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
+
+import { apply } from '../apply/apply.impure.ts';
+import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { Facts } from '../detect/facts.types.ts';
-import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
-import { apply } from '../apply/apply.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import { registry } from '../plan/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
+import { registry } from '../plan/registry.pure.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
 import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
 import { renderReport } from './report.pure.ts';
 import type { RenderReport } from './report.types.ts';
-import type { Session } from '../command/session.types.ts';
-import { UpdateStop } from '../update/update-stop.pure.ts';
 
 const recordOnly = (proc: Proc): Proc => ({
   ...proc,

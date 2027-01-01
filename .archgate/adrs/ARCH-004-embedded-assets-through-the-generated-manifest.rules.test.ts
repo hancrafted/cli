@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-004-embedded-assets-through-the-generated-manifest.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-004-embedded-assets-through-the-generated-manifest.rules';
 
 const WORKSPACES = ['packages/kernel', 'packages/host', 'packages/adr', 'packages/cli'];
 

@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { sourceTreeRoot } from '@hancrafted/host';
+import type { InterruptSignal } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Locator } from './part.types.ts';
-import type { InterruptSignal } from '@hancrafted/kernel';
-import { describe, expect, it } from 'vitest';
 import {
   counter,
   current,

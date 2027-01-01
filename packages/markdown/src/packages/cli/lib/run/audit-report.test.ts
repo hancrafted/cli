@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { ModuleAudit } from '../../../response-contract/index.ts';
 import { auditReport, auditVerdict } from './audit-report.pure.ts';
 

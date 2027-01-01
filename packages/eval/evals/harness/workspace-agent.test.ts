@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { AgentRequest } from './ports.ts';
 import { withAgentHarness } from './testing/agent-harness.ts';
 import { workspaceAgent, type WorkspaceAgentOptions } from './workspace-agent.ts';

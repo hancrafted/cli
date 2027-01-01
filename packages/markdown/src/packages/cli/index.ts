@@ -1,4 +1,5 @@
 import type { Command } from '@hancrafted/kernel';
+
 import { dispatch } from './lib/each/dispatch.impure.ts';
 import { assessHook } from './lib/run/assess-hook.impure.ts';
 

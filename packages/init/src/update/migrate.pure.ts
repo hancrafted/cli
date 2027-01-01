@@ -3,8 +3,8 @@ import type { IntegrationId } from '../plan/plan.types.ts';
 import type { Declared } from './choices.types.ts';
 import type { Digester } from './digest.types.ts';
 import type { Manifest } from './manifest.types.ts';
-import type { PartKey } from './part.types.ts';
 import type { Migration, Observed } from './migrate.types.ts';
+import type { PartKey } from './part.types.ts';
 
 export const NIGHTLY_FILE = '.github/workflows/nightly.yml';
 

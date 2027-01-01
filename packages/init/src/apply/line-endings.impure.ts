@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { EXCLUDED_FILES, EXCLUDED_FOLDERS, folderName } from '../update/skill-folder.pure.ts';
 
 const LOCK_FILE = 'skills-lock.json';

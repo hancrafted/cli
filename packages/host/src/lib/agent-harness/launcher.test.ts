@@ -1,5 +1,6 @@
-import { memoryPorts } from '../memory-ports.impure.ts';
 import { describe, expect, it } from 'vitest';
+
+import { memoryPorts } from '../memory-ports.impure.ts';
 import { childEnvironment } from './launcher.impure.ts';
 
 const environmentOf = (parent: Record<string, string>, extra?: Record<string, string>) =>

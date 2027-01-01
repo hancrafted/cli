@@ -1,6 +1,8 @@
-import type { StateEnvironment } from './state-directory.types.ts';
 import { posix, win32 } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
+import type { StateEnvironment } from './state-directory.types.ts';
 
 const APPLICATION = 'hancrafted';
 

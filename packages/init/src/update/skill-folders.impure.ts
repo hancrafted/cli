@@ -1,5 +1,7 @@
 import { dirname, isAbsolute, join, sep } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import {
   agentPath,
   EXCLUDED_FILES,

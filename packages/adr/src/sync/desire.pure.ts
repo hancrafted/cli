@@ -1,6 +1,6 @@
 import { retiredStems, stemOf } from '../catalog/adr-files.pure.ts';
-import { domainsOf } from '../catalog/manifest.pure.ts';
 import type { Catalog, CatalogFile, Pack } from '../catalog/catalog.types.ts';
+import { domainsOf } from '../catalog/manifest.pure.ts';
 import type { Desired, DesiredFile } from './sync.types.ts';
 
 const ARCHGATE_FOLDER = '.archgate';

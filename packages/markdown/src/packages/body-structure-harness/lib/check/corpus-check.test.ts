@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import type { BodyStructureRule } from '../../section.ts';
 import { moduleCheckFor } from './corpus-check.pure.ts';

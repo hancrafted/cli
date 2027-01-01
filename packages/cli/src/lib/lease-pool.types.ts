@@ -1,4 +1,5 @@
 import type { SlotPool } from '@hancrafted/kernel';
+
 import type { InheritedLease } from './inherited-lease.types.ts';
 
 export interface LeasePools {

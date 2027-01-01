@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import type { PlanName } from '../plan/plan.types.ts';
 
 export interface ChangeRequest {

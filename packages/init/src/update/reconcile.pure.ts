@@ -1,12 +1,12 @@
-import type { Decision, Force } from './decide.types.ts';
+import type { ForceSpec } from './args.types.ts';
 import { decide } from './decide.pure.ts';
+import type { Decision, Force } from './decide.types.ts';
 import { isDevDependency } from './devdeps.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Recorded } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
-import { record } from './record.pure.ts';
 import type { Entry, Reconciling } from './reconcile.types.ts';
-import type { ForceSpec } from './args.types.ts';
+import { record } from './record.pure.ts';
 
 const KEPT: Recorded = { policy: 'kept' };
 

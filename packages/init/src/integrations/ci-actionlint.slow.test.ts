@@ -1,12 +1,14 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { createLinter, type LintResult } from 'actionlint';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fullPreset } from '../plan/preset.pure.ts';
+
 import type { CiBinary, IntegrationId } from '../plan/plan.types.ts';
+import { fullPreset } from '../plan/preset.pure.ts';
 import { GREENFIELD, SILENT, recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());

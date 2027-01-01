@@ -7,11 +7,12 @@
   "tabWidth": 2,
   "arrowParens": "always",
   "endOfLine": "lf",
+  "sortImports": {},
   "overrides": [
     {
-      "files": ["packages/eval/skills/**", "packages/eval/evals/skills/**", "skills/**", "evals/**"],
+      "files": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"],
       "options": {
-        "sortImports": {}
+        "sortImports": false
       }
     }
   ],

@@ -2,6 +2,7 @@ import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createEvalCommand } from '../index.ts';
 
 const cwd = '/work/repo' as AbsolutePath;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
 import type { RuleAudit } from '../../../response-contract/index.ts';
-import type { RuleHead, Selection } from './rule-selection.types.ts';
 import { selectionFor, selectorRefFor } from './rule-selection.pure.ts';
+import type { RuleHead, Selection } from './rule-selection.types.ts';
 import { tallyRules } from './rule-tally.pure.ts';
 
 const DOCS: RuleHead = {

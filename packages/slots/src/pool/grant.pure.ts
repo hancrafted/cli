@@ -1,4 +1,5 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
+
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import type { Conditions, Grant, PoolLimits, Standing } from './pool.types.ts';
 

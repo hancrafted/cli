@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { fieldViolations } from './field-constraint.pure';
 
 describe('success cases', () => {

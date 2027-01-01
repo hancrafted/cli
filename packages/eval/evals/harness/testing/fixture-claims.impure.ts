@@ -1,5 +1,7 @@
 import path from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { claimFailures } from './fixture-claims.pure.ts';
 import type { CheckRequest, CheckResult, FixtureFiles } from './fixture-claims.types.ts';
 

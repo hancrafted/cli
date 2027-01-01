@@ -1,4 +1,5 @@
 import type { Clock, Lease, LeaseId, Machine, SlotPool } from '@hancrafted/kernel';
+
 import { idleMeter } from './idle-meter.impure.ts';
 import { timeoutScaleFor } from './timeout-scale.pure.ts';
 

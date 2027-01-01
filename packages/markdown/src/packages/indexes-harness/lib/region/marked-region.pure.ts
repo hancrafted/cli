@@ -1,4 +1,5 @@
 import { Lexer } from 'marked';
+
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import { END_MARKER, isMarker, START_MARKER } from './markers.pure.ts';
 import type { RegionWrite } from './region.types.ts';

@@ -1,5 +1,6 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import type { Manifest } from './manifest.types.ts';

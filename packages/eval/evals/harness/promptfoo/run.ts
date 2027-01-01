@@ -1,4 +1,5 @@
 import type { AbsolutePath, AgentHarness, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
+
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
@@ -7,12 +8,12 @@ import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
-import { checkTooling, runEnvironment } from './tooling-check.ts';
-import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
+import { prepareConfig } from './run-config.pure.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
+import { checkTooling, runEnvironment } from './tooling-check.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & {
   readonly agentHarness: AgentHarness;

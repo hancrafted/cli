@@ -10,9 +10,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
 import { fakeSkillHash, fakeSkillText } from '../testing.ts';
 import { skillFolderHash } from './skill-folder.pure.ts';
-import { describe, expect, it } from 'vitest';
 import { current, cwd, startEachTestFromCurrent } from './testing/case-repository.impure.ts';
 import { skillsInstalls } from './testing/foreign-installs.pure.ts';
 import {
@@ -24,11 +26,11 @@ import {
   olderEntry,
   userSkill,
 } from './testing/installed-skills.impure.ts';
+import type { LockEntry } from './testing/installed-skills.types.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { HASH } from './testing/shipped-assets.impure.ts';
 import { runUpdate } from './testing/update-run.impure.ts';
-import type { LockEntry } from './testing/installed-skills.types.ts';
 import type { Outcome } from './testing/update-run.types.ts';
 
 startEachTestFromCurrent();

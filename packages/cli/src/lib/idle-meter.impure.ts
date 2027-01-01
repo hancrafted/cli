@@ -1,4 +1,5 @@
 import type { Clock, CpuTimes, EpochMilliseconds, Machine } from '@hancrafted/kernel';
+
 import { idleFraction } from './timeout-scale.pure.ts';
 
 const FRESH_SAMPLE_MILLISECONDS = 200;

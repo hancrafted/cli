@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
+
 import { NOT_GRADED_OUTCOME, NOT_GRADED_PREFIX, notGraded, type Verdict, verdict } from './verdict.pure.ts';
 
 describe('success cases', () => {

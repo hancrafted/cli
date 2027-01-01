@@ -1,8 +1,9 @@
 import type { Command } from '@hancrafted/kernel';
+
 import { parseArgs, USAGE } from './command/args.pure.ts';
 import { runSkippable, runVerify } from './command/verify-command.impure.ts';
-import type { VerifyPorts, VerifySettings } from './schedule/schedule.types.ts';
 import { runMutation } from './mutation/mutation.impure.ts';
+import type { VerifyPorts, VerifySettings } from './schedule/schedule.types.ts';
 
 export type { VerifyPorts, VerifySettings } from './schedule/schedule.types.ts';
 

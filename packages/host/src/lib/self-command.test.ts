@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { selfCommand } from './self-command.pure.ts';
 
 describe('success cases', () => {

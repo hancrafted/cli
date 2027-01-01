@@ -1,5 +1,6 @@
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { readCatalog } from './catalog.impure.ts';
 
 const FUNCTION_RE = /^(?:async )?function (\w+)[\s\S]*?^}/gm;

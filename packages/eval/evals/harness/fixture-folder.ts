@@ -1,5 +1,7 @@
 import path from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import { under } from './absolute.pure.ts';
 
 export function fixtureFolder(skillFolder: AbsolutePath, name: string): AbsolutePath {

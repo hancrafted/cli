@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { changedFiles, changedRefs, removedFiles, runFailure, runMetadata } from './run-metadata.pure.ts';
 
 const ok = {

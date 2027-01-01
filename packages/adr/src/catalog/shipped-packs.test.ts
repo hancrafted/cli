@@ -11,13 +11,15 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Assets, ExitCode, Io } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createAdrCommand } from '../index.ts';
+
 import { PACK_IDS } from '../contract.ts';
-import { readCatalog, releasedAssets } from './catalog.impure.ts';
+import { createAdrCommand } from '../index.ts';
 import { stemOf } from './adr-files.pure.ts';
+import { readCatalog, releasedAssets } from './catalog.impure.ts';
 
 const sources = treeAssets(sourceTreeRoot());
 const assets = releasedAssets(sources);

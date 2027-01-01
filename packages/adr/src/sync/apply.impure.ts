@@ -1,5 +1,7 @@
 import { posix } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { absolute } from './observe.impure.ts';
 import type { Change } from './sync.types.ts';
 

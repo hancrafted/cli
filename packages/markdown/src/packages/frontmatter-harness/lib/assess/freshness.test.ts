@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { freshnessOf } from './freshness.pure';
 
 const NOW = '2026-12-01T00:00:00Z';
