@@ -89,4 +89,24 @@ describe('edge cases', () => {
     // ASSERT
     expect(message).toBe(expected);
   });
+
+  it('finds the ADRs of the repository from a folder whose own config extends the one of the root', () => {
+    // ARRANGE
+    const nested = {
+      'app/.oxlintrc.json': '{ "extends": ["../.oxlintrc.json"] }\n',
+      'app/good.ts': `// decision: HCODE-004 §1\n${CODE}`,
+      'app/bad.ts': `// decision: HCODE-004 §9\n${CODE}`,
+    };
+    // ACT
+    const fromFolder = lintProject({
+      rules: ['pointer-targets'],
+      isInstalled: true,
+      folder: 'app',
+      files: { ...RECORDS, ...nested },
+    });
+    // ASSERT
+    expect(fromFolder.findings.map(({ path, message }) => [path, message])).toEqual([
+      ['bad.ts', expect.stringContaining('HCODE-004 has no Decision §9')],
+    ]);
+  });
 });

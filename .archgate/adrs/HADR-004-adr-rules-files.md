@@ -54,7 +54,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
    1. a tool that the project already runs for this kind of work: oxlint for code, `hancrafted markdown check` for documents, fallow for imports;
    2. an archgate rule, when the rule can stand alone or when no comment in the code may switch it off;
    3. own code, only for a good reason and with the explicit approval of the Maintainer. The ADR or the tool MUST link the approval.
-2. The rules for code are one plugin for oxlint, which ships with the packs.
+2. The rules for code are one plugin for oxlint, which ships with the packs. A config of oxlint in a subfolder that does not extend the config of the root switches them off for that folder. `extends` passes on the rules and the plugin, but neither `settings` nor `ignorePatterns`.
 3. These checks have the following tools:
 
    | ADR | Tool |

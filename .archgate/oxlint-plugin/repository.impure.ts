@@ -1,21 +1,21 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
+const INSTALLED_PLUGIN = ['.archgate/oxlint-plugin/index.ts'];
 const CONFIG_FILES = ['.oxlintrc.json', '.oxlintrc.jsonc'];
 
 function isFile(path: string): boolean {
   return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
-export function repositoryRoot(folder: string): string {
-  let current = folder;
-  while (!CONFIG_FILES.some((name) => isFile(join(current, name)))) {
-    const parent = dirname(current);
-    if (parent === current) return folder;
-    current = parent;
-  }
-  return current;
+function nearestFolderWith(names: readonly string[], folder: string): string | undefined {
+  if (names.some((name) => isFile(join(folder, name)))) return folder;
+  const parent = dirname(folder);
+  return parent === folder ? undefined : nearestFolderWith(names, parent);
 }
+
+export const repositoryRoot = (folder: string): string =>
+  nearestFolderWith(INSTALLED_PLUGIN, folder) ?? nearestFolderWith(CONFIG_FILES, folder) ?? folder;
 
 export const repositoryPath = (root: string, file: string): string => relative(root, file).split(sep).join('/');
 
