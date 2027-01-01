@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -8,7 +8,6 @@ import type { InterruptSignal } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { partKey, relPath } from './locator.pure.ts';
-import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Locator } from './part.types.ts';
 import {
   counter,
@@ -30,7 +29,7 @@ import {
   SEED_FILE,
   SEED_OFFER,
 } from './testing/shipped-paths.pure.ts';
-import { NEXT, runUpdate, VERSION } from './testing/update-run.impure.ts';
+import { NEXT, runUpdate } from './testing/update-run.impure.ts';
 
 const SELF_SIGNALLING_UPDATE = `
 import { nodePorts, sourceTreeRoot, treeAssets } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/host/src/index.ts')).href)};
@@ -217,23 +216,6 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain(kept);
       expect(outcome.out).toContain('update: already at 9.9.9');
-      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
-    });
-
-    it('reads union lines from the init commit when the manifest records none', async () => {
-      // ARRANGE
-      const path = join(cwd, '.hancrafted/manifest.json');
-      const manifest = parseManifest(readFileSync(path, 'utf8'), VERSION);
-      const owned = Object.entries(manifest.parts).filter(([, recorded]) => recorded.policy !== 'union');
-      writeFileSync(path, serializeManifest({ ...manifest, parts: Object.fromEntries(owned) }));
-      commitAll(cwd, 'a manifest from before union records');
-      dropLine(IGNORED);
-      const kept = `kept removed line:.gitignore#${IGNORED}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain(kept);
       expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
     });
 

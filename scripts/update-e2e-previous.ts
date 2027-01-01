@@ -3,10 +3,6 @@ import { join, resolve } from 'node:path';
 
 import { invoke, note, type Result } from './adopter-eval-process.ts';
 
-export const BEFORE_THE_MANIFEST = '744c3182aa84f1f30378170593041063351eb8b2';
-
-export const FIRST_MANIFEST = 'a6a46b61be26a697761e7375ceda6856bef22968';
-
 const ARCHIVE = 'git archive "$1" | tar -x -C "$2"';
 const ENTRY = 'packages/cli/src/main.ts';
 const INSTALL_TIMEOUT_MILLISECONDS = 600_000;
@@ -47,12 +43,22 @@ export function retryAfter(error: unknown, network: Network): Network | undefine
 
 export const WARM_STEP = 'npm run smoke:update -- --warm';
 
-export async function buildPrevious(parent: string, commit: string, network: Network): Promise<string> {
-  const previous = join(parent, `previous-${commit.slice(0, 8)}`);
+const RELEASE_TAGS = ['tag', '--list', 'v*', '--no-contains', 'HEAD', '--sort=-version:refname'];
+
+export async function newestRelease(repository: string): Promise<string> {
+  const listed = await invoke({ command: 'git', args: RELEASE_TAGS, cwd: repository });
+  if (listed.code !== 0) throw new Error(note(`git ${RELEASE_TAGS.join(' ')}`, listed));
+  const [newest] = listed.stdout.split('\n');
+  if (newest === '')
+    throw new Error('no release tag v* before this commit, so there is no release to update from: git fetch --tags');
+  return newest;
+}
+
+export async function buildPrevious(parent: string, release: string, network: Network): Promise<string> {
+  const previous = join(parent, `previous-${release}`);
   mkdirSync(previous);
-  const archived = await invoke({ command: 'sh', args: ['-c', ARCHIVE, 'sh', commit, previous], cwd: resolve('.') });
-  if (archived.code !== 0)
-    throw new Error(note(`git archive ${commit} (a shallow clone lacks it: git fetch --unshallow)`, archived));
+  const archived = await invoke({ command: 'sh', args: ['-c', ARCHIVE, 'sh', release, previous], cwd: resolve('.') });
+  if (archived.code !== 0) throw new Error(note(`git archive ${release}`, archived));
   const installed = await invoke({
     command: 'npm',
     args: ['ci', '--ignore-scripts', '--no-audit', '--no-fund'],
@@ -60,14 +66,14 @@ export async function buildPrevious(parent: string, commit: string, network: Net
     environment: npmEnvironment(network),
     timeoutMilliseconds: INSTALL_TIMEOUT_MILLISECONDS,
   });
-  if (installed.code !== 0) throw failure(`npm ci from the lockfile of ${commit}`, installed);
-  const binary = join(parent, `hancrafted-${commit.slice(0, 8)}`);
+  if (installed.code !== 0) throw failure(`npm ci from the lockfile of ${release}`, installed);
+  const binary = join(parent, `hancrafted-${release}`);
   const built = await invoke({
     command: 'bun',
     args: ['build', '--compile', ENTRY, '--outfile', binary],
     cwd: previous,
     timeoutMilliseconds: 300_000,
   });
-  if (built.code !== 0) throw new Error(note(`bun build at ${commit}`, built));
+  if (built.code !== 0) throw new Error(note(`bun build at ${release}`, built));
   return binary;
 }

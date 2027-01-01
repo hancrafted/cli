@@ -31,7 +31,6 @@
     "packages/*/acceptance/projects/**",
     "tooling/*/acceptance/cases/**",
     "tooling/*/acceptance/projects/**",
-    "packages/init/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
     "skills/to-review/evals/cases/**",

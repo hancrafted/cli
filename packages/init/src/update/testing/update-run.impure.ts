@@ -48,7 +48,7 @@ function machineFor(real: Ports, behaviour: Behaviour, handlers: FireSignal[]): 
     behaviour.firstOnPath === undefined ? {} : { PATH: `${behaviour.firstOnPath}:${process.env.PATH}` };
   const baseEnvironment: typeof real.machine.baseEnvironment = (extra = {}, omit) =>
     real.machine.baseEnvironment({ ...pathFirst, ...extra }, omit);
-  return { ...real.machine, baseEnvironment, onInterrupt, variables: behaviour.variables ?? real.machine.variables };
+  return { ...real.machine, baseEnvironment, onInterrupt };
 }
 
 function portsFor(behaviour: Behaviour, sinks: Sinks): Ports {
