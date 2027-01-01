@@ -24,20 +24,24 @@ describe('success cases', () => {
     // ARRANGE
     const expected = Object.keys(plugin.rules).toSorted();
     // ACT
-    const actual = manifest.packs.flatMap(({ lintRules }) => lintRules).toSorted();
+    const actual = manifest.packs.flatMap(({ lintRules }) => Object.keys(lintRules)).toSorted();
     // ASSERT
     expect(actual).toEqual(expected);
   });
 
-  it.each(manifest.packs)('switches the rules on that the ADRs of the pack $id name', ({ id, lintRules }) => {
+  it('names for each rule the ADR that describes it', () => {
     // ARRANGE
-    const docs = adrs
-      .filter(({ pack }) => pack === id)
-      .flatMap(({ files }) => files.filter((f) => f.path.endsWith('.md')));
+    const expected = Object.assign({}, ...manifest.packs.map(({ lintRules }) => lintRules));
     // ACT
-    const actual = docs.flatMap(rulesNamedIn);
+    const actual = adrs.flatMap(({ id, files }) =>
+      files
+        .filter(({ path }) => path.endsWith('.md'))
+        .flatMap(rulesNamedIn)
+        .map((rule) => [rule, id]),
+    );
     // ASSERT
-    expect(actual.toSorted()).toEqual(lintRules.toSorted());
+    expect(actual).toHaveLength(Object.keys(expected).length);
+    expect(Object.fromEntries(actual)).toEqual(expected);
   });
 });
 

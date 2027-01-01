@@ -42,14 +42,25 @@ function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs' | 'lintRule
   return { id, label, optional, ...unreleasedMark(id, unreleased) };
 }
 
+function parseLintRules(raw: unknown, adrs: readonly string[], id: string): Pack['lintRules'] {
+  const named = isRecord(raw)
+    ? Object.entries(raw).flatMap(([rule, adr]) =>
+        typeof adr === 'string' && adrs.includes(adr) ? [[rule, adr] as const] : [],
+      )
+    : [];
+  if (!isRecord(raw) || named.length !== Object.keys(raw).length) {
+    fail(`pack "${id}" needs "lintRules" to map each rule name to an ADR of the pack`);
+  }
+  return Object.fromEntries(named);
+}
+
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
   if (!isRecord(raw)) fail('every pack must be an object');
   const header = packHeader(raw);
-  const { adrs, lintRules = [] } = raw;
+  const { adrs, lintRules } = raw;
   if (!isStringList(adrs) || adrs.length === 0) fail(`pack "${header.id}" needs a non-empty "adrs" list`);
-  if (!isStringList(lintRules)) fail(`pack "${header.id}" needs "lintRules" to be a list of rule names`);
   assertReserved(adrs, `pack "${header.id}"`, prefixes);
-  return { ...header, adrs, lintRules };
+  return { ...header, adrs, lintRules: parseLintRules(lintRules ?? {}, adrs, header.id) };
 }
 
 function assertUnique(values: readonly string[], what: string): void {

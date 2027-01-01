@@ -15,7 +15,10 @@ const OWN_LINT = '{ "rules": { "no-console": "error" } }\n';
 const NOTE = 'note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets';
 const KEPT = ['--integrations=archgate,oxlint', '--keep=.oxlintrc.json'];
 
-const notesIn = (out: string): string[] => out.split('\n').filter((line) => line.startsWith('note: nothing checks'));
+const CODE_RULE_NOTE = /^note: (?:nothing checks|no rule reads)/;
+const BLOCK = /^\{\n[\s\S]*?^\}$/m;
+
+const notesIn = (out: string): string[] => out.split(/^(?=note: )/m).filter((part) => CODE_RULE_NOTE.test(part));
 
 startEachTestInEmptyFolder();
 
@@ -36,8 +39,7 @@ describe('success cases', () => {
     // ARRANGE
     committedRepository({ 'package.json': PACKAGE_JSON, '.oxlintrc.json': OWN_LINT });
     const first = await init(KEPT);
-    const [, lines = ''] = / Add (.*) to \.oxlintrc\.json\.$/.exec(notesIn(first.out)[0] ?? '') ?? [];
-    write('.oxlintrc.json', `{ ${lines.replace(' and ', ', ')} }\n`);
+    write('.oxlintrc.json', BLOCK.exec(notesIn(first.out)[0] ?? '')?.[0] ?? '');
     commitAll();
     // ACT
     const second = await update(['--check']);
@@ -48,6 +50,24 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('names the keys that no rule reads, and leaves them out after the project deleted them', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON });
+    await init(['--yes', '--integrations=archgate,oxlint']);
+    const { jsdocGlobs: _unread, ...kept } = JSON.parse(read('harness.config.json')) as Record<string, unknown>;
+    write('harness.config.json', JSON.stringify({ ...kept, jsdocGlobs: ['src/api/**'] }));
+    commitAll();
+    // ACT
+    const before = await update([]);
+    write('harness.config.json', JSON.stringify(kept));
+    commitAll();
+    const after = await update([]);
+    // ASSERT
+    expect(notesIn(before.out)).toEqual([expect.stringContaining('no rule reads jsdocGlobs of harness.config.json')]);
+    expect(notesIn(after.out)).toEqual([]);
+    expect(JSON.parse(read('harness.config.json'))).toEqual(kept);
+  });
+
   it.each([[KEPT], [['--check', ...KEPT]]])(
     'names the code rules that a kept config leaves off, with %j',
     async (argv) => {
@@ -69,7 +89,7 @@ describe('failure cases', () => {
     // ACT
     const { out } = await update([]);
     // ASSERT
-    expect(notesIn(out)).toEqual([expect.stringContaining('there is no .oxlintrc.json')]);
+    expect(notesIn(out)).toEqual([expect.stringContaining('there is no config of oxlint')]);
   });
 });
 

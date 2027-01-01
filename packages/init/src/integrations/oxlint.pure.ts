@@ -40,7 +40,7 @@ const pluginRules = (input: PlanInput): JsonObject =>
   has(input, 'archgate')
     ? Object.fromEntries(
         input.bundle.packs.selected.flatMap(({ lintRules }) =>
-          lintRules.map((rule) => [`hancrafted/${rule}`, 'error']),
+          Object.keys(lintRules).map((rule) => [`hancrafted/${rule}`, 'error']),
         ),
       )
     : {};

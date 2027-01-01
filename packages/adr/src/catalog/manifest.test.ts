@@ -5,8 +5,14 @@ import { domainsOf, parseManifest, selectPacks } from './manifest.pure.ts';
 const valid = {
   domains: { 'harness-adr': 'HADR', 'harness-module': 'HMOD' },
   packs: [
-    { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001', 'HADR-002'], lintRules: ['no-comments'] },
-    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: [] },
+    {
+      id: 'core',
+      label: 'Core',
+      optional: false,
+      adrs: ['HADR-001', 'HADR-002'],
+      lintRules: { 'no-comments': 'HADR-001' },
+    },
+    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: {} },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
   retiredRules: { 'HMOD-001-layout.rules.ts': ['0a'] },
@@ -75,9 +81,14 @@ describe('failure cases', () => {
         /ADR "HADR-001" is listed twice/,
       ],
       [
-        'lint rules that are not strings',
-        { ...valid, packs: [{ ...valid.packs[0], lintRules: [1] }] },
-        /pack "core" needs "lintRules" to be a list of rule names/,
+        'lint rules without their ADR',
+        { ...valid, packs: [{ ...valid.packs[0], lintRules: ['no-comments'] }] },
+        /pack "core" needs "lintRules" to map each rule name to an ADR of the pack/,
+      ],
+      [
+        'a lint rule of an ADR that the pack does not hold',
+        { ...valid, packs: [{ ...valid.packs[0], lintRules: { 'no-comments': 'HMOD-001' } }] },
+        /pack "core" needs "lintRules" to map each rule name to an ADR of the pack/,
       ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
@@ -124,7 +135,7 @@ describe('edge cases', () => {
       // ACT
       const actual = parseManifest(raw).packs[0].lintRules;
       // ASSERT
-      expect(actual).toEqual([]);
+      expect(actual).toEqual({});
     });
 
     it('accepts an empty history', () => {
