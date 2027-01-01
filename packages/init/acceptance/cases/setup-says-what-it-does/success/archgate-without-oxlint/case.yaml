@@ -1,6 +1,0 @@
-# The note is the one that "hancrafted update" and "hancrafted adr sync" print in such a project. Its place is free.
-title: says that nothing checks the code rules when a project takes archgate without oxlint
-run: hancrafted init --integrations=archgate --dry-run
-exit: 0
-setup: committed
-lines: in any order

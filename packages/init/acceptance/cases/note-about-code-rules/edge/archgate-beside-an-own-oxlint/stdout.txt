@@ -1,9 +1,5 @@
 note: nothing checks hancrafted/test-determinism: .oxlintrc.json does not switch them on. To switch them on, add these entries to .oxlintrc.json. Where a key is there already, add to its value; where a rule is there already, replace its value:
-{
-  "rules": {
-    "hancrafted/test-determinism": "error"
-  }
-}
+{"rules":{"hancrafted/test-determinism":"error"}}
 Planned changes (dry run):
 block  .npmrc (harness:begin..harness:end)
 merge  package.json keys: type, engines

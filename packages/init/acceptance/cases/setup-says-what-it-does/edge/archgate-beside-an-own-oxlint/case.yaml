@@ -1,6 +1,0 @@
-# The config of oxlint belongs to the project. It switches every code rule on but one.
-title: names only the code rule that the own config of oxlint leaves off when a project takes archgate without oxlint
-run: hancrafted init --integrations=archgate --dry-run
-exit: 0
-setup: committed
-lines: in any order

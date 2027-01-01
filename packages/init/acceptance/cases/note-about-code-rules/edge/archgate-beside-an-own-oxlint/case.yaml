@@ -1,0 +1,19 @@
+# The config of oxlint belongs to the project. It switches every code rule on but one.
+# The config in the note is compared as one value, so a path under the wrong key is found. The order of its keys is free.
+title: names only the code rule that the own config of oxlint leaves off when a project takes archgate without oxlint
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} init --integrations=archgate --dry-run)
+    code=$?
+    printf '%s\n' "$answer" | "{{node}}/node" -e '
+      const inOrder = (key, value) =>
+        value?.constructor === Object ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value;
+      const answer = require("node:fs").readFileSync(0, "utf8");
+      process.stdout.write(answer.replace(/^\{\n[^]*?^\}$/m, (config) => JSON.stringify(JSON.parse(config), inOrder)));
+    '
+    exit $code
+exit: 0
+setup: committed
+lines: in any order
