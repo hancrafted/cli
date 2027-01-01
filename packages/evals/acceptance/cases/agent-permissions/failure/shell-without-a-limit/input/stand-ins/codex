@@ -1,0 +1,4 @@
+#!/bin/bash
+echo started > "$0.started"
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"good morning"}}'
+echo '{"type":"turn.completed","usage":{}}'

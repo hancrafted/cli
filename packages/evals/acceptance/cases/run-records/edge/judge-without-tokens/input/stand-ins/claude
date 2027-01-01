@@ -1,0 +1,3 @@
+#!/bin/bash
+case "$*" in *'--output-format text'*) echo '{"pass": true, "score": 1, "reason": "friendly"}'; exit ;; esac
+echo '{"type":"result","is_error":false,"result":"good morning","usage":{"input_tokens":1200,"output_tokens":34},"modelUsage":{"claude-model-1":{"inputTokens":1200,"outputTokens":34}}}'

@@ -1,0 +1,21 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 6,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 3,
+      "invalidIndexes": 0
+    },
+    "files": [],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

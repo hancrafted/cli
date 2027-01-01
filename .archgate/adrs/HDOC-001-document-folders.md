@@ -33,7 +33,7 @@ Options:
    - `decision-records/`: why it was decided.
    - `reports/`: what was measured or tried, with a date.
    - `references/`: texts from outside. The body stays unchanged, below the fields that HDOC-002 document-types-and-fields demands.
-3. The root `docs/` MAY also hold `vision/`, which agents always read, and `agents/`, which tools and skills read by a fixed path.
+3. The root `docs/` MAY also hold `vision/`, which agents always read, and `agents/`, which tools and skills read by a fixed path. A folder with another name MUST fail.
 4. A text that answers questions of two kinds MUST be cut into one document for each kind.
 5. `project.documentFolders` in the root `hancrafted.config.yaml` names the docs folders, each with a trailing slash; `*` stands for one folder name. Without this key, `hancrafted markdown check` requires no document folders.
 
@@ -43,10 +43,10 @@ Options:
 
 ### 3. No folder without governance (📜 Rule: `doc-folder-configured`)
 
-1. For each folder with documents under `project.documentFolders`, use the config resolved for that folder. Both the `folders` of a `markdown.frontmatter` rule and `markdown.indexes` MUST cover the folder. One pattern MAY govern many folders.
-2. `markdown.indexes` MUST also cover every folder above it, up to `docs/`, because each of them leads to the next one. A rule in `markdown.frontmatter` MUST cover the `index.md` of each.
+1. For each folder with documents under `project.documentFolders`, use the config resolved for that folder. The `folders` of a `markdown.frontmatter` rule MUST cover the folder. For a kind folder and each folder below it, `markdown.indexes` MUST cover it too. `vision/` and `agents/` need no entry there. One pattern MAY govern many folders.
+2. For a kind folder and each folder below it, `markdown.indexes` MUST also cover every folder above it, up to `docs/`, because each of them leads to the next one. A rule in `markdown.frontmatter` MUST cover the `index.md` of each.
 3. A folder with documents that no rule selects MUST fail.
-4. An entry of `project.documentFolders` MUST cover each docs folder that the config names: a path with `docs/` or a kind folder in it. Without that entry, the check does not read the folder.
+4. An entry of `project.documentFolders` MUST cover each docs folder that the config names: a path with `docs/` or a kind folder in it. Otherwise the check MUST fail and name the folder and the key. Without the key, nothing is demanded.
 
 ## Do's and Don'ts
 
@@ -79,7 +79,7 @@ Options:
 
 **Risks:**
 
-1. **No entry of `project.documentFolders` covers a new domain.** Its documents pass every check, and the agent guide has no line for it. **Mitigation:** a pattern such as `packages/*/docs/` covers a new domain, and review asks for its line in the agent guide.
+1. **Neither `project.documentFolders` nor another key of the config names a new domain.** Its documents pass every check, and the agent guide has no line for it. **Mitigation:** a pattern such as `packages/*/docs/` covers a new domain, and review asks for its line in the agent guide.
 2. **A document lands outside the known folders.** It passes every check and appears in no index. **Mitigation:** the agent guide tells writers to query the path first, and the query answers that no rule governs it.
 
 ## Compliance and Enforcement

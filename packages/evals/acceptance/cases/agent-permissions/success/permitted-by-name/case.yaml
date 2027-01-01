@@ -1,0 +1,9 @@
+# The list in the record is sorted here, because its order is open.
+title: runs an agent harness without a limit for the shell when the config permits it by name, and records that
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CODEX_BIN: '{{project}}/stand-ins/codex'
+input:
+  projects: [greeter]

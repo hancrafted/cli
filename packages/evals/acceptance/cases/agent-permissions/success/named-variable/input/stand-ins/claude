@@ -1,0 +1,7 @@
+#!/bin/bash
+case "$*" in
+  *'--output-format text'*) who=judge; answer='{"pass": true, "score": 1, "reason": "friendly"}' ;;
+  *) who=agent; answer='{"type":"result","is_error":false,"result":"good morning"}' ;;
+esac
+echo "the $who sees SHOP_TOKEN: ${SHOP_TOKEN:-no}, BANK_TOKEN: ${BANK_TOKEN:-no}, SHOP_CITY: ${SHOP_CITY:-no}" >> "$0.variables"
+echo "$answer"

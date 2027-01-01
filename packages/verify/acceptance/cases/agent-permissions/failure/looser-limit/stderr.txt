@@ -1,0 +1,5 @@
+{{any}}"key":"verify.testBudgetMilliseconds","value":9000{{any}}
+{{any}}"key":"verify.mutation.minScorePercent","value":50{{any}}
+{{any}}"key":"verify.mutation.timeBudgetSeconds","value":10{{any}}
+{{any}}"key":"nested.allowedKeys","value":["markdown.frontmatter","markdown.bodyStructure","markdown.indexes","evals.suiteFolders","evals.sharedFolder","verify.testBudgetMilliseconds"]{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

@@ -1,0 +1,13 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: names each docs folder of the config that project.documentFolders does not cover, and no other folder
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'packages/shop/docs/' -e 'guides/reports/' -e 'skills/' -e 'project.documentFolders' | sort -u
+    exit $code
+exit: 1
+input:
+  projects: [documents]

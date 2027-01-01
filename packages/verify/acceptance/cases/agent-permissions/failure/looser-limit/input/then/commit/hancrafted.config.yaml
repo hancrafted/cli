@@ -1,0 +1,26 @@
+project:
+  baseBranch: main
+nested:
+  allowedKeys:
+    - markdown.frontmatter
+    - markdown.bodyStructure
+    - markdown.indexes
+    - evals.suiteFolders
+    - evals.sharedFolder
+    - verify.testBudgetMilliseconds
+verify:
+  testBudgetMilliseconds: 9000
+  mutation:
+    minScorePercent: 50
+    timeBudgetSeconds: 10
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

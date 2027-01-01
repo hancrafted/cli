@@ -1,0 +1,4 @@
+# The JSON answer says the same as for a project without any config. The line on stderr explains why.
+title: refuses a project that has only markdown-harness.config.yaml, and names the file and the way out
+run: hancrafted markdown check
+exit: 2

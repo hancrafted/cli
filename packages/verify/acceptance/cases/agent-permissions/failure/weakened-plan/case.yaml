@@ -1,0 +1,13 @@
+# check-names is gone, check-sizes is advisory and check-words has another command. check-dates has other arguments,
+# check-spaces runs only in the plan nightly, and check-tables gets other arguments in the plan links.
+# check-images and check-letters move to another lane, one in each direction. check-maps no longer has to write its file,
+# and check-quotes belongs to an integration now, so it is skipped when the tool is missing. The build runs another script.
+# For the audience developer, a slow test is only a warning.
+title: refuses each change that lets a step or a plan check less
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

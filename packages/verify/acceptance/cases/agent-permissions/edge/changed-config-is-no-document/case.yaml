@@ -1,0 +1,8 @@
+# CI skips a plan that answers skip, and with it the comparison. So a changed config never counts as a document.
+title: answers run when project.documentFiles covers the changed config itself
+run: hancrafted verify links --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

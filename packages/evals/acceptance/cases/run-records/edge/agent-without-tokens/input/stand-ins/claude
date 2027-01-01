@@ -1,0 +1,2 @@
+#!/bin/bash
+echo '{"type":"result","is_error":false,"result":"good morning","usage":{"input_tokens":1200,"output_tokens":34},"modelUsage":{"claude-model-1":{"inputTokens":1200,"outputTokens":34}}}'

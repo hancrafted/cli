@@ -1,0 +1,10 @@
+# Today Copilot gets --allow-tool=shell(bash:*), which allows almost every command. The agent writes down every right for
+# a shell that it gets.
+title: gives Copilot no general right to a shell when the case names none
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_COPILOT_BIN: '{{project}}/stand-ins/copilot'
+input:
+  projects: [greeter]

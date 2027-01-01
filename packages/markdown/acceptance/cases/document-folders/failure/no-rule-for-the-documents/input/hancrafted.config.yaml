@@ -1,0 +1,13 @@
+project:
+  documentFolders: [docs/]
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: index
+        folders: [docs/, docs/product/]
+        fileNames: [index.md]
+        intent: An index leads to the documents
+  indexes:
+    folders:
+      docs/: {}
+      docs/product/: {}

@@ -1,0 +1,16 @@
+# EVL-001 and EVL-004 are committed and edited afterwards, and the edit of EVL-001 is staged. The edited rule of EVL-002 was
+# never committed. Only git could bring these texts back. The rule of EVL-003 was never committed either, but nobody edited
+# it, so nothing is lost.
+title: refuses to delete an edited ADR and an edited rule of a dropped pack while no commit has their text
+run: hancrafted adr sync
+exit: 2
+setup: committed on main, then edited, one edit is staged and a shipped file is not committed
+lines: in any order
+input:
+  projects:
+    - synced
+    - hmod
+    - evl
+  removes:
+    - .archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts
+    - .archgate/adrs/EVL-003-fixture-claims.rules.ts

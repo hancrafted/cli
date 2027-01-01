@@ -1,0 +1,21 @@
+[
+  {
+    "key": "verify.testBudgetMilliseconds",
+    "value": 6000,
+    "approvedIn": "https://github.com/example/shop/pull/12"
+  },
+  {
+    "key": "project.documentFiles",
+    "value": [
+      "*.md",
+      "docs/**/*.md",
+      "notes/**/*.md"
+    ],
+    "approvedIn": "https://github.com/example/shop/pull/8"
+  },
+  {
+    "approvedIn": "https://github.com/example/shop/pull/7",
+    "value": false,
+    "key": "safety.sandbox"
+  }
+]

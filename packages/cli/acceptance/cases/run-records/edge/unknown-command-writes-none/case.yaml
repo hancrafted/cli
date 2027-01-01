@@ -1,0 +1,5 @@
+# The setup starts those calls first. Then only markdown check, which judges, leaves a record.
+title: writes no record for an unknown command and for a call without a command
+run: hancrafted markdown check
+exit: 0
+setup: hancrafted zebra and hancrafted without a command ran

@@ -1,0 +1,11 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: refuses docs/reports/ without an index entry, and accepts docs/vision/ and docs/agents/ without one
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/reports/' -e 'docs/vision/' -e 'docs/agents/' | sort -u
+    exit $code
+exit: 1

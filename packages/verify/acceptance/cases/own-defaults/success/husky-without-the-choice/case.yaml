@@ -1,0 +1,8 @@
+# Git runs no hook here. The config neither chooses husky nor sets verify.gitHooks.
+title: demands no hook when the project only has a folder .husky/ and the package husky
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

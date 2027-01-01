@@ -1,0 +1,4 @@
+title: refuses an update of a project that has only harness.config.json, and names the file and the way out
+run: hancrafted update
+exit: 2
+setup: committed

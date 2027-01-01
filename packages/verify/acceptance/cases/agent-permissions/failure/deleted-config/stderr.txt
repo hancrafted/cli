@@ -1,0 +1,6 @@
+{{any}}"key":"init.integrations","value":[]{{any}}
+{{any}}"key":"verify.build","value":null{{any}}
+{{any}}"key":"verify.gitHooks","value":null{{any}}
+{{any}}"key":"verify.mutation.minScorePercent","value":60{{any}}
+{{any}}"key":"verify.steps.check-links","value":null{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

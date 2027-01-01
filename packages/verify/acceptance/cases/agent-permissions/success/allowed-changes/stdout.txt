@@ -1,0 +1,7 @@
+{{any}}markdown.frontmatter.rules{{any}}
+{{any}}project.zones.shop{{any}}
+{{any}}project.documentFolders{{any}}
+{{any}}evals.suiteFolders{{any}}
+✔ check-links ({{any}}s)
+✔ check-names ({{any}}s)
+✔ verify:links: PASS

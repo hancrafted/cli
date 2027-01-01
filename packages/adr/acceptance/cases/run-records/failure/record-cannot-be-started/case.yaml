@@ -1,0 +1,4 @@
+# A file stands where the folder of the records belongs. Today the command does not need the folder and installs the ADRs.
+title: changes nothing when it cannot start its record
+run: hancrafted adr sync
+exit: 3

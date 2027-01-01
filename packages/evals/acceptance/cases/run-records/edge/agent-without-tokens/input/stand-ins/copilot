@@ -1,0 +1,3 @@
+#!/bin/bash
+echo '{"type":"assistant.message","data":{"content":"good morning"}}'
+echo '{"type":"result","exitCode":0}'

@@ -1,0 +1,17 @@
+project:
+  baseBranch: main
+init:
+  integrations: [husky]
+verify:
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+      preflight: true
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

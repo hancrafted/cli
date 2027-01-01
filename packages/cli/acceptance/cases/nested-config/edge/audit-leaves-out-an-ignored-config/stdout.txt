@@ -1,0 +1,88 @@
+{
+  "command": "audit",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rules": [
+          {
+            "rule": {
+              "ruleId": "page",
+              "selector": {
+                "folders": [
+                  "docs/"
+                ]
+              },
+              "intent": "The rule page."
+            },
+            "won": 0,
+            "shadowed": 0,
+            "shadowedBy": [],
+            "excluded": 0
+          }
+        ]
+      },
+      {
+        "module": "body-structure",
+        "rules": []
+      }
+    ],
+    "nestedConfigs": [
+      {
+        "config": "packages/shop/hancrafted.config.yaml",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rules": [
+              {
+                "rule": {
+                  "ruleId": "page",
+                  "selector": {
+                    "folders": [
+                      "docs/"
+                    ]
+                  },
+                  "intent": "The rule page."
+                },
+                "won": 0,
+                "shadowed": 0,
+                "shadowedBy": [],
+                "excluded": 0
+              }
+            ]
+          },
+          {
+            "module": "body-structure",
+            "rules": []
+          }
+        ]
+      },
+      {
+        "config": "skills/hancrafted.config.yaml",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rules": []
+          },
+          {
+            "module": "body-structure",
+            "rules": []
+          }
+        ]
+      }
+    ],
+    "excludedConfigs": [
+      "packages/shop/fixtures/hancrafted.config.yaml"
+    ],
+    "outsideConfigs": [],
+    "withoutExtends": [
+      "skills/hancrafted.config.yaml"
+    ]
+  }
+}

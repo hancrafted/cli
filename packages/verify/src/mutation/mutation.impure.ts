@@ -13,8 +13,6 @@ import { cacheDirectory, invocation, RUNNER_CONFIG, verdictOf } from './invocati
 import type { MutationMode } from './invocation.types.ts';
 import type { MutationContext } from './mutation.types.ts';
 
-class ToolMissing extends Error {}
-
 async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Promise<string | null> {
   const { ports, cwd } = context;
   return (await changesSinceBase(ports, cwd, { baseBranch: config.baseBranch })).mergeBase;
@@ -23,7 +21,7 @@ async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Prom
 async function runFallow(args: string[], context: MutationContext): Promise<number> {
   const { ports, pool, cwd, io, stepSizes } = context;
   const launcher = ports.proc.which('fallow', cwd);
-  if (launcher === undefined) throw new ToolMissing('fallow is not installed: run npm install');
+  if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
   const commonDir = await gitCommonDir(ports, cwd);
   const cache = cacheDirectory(commonDir, ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
@@ -58,8 +56,7 @@ async function execute(mode: MutationMode, context: MutationContext): Promise<Ou
 }
 
 function outcomeOfFailure(error: unknown): Outcome {
-  if (error instanceof InvalidCall) return 'invalidCall';
-  return error instanceof ToolMissing ? 'answeredNo' : 'environmentFailed';
+  return error instanceof InvalidCall ? 'invalidCall' : 'environmentFailed';
 }
 
 export async function runMutation(gate: boolean, context: MutationContext): Promise<Outcome> {

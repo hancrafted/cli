@@ -1,0 +1,4 @@
+{{any}}.archgate/adrs/EVL-001-skill-eval-layout.md{{any}}
+{{any}}.archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts{{any}}
+{{any}}.archgate/adrs/EVL-004-grader-contracts.md{{any}}
+{{any}}commit{{any}}

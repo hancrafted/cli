@@ -1,0 +1,36 @@
+[
+  {
+    "key": "project.documentFiles",
+    "value": [
+      "*.md",
+      "src/**"
+    ],
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  },
+  {
+    "key": "init.integrations",
+    "value": [
+      "oxlint"
+    ],
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  },
+  {
+    "key": "verify.steps.check-links.runsIn",
+    "value": [
+      {
+        "plan": "links",
+        "phase": 1,
+        "args": [
+          "check-links.sh",
+          "--fast"
+        ]
+      }
+    ],
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  },
+  {
+    "key": "verify.steps.check-names",
+    "value": null,
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  }
+]

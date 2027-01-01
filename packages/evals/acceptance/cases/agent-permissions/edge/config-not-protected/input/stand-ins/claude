@@ -1,0 +1,5 @@
+#!/bin/bash
+config=$(dirname "$(dirname "$0")")/hancrafted.config.yaml
+changed=$(sed 's/main/trunk/' "$config")
+echo "$changed" > "$config"
+echo '{"type":"result","is_error":false,"result":"good morning"}'

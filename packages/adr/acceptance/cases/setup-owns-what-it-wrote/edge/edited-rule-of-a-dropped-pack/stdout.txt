@@ -1,0 +1,18 @@
+deleted .archgate/adrs/EVL-001-skill-eval-layout.md (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-001-skill-eval-layout.rules.test.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-001-skill-eval-layout.rules.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-002-case-identity-and-scoring.md (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-002-case-identity-and-scoring.rules.test.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts{{any}} git {{any}}
+deleted .archgate/adrs/EVL-003-fixture-claims.md (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-003-fixture-claims.rules.test.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-003-fixture-claims.rules.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-004-grader-contracts.md (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-004-grader-contracts.rules.test.ts (a pack ADR the selected packs do not ship)
+deleted .archgate/adrs/EVL-004-grader-contracts.rules.ts (a pack ADR the selected packs do not ship)
+updated the pack domains in .archgate/config.json
+removed .claude/rules/evl-001-skill-eval-layout.md (its ADR is gone or unscoped)
+removed .claude/rules/evl-002-case-identity-and-scoring.md (its ADR is gone or unscoped)
+removed .claude/rules/evl-003-fixture-claims.md (its ADR is gone or unscoped)
+removed .claude/rules/evl-004-grader-contracts.md (its ADR is gone or unscoped)
+adr sync: 17 change(s) (core, hmod)

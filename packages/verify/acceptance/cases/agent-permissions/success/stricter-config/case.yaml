@@ -1,0 +1,8 @@
+# Each change here is the opposite of a weakening.
+title: passes a config that is stricter than the one on the target branch, without an approval
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

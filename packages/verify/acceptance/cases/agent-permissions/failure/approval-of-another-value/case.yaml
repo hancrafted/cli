@@ -1,0 +1,9 @@
+# The approval allows 6000 milliseconds, and the config says 9000.
+title: refuses a weakening when the approval names another value for the same key
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

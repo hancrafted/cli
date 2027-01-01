@@ -1,0 +1,8 @@
+[
+  {
+    "description": "GRT01 · the agent greets",
+    "vars": { "message": "my question to Kim" },
+    "assert": [{ "type": "contains", "value": "answer" }],
+    "metadata": { "id": "GRT01", "suite": "greeter", "why": "the agent greets" }
+  }
+]

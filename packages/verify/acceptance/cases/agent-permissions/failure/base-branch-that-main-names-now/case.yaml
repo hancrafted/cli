@@ -1,0 +1,9 @@
+# When the branch started, the config on main named main, where the sandbox is off. Now it names release, where the sandbox is on.
+title: compares with the base branch that the newest config on the default branch names
+run: hancrafted verify links
+exit: 1
+setup: branch topic starts on the branch release, then main moves on
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

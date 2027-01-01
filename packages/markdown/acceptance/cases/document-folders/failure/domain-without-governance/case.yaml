@@ -1,0 +1,12 @@
+# Today the archgate rule lets a docs folder pass that the config does not name at all.
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: refuses a new domain that no pattern covers and accepts the domain that the patterns cover
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'packages/legacy/docs/decision-records/' -e 'packages/shop/' | sort -u
+    exit $code
+exit: 1

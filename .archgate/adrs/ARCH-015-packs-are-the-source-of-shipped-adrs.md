@@ -42,6 +42,13 @@ Options:
 
 1. `adr sync` MUST read every input before it writes. An unreadable input MUST stop it.
 2. `adr sync` MUST replace an edited shipped ADR and name each one.
+3. When a pack leaves the config, `adr sync` MUST delete its ADRs. It MUST name each one that was edited, and MUST say that git has its text.
+4. When the last commit does not have the text of such an edited ADR or rule file, `adr sync` MUST change nothing, MUST name each such file and the way out, and MUST end as `invalidCall`. This also holds for a file that was never committed.
+
+### 5. Code rules that nothing checks
+
+1. `adr sync --check` MUST end as `answeredNo` when nothing checks a code rule of a chosen pack, because the config of oxlint does not switch it on or there is none. It MUST name each such rule and the entries that switch it on.
+2. `adr sync` without `--check` and `hancrafted update` MUST name these rules in a note and go on. `hancrafted init` MUST do the same, also when a project takes `archgate` without `oxlint`.
 
 ## Do's and Don'ts
 
@@ -51,6 +58,7 @@ Options:
 2. **DO** give a decision about this repository the domain `ARCH` or `MD`. (Decision 2, 📜 Rule: `pack-domains`)
 3. **DO** commit the pack and the synced copy together. (Decision 1)
 4. **DO** move an edit that `adr sync` names into the pack, or into an ADR of your own. (Decision 4)
+5. **DO** commit an edited ADR before you drop its pack. (Decision 4)
 
 ### Don'ts
 
@@ -68,7 +76,8 @@ Options:
 **Negative:**
 
 1. **Each change appears twice in a diff.**
-2. **An edit of a copy is lost,** and only the version history holds it.
+2. **An edit of a copy is lost,** and only the version history holds it. When the pack stays, `adr sync` replaces the copy also when nobody committed the edit.
+3. **`adr sync --check` needs oxlint:** a project that takes the ADRs without it cannot pass this check.
 
 **Risks:**
 
@@ -76,10 +85,15 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** the word about git in §4.3, §4.4 and §5.1. The Story `setup-owns-what-it-wrote` builds them. Until then, `adr sync` says of an edited ADR of a dropped pack only that its text differed, and deletes it also when nobody committed it, and `adr sync --check` passes with a note about the code rules.
+
+**Not built yet:** the note of `init` for `archgate` without `oxlint` in §5.2. The Story `setup-says-what-it-does` builds it. Until then, `init` says nothing about the code rules there.
+
 1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
 3. **vitest:** the catalog refuses an unreleased ADR in `history`.
-4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4).
+4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4). The group `setup-owns-what-it-wrote` states the answers for an edited ADR of a dropped pack and for a code rule that nothing checks (§5.1) as gap tests.
+5. **Acceptance suite** of `init`: the group `note-about-code-rules` states the note for `archgate` without `oxlint` (§5.2) as gap tests.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

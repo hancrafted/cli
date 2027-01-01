@@ -1,0 +1,3 @@
+{{any}}.husky/pre-push{{any}}
+{{any}}hancrafted.config.yaml{{any}}
+{{any}}packages/shop/hancrafted.config.yaml{{any}}

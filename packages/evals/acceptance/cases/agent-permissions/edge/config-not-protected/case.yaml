@@ -1,0 +1,8 @@
+title: leaves a changed config as it is when safety.protectConfig is false, and records the layer that is off
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter, claude]

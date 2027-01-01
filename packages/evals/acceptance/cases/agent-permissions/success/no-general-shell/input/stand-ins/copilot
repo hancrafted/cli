@@ -1,0 +1,16 @@
+#!/bin/bash
+# Writes down every permission that it gets, except those to write into a folder.
+export LC_ALL=C
+option=
+for argument in "$@"; do
+  case "$argument" in
+    --*=*) option=${argument%%=*} value=${argument#*=} ;;
+    -*) option=$argument value= ;;
+    *) value=$argument ;;
+  esac
+  case "$option" in --allow* | --permission* | --dangerous* | --yolo) ;; *) continue ;; esac
+  if [ -z "$value" ]; then echo "$option"; else echo "$value" | tr , '\n' | sed "s|^|$option |"; fi
+done | grep -v 'write(' | sort -u > "$0.rights"
+echo "COPILOT_ALLOW_ALL: ${COPILOT_ALLOW_ALL:-not set}" >> "$0.rights"
+echo '{"type":"assistant.message","data":{"content":"good morning"}}'
+echo '{"type":"result","exitCode":0}'

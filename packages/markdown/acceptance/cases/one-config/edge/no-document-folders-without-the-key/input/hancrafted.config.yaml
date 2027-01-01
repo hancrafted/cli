@@ -1,0 +1,6 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: all
+        folders: [docs/]
+        intent: Every document is checked

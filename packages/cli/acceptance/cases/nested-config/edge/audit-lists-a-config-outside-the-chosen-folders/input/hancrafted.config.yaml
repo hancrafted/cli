@@ -1,0 +1,8 @@
+nested:
+  folders: ['packages/**/']
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        fileNames: [README.md]

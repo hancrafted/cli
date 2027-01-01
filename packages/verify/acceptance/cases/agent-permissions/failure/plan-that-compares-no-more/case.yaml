@@ -1,0 +1,9 @@
+# The plan links loses changes: since-base and with it its own comparison. In the same commit, the sandbox goes off.
+title: still compares a plan that compared on the target branch, and refuses its other changes
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

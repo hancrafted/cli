@@ -1,0 +1,2 @@
+✔ check-links ({{any}}s)
+✔ verify:links: PASS

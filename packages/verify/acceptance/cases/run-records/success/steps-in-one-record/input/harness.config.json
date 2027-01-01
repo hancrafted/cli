@@ -1,0 +1,31 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "notes",
+      "command": "hancrafted",
+      "args": [
+        "markdown",
+        "check"
+      ],
+      "plans": [
+        "slow"
+      ]
+    },
+    {
+      "name": "spelling",
+      "command": "true",
+      "args": [],
+      "plans": [
+        "slow"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: names each kind folder that holds an index and no document
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/product/' -e 'docs/decision-records/' -e 'docs/reports/' -e 'docs/references/' | sort -u
+    exit $code
+exit: 1

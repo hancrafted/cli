@@ -1,0 +1,6 @@
+title: writes a record for an export
+run: hancrafted evals export greeter
+exit: 0
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects: [greeter, stored-runs]

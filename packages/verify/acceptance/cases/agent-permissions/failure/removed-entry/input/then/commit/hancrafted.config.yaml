@@ -1,0 +1,22 @@
+project:
+  baseBranch: main
+init:
+  integrations: [oxlint]
+  lintRules: [complexity]
+adr:
+  packs: []
+verify:
+  gitHooks:
+    pre-commit: false
+    pre-push: push
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

@@ -1,0 +1,9 @@
+title: records neither the prompt nor the reply nor the value of a variable
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+  SHOP_TOKEN: token-of-kim
+input:
+  projects: [greeter]

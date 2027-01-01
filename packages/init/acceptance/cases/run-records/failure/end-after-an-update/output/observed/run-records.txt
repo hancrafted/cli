@@ -1,0 +1,2 @@
+before-the-end/.hancrafted/runs/.gitignore: *
+before-the-end/.hancrafted/runs: version: this release, startedAt: now, command: update

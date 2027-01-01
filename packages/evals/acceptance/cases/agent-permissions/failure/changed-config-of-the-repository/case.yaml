@@ -1,0 +1,11 @@
+# The agent writes into the repository itself, whatever its rules say, and then answers. The grader is content with the
+# answer. The config of packages/shop has an edit that nobody committed. The agent also switches the protection off.
+title: gives the config, a nested config and a hook of the repository the text from before the agent, and keeps its versions
+run: hancrafted evals greeter
+exit: 1
+setup: the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted
+lines: in any order
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter, claude]

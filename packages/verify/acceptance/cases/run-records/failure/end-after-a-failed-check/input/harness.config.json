@@ -1,0 +1,22 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "spelling",
+      "command": "sh",
+      "args": [
+        "take-the-records-away.sh"
+      ],
+      "plans": [
+        "slow"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+project:
+  baseBranch: main
+init:
+  integrations: [oxlint]
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push
+  build:
+    script: build
+  mutation:
+    minScorePercent: 80
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }

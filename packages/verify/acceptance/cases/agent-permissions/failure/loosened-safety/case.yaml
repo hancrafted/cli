@@ -1,0 +1,9 @@
+# The first commit is on the target branch main, and the folder then/commit holds the change on the branch topic.
+title: refuses a looser key of safety and names each one
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

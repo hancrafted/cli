@@ -1,0 +1,9 @@
+# The packs are in sync. Without --check the same project ends with 0 and a note: edge/sync-names-rule-that-is-off.
+title: fails under --check when the config of oxlint leaves a code rule of a chosen pack off, and names each such rule
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced
+  copies:
+    .oxlintrc.json: packages/adr/acceptance/support/lint-config-with-gaps.jsonc

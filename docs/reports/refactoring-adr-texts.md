@@ -387,15 +387,26 @@ The Story changes these locked cases. The approval of this file covers them.
 | `tooling/acceptance/layers.ts` | compares every file | leaves out `.hancrafted/runs/` in any folder | otherwise each run record breaks a case. One new case compares the records themselves |
 | every locked case that calls `hancrafted eval` | `eval` | `evals` | the name decided in ticket 98. The gap cases call `evals` already |
 
+The rows of this second table came later, with the last cases. The Maintainer approved them together with those cases: https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384.
+
+| Case | From | To | Reason |
+| --- | --- | --- | --- |
+| verify `checkout/failure/husky-is-not-installed` | no config | a config with `init.integrations: [husky]` | a folder `.husky/` alone no longer counts. The answer stays. With `own-defaults` |
+| cli `success/help` | text | text | lists the new command `runs`. With `run-records` |
+| host `agent-start/success/`: `copilot`, `copilot-with-a-trace`, `copilot-with-a-full-trace`, `copilot-with-every-choice`, and `agent-start/edge/copilot-as-another-program` | `--allow-tool=shell(bash:*)` | without that argument | ARCH-022 agent-permissions §2.1. With `agent-permissions` |
+| verify `mutation/failure/`: `fallow-is-missing`, `fallow-fails` | 1 | 3 | fallow gave no answer about the score. Changed already, together with the code |
+| adr `failure/sync-check-empty-project`, `edge/sync-folder-with-own-archgate` | the text about the code rules is a note on stdout | it is a reason for the 1, on stderr | ARCH-015 packs-are-the-source-of-shipped-adrs §5.1. With `setup-owns-what-it-wrote` |
+| cli, the shared project `synced-with-hmod` | without the plugin of oxlint | with the plugin, its config and the link of HCODE-006 | the packs have them since `lint-plugin`, so the gap case `packs-come-from-the-config` could never pass. Changed already |
+| init `init/success/keeps-line-endings-and-indent`, `setup-says-what-it-does/success/own-archgate-folder` | no word about the code rules | the note that nothing checks them | ARCH-015 packs-are-the-source-of-shipped-adrs §5.2. With `setup-says-what-it-does` |
+
+The cases in `isolated-start/` of host keep `bash` for Copilot and Claude: ARCH-022 agent-permissions §2.4.
+
+`scripts/binary-smoke.ts` is no locked file. It runs `adr sync --check` in a project without oxlint and expects 0, so the Story `setup-owns-what-it-wrote` gives this project a config of oxlint.
+
 ## 9. What has no gap test
 
-- **Run records, permissions, `eject`:** new abilities. Their Story writes the cases first and asks for their approval. These cases are already agreed:
-  - a record that cannot be started, and nothing changed;
-  - a record that cannot be ended after an update that worked;
-  - an agent harness without limits for the shell, refused before it starts, as a stand-in program;
-  - with `safety.protectConfig: false`, an agent may edit the config, but not a key of `safety`.
-- **`document-folders`, a plan with `preflight`, and the lists of configs in `markdown audit`:** their Stories `document-folders`, `own-defaults` and `nested-config` write the cases first and ask for their approval.
-- **`version` and `--help` with a broken config, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
+- **`eject`:** ticket [131, eject](https://github.com/hancrafted/cli/issues/131) writes its cases first and asks for their approval. Run records, permissions, `document-folders`, `preflight` and the lists of `markdown audit` have gap tests now.
+- **`version`, `--help` and `assess --hook` with a broken config or with only an old config file, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
 - **A chosen `mutation` whose tool is missing by hand, and a left-out default for each key:** the same Story adds one case for each default that a command shows.
 - **Speed:** the Story of ARCH-020 nested-config measures the time to find and resolve the configs. The Story of `verify-proves` measures the time of a push with mutation tests. Each writes a report.
 - **Imports, folders, names and lint:** the ADR rules and their tests check these, not a suite.
@@ -408,11 +419,13 @@ All ADRs come first, in one pull request. Then the Stories of section 12, each i
 1. `evals-rename` before every other Story with cases of that package. Until then, its gap cases stop at the unknown command and show nothing about their own reason. They were run with the old name before, and each failed for its own reason.
 2. `lint-plugin` before `one-config` and before `package-structure`. Most shipped archgate rules read `sourceGlobs`, `packageGlob`, `jsdocGlobs` and `adrExemptions`, which the new config does not have. Without these keys they check nothing and stay green. `package-structure` needs the file name `<name>.testing.ts`, which HMOD-002 file-classifiers-and-names refuses until then.
 3. `exit-codes` before `own-defaults` and `eval-evidence`. In `markdown`, the outcomes belong to `markdown-answers`, because one of its cases differs from today only by the exit code.
-4. `one-config` before every other Story whose cases have `hancrafted.config.yaml` as input. It also moves the gap cases that build on a locked project or on a run of `init`, with the locked cases of section 8. It changes the archgate rules of ARCH-003 workspace-package-graph, ARCH-014 this-repository-gates-itself and HDOC-001 document-folders to the new file. It brings `verify.gitHooks` for the shipped plans and the config of the user.
+4. `one-config` before every other Story whose cases have `hancrafted.config.yaml` as input. It also moves the gap cases that build on a locked project or on a run of `init`, with the locked cases of section 8. Thirteen later gap cases have only an old config file too: three of `setup-owns-what-it-wrote` in `adr`, and ten of `run-records`. `one-config` refuses such a project, so it moves those that are there, and a Story that comes later moves its own. It changes the archgate rules of ARCH-003 workspace-package-graph, ARCH-014 this-repository-gates-itself and HDOC-001 document-folders to the new file. It brings `verify.gitHooks` for the shipped plans and the config of the user.
 5. `path-patterns` before `nested-config`, `markdown-answers` and `document-folders`.
 6. `own-defaults` and `nested-config` before `verify-proves`, because one case there needs `extends`.
 7. `setup-says-what-it-does` after `one-config` and `own-defaults`, because its texts name both.
 8. `run-records` before `agent-permissions`, which adds its own fields to the record.
+9. `own-defaults`, `nested-config` and `one-config` before `agent-permissions`. Its cases of `verify` have a plan and steps of their own, `nested.excludeFolders` and `init.lintRules`.
+10. `one-config` does not read `nested` yet. The cases `nested-folder-without-a-slash` and `excluded-folder-without-a-slash` belong to `nested-config`. They would pass too early, and a gap case that passes turns the suite red.
 
 ## 11. Own checks that exist already
 
@@ -449,8 +462,8 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | `nested-config` | discover, then resolve |
 | `own-defaults` | shipped plans, steps and profiles as plain values; own plans, also behind a hook; `preflight` |
 | `verify-proves` | required checks, the stamp, the integration `typecheck` |
-| `setup-owns-what-it-wrote` | manifest, recovery, kept parts, and the answer to a run that was interrupted |
-| `setup-says-what-it-does` | the help of `init`, its questions and the exit code of `init --check` |
+| `setup-owns-what-it-wrote` | manifest, recovery, kept parts, the answer to a run that was interrupted, an edited ADR of a dropped pack, and `adr sync --check` for a code rule that nothing checks |
+| `setup-says-what-it-does` | the help of `init`, its questions, the exit code of `init --check` and the note for `archgate` without `oxlint`, whose cases are the group `note-about-code-rules` |
 | `no-old-releases` | removes ARCH-007, ARCH-011 and the code for old releases |
 | `one-integration` | `init` with a few integrations |
 | `adr-sync-safety` | `adr sync` and `adr check` |

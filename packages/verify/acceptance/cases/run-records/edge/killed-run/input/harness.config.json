@@ -1,0 +1,23 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": [
+    "src/**"
+  ],
+  "buildScript": "build",
+  "docsGlobs": [
+    "docs/**/*.md"
+  ],
+  "extraVerifySteps": [
+    {
+      "name": "stop",
+      "command": "sh",
+      "args": [
+        "-c",
+        "kill -9 $PPID"
+      ],
+      "plans": [
+        "slow"
+      ]
+    }
+  ]
+}

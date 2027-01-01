@@ -1,0 +1,9 @@
+# The approval covers safety.sandbox, so stdout names only that key with its link. Nobody approved safety.trackerWrites.
+title: refuses a second weakening in the same file that no approval names
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

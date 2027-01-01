@@ -1,0 +1,81 @@
+project:
+  baseBranch: main
+verify:
+  build:
+    script: build
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+      preflight: true
+    nightly:
+      audience: ci
+      changes: all
+  steps:
+    check-dates:
+      command: sh
+      args: [check-dates.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-images:
+      command: sh
+      args: [check-images.sh]
+      lane: code
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-letters:
+      command: sh
+      args: [check-letters.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-maps:
+      command: sh
+      args: [check-maps.sh]
+      outputFiles: [reports/maps.json]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-names:
+      command: sh
+      args: [check-names.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-quotes:
+      command: sh
+      args: [check-quotes.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-sizes:
+      command: sh
+      args: [check-sizes.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-spaces:
+      command: sh
+      args: [check-spaces.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-tables:
+      command: sh
+      args: [check-tables.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-words:
+      command: sh
+      args: [check-words.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

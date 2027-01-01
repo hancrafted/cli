@@ -1,0 +1,20 @@
+[
+  {
+    "description": "GRT01 · the agent greets",
+    "vars": {
+      "message": "good morning",
+      "fixture": "shop"
+    },
+    "assert": [
+      {
+        "type": "contains",
+        "value": "good morning"
+      }
+    ],
+    "metadata": {
+      "id": "GRT01",
+      "suite": "greeter",
+      "why": "the agent greets"
+    }
+  }
+]

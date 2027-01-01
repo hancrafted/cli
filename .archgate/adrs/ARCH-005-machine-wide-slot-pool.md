@@ -25,7 +25,7 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)` and `createSlotCommand(ports, settings)`, the `slot` command. It MAY export the schema and the defaults of its config section too. The rules of the pool, its profiles and its settings MUST be in `slots`; `cli` only connects them.
+1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)`, `createSlotCommand(ports, settings)` for the `slot` command, and `slotSettings(sources)` for the settings of the pool, made from what `cli` read. It MAY export the schema and the defaults of its config section too. The rules of the pool, its profiles and its settings MUST be in `slots`; `cli` only connects them.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
@@ -40,7 +40,7 @@ Options:
 
 ### 4. Semantics
 
-1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. A minimum above the capacity MUST become the capacity, and the run MUST say so with both numbers. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. Load MUST be read per acquire.
+1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. A minimum above what the pool can ever give (the capacity, without this reserve for all but `push`) MUST become that number, at least 1, and the run MUST name both numbers. A parent's lease (§3.1) lowers it without a message. Load MUST be read per acquire.
 2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST grant the whole queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
 3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
 4. Heartbeats and a re-queued release MUST run under the mutex and swallow errors; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding and arrival.
@@ -48,7 +48,7 @@ Options:
 
 ### 5. Removal
 
-1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool`, `slotSettings` and `slot` command lines, the `slot` command name, `init`'s `askChoice` and tests; equivalence MUST hold until then.
+1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool`, `slotSettings` and `slot` command lines, the `slot` command name, `loweredMinimum` in `kernel`, its note in `verify`, `init`'s `askChoice` and tests; equivalence MUST hold until then.
 
 ## Do's and Don'ts
 
@@ -67,7 +67,7 @@ Options:
 1. **DON'T** import `@hancrafted/slots` from `verify`, `evals` or `kernel`. (Decision 1)
 2. **DON'T** read `HANCRAFTED_LEASE`, `HANCRAFTED_SLOTS` or `HANCRAFTED_SLOT_PROFILE` outside `cli`. (Decision 2, 3)
 3. **DON'T** add a daemon or a second state location for the pool. (Decision 4)
-4. **DON'T** grant a lease smaller than its request's minimum, except when that minimum is above the capacity. (Decision 4)
+4. **DON'T** grant a lease smaller than its request's minimum, except where §3.1 or §4.1 lowers it. (Decision 3, 4)
 5. **DON'T** let a domain branch on whether the pool is on. (Decision 2)
 
 ## Consequences
@@ -100,7 +100,7 @@ Options:
 
 **Not built yet:** `slots.enabled`, the refusal of a project config that names a profile, and the user's `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off, and the user file is `config.json`.
 
-1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every value export of its `index.ts` but the two of §1.1 and `slotSettings`, which applies the schema and defaults of the section to the values that `cli` read.
+1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every value export of its `index.ts` but the three of §1.1.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.
 4. **vitest:** the pool-off and pool-on equivalence test, the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading, the real-directory tests of a passed head, a reclaimed live lease and crash leftovers, and the multi-process mutex race test.

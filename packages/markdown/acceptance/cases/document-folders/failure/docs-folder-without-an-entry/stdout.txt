@@ -1,0 +1,3 @@
+guides/reports/
+packages/shop/docs/
+project.documentFolders

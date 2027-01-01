@@ -1,0 +1,8 @@
+title: refuses Antigravity when its sandbox, the only limit for its shell, is off
+run: hancrafted evals greeter
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_ANTIGRAVITY_BIN: '{{project}}/stand-ins/agy'
+input:
+  projects: [greeter]
