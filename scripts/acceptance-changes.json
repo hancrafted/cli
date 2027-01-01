@@ -1168,5 +1168,25 @@
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/target/.oxlintrc.json.txt",
     "sha256": "72ae2e3ee974155fc8f6f1a2c07f20d1ada6069e9f6a5c5ec8b241c9929a263b",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
+  },
+  {
+    "path": "tooling/acceptance/layers.ts",
+    "sha256": "835816f6976839420bb0ff4b4ea2d002aa4a4d998dd3fd61f04680f0d6f1b94b",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/verify/acceptance/cases/mutation/failure/fallow-is-missing/case.yaml",
+    "sha256": "3f8103112379b4efe7d0b5ae135e1a708c8da2434bfe5403ff95d252918fb37d",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/verify/acceptance/cases/mutation/failure/fallow-fails/case.yaml",
+    "sha256": "6412d94ceda0c429e346af81929040284af62122c827f2751ff8dc534db4a9cc",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/projects/synced-with-hmod/project.yaml",
+    "sha256": "f2c416c0cd017d4f144d1c3eebf0624f5c92b1460408933a224ef1120d36ca9d",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   }
 ]

@@ -387,7 +387,7 @@ The Story changes these locked cases. The approval of this file covers them.
 | `tooling/acceptance/layers.ts` | compares every file | leaves out `.hancrafted/runs/` in any folder | otherwise each run record breaks a case. One new case compares the records themselves |
 | every locked case that calls `hancrafted eval` | `eval` | `evals` | the name decided in ticket 98. The gap cases call `evals` already |
 
-The rows of this second table came later, with the last cases. They wait for the approval of those cases.
+The rows of this second table came later, with the last cases. The Maintainer approved them together with those cases: https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384.
 
 | Case | From | To | Reason |
 | --- | --- | --- | --- |

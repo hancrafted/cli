@@ -1,9 +1,7 @@
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { runHancrafted } from './hancrafted.ts';
-import { type Tree } from './layers.ts';
-
-const RUN_RECORDS = '.hancrafted/runs';
+import { RUN_RECORDS, type Tree } from './layers.ts';
 
 const WORDS_TO_LOOK_FOR = 'words-to-look-for.txt';
 const HOUR_MILLISECONDS = 3_600_000;
