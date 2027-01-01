@@ -52,13 +52,20 @@ function exportsType(node: SyntaxNode, types: ReadonlySet<string | undefined>): 
   return isType(declaration) || names.some((name) => types.has(name));
 }
 
+function exportsOnlyTypes(node: SyntaxNode): boolean {
+  const specifiers = nodesIn(node, 'specifiers');
+  return (
+    node.exportKind === 'type' || (specifiers.length > 0 && specifiers.every((each) => each.exportKind === 'type'))
+  );
+}
+
 function exportsValue(node: SyntaxNode, types: ReadonlySet<string | undefined>): boolean {
   if (!EXPORTS.has(node.type)) return false;
   const declaration = nodeIn(node, 'declaration');
   const source = nodeIn(node, 'source');
   if (node.type === 'ExportDefaultDeclaration') return !exportsType(node, types);
   if (declaration !== undefined) return VALUE_DECLARATIONS.has(declaration.type);
-  if (node.exportKind === 'type') return false;
+  if (exportsOnlyTypes(node)) return false;
   if (source !== undefined) return !TYPES_MODULE.test(String(source.value));
   return listedNames(node).some((name) => !types.has(name));
 }

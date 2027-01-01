@@ -24,7 +24,7 @@ const PASSING = {
   'packages/verify/src/plan/table.generated.ts': EMPTY,
   'packages/markdown/src/packages/foundation/lib/read.impure.ts': EMPTY,
   'packages/verify/src/plan/reexported.types.ts':
-    "import type { Money } from './money.types.ts';\nexport { type Money };\nexport type { Run } from './run.impure.ts';\nexport type * from './run.impure.ts';\nexport { Color } from './color.types.ts';\nexport * from './color.types.js';\n",
+    "import type { Money } from './money.types.ts';\nexport { type Money };\nexport type { Run } from './run.impure.ts';\nexport type * from './run.impure.ts';\nexport { Color } from './color.types.ts';\nexport * from './color.types.js';\nexport { type Z } from 'zod';\nexport { type A, type B } from './run.impure.ts';\n",
   'packages/verify/src/plan/type-only-require.types.ts':
     "import type fs = require('node:fs');\nexport type Fs = typeof fs;\n",
   'scripts/helpers.ts': 'export interface Options { a: 1 }\n',
@@ -56,6 +56,8 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
   ['packages/verify/src/types/alias.types.ts', TYPES, "export import fs = require('node:fs');\n"],
   ['packages/verify/src/types/require.types.ts', TYPES, "import fs = require('node:fs');\n"],
   ['packages/verify/src/types/passed-on.types.ts', TYPES, "export { run } from './run.impure.ts';\n"],
+  ['packages/verify/src/types/mixed.types.ts', TYPES, "export { type Run, run } from './run.impure.ts';\n"],
+  ['packages/verify/src/types/nothing-passed-on.types.ts', TYPES, "export {} from './run.impure.ts';\n"],
   ['packages/verify/src/types/all-passed-on.types.ts', TYPES, "export * from './run.impure.ts';\n"],
   ['packages/verify/src/types/table.generated.ts', TYPES, 'export interface Plan { a: 1 }\n'],
   ['packages/ghost/src/table.generated.ts', LAYOUT, EMPTY],

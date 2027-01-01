@@ -27,7 +27,8 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 
 1. A `.types` file MUST hold type declarations only: no exported function, class or constant, and no executable statement.
 2. A `.types` file MUST take only type-only imports.
-3. A Package's own types MUST NOT live in an ambient `.d.ts` file.
+3. A `.types` file MAY pass on a type from another file, with `export type { Shape } from` or `export { type Shape } from`.
+4. A Package's own types MUST NOT live in an ambient `.d.ts` file.
 
 ## Do's and Don'ts
 
