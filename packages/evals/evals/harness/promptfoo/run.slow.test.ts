@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -129,7 +131,7 @@ describe('failure cases', () => {
     const attempt = await runProbe(['--regrade'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
   });
 
@@ -141,7 +143,7 @@ describe('failure cases', () => {
     const attempt = await runProbe([], { EVALS_JUDGE_AGENT: 'gemini' }, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
     expect(existsSync(path.join(emptySkillFolder, 'results'))).toBe(false);
   });
@@ -154,7 +156,7 @@ describe('failure cases', () => {
     const attempt = await runProbe(['--ref', 'nosuchref'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
   });
 
@@ -443,7 +445,7 @@ describe('edge cases', () => {
     const attempt = await runProbe(['--trace-content', '--ref', 'nosuchref'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain("cannot find the ref 'nosuchref'");
     expect(attempt.stderr).not.toContain(notice);
   });

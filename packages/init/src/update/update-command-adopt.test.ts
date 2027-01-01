@@ -1,6 +1,8 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import { current, cwd, startEachTestFromCurrent, status, useCopyOf } from './testing/case-repository.impure.ts';
 import { npmInstalls } from './testing/foreign-installs.pure.ts';
 import { BY_HAND, handWritten, IGNORED, SEED_BY_HAND } from './testing/hand-written.impure.ts';
@@ -40,7 +42,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/^match file:/m);
       expect(outcome.out).toContain(
         `differs file:${GRADER_FILE}; answer with --keep=${GRADER_FILE} or --force=${GRADER_FILE}`,
@@ -65,7 +67,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/adopt: \d+ match, 0 differs, 0 missing; 0 to answer/);
       expect(outcome.out).not.toMatch(/^(differs|missing) /m);
       expect(outcome.err).toContain('no part needs an answer');
@@ -86,7 +88,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--adopt', '--force=.none']);
       // ASSERT
       expect(report.out).toMatch(/; 0 to answer$/m);
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes).toContain(join(cwd, '.hancrafted/manifest.json'));
       expect(read(cwd, SEED_FILE)).toBe(SEED_BY_HAND);
       expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
@@ -112,7 +114,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
       expect(recorded).toMatchObject({ policy: 'union' });
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(`kept removed ${UNION_DEV_KEY}`);
       expect(npmInstalls(outcome)).toEqual([]);
     });
@@ -132,7 +134,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('record .hancrafted/manifest.json');
       expect(recordIn(cwd, UNION_DEV_KEY)).toMatchObject({ policy: 'union' });
       expect(read(cwd, 'package.json')).toContain('"^1.2.3"');
@@ -154,7 +156,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE},package.json`]);
       // ASSERT
       expect(report.out).toContain(`missing ${key}; created, unless --keep=package.json holds its file`);
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(JSON.parse(read(cwd, 'package.json')).scripts[script]).toBeUndefined();
       expect(recordIn(cwd, key)).toEqual({ policy: 'kept' });
     });
@@ -174,7 +176,7 @@ describe('success cases', () => {
       const refused = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
       // ASSERT
       const folder = /^conflict edited folder:(\S+)$/m.exec(refused.out)?.[1] ?? '';
-      expect(refused.code).toBe(1);
+      expect(refused.code).toBe('answeredNo');
       expect(folder).not.toBe('');
       expect(report.out).toContain(`skill:${name}; conflict edited folder:${folder}; answer with --force=${folder}`);
     });
@@ -190,7 +192,7 @@ describe('success cases', () => {
       const check = await runUpdate(cwd, ['--check']);
       const second = await runUpdate(cwd);
       // ASSERT
-      expect(first.code).toBe(0);
+      expect(first.code).toBe('succeeded');
       expect(read(cwd, GRADER_FILE)).toBe(BY_HAND);
       expect(read(cwd, SEED_FILE)).toBe(SEED_BY_HAND);
       expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
@@ -199,9 +201,9 @@ describe('success cases', () => {
       expect(parts[`file:${GRADER_FILE}`]).toEqual({ policy: 'kept' });
       expect(parts[`file:${OXLINT}`]).toMatchObject({ policy: 'tool' });
       expect(parts[`file:${SEED_FILE}`]).toBeUndefined();
-      expect(check.code).toBe(0);
+      expect(check.code).toBe('succeeded');
       expect(check.out).toContain('update: already at 9.9.9');
-      expect(second.code).toBe(0);
+      expect(second.code).toBe('succeeded');
       expect(second.writes).toEqual([]);
     });
   });
@@ -216,12 +218,12 @@ describe('success cases', () => {
       const check = await runUpdate(cwd, ['--check']);
       const second = await runUpdate(cwd);
       // ASSERT
-      expect(first.code).toBe(0);
+      expect(first.code).toBe('succeeded');
       expect(read(cwd, GRADER_FILE)).toBe(read(current, GRADER_FILE));
       expect(read(cwd, SEED_FILE)).toBe(SEED_BY_HAND);
       const parts: Record<string, unknown> = manifestOf(cwd).parts;
       expect(parts[`file:${GRADER_FILE}`]).toMatchObject({ policy: 'tool' });
-      expect(check.code).toBe(0);
+      expect(check.code).toBe('succeeded');
       expect(second.writes).toEqual([]);
     });
   });
@@ -237,7 +239,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(`kept removed line:.gitignore#${IGNORED}`);
     });
 
@@ -249,7 +251,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(GRADER_REPLACE);
       expect(read(cwd, GRADER_FILE)).toBe(read(current, GRADER_FILE));
     });
@@ -270,7 +272,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
       expect(outcome.out).not.toMatch(/inferred integrations: .*github-ci/);
       expect(outcome.out).toContain('inferred huskyHooks: pre-commit\n');
@@ -287,7 +289,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict unknown file:${OXLINT}`);
       expect(snapshot(cwd)).toEqual(before);
       expect(outcome.writes).toEqual([]);
@@ -300,7 +302,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt', `--force=${OXLINT}`]);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -318,10 +320,10 @@ describe('failure cases', () => {
       const left = status();
       const rerun = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
       // ASSERT
-      expect(stopped.code).toBe(130);
+      expect(stopped.code).toBe('interrupted');
       expect(restored).toEqual(before);
       expect(left).toBe('');
-      expect(rerun.code).toBe(0);
+      expect(rerun.code).toBe('succeeded');
       expect(recordIn(cwd, `file:${GRADER_FILE}`)).toEqual({ policy: 'kept' });
     });
   });
@@ -335,7 +337,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt', '--force']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.err).toMatch(/uncommitted changes/);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -348,7 +350,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt', '--force']);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toContain('already has');
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -359,7 +361,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, argv);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toContain('usage: hancrafted update');
     });
 
@@ -371,7 +373,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toContain('harness.config.json is missing');
     });
   });
@@ -386,7 +388,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`differs file:${GRADER_FILE}`);
       expect(outcome.err).not.toMatch(/uncommitted changes/);
     });

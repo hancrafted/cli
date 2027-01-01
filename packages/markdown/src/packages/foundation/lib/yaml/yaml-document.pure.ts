@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+
 import type { EmptyDocumentPolicy, YamlDocumentResult } from './yaml-document.types.ts';
 import { isMapping } from './yaml-mapping.pure.ts';
 

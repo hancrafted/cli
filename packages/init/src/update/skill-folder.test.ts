@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { agentPath, folderPath, folderState, skillFolderHash } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 

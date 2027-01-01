@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, describe, expect, inject, it } from 'vitest';
 
 const ENTRY = join(process.cwd(), 'src', 'main.ts');

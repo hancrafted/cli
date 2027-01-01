@@ -2,8 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
+
 import { createMarkdownCommand } from '../index.ts';
 
 const FRONTMATTER_CASE = fileURLToPath(new URL('../../../../fixtures/conformance/frontmatter', import.meta.url));
@@ -71,7 +73,10 @@ describe('failure cases', () => {
     // ACT
     const code = await createMarkdownCommand().run(['check'], io, bare as AbsolutePath);
     // ASSERT
-    expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({ code: 2, notFound: true });
+    expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({
+      code: 'invalidCall',
+      notFound: true,
+    });
   });
 });
 

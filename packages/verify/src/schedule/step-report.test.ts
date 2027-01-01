@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Step, StepRun } from '../plan/plan.types.ts';
 import { stepReport } from './step-report.pure.ts';
 

@@ -1,13 +1,15 @@
-import type { AssetId, InterruptSignal } from '@hancrafted/kernel';
 import { readlinkSync } from 'node:fs';
 import { join } from 'node:path';
+
+import type { AssetId, InterruptSignal } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { cwd, startEachTestFromCurrent, status } from './testing/case-repository.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { CURRENT } from './testing/shipped-assets.impure.ts';
 import { runUpdate } from './testing/update-run.impure.ts';
-import type { Outcome } from './testing/update-run.types.ts';
+import type { Answer } from './testing/update-run.types.ts';
 
 startEachTestFromCurrent();
 
@@ -24,7 +26,7 @@ describe('success cases', () => {
       // ASSERT
       const scripts = (JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> }).scripts;
       expect(scripts['check:docs'].endsWith(` && ${learnings}`)).toBe(true);
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
     });
 
     it('refuses a script the user added a check to', async () => {
@@ -43,7 +45,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('conflict edited json:package.json#/scripts/check:docs');
     });
   });
@@ -59,7 +61,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(snapshot(cwd)[workflow]).toBeUndefined();
     });
 
@@ -73,12 +75,12 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, `.archgate/adrs/${adr}.md`)).toBe(CURRENT.text(`packages/adr/packs/adrs/${adr}.md` as AssetId));
       expect(readlinkSync(join(cwd, `.claude/rules/${adr.toLowerCase()}.md`))).toContain(`${adr}.md`);
       const domains = (JSON.parse(read(cwd, '.archgate/config.json')) as { domains: Record<string, string> }).domains;
       expect(domains['harness-eval']).toBe('EVL');
-      expect((await runUpdate(cwd, ['--check'])).code).toBe(0);
+      expect((await runUpdate(cwd, ['--check'])).code).toBe('succeeded');
     });
   });
 
@@ -103,13 +105,13 @@ describe('success cases', () => {
       const checkAfter = await runUpdate(cwd, ['--check']);
       // ASSERT
       expect(before).toContain('releases/download');
-      expect(check.code).toBe(1);
-      expect(first.code).toBe(0);
+      expect(check.code).toBe('answeredNo');
+      expect(first.code).toBe('succeeded');
       expect(read(cwd, CI)).toContain('oven-sh/setup-bun@');
       expect(read(cwd, CI)).not.toContain('releases/download');
-      expect(second.code).toBe(0);
+      expect(second.code).toBe('succeeded');
       expect(second.writes).toEqual([]);
-      expect(checkAfter.code).toBe(0);
+      expect(checkAfter.code).toBe('succeeded');
     });
 
     it('goes back to the release download when ciBinary is removed', async () => {
@@ -121,7 +123,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, CI)).toContain('releases/download');
       expect(read(cwd, CI)).not.toContain('setup-bun');
     });
@@ -131,7 +133,7 @@ describe('success cases', () => {
     const labelsRecord = (): unknown =>
       (JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { labels?: unknown }).labels;
 
-    const ghCalls = (outcome: Outcome): number => outcome.foreign.filter(({ command }) => command === 'gh').length;
+    const ghCalls = (outcome: Answer): number => outcome.foreign.filter(({ command }) => command === 'gh').length;
 
     it('records the labels as not created when gh fails, warns under --check, and retries on a later update', async () => {
       // ARRANGE
@@ -145,12 +147,12 @@ describe('success cases', () => {
       commitAll(cwd);
       const settled = await runUpdate(cwd);
       // ASSERT
-      expect(failed.code).toBe(0);
+      expect(failed.code).toBe('succeeded');
       expect(failed.out).toContain('warning: Could not create the issue-tracker labels');
-      expect(check.code).toBe(0);
+      expect(check.code).toBe('succeeded');
       expect(check.out).toContain('warning: the tracker labels are not created yet');
       expect(ghCalls(check)).toBe(0);
-      expect(retried.code).toBe(0);
+      expect(retried.code).toBe('succeeded');
       expect(ghCalls(retried)).toBeGreaterThan(0);
       expect(labelsRecord()).toMatch(/^sha256:/);
       expect(settled.out).toContain('already at 9.9.9');
@@ -166,7 +168,7 @@ describe('success cases', () => {
       // ACT
       const again = await runUpdate(cwd, [], { failing: 'gh' });
       // ASSERT
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
       expect(ghCalls(again)).toBeGreaterThan(0);
       expect(again.writes).toEqual([]);
       expect(status()).toBe('');
@@ -187,7 +189,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(ghCalls(outcome)).toBe(0);
       expect(outcome.writes).toEqual([]);
       expect(outcome.out).toContain('the tracker labels were not retried: the working tree has uncommitted changes');
@@ -204,7 +206,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { onWrite: signalAtManifest });
       // ASSERT
-      expect(outcome.code).toBe(130);
+      expect(outcome.code).toBe('interrupted');
       expect(read(cwd, '.hancrafted/manifest.json')).toBe(before);
       expect(status()).toBe('');
     });
@@ -218,7 +220,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('effect labels ensure (gh)');
       expect(outcome.foreign.some(({ command, args }) => command === 'gh' && args[0] === 'label')).toBe(true);
       expect(again.out).toContain('already at 9.9.9');
@@ -243,7 +245,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toContain('"ciBinary"');
       expect(outcome.writes).toEqual([]);
     });
@@ -310,7 +312,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(snapshot(cwd)).toEqual(before);
     });
 
@@ -331,7 +333,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, argv);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain(conflict);
         expect(outcome.out).toContain(shown);
         expect(snapshot(cwd)).toEqual(before);
@@ -350,7 +352,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force=.claude/settings.json']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/^conflict reshaped jsonItem:\.claude\/settings\.json#\/permissions\/allow=/m);
       expect(outcome.out).toContain(shown);
       expect(outcome.err).toMatch(refusal);
@@ -374,7 +376,7 @@ describe('failure cases', () => {
       for (const argv of modes) outcomes.push(await runUpdate(cwd, argv));
       // ASSERT
       for (const outcome of outcomes) {
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toMatch(/^conflict reshaped json:package\.json#\/engines\/node$/m);
         expect(outcome.out).not.toMatch(/^conflict (?!reshaped)/m);
         expect(outcome.out).toContain(shown);
@@ -397,7 +399,7 @@ describe('failure cases', () => {
       for (const argv of modes) outcomes.push(await runUpdate(cwd, argv));
       // ASSERT
       for (const outcome of outcomes) {
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toMatch(conflict);
         expect(outcome.out).toContain(shown);
       }
@@ -412,7 +414,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--keep=package.json']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toMatch(/^conflict /m);
       expect(read(cwd, 'package.json')).toBe(held);
     });
@@ -423,7 +425,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--keep=package.json']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toMatch(/^conflict /m);
       expect(JSON.parse(read(cwd, 'package.json')).engines).toBe('node >= 18');
     });
@@ -438,7 +440,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--help']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(usage);
     });
 
@@ -450,7 +452,7 @@ describe('edge cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, argv);
         // ASSERT
-        expect(outcome.code).toBe(2);
+        expect(outcome.code).toBe('invalidCall');
         expect(snapshot(cwd)).toEqual(before);
       },
     );

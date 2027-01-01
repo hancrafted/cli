@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
+
 import { canonical } from '../canonical.pure.ts';
 import { digester } from '../digest.pure.ts';
 import { partKey } from '../locator.pure.ts';

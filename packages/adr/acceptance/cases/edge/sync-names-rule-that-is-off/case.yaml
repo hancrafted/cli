@@ -1,0 +1,8 @@
+title: names a code rule that the config of oxlint switches off or names only in a comment
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+  copies:
+    .oxlintrc.json: packages/adr/acceptance/support/lint-config-with-gaps.jsonc

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { auditRules } from '../audit.ts';
 import type { FrontmatterConfig } from '../section.ts';
 

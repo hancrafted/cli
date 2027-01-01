@@ -1,13 +1,14 @@
-import type { ExitCode } from '@hancrafted/kernel';
-import { EXIT_ON_SIGNAL, Interrupted, messageOf } from '../command/failure.impure.ts';
+import type { Outcome } from '@hancrafted/kernel';
+
+import { Interrupted, messageOf, OUTCOME_ON_SIGNAL } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
-import type { UpdateArgs } from './args.types.ts';
 import { adoptReport } from './adopt.pure.ts';
+import type { UpdateArgs } from './args.types.ts';
 import { digester } from './digest.pure.ts';
-import { propose } from './propose.impure.ts';
-import type { Proposal } from './proposal.types.ts';
 import { show } from './print-report.impure.ts';
+import type { Proposal } from './proposal.types.ts';
+import { propose } from './propose.impure.ts';
 import type { Counts } from './report.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 import { retryLabels, writeAll } from './write-all.impure.ts';
@@ -46,36 +47,36 @@ function showAdopt(session: Session, proposal: Proposal): void {
   io.err(answer > 0 ? ADOPT_UNANSWERED : ADOPT_NOTHING_TO_ANSWER);
 }
 
-async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
+async function update(args: UpdateRun, session: Session): Promise<Outcome> {
   const proposal = await propose(args, session);
   if (reportsOnly(args)) {
     showAdopt(session, proposal);
-    return 1;
+    return 'answeredNo';
   }
   const counts = show(session, proposal, { check: args.check, command: 'update' });
-  if (args.check) return drifted(counts) ? 1 : 0;
+  if (args.check) return drifted(counts) ? 'answeredNo' : 'succeeded';
   if (counts.conflicts > 0) {
     session.io.err(refusalOf(proposal));
-    return 1;
+    return 'answeredNo';
   }
   if (drifted(counts)) await writeAll(proposal, session);
   else if (proposal.labelsStatus === 'retry') await retryLabels(proposal, session);
-  return 0;
+  return 'succeeded';
 }
 
-export async function runUpdate(args: UpdateRun, session: Session): Promise<ExitCode> {
+export async function runUpdate(args: UpdateRun, session: Session): Promise<Outcome> {
   try {
     return await update(args, session);
   } catch (error) {
     if (error instanceof UpdateStop) {
       session.io.err(`${error.message}\n`);
-      return error.code;
+      return 'invalidCall';
     }
     if (error instanceof HarnessStop) {
       session.io.err(`${error.message}\n`);
-      return 1;
+      return 'answeredNo';
     }
     session.io.err(`update: ${messageOf(error)}\n`);
-    return error instanceof Interrupted ? EXIT_ON_SIGNAL[error.signal] : 3;
+    return error instanceof Interrupted ? OUTCOME_ON_SIGNAL[error.signal] : 'environmentFailed';
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { baseBranchFrom, hiddenFromStatus, splitLines } from './git-facts.pure.ts';
 
 describe('success cases', () => {

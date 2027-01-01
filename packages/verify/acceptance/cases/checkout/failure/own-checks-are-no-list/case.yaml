@@ -1,6 +1,6 @@
 title: runs no check when the checks of the project are no list
 run: hancrafted verify all
-exit: 1
+exit: 2
 setup: branch topic
 input:
   projects: [project]

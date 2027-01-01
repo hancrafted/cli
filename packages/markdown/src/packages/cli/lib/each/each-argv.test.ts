@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { eachArgv } from './each-argv.pure.ts';
 
 describe('success cases', () => {

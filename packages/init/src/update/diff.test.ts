@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { unifiedDiff } from './diff.pure.ts';
 
 describe('success cases', () => {

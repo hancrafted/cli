@@ -1,6 +1,6 @@
+import type { AdoptReport, Fit, Fitted } from './adopt.types.ts';
 import { canonical } from './canonical.pure.ts';
 import type { Digester } from './digest.types.ts';
-import type { AdoptReport, Fit, Fitted } from './adopt.types.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';

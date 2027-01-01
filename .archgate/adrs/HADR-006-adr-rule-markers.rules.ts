@@ -77,12 +77,35 @@ function ddMarkers(section: string): Map<string, number[]> {
   return found;
 }
 
-function ruleKeysOf(rulesSource: string): string[] {
-  const keys: string[] = [];
-  const re = /["']([a-z0-9-]+)["'][ \t]*:[ \t]*\{/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(rulesSource)) !== null) keys.push(m[1]);
-  return keys;
+const isNode = (value: unknown): value is EsTreeNode =>
+  typeof value === 'object' && value !== null && typeof (value as EsTreeNode).type === 'string';
+
+const nodesIn = (value: unknown): EsTreeNode[] => (Array.isArray(value) ? value.filter(isNode) : []);
+
+function keyOf(property: EsTreeNode): string | undefined {
+  if (!isNode(property.key) || property.computed === true) return undefined;
+  const key = property.key.type === 'Identifier' ? property.key.name : property.key.value;
+  return typeof key === 'string' ? key : undefined;
+}
+
+function resolved(program: EsTreeProgram, node: unknown): EsTreeNode | undefined {
+  if (!isNode(node) || node.type !== 'Identifier') return isNode(node) ? node : undefined;
+  const declarator = program.body
+    .flatMap((statement) => nodesIn(statement.declarations))
+    .find(({ id }) => isNode(id) && id.name === node.name);
+  return isNode(declarator?.init) ? declarator.init : undefined;
+}
+
+const propertiesOf = (node: EsTreeNode | undefined): EsTreeNode[] =>
+  node?.type === 'ObjectExpression' ? nodesIn(node.properties) : [];
+
+function exportedRuleKeys(program: EsTreeProgram): string[] {
+  const exported = program.body.find(({ type }) => type === 'ExportDefaultDeclaration');
+  const ruleSet = propertiesOf(resolved(program, exported?.declaration));
+  const rules = resolved(program, ruleSet.find((property) => keyOf(property) === 'rules')?.value);
+  return propertiesOf(rules)
+    .map(keyOf)
+    .filter((key) => key !== undefined);
 }
 
 interface Mentions {
@@ -148,7 +171,7 @@ export default {
           const content = await ctx.readFile(file);
           const problems = ruleMentionProblems({
             sibling,
-            declared: source === null ? [] : ruleKeysOf(source),
+            declared: source === null ? [] : exportedRuleKeys(await ctx.ast(sibling, 'typescript')),
             decisionMarks: decisionMarkers(getSection(content, '## Decision') ?? ''),
             backReferences: ddMarkers(getSection(content, "## Do's and Don'ts") ?? ''),
           });

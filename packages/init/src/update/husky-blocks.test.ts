@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
@@ -32,8 +34,8 @@ const LINT_STAGED_DEPENDENCY = 'json:package.json#/devDependencies/lint-staged';
 const NO_LONGER_SHIPPED =
   'no longer shipped: lint-staged; if nothing else uses it, remove with `npm uninstall lint-staged`';
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
   commands: string[];
 }
@@ -64,7 +66,7 @@ function commitAll(cwd: string, message: string): void {
   git(cwd, 'commit', '--quiet', '-m', message);
 }
 
-async function update(cwd: string, argv: string[] = []): Promise<Outcome> {
+async function update(cwd: string, argv: string[] = []): Promise<Answer> {
   const commands: string[] = [];
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return REAL.proc.run(request);
@@ -87,7 +89,7 @@ async function adopter(name: string, integrations: string[]): Promise<string> {
   writeFileSync(join(cwd, 'harness.config.json'), `${JSON.stringify({ ...config, oxlintRules: [] }, null, 2)}\n`);
   commitAll(cwd, 'base');
   const adopted = await update(cwd, ['--adopt', '--force']);
-  if (adopted.code !== 0) throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
+  if (adopted.code !== 'succeeded') throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
   commitAll(cwd, 'adopt');
   return cwd;
 }
@@ -168,7 +170,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('replace block:.husky/pre-commit#checks');
       expect(outcome.out).toContain('replace block:.husky/pre-push#checks');
       expect(hook(cwd, 'pre-commit')).toBe(shipped.preCommit);
@@ -185,13 +187,13 @@ describe('success cases', () => {
       commitAll(cwd, 'update');
       const check = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(`delete file:${LINT_STAGED_CONFIG}`);
       expect(outcome.out).toContain(NO_LONGER_SHIPPED);
       expect(lintStagedConfig(cwd)).toBeUndefined();
       expect(Object.keys(recordedParts(cwd))).not.toContain(LINT_STAGED_DEPENDENCY);
       expect(Object.keys(recordedParts(cwd))).not.toContain(`file:${LINT_STAGED_CONFIG}`);
-      expect(check.code).toBe(0);
+      expect(check.code).toBe('succeeded');
     });
 
     it('deletes the lint-staged pre-commit block and the empty config without verify', async () => {
@@ -203,7 +205,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('delete block:.husky/pre-commit#checks');
       expect(outcome.out).toContain(`delete file:${LINT_STAGED_CONFIG}`);
       expect(hook(cwd, 'pre-commit')).not.toContain('lint-staged');
@@ -218,7 +220,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('delete block:.husky/pre-push#checks');
       expect(hook(cwd, 'pre-push')).not.toContain(OLD_TYPECHECK_PRE_PUSH);
     });
@@ -239,7 +241,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/^conflict .*block:\.husky\/pre-commit#checks/m);
       expect(hook(cwd, 'pre-commit')).toBe(edited);
     });
@@ -255,7 +257,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/^conflict .*file:\.lintstagedrc\.json/m);
       expect(lintStagedConfig(cwd)).toBe(edited);
     });
@@ -281,7 +283,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(lintStagedConfig(cwd)).toContain('oxlint --fix');
       expect(
         outcome.commands.some((command) => command.startsWith('npm install') && command.includes('lint-staged')),
@@ -303,7 +305,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toMatch(/^conflict .*block:\.husky\/pre-push#checks/m);
       expect(hook(cwd, 'pre-push')).toBe(before);
     });

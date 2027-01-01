@@ -1,9 +1,11 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
@@ -29,7 +31,7 @@ const write = (file: string, text: string): void => {
 };
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 
-async function verify(argv: string[], stdin = ''): Promise<{ code: number; out: string }> {
+async function verify(argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
   const code = await createVerifyCommand({ ...testPorts(), slots: grantingPool() }).run(argv, io, folder);
@@ -80,7 +82,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verify(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
     });
 
@@ -91,7 +93,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verify(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(hook.out).toContain('docs-only change');
       expect(ranIn()).toEqual([]);
     });
@@ -103,7 +105,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verify(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
     });
 
@@ -117,7 +119,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verify(['push', '--from-hook'], pushLine(head, 'refs/heads/feature'));
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(hook.out).toContain('docs-only change');
       expect(ranIn()).toEqual([]);
     });
@@ -135,7 +137,7 @@ describe('success cases', () => {
       const hook = await verify(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.out).toContain('✔ preflight');
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
     });
   });
 });
@@ -149,7 +151,7 @@ describe('failure cases', () => {
       // ACT
       const hook = await verify(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(1);
+      expect(hook.code).toBe('answeredNo');
       expect(hook.out).toContain('guard');
     });
   });
@@ -164,7 +166,7 @@ describe('failure cases', () => {
       // ACT
       const hook = await verify(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
-      expect(hook.code).toBe(1);
+      expect(hook.code).toBe('answeredNo');
     });
   });
 });
@@ -183,7 +185,7 @@ describe('edge cases', () => {
       // ACT
       const hook = await verify(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(ranIn()).toEqual([expect.stringMatching(/verify-worktrees\/[^/]+$/)]);
     });
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { GraderResult, Judgement, RunRow, Span } from '../run-rows.types.ts';
 import { withRunContent } from './run-content.pure.ts';
 

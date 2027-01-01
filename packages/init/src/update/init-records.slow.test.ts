@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createInitCommand } from '../index.ts';
 
 const assets = treeAssets(sourceTreeRoot());
@@ -22,7 +24,7 @@ const environment = (): Record<string, string> =>
 
 const sh = (command: string, args: string[]) => spawnSync(command, args, { cwd, encoding: 'utf8', env: environment() });
 
-async function initProject(): Promise<number> {
+async function initProject(): Promise<Outcome> {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) =>
     request.command === 'git' ? real.proc.run(request) : { code: 0, stdout: '', stderr: '', milliseconds: 0 };
@@ -49,7 +51,7 @@ describe('success cases', () => {
       const code = await initProject();
       const checked = sh(OXFMT, ['--check', ...files]);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(checked.status, checked.stdout + checked.stderr).toBe(0);
     });
   });

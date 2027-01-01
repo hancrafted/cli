@@ -2,6 +2,7 @@ import { globSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { at, callOf, listAt, stringsIn, textAt, typed } from './short-check-events.ts';
 import type { SubagentAnswer } from './short-check-hosts.ts';
 

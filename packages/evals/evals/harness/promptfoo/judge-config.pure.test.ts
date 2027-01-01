@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { judgeAgentFrom, parseJudgeConfig } from './judge-config.pure.ts';
 
 describe('success cases', () => {

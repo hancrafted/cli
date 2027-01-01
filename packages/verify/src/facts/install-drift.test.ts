@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { installIsStale } from './install-drift.pure.ts';
 
 const lockOf = (packages: Record<string, unknown>): string => JSON.stringify({ lockfileVersion: 3, packages });

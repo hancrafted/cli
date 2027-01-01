@@ -1,9 +1,11 @@
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterAll, describe, expect, it } from 'vitest';
-import { hostPorts } from '../testing/host-ports.ts';
+
 import { withAgentHarness } from '../testing/agent-harness.ts';
+import { hostPorts } from '../testing/host-ports.ts';
 import { answerJudgeCall } from './judge-call.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'judge-call-test-'));

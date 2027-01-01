@@ -1,11 +1,11 @@
 import { useHostBase } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { readCheckPaths } from '../../../foundation/lib/tree/check-paths.impure.ts';
+import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import { listMarkdownFiles } from '../../../foundation/list-markdown-files.ts';
 import { loadConfig } from '../../../foundation/load-config.ts';
-import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import { writeTargets } from '../../../foundation/write-targets.ts';
-import { indexesModule } from '../../../indexes-harness/module.ts';
 import type { FolderPlan } from '../../../indexes-harness/lib/plan/index-plan.types.ts';
+import { indexesModule } from '../../../indexes-harness/module.ts';
 import { linkedTargets, planFolders, planIndexes } from '../../../indexes-harness/plan-indexes.ts';
 import type { CheckPath, ConfigFault } from '../../../response-contract/index.ts';
 import { reaches, scopedCheck } from '../../../response-contract/index.ts';

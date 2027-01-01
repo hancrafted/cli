@@ -16,11 +16,7 @@ const REQUIRED_SECTIONS = [
 const DOS_HEADING_RE = /^### Do's[ \t]*$/;
 const DONTS_HEADING_RE = /^### Don'ts[ \t]*$/;
 
-const basename = (p: string): string => p.split('/').pop() ?? p;
-
-function adrFiles(files: string[]): string[] {
-  return files.filter((f) => ADR_BASENAME_RE.test(basename(f)));
-}
+const isAdr = (path: string): boolean => ADR_BASENAME_RE.test(path.split('/').pop() ?? path);
 
 function stripFences(content: string): string {
   let inFence = false;
@@ -51,10 +47,32 @@ function getSection(content: string, heading: string): string | null {
   return lines.slice(start + 1, end).join('\n');
 }
 
+function sectionProblems(content: string): string[] {
+  const headings = content
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => REQUIRED_SECTIONS.includes(line));
+  const first = [...new Set(headings)];
+  const expected = REQUIRED_SECTIONS.filter((section) => headings.includes(section));
+  const outOfOrder = first.find((heading, index) => heading !== expected[index]);
+  return [
+    ...REQUIRED_SECTIONS.filter((section) => !headings.includes(section)).map(
+      (section) => `ADR is missing the mandatory section '${section}'`,
+    ),
+    ...first
+      .filter((heading) => headings.indexOf(heading) !== headings.lastIndexOf(heading))
+      .map((heading) => `ADR carries the section '${heading}' more than once`),
+    ...(outOfOrder === undefined
+      ? []
+      : [`ADR section '${outOfOrder}' is out of order; the order is ${REQUIRED_SECTIONS.join(', ')}`]),
+  ];
+}
+
 const checkSequential = (nums: number[]): boolean => nums.every((n, i) => n === i + 1);
 
 const ANCHOR_RE = /^###\s/;
-const ANCHOR_NUMBER_RE = /^###\s+(\d+)\.\s/;
+const ANCHOR_NUMBER_RE = /^###\s+(\d+)\.(?:\s|$)/;
+const ANCHOR_WITHOUT_TITLE_RE = /^###\s+\d+\.\s*(?:\(📜 Rule: `[^`]*`\)\s*)*$/;
 const ORDERED_RE = /^(\d+)\.\s/;
 const BULLET_RE = /^[-*+]\s/;
 const UNORDERED_ITEM_RE = /^[-*+]\s+\*\*(DO|DON'T)\*\*/;
@@ -68,9 +86,12 @@ function anchorHeadingProblems(anchors: string[]): string[] {
   const unnumbered = anchors
     .filter((_, index) => numbers[index] === undefined)
     .map((anchor) => `Decision anchor '${anchor.trim()}' is not numbered 'N.'`);
+  const untitled = anchors
+    .filter((anchor) => ANCHOR_WITHOUT_TITLE_RE.test(anchor))
+    .map((anchor) => `Decision anchor '${anchor.trim()}' carries no title`);
   const found = numbers.filter((number): number is string => number !== undefined).map(Number);
-  if (checkSequential(found)) return unnumbered;
-  return [...unnumbered, `Decision anchors are not sequential from 1 (found ${found.join(',')})`];
+  if (checkSequential(found)) return [...unnumbered, ...untitled];
+  return [...unnumbered, ...untitled, `Decision anchors are not sequential from 1 (found ${found.join(',')})`];
 }
 
 function anchorBlocks(lines: string[]): string[][] {
@@ -188,60 +209,42 @@ function dosDontsProblems(section: string): string[] {
   return scan.problems.length > 0 ? found : [...found, ...numberingProblems(scan)];
 }
 
+async function reportEach(ctx: RuleContext, tag: string, problemsIn: (content: string) => string[]): Promise<void> {
+  for (const file of (await ctx.glob(ADR_MD_GLOB)).filter(isAdr)) {
+    for (const problem of problemsIn(await ctx.readFile(file))) {
+      ctx.report.violation({ message: `${problem} ${tag}.`, file });
+    }
+  }
+}
+
+function problemsOfSection(heading: string, problemsIn: (section: string) => string[]) {
+  return (content: string): string[] => {
+    const section = getSection(content, heading);
+    return section === null ? [] : problemsIn(section);
+  };
+}
+
 export default {
   rules: {
     'adr-required-sections': {
       description:
-        "Every ADR carries the six canonical H2 sections: Context, Decision, Do's and Don'ts, Consequences, Compliance and Enforcement, References (presence only, fenced code blocks don't count).",
+        "Every ADR carries the six canonical H2 sections: Context, Decision, Do's and Don'ts, Consequences, Compliance and Enforcement, References, in this order and once each (fenced code blocks don't count).",
       severity: 'error',
-      async check(ctx) {
-        const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
-        for (const file of files) {
-          const content = stripFences(await ctx.readFile(file));
-          for (const heading of REQUIRED_SECTIONS) {
-            const esc = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            if (!new RegExp(`^${esc}[ \\t]*$`, 'm').test(content)) {
-              ctx.report.violation({
-                message: `ADR is missing the mandatory section '${heading}' (HADR-003 [adr-required-sections]).`,
-                file,
-              });
-            }
-          }
-        }
-      },
+      check: (ctx) => reportEach(ctx, '(HADR-003 [adr-required-sections])', (content) => sectionProblems(stripFences(content))),
     },
 
     'adr-numbered-decision': {
       description:
-        "Decision anchors are '### N.' sequential from 1 (or a top-level ordered list when there are no anchors); first-level items inside each anchor form a sequential ordered list, never unordered bullets.",
+        "Decision anchors are '### N. <title>' sequential from 1 (or a top-level ordered list when there are no anchors); first-level items inside each anchor form a sequential ordered list, never unordered bullets.",
       severity: 'error',
-      async check(ctx) {
-        const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
-        for (const file of files) {
-          const decision = getSection(await ctx.readFile(file), '## Decision');
-          // decision: HADR-003 §1
-          if (decision === null) continue;
-          for (const problem of decisionProblems(decision)) {
-            ctx.report.violation({ message: `${problem} (HADR-003 [adr-numbered-decision]).`, file });
-          }
-        }
-      },
+      check: (ctx) => reportEach(ctx, '(HADR-003 [adr-numbered-decision])', problemsOfSection('## Decision', decisionProblems)),
     },
 
     'adr-numbered-dos-donts': {
       description:
         "The Do's and Don'ts section carries exactly one ### Do's and one ### Don'ts heading, Do's first; each block sits under its own heading as a sequential ordered list restarting at 1, every item keeping its bold **DO** / **DON'T** prefix.",
       severity: 'error',
-      async check(ctx) {
-        const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
-        for (const file of files) {
-          const section = getSection(await ctx.readFile(file), "## Do's and Don'ts");
-          if (section === null) continue;
-          for (const problem of dosDontsProblems(section)) {
-            ctx.report.violation({ message: `${problem} (HADR-003 [adr-numbered-dos-donts]).`, file });
-          }
-        }
-      },
+      check: (ctx) => reportEach(ctx, '(HADR-003 [adr-numbered-dos-donts])', problemsOfSection("## Do's and Don'ts", dosDontsProblems)),
     },
   },
 } satisfies RuleSet;

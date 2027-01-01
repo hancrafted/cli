@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
+
 import { memoryPorts } from './memory-ports.impure.ts';
 import { nodeHash } from './node-hash.impure.ts';
 

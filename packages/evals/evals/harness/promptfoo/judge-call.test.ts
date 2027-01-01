@@ -1,5 +1,6 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { withAgentHarness } from '../testing/agent-harness.ts';
 import { answerJudgeCall } from './judge-call.ts';
 

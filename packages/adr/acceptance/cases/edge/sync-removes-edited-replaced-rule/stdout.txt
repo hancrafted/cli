@@ -1,0 +1,2 @@
+deleted .archgate/adrs/HCODE-005-naming.rules.ts (its rule is now in .archgate/oxlint-plugin/; its text differed from the shipped one)
+adr sync: 1 change(s) (core)

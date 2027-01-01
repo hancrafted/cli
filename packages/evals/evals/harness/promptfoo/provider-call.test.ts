@@ -1,7 +1,9 @@
 import path from 'node:path';
+
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { withAgentHarness } from '../testing/agent-harness.ts';
 import { answerProviderCall } from './provider-call.ts';
 import { parseProviderCall, type ProviderCall } from './shim-protocol.pure.ts';

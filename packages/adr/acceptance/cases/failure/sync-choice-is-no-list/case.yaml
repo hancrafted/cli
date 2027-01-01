@@ -1,4 +1,3 @@
-# The exit code is that of today. The table in https://github.com/hancrafted/cli/issues/70 (#70 exit-codes) plans 2 for a wrong config.
 title: refuses a pack choice that is no list
 run: hancrafted adr sync
-exit: 3
+exit: 2

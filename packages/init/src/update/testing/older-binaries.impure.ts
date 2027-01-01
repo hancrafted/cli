@@ -1,4 +1,5 @@
 import type { AssetId } from '@hancrafted/kernel';
+
 import { assetsWith } from './shipped-assets.impure.ts';
 
 export const GRADER_ASSET = 'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset';

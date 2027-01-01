@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { EachRun } from './each.types.ts';
+
 import { eachTermination } from './each-response.pure.ts';
+import type { EachRun } from './each.types.ts';
 
 const checkOutput = (governedFiles: number): string =>
   JSON.stringify({

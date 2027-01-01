@@ -4,7 +4,7 @@ id: HCODE-003
 title: 'Comments'
 domain: harness-code
 rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', 'harness.config.json', '.oxlintrc.json']
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
 description: 'Governed code carries no prose comment: a reason moves down a ladder into a name, a type, a test, a pointer marker or the commit body. Only registered markers survive, and JSDoc on exports is allowed only in the files of a public API that the settings of the hancrafted plugin for oxlint list.'
 ---
@@ -17,11 +17,12 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 ## Decision
 
-### 1. No prose comments (📜 Rule: `no-comments`)
+### 1. No prose comments (📜 Rule: `no-css-comments`)
 
 1. Governed code MUST carry no prose comment: `//`, `/* */`, JSDoc `/** */`, JSX `{/* */}` or CSS `/* */`. Only a registered marker, bare, survives (§4).
-2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope.
-3. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
+2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope. A pattern in a setting takes `*` inside one name, `**` for any folders and `{a,b}` for one of several texts, and the plugin MUST refuse any other sign.
+3. Every CSS file that git tracks is governed, except a generated one and test data below `acceptance/`, `evals/` or `fixtures/`.
+4. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
 
 ### 2. The ladder
 
@@ -54,7 +55,8 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 2. **DO** turn an invariant into a test named for it. (Decision 3)
 3. **DO** point at a decision when the reader must see it at the line: `// decision: HCODE-003 §2`. (Decision 3)
 4. **DO** keep markers bare: `// ARRANGE`, `// @ts-expect-error`. (Decision 4)
-5. **DO** list a library's entry points in the setting for the public API when its exports need API docs. (Decision 1, 📜 Rule: `no-comments`)
+5. **DO** list a library's entry points in the setting for the public API when its exports need API docs. (Decision 1)
+6. **DO** name a value in CSS as a token, `--gap-small`, in place of a comment. (Decision 1, 📜 Rule: `no-css-comments`)
 
 ### Don'ts
 
@@ -79,13 +81,13 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 1. **A reason is deleted as a restatement.** **Mitigation:** the commit body lists every moved reason, and review checks it against the diff.
 2. **The setting for the public API grows to cover everything.** **Mitigation:** review reads every change to `.oxlintrc.json`.
+3. **A pattern in `governedFiles` matches no file, so every rule of the plugin passes.** The plugin sees one file at a time and cannot notice it. **Mitigation:** it refuses a sign that it does not know and a pattern that names a folder, and review reads every change to the setting.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint with its settings, test data as the only exempt fixtures, and the check of text after a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `no-comments` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It leaves out every file under `fixtures/`, and it allows JSDoc in the files that `jsdocGlobs` lists.
-
 1. **Rule** `no-comments` (plugin for oxlint, error): every governed file. It finds comments with its own lexer and checks the registry table against its own list.
-2. **Review:** names, and reasons moved down the ladder.
+2. **Rule** `no-css-comments` (archgate, error): every governed CSS file, which oxlint does not read.
+3. **Review:** names, and reasons moved down the ladder.
 
 **Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 

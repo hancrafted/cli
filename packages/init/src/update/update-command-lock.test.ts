@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { fakeInstalls } from '../testing.ts';
 import { cwd, startEachTestFromCurrent, useEmptyRepository } from './testing/case-repository.impure.ts';
 import { editFolder, lockOf, missingFolder, MY_EDIT, userSkill } from './testing/installed-skills.impure.ts';
@@ -81,8 +83,8 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(refused.code).toBe(2);
-      expect(outcome.code).toBe(0);
+      expect(refused.code).toBe('invalidCall');
+      expect(outcome.code).toBe('succeeded');
       expect(lockOf()).toMatchObject({ version: 2 });
     });
 
@@ -95,8 +97,8 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(refused.code).toBe(2);
-      expect(outcome.code).toBe(0);
+      expect(refused.code).toBe('invalidCall');
+      expect(outcome.code).toBe('succeeded');
     });
 
     it('installs the skills once a lock without a version 2 in the history was set aside', async () => {
@@ -112,8 +114,8 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(refused.code).toBe(2);
-      expect(outcome.code).toBe(0);
+      expect(refused.code).toBe('invalidCall');
+      expect(outcome.code).toBe('succeeded');
       expect(lockOf()).toMatchObject({ version: 2 });
       expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toContain('# cleanup');
     });
@@ -128,8 +130,8 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(refused.code).toBe(2);
-      expect(outcome.code).toBe(0);
+      expect(refused.code).toBe('invalidCall');
+      expect(outcome.code).toBe('succeeded');
       expect(Object.keys(snapshot(cwd)).filter((path) => path.startsWith('.agents/skills/cleanup'))).toEqual([]);
     });
   });
@@ -141,7 +143,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await init();
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(lockOf()).toMatchObject({ version: 2, skills: { mine: { source: 'me/my-skills' } } });
     });
   });
@@ -158,7 +160,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, argv);
         // ASSERT
-        expect(outcome.code).toBe(2);
+        expect(outcome.code).toBe('invalidCall');
         expect(outcome.err).toMatch(INSTALLER);
         expect(outcome.foreign).toEqual([]);
         expect(snapshot(cwd)).toEqual(before);
@@ -186,7 +188,7 @@ describe('failure cases', () => {
       for (const argv of [[], ['--check'], ['--force']]) outcomes.push(await runUpdate(cwd, argv));
       // ASSERT
       for (const outcome of outcomes) {
-        expect(outcome.code).toBe(2);
+        expect(outcome.code).toBe('invalidCall');
         expect(outcome.err).toMatch(HISTORY);
         expect(outcome.err).not.toContain('experimental_install');
         expect(outcome.foreign).toEqual([]);
@@ -203,7 +205,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await init();
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.err).toContain('conflict edited folder:.agents/skills/mine');
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -221,7 +223,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('conflict edited folder:.agents/skills/mine');
     });
   });
@@ -236,7 +238,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.err).toBe('');
     });
   });

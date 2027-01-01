@@ -4,8 +4,8 @@ import { describeAction } from '../plan/summary.pure.ts';
 import { foldersPresent, normalizeLineEndings } from './line-endings.impure.ts';
 import { lockedSpecs } from './locked-specs.pure.ts';
 import { lockedState } from './locked-state.impure.ts';
-import { Stopped } from './stopped.pure.ts';
 import type { ApplyContext } from './session.types.ts';
+import { Stopped } from './stopped.pure.ts';
 
 interface CommandRun {
   line: string;

@@ -6,5 +6,6 @@ export type { Desired, DesiredFile, DesiredLink, PackPlan } from './sync/sync.ty
 export { planPacks } from './sync/pack-plan.impure.ts';
 export { retiredAdrFiles } from './sync/retire.pure.ts';
 export type { Change, SyncPlan } from './sync/sync.types.ts';
+export { lintNotes } from './sync/lint-rules.pure.ts';
 export { observe } from './sync/observe.impure.ts';
 export { planSync } from './sync/plan.pure.ts';

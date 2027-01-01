@@ -1,7 +1,8 @@
-import type { LeasePools } from './lease-pool.types.ts';
 import type { Lease, SlotPool, SlotRequest } from '@hancrafted/kernel';
+
 import { formatInheritedLease, INHERITED_LEASE_VARIABLE } from './inherited-lease.pure.ts';
 import type { InheritedLease } from './inherited-lease.types.ts';
+import type { LeasePools } from './lease-pool.types.ts';
 
 function withinParent(request: SlotRequest, parentCpu: number): SlotRequest {
   const maximum = Math.min(request.maximum, parentCpu);

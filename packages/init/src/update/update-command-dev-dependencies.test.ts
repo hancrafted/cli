@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import {
   counter,
   cwd,
@@ -118,7 +120,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('replace json:package.json#/devDependencies/fallow');
       expect(outcome.out).toContain('effect npm install --save-dev fallow@~3.51.0');
       expect(npmInstalls(outcome)).toEqual([[...NPM_INSTALL, 'fallow@~3.51.0']]);
@@ -137,9 +139,9 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd, ['--check'], exact);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
     });
 
     it('saves the shipped range at init when the user npm config saves exact versions', async () => {
@@ -150,7 +152,7 @@ describe('success cases', () => {
       const check = await runUpdate(made, ['--check'], exact);
       // ASSERT
       expect(JSON.parse(read(made, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
-      expect(check.code).toBe(0);
+      expect(check.code).toBe('succeeded');
     });
 
     it('runs npm after the files and before the manifest', async () => {
@@ -172,7 +174,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('effect npm install --save-dev fallow@~3.51.0');
       expect(outcome.out).toMatch(/update: \d+ change\(s\), 1 effect\(s\), 0 conflict\(s\)/);
       expect(outcome.foreign).toEqual([]);
@@ -198,7 +200,7 @@ describe('success cases', () => {
       const again = await runUpdate(cwd);
       // ASSERT
       expect(npmInstalls(outcome)).toEqual([[...NPM_INSTALL, 'husky@latest']]);
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
       expect(again.foreign).toEqual([]);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.husky).toBe('~8.0.0');
     });
@@ -212,7 +214,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('kept removed json:package.json#/devDependencies/husky');
       expect(outcome.foreign).toEqual([]);
     });
@@ -223,7 +225,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('no longer shipped');
     });
 
@@ -237,7 +239,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.foreign).toEqual([]);
       expect(outcome.out).not.toContain('no longer shipped');
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.typescript).toBe(newer);
@@ -260,7 +262,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(
         'no longer shipped: leftover-tool; if nothing else uses it, remove with `npm uninstall leftover-tool`',
       );
@@ -279,7 +281,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(npmInstalls(outcome)).toEqual(expected);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.vite).toBe('~8.0.0');
       expect(read(cwd, 'package-lock.json')).toBe(lockBefore);
@@ -325,7 +327,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { failing: 'npm' });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain('back as it was');
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
@@ -344,7 +346,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
       expect(outcome.foreign).toEqual([]);
     });
@@ -357,7 +359,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(differs);
     });
   });
@@ -373,7 +375,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('conflict edited json:package.json#/devDependencies/fallow');
       expect(outcome.foreign).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
@@ -388,7 +390,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--keep=package.json']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('^3.60.0');
     });
   });
@@ -400,7 +402,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(npmInstalls(outcome)).toEqual([]);
       expect(outcome.out).toContain(VITE_KEPT);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.vite).toBe('^5.4.0');
@@ -412,7 +414,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(VITE_KEPT);
       expect(outcome.out).toContain('update: already at');
     });
@@ -428,7 +430,7 @@ describe('failure cases', () => {
       const outcome = await runUpdate(cwd);
       // ASSERT
       expect(checked.out).not.toMatch(VITE_EFFECT);
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(npmInstalls(outcome)).toEqual([]);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.vite).toBeUndefined();
     });
@@ -441,7 +443,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('keep   typescript');
       expect(npmInstalls(outcome)).toEqual([]);
     });
@@ -467,7 +469,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(npmInstalls(outcome)).toEqual(expected);
       expect(outcome.out).not.toContain('keep   vite');
     });

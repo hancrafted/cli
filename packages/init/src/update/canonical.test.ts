@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { buildPlan } from '../plan/build-plan.pure.ts';
 import type { Action, JsonObject, JsonValue, PlanInput } from '../plan/plan.types.ts';
 import { GREENFIELD } from '../testing.ts';
@@ -31,7 +32,7 @@ const input: PlanInput = {
         seeds: [],
         domains: {},
         links: [],
-        retire: { stems: [] },
+        retire: { stems: [], rules: [] },
         unscopedLinks: [],
         droppedDomains: [],
       },

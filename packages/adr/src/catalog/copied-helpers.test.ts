@@ -1,5 +1,6 @@
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { readCatalog } from './catalog.impure.ts';
 
 const FUNCTION_RE = /^(?:async )?function (\w+)[\s\S]*?^}/gm;
@@ -35,11 +36,11 @@ describe('success cases', () => {
 
   it('finds helpers copied across rules files, so the check above is not empty', () => {
     // ARRANGE
-    const copies = shippedRulesSources().map((source) => [...copiesByName([source]).keys()]);
+    const names = shippedRulesSources().flatMap((source) => [...copiesByName([source]).keys()]);
     // ACT
-    const stringListCopies = copies.filter((names) => names.includes('stringList'));
+    const copied = names.filter((name, index) => names.indexOf(name) !== index);
     // ASSERT
-    expect(stringListCopies.length).toBeGreaterThan(1);
+    expect(copied).not.toEqual([]);
   });
 });
 

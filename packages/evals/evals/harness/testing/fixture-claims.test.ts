@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { claimFailures } from './fixture-claims.pure.ts';
 import type { CheckRequest, CheckResult, ClaimTree } from './fixture-claims.types.ts';
 

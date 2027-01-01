@@ -1,7 +1,7 @@
-import type { Selection } from './manifest.types.ts';
-import type { Pack, PackManifest } from './catalog.types.ts';
 import { prefixOf } from './adr-id.pure.ts';
+import type { Pack, PackManifest } from './catalog.types.ts';
 import { isRecord, isStringList } from './guards.pure.ts';
+import type { Selection } from './manifest.types.ts';
 import { isPackId, PACK_IDS } from './pack-ids.pure.ts';
 
 export const MANIFEST_FILE = 'packs.json';
@@ -35,20 +35,32 @@ function unreleasedMark(id: string, unreleased: unknown): Pick<Pack, 'unreleased
   return { unreleased };
 }
 
-function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
+function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs' | 'lintRules'> {
   const { id, label, optional, unreleased } = raw;
   if (typeof id !== 'string' || !isPackId(id)) fail(`every pack needs an "id" from ${PACK_IDS.join(', ')}`);
   if (typeof label !== 'string' || typeof optional !== 'boolean') fail(`pack "${id}" needs "label" and "optional"`);
   return { id, label, optional, ...unreleasedMark(id, unreleased) };
 }
 
+function parseLintRules(raw: unknown, adrs: readonly string[], id: string): Pack['lintRules'] {
+  const named = isRecord(raw)
+    ? Object.entries(raw).flatMap(([rule, adr]) =>
+        typeof adr === 'string' && adrs.includes(adr) ? [[rule, adr] as const] : [],
+      )
+    : [];
+  if (!isRecord(raw) || named.length !== Object.keys(raw).length) {
+    fail(`pack "${id}" needs "lintRules" to map each rule name to an ADR of the pack`);
+  }
+  return Object.fromEntries(named);
+}
+
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
   if (!isRecord(raw)) fail('every pack must be an object');
   const header = packHeader(raw);
-  const { adrs } = raw;
+  const { adrs, lintRules } = raw;
   if (!isStringList(adrs) || adrs.length === 0) fail(`pack "${header.id}" needs a non-empty "adrs" list`);
   assertReserved(adrs, `pack "${header.id}"`, prefixes);
-  return { ...header, adrs };
+  return { ...header, adrs, lintRules: parseLintRules(lintRules ?? {}, adrs, header.id) };
 }
 
 function assertUnique(values: readonly string[], what: string): void {
@@ -73,6 +85,24 @@ function parsePacks(raw: unknown, prefixes: ReadonlySet<string>): Pack[] {
   return packs;
 }
 
+function optionalList(raw: Record<string, unknown>, key: string, what: string): readonly string[] {
+  const list = raw[key] ?? [];
+  if (!isStringList(list)) fail(`"${key}" must be a list of ${what}`);
+  return list;
+}
+
+function parseRetired(raw: unknown): PackManifest['retiredRules'] {
+  const named = isRecord(raw)
+    ? Object.entries(raw).flatMap(([file, digests]) =>
+        isStringList(digests) && digests.length > 0 ? [[file, digests] as const] : [],
+      )
+    : [];
+  if (!isRecord(raw) || named.length !== Object.keys(raw).length) {
+    fail('"retiredRules" must map each retired file to the sha256 digests of its shipped texts');
+  }
+  return Object.fromEntries(named);
+}
+
 export function parseManifest(raw: unknown): PackManifest {
   if (!isRecord(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
@@ -81,9 +111,15 @@ export function parseManifest(raw: unknown): PackManifest {
   if (!isStringList(raw.history)) fail('"history" must list every ADR stem the packs have shipped');
   assertUnique(raw.history, 'history stem');
   if (!isStringList(raw.supportingFiles)) fail('"supportingFiles" must be a list of paths');
-  const seededFiles = raw.seededFiles ?? [];
-  if (!isStringList(seededFiles)) fail('"seededFiles" must be a list of paths');
-  return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles, seededFiles };
+  const seededFiles = optionalList(raw, 'seededFiles', 'paths');
+  return {
+    domains,
+    packs,
+    history: raw.history,
+    retiredRules: parseRetired(raw.retiredRules ?? {}),
+    supportingFiles: raw.supportingFiles,
+    seededFiles,
+  };
 }
 
 export function releasedOnly(manifest: PackManifest): PackManifest {

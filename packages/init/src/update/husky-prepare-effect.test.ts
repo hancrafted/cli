@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
@@ -23,8 +25,8 @@ const PACKAGE_JSON = {
 const PREPARE: Locator = { kind: 'json', path: relPath('package.json'), pointer: '/scripts/prepare' };
 const MOVE_INTO_FOLDER = /^cd .*\|\| exit 1\n/m;
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
   npm: ProcessRequest[];
 }
@@ -65,7 +67,7 @@ interface Running {
   readonly globalConfig?: string;
 }
 
-async function update(cwd: string, argv: string[] = [], running: Running = {}): Promise<Outcome> {
+async function update(cwd: string, argv: string[] = [], running: Running = {}): Promise<Answer> {
   const { npmCode = 0, huskyOff = false, hooksStaySet = true, globalConfig } = running;
   const npm: ProcessRequest[] = [];
   const run = async (request: ProcessRequest) => {
@@ -134,7 +136,7 @@ function baseAdopter(folder: string, manifest: object = PACKAGE_JSON): string {
 async function adopter(folder: string): Promise<string> {
   const cwd = baseAdopter(folder);
   const adopted = await update(cwd, ['--adopt', '--force']);
-  if (adopted.code !== 0) throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
+  if (adopted.code !== 'succeeded') throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
   rmSync(join(cwd, '.husky', '_'), { recursive: true, force: true });
   commitAll(`adopt ${folder}`);
   if (folder !== '') git(repo, 'config', '--local', 'core.hooksPath', `${folder}/.husky/_`);
@@ -161,7 +163,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('effect npm run prepare');
       expect(outcome.npm.map(({ args, cwd: ranIn }) => [args.join(' '), ranIn])).toEqual([['run prepare', cwd]]);
       expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('cd .. && husky app/.husky');
@@ -175,7 +177,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('effect npm run prepare');
       expect(outcome.npm).toEqual([]);
     });
@@ -207,7 +209,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('effect npm run prepare');
       expect(outcome.out).not.toContain('note: hooks are not installed');
       expect(outcome.npm).toEqual([]);
@@ -221,7 +223,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--adopt', '--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.npm.map(({ args }) => args[0])).toEqual(['install', 'run']);
     });
   });
@@ -234,7 +236,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('note: hooks are not installed in app; run npm run prepare there');
       expect(outcome.out).not.toContain('effect npm run prepare');
       expect(outcome.out).toContain('update: already at 9.9.9');
@@ -251,7 +253,7 @@ describe('success cases', () => {
       // ASSERT
       expect(first.npm.map(({ args, cwd: ranIn }) => [args.join(' '), ranIn])).toEqual([['run prepare', cwd]]);
       expect(hooksPathOf(cwd)).toBe('app/.husky/_');
-      expect(second.code).toBe(0);
+      expect(second.code).toBe('succeeded');
       expect(second.npm).toEqual([]);
     });
 
@@ -263,7 +265,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('hooks are not installed');
     });
   });
@@ -276,7 +278,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, [], { huskyOff: true });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(
         'note: hooks are not installed in app because HUSKY=0 is set; run npm run prepare there',
       );
@@ -291,7 +293,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check'], { huskyOff: true });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('because HUSKY=0 is set');
     });
 
@@ -303,7 +305,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, [], { huskyOff: true });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('cd .. && husky app/.husky');
       expect(outcome.out).not.toContain('effect npm run prepare');
       expect(outcome.npm).toEqual([]);
@@ -317,7 +319,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('effect npm run prepare');
       expect(outcome.npm).toEqual([]);
     });
@@ -336,7 +338,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await update(cwd, [], { npmCode: 1 });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(tracked.map((path) => readFileSync(join(cwd, path), 'utf8'))).toEqual(before);
       expect(hooksPathOf(cwd)).toBe('');
       expect(existsSync(join(cwd, '.husky', '_'))).toBe(false);
@@ -353,7 +355,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, [], { hooksStaySet: false });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.npm.map(({ args }) => args.join(' '))).toEqual(['run prepare']);
       expect(outcome.out).toContain('note: npm run prepare ran, but core.hooksPath is still not app/.husky/_');
     });
@@ -379,7 +381,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check'], { globalConfig });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('hooks are not installed');
       expect(outcome.out).not.toContain('effect npm run prepare');
     });
@@ -393,7 +395,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check'], { globalConfig });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('note: hooks are not installed in app; run npm run prepare there');
     });
   });
@@ -410,7 +412,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, ['--keep=package.json']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(
         'note: package.json has no prepare script, so the hooks in this folder will not run',
       );
@@ -428,7 +430,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, ['--keep=package.json']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('kept json:package.json#/scripts/prepare');
       expect(outcome.out).toContain('note: package.json keeps the prepare script "husky"');
       expect(outcome.out).toContain('the hooks in this folder will not run');

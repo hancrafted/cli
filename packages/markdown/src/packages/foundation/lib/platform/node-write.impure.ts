@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { chmodSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+
 import { absoluteHostPath } from './node-host.impure.ts';
 
 function succeeds(effect: () => void): boolean {

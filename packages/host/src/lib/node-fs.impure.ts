@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   chmodSync,
   lstatSync,
@@ -14,10 +15,11 @@ import {
   writeFileSync,
   type Stats,
 } from 'node:fs';
-import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
+
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs } from '@hancrafted/kernel';
+
 import { linkTypeOf } from './link-type.pure.ts';
 
 function fileMode(path: string): number | undefined {

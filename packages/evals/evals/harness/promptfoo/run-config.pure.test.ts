@@ -1,7 +1,9 @@
 import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
-import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { InvalidCall } from '../invalid-call.pure.ts';
 import { prepareConfig } from './run-config.pure.ts';
 
 const traitsOf = hostAgentHarness(memoryPorts()).traits;
@@ -86,6 +88,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('refuses a config that is no YAML, and names the file and the line', () => {
+    // ARRANGE
+    const broken = 'providers: [\n';
+
+    // ACT
+    const prepare = () => prepareConfig(broken, { shims: SHIMS, receiverPort: 0, traitsOf });
+
+    // ASSERT
+    expect(prepare).toThrow(InvalidCall);
+    expect(prepare).toThrow(/^promptfooconfig\.yaml is not valid YAML: .* at line \d+, column \d+$/);
+  });
+
   it('adds no receiver to a config that has no tracing block', () => {
     // ARRANGE
     const untraced = 'providers:\n  - id: file://../../harness/promptfoo/provider.ts\n    config:\n      agent: fake\n';

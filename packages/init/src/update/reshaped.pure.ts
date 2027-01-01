@@ -1,8 +1,8 @@
 import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
-import type { CommandName } from './report.types.ts';
 import { skillPointer } from './json-pointer.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Locator, Part, PartKey } from './part.types.ts';
+import type { CommandName } from './report.types.ts';
 import type { Reshaped } from './reshaped.types.ts';
 import { splitLayout } from './text-layout.pure.ts';
 

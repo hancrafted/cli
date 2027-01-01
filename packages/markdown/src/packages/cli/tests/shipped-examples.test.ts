@@ -1,7 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterAll, describe, expect, it } from 'vitest';
+
 import { loadConfig } from '../../foundation/load-config.ts';
 import { frontmatterModule } from '../../frontmatter-harness/module.ts';
 import { CONFIG_MODULES } from '../module-set.ts';

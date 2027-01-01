@@ -1,4 +1,5 @@
 import type { PlanName } from '@hancrafted/verify/contract';
+
 import type { IntegrationId } from './plan.types.ts';
 
 const BINARY = 'hancrafted';

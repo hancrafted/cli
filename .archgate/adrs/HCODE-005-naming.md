@@ -3,8 +3,8 @@ type: adr
 id: HCODE-005
 title: 'Naming'
 domain: harness-code
-rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json', '.oxlintrc.json']
+rules: false
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: "A name is a glossary term, the value's role and its unit; units are suffixes spelled in full, and abbreviated unit suffixes fail."
 ---
@@ -28,7 +28,7 @@ Options:
 1. A name MUST be a glossary term (from the root `GLOSSARY.md` or from the glossary of the file's own domain, where the project has them), plus the value's role, plus its unit when it has one: `retryDelayMilliseconds`, `thumbnailWidthPixels`.
 2. A name has no length cap; never abbreviate to fit.
 
-### 2. Units in full (📜 Rule: `unit-suffix-in-full`)
+### 2. Units in full
 
 1. A unit MUST be a suffix spelled in full: `Milliseconds`, `Seconds`, `Minutes`, `Hours`, `Pixels`, `Percent`, `Degrees`, `Bytes`, `Count`.
 2. The suffixes `Ms`, `Sec`, `Secs`, `Min`, `Mins`, `Px`, `Pct`, `Deg`, `Hz` and `Fps` MUST NOT end a declared identifier, in any casing (`fadeMs`, `FADE_MS`, `fade_ms`).
@@ -38,7 +38,7 @@ Options:
 
 ### Do's
 
-1. **DO** spell the unit in full as the last word: `TIMEOUT_MILLISECONDS`. (Decision 2, 📜 Rule: `unit-suffix-in-full`)
+1. **DO** spell the unit in full as the last word: `TIMEOUT_MILLISECONDS`. (Decision 2)
 2. **DO** write `Minimum` when a value is a minimum, except in a config key. (Decision 2)
 3. **DO** rename an abbreviated third-party property where it enters: `const { offsetPx: offsetPixels } = event`. (Decision 2)
 4. **DO** reach for a longer name before a comment. (Decision 1)
@@ -66,8 +66,6 @@ Options:
 2. **The rule sees declarations and `name: number` members only.** **Mitigation:** review covers parameters without a type and destructured names.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the plugin for oxlint, and the units in every casing (§2.2). The Story `lint-plugin` builds them. Until then, the archgate rule `unit-suffix-in-full` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It misses some casings, such as `URLMs`.
 
 1. **Rule** `unit-suffix-in-full` (plugin for oxlint, error): declarations in governed files, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** glossary terms and present units (§1).

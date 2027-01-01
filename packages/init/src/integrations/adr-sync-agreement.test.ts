@@ -3,6 +3,7 @@ import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { Facts } from '../detect/facts.types.ts';
 import { GREENFIELD, runHarness } from '../testing.ts';
 

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+
 import type { RetirePolicy } from '../catalog/catalog.types.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
 
-const policy: RetirePolicy = { stems: ['HADR-001-old-name', 'GEN-001-adr', 'HMOD-007-dropped'] };
+const policy: RetirePolicy = {
+  stems: ['HADR-001-old-name', 'GEN-001-adr', 'HMOD-007-dropped'],
+  rules: ['HCODE-004-pointers.rules.ts', 'HCODE-004-pointers.rules.test.ts'],
+};
 
 describe('success cases', () => {
   describe('retiredAdrFiles', () => {
@@ -37,6 +41,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('retiredAdrFiles', () => {
+    it('retires the rule and the test of an ADR that another tool checks now, and keeps the ADR', () => {
+      // ARRANGE
+      const listing = ['HCODE-004-pointers.md', 'HCODE-004-pointers.rules.ts', 'HCODE-004-pointers.rules.test.ts'];
+      // ACT
+      const actual = retiredAdrFiles(listing, policy);
+      // ASSERT
+      expect(actual).toEqual(['HCODE-004-pointers.rules.ts', 'HCODE-004-pointers.rules.test.ts']);
+    });
+
     it('keeps a shipped ADR, its rules and its test', () => {
       // ARRANGE
       const listing = ['HADR-001-content.md', 'HADR-001-content.rules.ts', 'HADR-001-content.rules.test.ts'];

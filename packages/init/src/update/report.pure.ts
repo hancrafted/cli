@@ -4,8 +4,8 @@ import { unifiedDiff } from './diff.pure.ts';
 import { forcedFileText } from './edits.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { CommandName, Report } from './report.types.ts';
-import type { FolderConflict } from './skill-install.types.ts';
 import { reshapedLine } from './reshaped.pure.ts';
+import type { FolderConflict } from './skill-install.types.ts';
 
 const WRITES: ReadonlySet<string> = new Set(['create', 'replace', 'delete']);
 

@@ -1,46 +1,55 @@
+import type { Ports } from '@hancrafted/kernel';
+
+import { keepNotes } from '../apply/locked-specs.pure.ts';
+import type { LockedState } from '../apply/locked-specs.types.ts';
+import { lockedState } from '../apply/locked-state.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
-import { keepNotes } from '../apply/locked-specs.pure.ts';
-import { lockedState } from '../apply/locked-state.impure.ts';
-import type { LockedState } from '../apply/locked-specs.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
+import type { Label } from '../plan/plan.types.ts';
 import type { UpdateArgs } from './args.types.ts';
-import { digester } from './digest.pure.ts';
 import { installSpec, isDevDependency } from './devdeps.pure.ts';
+import { digester } from './digest.pure.ts';
+import type { Digester } from './digest.types.ts';
 import { planEdits } from './edits.pure.ts';
 import { effectsOf } from './effects.pure.ts';
 import { labelsDigest, labelsRecord, labelsStatus } from './labels.pure.ts';
+import { codeRuleNotes } from './lint-notes.impure.ts';
 import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
+import type { Manifest, Recorded } from './manifest.types.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
+import { nestParts } from './overlap.pure.ts';
+import type { Part, PartKey } from './part.types.ts';
 import { preparePlan } from './prepare.pure.ts';
 import type { PreparePlan, PrepareState } from './prepare.types.ts';
-import { nestParts } from './overlap.pure.ts';
-import type { Label } from '../plan/plan.types.ts';
-import type { Digester } from './digest.types.ts';
-import type { Manifest, Recorded } from './manifest.types.ts';
-import type { Part, PartKey } from './part.types.ts';
 import type { JudgedSetup, Proposal } from './proposal.types.ts';
+import type { Entry, Reconciling } from './reconcile.types.ts';
+import type { CommandName } from './report.types.ts';
 import { reshapedParts } from './reshaped.pure.ts';
 import { withoutHandedOff } from './retired.pure.ts';
 import { reconcileSuites } from './seed-suite.pure.ts';
-import type { Entry, Reconciling } from './reconcile.types.ts';
-import type { Base } from './setup.types.ts';
-import type { CommandName } from './report.types.ts';
-import type { SkillInstall } from './skill-install.types.ts';
 import { adoptedBase, recordedBase, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
+import type { Base, Setup } from './setup.types.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, lockVersionProblem, skillInstall } from './skill-install.pure.ts';
+import type { SkillInstall } from './skill-install.types.ts';
 import { skippedHookNotes } from './skipped-hooks.impure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
-function lockNotes(command: CommandName, shipped: readonly Part[], locked: LockedState): string[] {
-  if (command !== 'update') return [];
-  return keepNotes(shipped.filter(isDevDependency).map(installSpec), locked);
+interface Noted extends Pick<Planned, 'command' | 'entries' | 'textOf'> {
+  readonly setup: Setup;
+  readonly shipped: readonly Part[];
+  readonly locked: LockedState;
+}
+
+function lastingNotes({ command, setup, shipped, locked, ...seen }: Noted, { assets }: Ports): string[] {
+  const kept = command === 'update' ? keepNotes(shipped.filter(isDevDependency).map(installSpec), locked) : [];
+  return [...kept, ...codeRuleNotes({ command, answers: setup.answers, assets }, seen)];
 }
 
 const ALREADY_ADOPTED = `update: --adopt is for a repo with no ${MANIFEST_PATH}, and this one already has it. Run update without --adopt.`;
@@ -61,7 +70,7 @@ function checkKept(keep: readonly string[], parts: readonly Part[], command: str
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
-    throw new UpdateStop(2, `${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
+    throw new UpdateStop(`${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
   }
 }
 
@@ -100,7 +109,7 @@ function writtenLock({ entries, lockText, textOf }: Planned): string | undefined
 function refuseOtherLock({ command, parts, lockText }: Planned): void {
   if (command !== 'update' || !parts.some(({ locator }) => locator.kind === 'skill')) return;
   const problem = lockVersionProblem(lockText);
-  if (problem !== undefined) throw new UpdateStop(2, `update: ${problem}`);
+  if (problem !== undefined) throw new UpdateStop(`update: ${problem}`);
 }
 
 function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillInstall {
@@ -125,7 +134,7 @@ function baseFor(
   session: Session,
 ): Base {
   if (!args.adopt) return recordedBase(recorded);
-  if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
+  if (recorded !== undefined) throw new UpdateStop(ALREADY_ADOPTED);
   return adoptedBase(session, command);
 }
 
@@ -148,6 +157,7 @@ async function plannedBy(session: Session, given?: JudgedSetup) {
   const plan = shippedOf(setup, facts, session);
   const judged = given?.judged(plan);
   return {
+    command: given === undefined ? ('update' as const) : ('init' as const),
     setup,
     facts,
     labels: plan.labels,
@@ -161,8 +171,7 @@ async function plannedBy(session: Session, given?: JudgedSetup) {
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const { setup, facts, labels, handedOff, shipped, bases = {}, locked } = await plannedBy(session, given);
-  const command = given === undefined ? 'update' : 'init';
+  const { command, setup, facts, labels, handedOff, shipped, bases = {}, locked } = await plannedBy(session, given);
   const based = baseFor(args, { recorded, command }, session);
   const owned = withoutHandedOff(based.manifest, handedOff);
   const parts = nestParts([...shipped, ...retiredOf(owned, shipped)]);
@@ -174,6 +183,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const { entries, notes } = reconcileSuites(inputs, setup.answers);
   const hooks = await hooksPlan(entries, hooksStateOf(args, session, facts), session);
   const skills = skillPlan(args, session, { command, parts, entries, lockText: textOf(LOCK_FILE), textOf });
+  const lasting = lastingNotes({ command, setup, shipped, locked, entries, textOf }, ports);
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {
@@ -184,7 +194,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
     ...tracker,
     manifest: next,
     manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || based.lines.length > 0,
-    notes: [...setup.lines, ...based.lines, ...notes, ...hooks.notes, ...lockNotes(command, shipped, locked)],
+    notes: [...setup.lines, ...based.lines, ...notes, ...hooks.notes, ...lasting],
     textOf,
   };
 }

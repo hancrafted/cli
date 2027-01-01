@@ -1,5 +1,5 @@
 replaced .archgate/adrs/HADR-001-adr-content.md (its text differed from the shipped one)
-wrote .archgate/adrs/HTEST-001-test-determinism.rules.ts
+wrote .archgate/adrs/HDEP-002-version-ranges.rules.ts
 replaced .archgate/rule-context.testing.ts (its text differed from the shipped one)
 linked .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md (it was missing)
 adr sync: 4 change(s) (core)

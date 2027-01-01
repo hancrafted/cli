@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { DeclaredViolationCode } from '../lib/run/declared-module.types.ts';
 import { MODULE_SET } from '../module-set.ts';
 

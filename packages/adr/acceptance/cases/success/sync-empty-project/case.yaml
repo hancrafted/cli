@@ -1,6 +1,9 @@
 title: 'installs the core ADRs with their rules, domains and links'
 run: hancrafted adr sync
 exit: 0
+input:
+  copies:
+    .oxlintrc.json: packages/adr/acceptance/support/lint-config.json
 output:
   projects:
     - synced

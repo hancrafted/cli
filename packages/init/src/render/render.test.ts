@@ -2,9 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { renderCommand } from './render.impure.ts';
 import type { RenderReport } from './report.types.ts';
 
@@ -66,7 +68,7 @@ describe('success cases', () => {
     // ACT
     const code = await render([out]);
     // ASSERT
-    expect(code).toBe(0);
+    expect(code).toBe('succeeded');
     expect(report().harnessVersion).toBe(VERSION);
     expect(existsSync(path.join(out, 'target', '.oxlintrc.json'))).toBe(true);
     expect(rendered('AGENTS.md')).toContain('harness:begin');
@@ -179,21 +181,21 @@ describe('failure cases', () => {
     // ACT
     const code = await render([out]);
     // ASSERT
-    expect(code).toBe(2);
+    expect(code).toBe('invalidCall');
     expect(errors.join('\n')).toContain('not empty');
     expect(readdirSync(out)).toEqual(['keep.txt']);
   });
 
   it('exits 2 with the message for a malformed declared baseBranch and writes no report', async () => {
     // ARRANGE
-    const usageErrorCode = 2;
+    const refused = 'invalidCall';
     const declared = 'bad..x';
     git('init', '--quiet');
     touch('harness.config.json', JSON.stringify({ baseBranch: declared }));
     // ACT
     const code = await render([out]);
     // ASSERT
-    expect(code).toBe(usageErrorCode);
+    expect(code).toBe(refused);
     expect(errors.join('\n')).toContain(`harness.config.json sets baseBranch to ${JSON.stringify(declared)}`);
     expect(existsSync(path.join(out, 'report.json'))).toBe(false);
   });
@@ -204,7 +206,7 @@ describe('failure cases', () => {
     // ACT
     const code = await render([]);
     // ASSERT
-    expect(code).toBe(2);
+    expect(code).toBe('invalidCall');
     expect(errors.join('\n')).toContain('usage: hancrafted init render <out-dir>');
   });
 });
@@ -229,7 +231,7 @@ describe('edge cases', () => {
     // ACT
     const code = await render(['.harness-render']);
     // ASSERT
-    expect(code).toBe(0);
+    expect(code).toBe('succeeded');
     expect(existsSync(path.join(project, '.harness-render', 'report.json'))).toBe(true);
   });
 });

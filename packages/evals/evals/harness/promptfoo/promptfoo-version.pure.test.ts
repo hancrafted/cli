@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { missingPromptfoo, PROMPTFOO_BUILT_AGAINST, versionOf, versionWarning } from './promptfoo-version.pure.ts';
 
 describe('success cases', () => {

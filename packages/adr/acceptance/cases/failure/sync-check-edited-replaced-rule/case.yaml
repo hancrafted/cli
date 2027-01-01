@@ -1,0 +1,6 @@
+title: says before the sync that it deletes an edited rule that the plugin for oxlint replaced
+run: hancrafted adr sync --check
+exit: 1
+input:
+  projects:
+    - synced

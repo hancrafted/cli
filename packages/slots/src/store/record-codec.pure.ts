@@ -6,6 +6,7 @@ import type {
   SlotPriority,
   SlotRequest,
 } from '@hancrafted/kernel';
+
 import type { Holding, LeaseRecord, RecordBase, TicketRecord } from './records.types.ts';
 
 type Fields = Record<string, unknown>;

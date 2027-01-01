@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { eachRefusal } from './each-refusal.impure.ts';
 
 describe('success cases', () => {

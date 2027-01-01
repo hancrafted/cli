@@ -9,6 +9,16 @@ export const LABEL = readFileSync(join(SUITE, 'support/generated.txt'), 'utf8');
 const APPROVED_FOLDER = 'cases/render/success/renders/output/rendered';
 const LEAST_SHARED_PART = 0.5;
 
+const LINT_CONFIG = '.oxlintrc.json';
+const NAME_THAT_OXLINT_DOES_NOT_LOAD = `${LINT_CONFIG}.txt`;
+
+export const storedPath = (path: string): string => path.replace(LINT_CONFIG, NAME_THAT_OXLINT_DOES_NOT_LOAD);
+
+const underOwnPaths = (stored: Tree): Tree =>
+  Object.fromEntries(
+    Object.entries(stored).map(([path, text]) => [path.replace(NAME_THAT_OXLINT_DOES_NOT_LOAD, LINT_CONFIG), text]),
+  );
+
 export const isOfTheEvals = (path: string): boolean => path.startsWith('evals/');
 
 export const inOneText = (files: Tree): string =>
@@ -23,7 +33,7 @@ function filesInOneText(joined: string): Tree {
 }
 
 const approved: Tree = {
-  ...treeOf(join(SUITE, APPROVED_FOLDER, 'target')),
+  ...underOwnPaths(treeOf(join(SUITE, APPROVED_FOLDER, 'target'))),
   ...filesInOneText(readFileSync(join(SUITE, APPROVED_FOLDER, 'evals.txt'), 'utf8')),
 };
 

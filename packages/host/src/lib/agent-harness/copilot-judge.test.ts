@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { copilotJudgeArgs, copilotModelFor } from './copilot-judge.pure.ts';
 
 describe('success cases', () => {

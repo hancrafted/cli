@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describeRun, type Machine, type Ran, runOn } from './install-smoke-process.ts';
 
 const GOOD_MESSAGE = 'feat: add the project\n\n### Added\n\n1. The project.\n\nSource: install smoke\n';

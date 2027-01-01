@@ -1,8 +1,10 @@
 import { readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { afterAll, describe, expect, it } from 'vitest';
+
 import { readRun } from '../promptfoo/results-reader.ts';
 import { cliRunner, hostPorts } from '../testing/host-ports.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';

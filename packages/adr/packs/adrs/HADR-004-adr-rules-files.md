@@ -6,14 +6,14 @@ domain: harness-adr
 rules: true
 files: ['.archgate/adrs/*.rules.ts', '.archgate/adrs/*.rules.test.ts']
 paths: ['.archgate/adrs/*.rules*.ts']
-description: 'What a companion rules file owes: a sibling test on the shared stand-in, a provenance tag in every message, the error tier, no imports, no settings, and the 250-line cap with one standing exception. Also which tool a check belongs to.'
+description: 'What a companion rules file owes: a sibling test on the shared stand-in, a provenance tag in every message, the error tier, no imports, no settings, and the 250-line cap. Also which tool a check belongs to.'
 ---
 
 # ADR Rules Files
 
 ## Context
 
-A rule without a test can pass on every input and still look green. A finding that does not name its ADR sends the reader to search for it. A warning tier lets a finding through every gate. archgate blocks imports in rules files other than a few `node:` modules, so each rules file is self-contained, and a rules file that outgrows the 250-line `max-lines` cap in `.oxlintrc.json` cannot move code into a shared module. The one file that cannot fit, HCODE-003's, is a standing decision with a stated undo, not debt.
+A rule without a test can pass on every input and still look green. A finding that does not name its ADR sends the reader to search for it. A warning tier lets a finding through every gate. archgate blocks imports in rules files other than a few `node:` modules, so each rules file is self-contained, and a rules file that outgrows the 250-line `max-lines` cap in `.oxlintrc.json` cannot move code into a shared module.
 
 Because two rules cannot share code, each rule that reads a setting would carry its own copy of the same config reader. Code that many checks share belongs in a tool that allows it, so the tool of a check is a decision of its own. A trial with oxlint 1.96.0 worked with shared code and with overrides for each folder.
 
@@ -46,8 +46,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 ### 6. Size
 
 1. A linted rules file MUST fit the 250-line `max-lines` cap; one that outgrows it splits its ADR in two, as HADR-006 split from HADR-003.
-2. Standing exception: the pack source of `HCODE-003-comments.rules.ts` has a 600-line override. Its lexer alone fills 250 lines, rules files cannot import (§4), and archgate's `ctx.ast` comments were wrong on 45 of 1208 files.
-3. When archgate allows imports in rules files, that file MUST split and the override MUST be deleted. Any other rules file MUST NOT carry one.
+2. A rules file MUST NOT carry an override of this cap. A check that does not fit belongs to a tool that shares code (§7).
 
 ### 7. The tool of a check
 
@@ -55,12 +54,13 @@ A test runs under the project's test runner, so it imports one shared stand-in.
    1. a tool that the project already runs for this kind of work: oxlint for code, `hancrafted markdown check` for documents, fallow for imports;
    2. an archgate rule, when the rule can stand alone or when no comment in the code may switch it off;
    3. own code, only for a good reason and with the explicit approval of the Maintainer. The ADR or the tool MUST link the approval.
-2. The rules for code are one plugin for oxlint, which ships with the packs.
+2. The rules for code are one plugin for oxlint, which ships with the packs. A config of oxlint in a subfolder that does not extend the config of the root switches them off for that folder. `extends` passes on the rules and the plugin, but neither `settings` nor `ignorePatterns`.
 3. These checks have the following tools:
 
    | ADR | Tool |
    | --- | --- |
    | HCODE-003 comments, HCODE-004 pointer-markers, HCODE-005 naming | plugin for oxlint |
+   | HCODE-003 comments in CSS, which oxlint does not read | archgate, for every `*.css` that git tracks, except test data |
    | HMOD-001 source-layout, HMOD-002 file-classifiers-and-names, HMOD-003 types-classifier, HMOD-004 pure-classifier | plugin for oxlint |
    | HTEST-001 test-determinism, HTEST-002 test-shape | plugin for oxlint |
    | HDOC-001 document-folders | `hancrafted markdown check` |
@@ -102,9 +102,8 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 **Negative:**
 
 1. **Duplicated helpers:** frontmatter and glob helpers repeat across rules files.
-2. **One long rules file:** `HCODE-003-comments.rules.ts` may grow to 600 lines before oxlint stops it.
-3. **A young plugin layer:** oxlint calls its JavaScript plugins an alpha feature.
-4. **A second tool:** a project needs oxlint for the rules for code.
+2. **A young plugin layer:** oxlint calls its JavaScript plugins an alpha feature.
+3. **A second tool:** a project needs oxlint for the rules for code.
 
 **Risks:**
 
@@ -112,12 +111,12 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint and the archgate rules without settings (§4.2, §7). The Story `lint-plugin` builds them, and it moves the rule of HCODE-006 escalated-tech-debt to a domain of the repository that maintains the packs. The Story `document-folders` moves HDOC-001 document-folders into `hancrafted markdown check`. Until then, every check in the table is an archgate rule, and some of these rules read `harness.config.json`. Two limits are not tried yet: the rule of HTEST-002 test-shape needs a second file, because it compares a test with its slow sibling, and HCODE-003 comments covers CSS, which oxlint does not read. When the Story cannot keep one of them, it MUST stop and ask.
+**Not built yet:** §4.2 for HDOC-001 document-folders, whose archgate rule reads `harness.config.json`. The Story `document-folders` moves it into `hancrafted markdown check`.
 
 1. **Rules** (archgate, error): `adr-rules-test-sibling`, `adr-message-provenance`, `adr-error-tier`.
 2. **archgate security scan:** rejects an import in a rules file (§4).
-3. **oxlint** `max-lines` (error): every linted rules file at 250 lines, `HCODE-003-comments.rules.ts` at 600 (§6).
-4. **Review:** a new `max-lines` override for a rules file in `.oxlintrc.json` is refused (§6.3). So is a rule that reads a setting (§4.2), and own code without a linked approval (§7.1).
+3. **oxlint** `max-lines` (error): every linted rules file at 250 lines (§6).
+4. **Review:** a new `max-lines` override for a rules file in `.oxlintrc.json` is refused (§6.2). So is a rule that reads a setting (§4.2), and own code without a linked approval (§7.1).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -125,7 +124,6 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 
 - [HADR-003 ADR Body Shape](./HADR-003-adr-body-shape.md)
 - [HADR-006 ADR Rule Markers](./HADR-006-adr-rule-markers.md) — split from HADR-003 to fit the cap (§6.1).
-- [HCODE-003 Comments](./HCODE-003-comments.md) — the rules file under the standing exception (§6.2).
 - [HTEST-001 Test Determinism](./HTEST-001-test-determinism.md)
 - [HCODE-001 Lint and Format Toolchain](./HCODE-001-lint-and-format-toolchain.md) — the tools that a project already runs (§7).
 - [oxlint JavaScript plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins)

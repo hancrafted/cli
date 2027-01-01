@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { passReport, reportMarkdown } from './report.pure.ts';
 import type { GraderResult, RunRow } from './run-rows.types.ts';
 

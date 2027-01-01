@@ -1,5 +1,7 @@
 import { dirname, isAbsolute, join, sep } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { agentPath, EXCLUDED_FILES, EXCLUDED_FOLDERS, folderPath, folderState } from './skill-folder.pure.ts';
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 import type { InstalledSkill, LockedSkill, LockedSkills } from './skill-install.types.ts';

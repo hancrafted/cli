@@ -1,4 +1,6 @@
-import type { Command, ExitCode, Io, Lease } from '@hancrafted/kernel';
+import type { Command, Io, Lease, Outcome } from '@hancrafted/kernel';
+
+import { InvalidCall } from '../evals/harness/invalid-call.pure.ts';
 import { exportRun } from '../evals/harness/phoenix/export.ts';
 import { HELP, parseInvocation, type Invocation } from '../evals/harness/promptfoo/command-args.pure.ts';
 import { answerJudgeCall } from '../evals/harness/promptfoo/judge-call.ts';
@@ -13,24 +15,24 @@ export type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-async function answerOnStdout(io: Io, answer: (text: string) => Promise<unknown>): Promise<ExitCode> {
+async function answerOnStdout(io: Io, answer: (text: string) => Promise<unknown>): Promise<Outcome> {
   try {
     io.out(JSON.stringify(await answer(await io.readStdin())));
   } catch (error) {
     io.out(JSON.stringify({ error: messageOf(error) }));
   }
-  return 0;
+  return 'succeeded';
 }
 
 interface Performance extends Surroundings {
   readonly ports: EvalPorts;
 }
 
-async function perform({ ports, settings, io, cwd }: Performance, invocation: Invocation): Promise<ExitCode> {
+async function perform({ ports, settings, io, cwd }: Performance, invocation: Invocation): Promise<Outcome> {
   switch (invocation.kind) {
     case 'help':
       io.out(HELP);
-      return 0;
+      return 'succeeded';
     case 'provider':
       return answerOnStdout(io, (text) => {
         const call = parseProviderCall(text);
@@ -49,7 +51,7 @@ async function perform({ ports, settings, io, cwd }: Performance, invocation: In
       });
     case 'export':
       await exportRun({ fs: ports.fs, io, cwd }, invocation.args);
-      return 0;
+      return 'succeeded';
     case 'run':
       return runEval({ ports, io, cwd, settings }, invocation.args);
   }
@@ -65,13 +67,13 @@ export function createEvalCommand(ports: EvalPorts, settings: EvalSettings): Com
         invocation = parseInvocation(argv);
       } catch (error) {
         io.err(`${messageOf(error)}\n`);
-        return 2;
+        return 'invalidCall';
       }
       try {
         return await perform({ ports, settings, io, cwd }, invocation);
       } catch (error) {
         io.err(`${messageOf(error)}\n`);
-        return 1;
+        return error instanceof InvalidCall ? 'invalidCall' : 'environmentFailed';
       }
     },
   };

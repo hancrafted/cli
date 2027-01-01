@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { inTemporaryFolder, invoke, platformShape, withoutVariables, writeStubTool } from './binary-smoke-tools.ts';
 
 const MARKDOWN_CONFIG = `body-structure:

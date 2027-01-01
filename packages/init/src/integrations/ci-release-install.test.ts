@@ -5,7 +5,9 @@ import { createServer } from 'node:http';
 import type { ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import { CONSUMERS, cwd, flow, generate, startEachTestInEmptyFolder } from './testing/generated-ci-binary.impure.ts';
 
 const RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';

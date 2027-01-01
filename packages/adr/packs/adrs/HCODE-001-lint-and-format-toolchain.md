@@ -84,7 +84,7 @@ Other ADRs say "lint" and "format" without a tool name. This ADR owns the names,
 
 ## Compliance and Enforcement
 
-**Not built yet:** the exact versions of the two fallow packages and sorted imports in every governed folder. The Story `lint-plugin` builds them. Until then, both packages can carry the same `~` range, and the config of oxfmt can sort imports in some folders only.
+**Not built yet:** sorted imports in the Acceptance suites of the repository that maintains the packs. Their files change only with a linked approval, so the Story `lint-plugin` waits for it. Until then, an override in `.oxfmtrc.json` leaves these suites out.
 
 1. **Generated config:** the CLI writes `.oxlintrc.json`, `.oxfmtrc.json` and the fallow config, and the `verify` script runs them.
 2. **HCODE-002:** inline suppression of these tools fails `archgate check`.

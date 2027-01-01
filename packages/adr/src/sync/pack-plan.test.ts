@@ -1,5 +1,6 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { planPacks } from './pack-plan.impure.ts';
 
 const ROOT = 'packages/adr/packs';

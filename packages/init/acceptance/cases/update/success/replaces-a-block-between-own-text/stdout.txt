@@ -1,3 +1,20 @@
+note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets, hancrafted/unit-suffix-in-full, hancrafted/test-determinism, hancrafted/suite-three-blocks, hancrafted/test-body-aaa: there is no config of oxlint. Install oxlint and create .oxlintrc.json with this text:
+{
+  "jsPlugins": [
+    "./.archgate/oxlint-plugin/index.ts"
+  ],
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error"
+  }
+}
 create file:.archgate/adrs/HADR-001-adr-content.md
 create file:.archgate/adrs/HADR-001-adr-content.rules.ts
 create file:.archgate/adrs/HADR-001-adr-content.rules.test.ts
@@ -24,24 +41,48 @@ create file:.archgate/adrs/HCODE-003-comments.md
 create file:.archgate/adrs/HCODE-003-comments.rules.ts
 create file:.archgate/adrs/HCODE-003-comments.rules.test.ts
 create file:.archgate/adrs/HCODE-004-pointer-markers.md
-create file:.archgate/adrs/HCODE-004-pointer-markers.rules.ts
-create file:.archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
 create file:.archgate/adrs/HCODE-005-naming.md
-create file:.archgate/adrs/HCODE-005-naming.rules.ts
-create file:.archgate/adrs/HCODE-005-naming.rules.test.ts
+create file:.archgate/adrs/HCODE-006-escalated-tech-debt.md
 create file:.archgate/adrs/HDEP-001-dependency-admission-bar.md
 create file:.archgate/adrs/HDEP-002-version-ranges.md
 create file:.archgate/adrs/HDEP-002-version-ranges.rules.ts
 create file:.archgate/adrs/HDEP-002-version-ranges.rules.test.ts
 create file:.archgate/adrs/HDEP-003-dependency-graph-base.md
 create file:.archgate/adrs/HTEST-001-test-determinism.md
-create file:.archgate/adrs/HTEST-001-test-determinism.rules.ts
-create file:.archgate/adrs/HTEST-001-test-determinism.rules.test.ts
 create file:.archgate/adrs/HTEST-002-test-shape.md
-create file:.archgate/adrs/HTEST-002-test-shape.rules.ts
-create file:.archgate/adrs/HTEST-002-test-shape.rules.test.ts
 create file:.archgate/adrs/HTEST-003-test-lanes.md
 create file:.archgate/rule-context.testing.ts
+create file:.archgate/oxlint-plugin/ambient-reads.pure.ts
+create file:.archgate/oxlint-plugin/banned-text.pure.ts
+create file:.archgate/oxlint-plugin/code-rule.impure.ts
+create file:.archgate/oxlint-plugin/code-steps.pure.ts
+create file:.archgate/oxlint-plugin/comment-markers.pure.ts
+create file:.archgate/oxlint-plugin/comment-scan.pure.ts
+create file:.archgate/oxlint-plugin/comment-scan.types.ts
+create file:.archgate/oxlint-plugin/comments.pure.ts
+create file:.archgate/oxlint-plugin/file-names.pure.ts
+create file:.archgate/oxlint-plugin/governed-files.pure.ts
+create file:.archgate/oxlint-plugin/index.ts
+create file:.archgate/oxlint-plugin/jsx-steps.pure.ts
+create file:.archgate/oxlint-plugin/literal-texts.pure.ts
+create file:.archgate/oxlint-plugin/markdown-anchors.pure.ts
+create file:.archgate/oxlint-plugin/marked-bodies.pure.ts
+create file:.archgate/oxlint-plugin/marker-registry.impure.ts
+create file:.archgate/oxlint-plugin/no-comments.impure.ts
+create file:.archgate/oxlint-plugin/package-folders.pure.ts
+create file:.archgate/oxlint-plugin/package.json
+create file:.archgate/oxlint-plugin/path-patterns.pure.ts
+create file:.archgate/oxlint-plugin/plugin.types.ts
+create file:.archgate/oxlint-plugin/pointer-targets.impure.ts
+create file:.archgate/oxlint-plugin/repository.impure.ts
+create file:.archgate/oxlint-plugin/settings.pure.ts
+create file:.archgate/oxlint-plugin/source-layout.pure.ts
+create file:.archgate/oxlint-plugin/syntax.pure.ts
+create file:.archgate/oxlint-plugin/test-determinism.pure.ts
+create file:.archgate/oxlint-plugin/test-file.pure.ts
+create file:.archgate/oxlint-plugin/three-blocks.impure.ts
+create file:.archgate/oxlint-plugin/types-placement.pure.ts
+create file:.archgate/oxlint-plugin/unit-suffix.pure.ts
 create file:.archgate/rules.d.ts
 create link:.claude/rules/hadr-001-adr-content.md
 create link:.claude/rules/hadr-002-adr-layout-and-frontmatter.md
@@ -54,6 +95,7 @@ create link:.claude/rules/hcode-002-no-suppression-directives.md
 create link:.claude/rules/hcode-003-comments.md
 create link:.claude/rules/hcode-004-pointer-markers.md
 create link:.claude/rules/hcode-005-naming.md
+create link:.claude/rules/hcode-006-escalated-tech-debt.md
 create link:.claude/rules/hdep-001-dependency-admission-bar.md
 create link:.claude/rules/hdep-002-version-ranges.md
 create link:.claude/rules/hdep-003-dependency-graph-base.md
@@ -72,5 +114,5 @@ create json:.archgate/config.json#/baseBranch
 create json:package.json#/devDependencies/archgate
 effect npm install --save-dev archgate@~0.62.0
 record .hancrafted/manifest.json
-update: 73 change(s), 1 effect(s), 0 conflict(s)
+update: 98 change(s), 1 effect(s), 0 conflict(s)
   install npm i -D archgate@~0.62.0

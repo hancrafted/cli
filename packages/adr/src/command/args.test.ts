@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
 
 describe('success cases', () => {

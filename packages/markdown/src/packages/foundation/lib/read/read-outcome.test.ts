@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { fileReadFor } from './read-outcome.pure';
 
 const LOCATION = 'docs/read.md';

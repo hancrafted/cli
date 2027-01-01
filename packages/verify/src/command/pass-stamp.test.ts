@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createVerifyCommand } from '../index.ts';
 import { NOBODY, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
@@ -108,7 +109,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(['push']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(stamp()).toEqual({
         commit: FIRST,
         inputs: 'c1 harness.config.json\np1 package.json\nl1 package-lock.json',
@@ -124,7 +125,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(steps()).toBe(before);
       expect(out.join('')).toContain(
         `✔ verify:push: skipped, ${FIRST.slice(0, 12)} already passed with this config and lockfile`,
@@ -197,9 +198,9 @@ describe('failure cases', () => {
       const code = await run(['push']);
       const hook = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(stamp()).toBeUndefined();
-      expect(hook).toBe(1);
+      expect(hook).toBe('environmentFailed');
       expect(out.join('')).toContain(RERUN);
     });
 
@@ -209,7 +210,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['push']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(stamp()).toBeUndefined();
       expect(out.join('')).toContain('○ no pass stamp written: the working tree has uncommitted changes');
     });
@@ -235,7 +236,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['push']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(stamp()).toBeUndefined();
     });
   });
@@ -252,7 +253,7 @@ describe('edge cases', () => {
       // ACT
       const code = await run(['push', '--from-hook'], `refs/heads/topic ${FIRST} refs/heads/topic ${NOBODY}\n`);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(steps()).toBe(before);
     });
 
@@ -283,7 +284,7 @@ describe('edge cases', () => {
       // ACT
       const code = await run(['push', '--from-hook'], `(delete) ${NOBODY} refs/heads/gone ${SECOND}\n`);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(steps()).toBe(0);
       expect(out.join('')).toContain('nothing to verify, the push only deletes refs');
     });
@@ -295,7 +296,7 @@ describe('edge cases', () => {
       const code = await run(['push', '--from-hook'], '');
       // ASSERT
       expect(reads).toEqual(['']);
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(steps()).toBe(0);
       expect(out.join('')).toContain('nothing to verify, git sends no ref');
     });

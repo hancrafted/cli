@@ -1,5 +1,5 @@
-import type { Manifest, Recorded } from './manifest.types.ts';
 import { partKey, relPath } from './locator.pure.ts';
+import type { Manifest, Recorded } from './manifest.types.ts';
 import type { BlockComment, Locator, Part, PartKey, RelPath } from './part.types.ts';
 
 const unescaped = (text: string): string => text.replaceAll('%3D', '=').replaceAll('%23', '#').replaceAll('%25', '%');

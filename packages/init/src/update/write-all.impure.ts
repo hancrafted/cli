@@ -1,13 +1,14 @@
 import type { InterruptSignal } from '@hancrafted/kernel';
+
 import { checkpoint } from '../apply/rollback.impure.ts';
 import type { ApplyContext } from '../apply/session.types.ts';
 import { Stopped } from '../apply/stopped.pure.ts';
 import { undo } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
-import type { Action } from '../plan/plan.types.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
+import type { Action } from '../plan/plan.types.ts';
 import { planEdits } from './edits.pure.ts';
 import { runEffects } from './effects.impure.ts';
 import type { Effect, Ran } from './effects.types.ts';

@@ -12,9 +12,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
+
 import { excerpt, GIT_IDENTITY, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
-import { warmMirror } from './adopter-eval-mirror.ts';
 import { checkCopiedSkillIsGoverned } from './adopter-eval-governance.ts';
+import { warmMirror } from './adopter-eval-mirror.ts';
 import { invoke, note, type Result, stopRunning } from './adopter-eval-process.ts';
 import { resultsFolder, rowProblems, rowsOf, spanProblems } from './adopter-eval-results.ts';
 import { SKILL, SUITE_FILES } from './adopter-eval-suite.ts';
@@ -151,7 +152,7 @@ async function checkPromptfooMissing(binary: string, project: string, path: stri
   renameSync(join(project, 'node_modules'), hidden);
   try {
     const ran = await evalSkill(binary, project, path)(SKILL);
-    if (ran.code !== 1 || !ran.stderr.includes('promptfoo is not installed') || !ran.stderr.includes('promptfoo@'))
+    if (ran.code !== 3 || !ran.stderr.includes('promptfoo is not installed') || !ran.stderr.includes('promptfoo@'))
       problems.push(note('evals without promptfoo', ran));
   } finally {
     renameSync(hidden, join(project, 'node_modules'));

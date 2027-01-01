@@ -1,31 +1,5 @@
 {
   "baseBranch": "main",
-  "sourceGlobs": [
-    "packages/kernel/src/**/*.ts",
-    "packages/host/src/**/*.ts",
-    "packages/slots/src/**/*.ts",
-    "packages/verify/src/**/*.ts",
-    "packages/markdown/src/**/*.ts",
-    "packages/adr/src/**/*.ts",
-    "packages/init/src/**/*.ts",
-    "packages/cli/src/**/*.ts",
-    "packages/evals/src/**/*.ts",
-    "packages/evals/evals/**/*.ts",
-    "packages/*/acceptance/*.ts",
-    "packages/*/acceptance/support/**/*.ts",
-    "tooling/*/*.ts",
-    "tooling/*/acceptance/*.ts",
-    "tooling/*/acceptance/support/**/*.ts",
-    "skills/*/scripts/**/*.ts",
-    "evals/**/*.ts",
-    "packages/adr/packs/adrs/*.ts",
-    "packages/adr/packs/*.testing.ts",
-    ".archgate/adrs/*.ts",
-    "scripts/**/*.ts",
-    "*.config.ts",
-    "vitest.setup.ts",
-    "vitest.live.setup.ts"
-  ],
   "packageGlob": [
     "packages/adr/src",
     "packages/cli/src",
@@ -37,7 +11,6 @@
     "packages/verify/src",
     "packages/markdown/src/packages/*"
   ],
-  "jsdocGlobs": [],
   "adrExemptions": {},
   "adrExemptionUnits": {},
   "slots": "on",
@@ -159,6 +132,7 @@
         "packages/adr/src/sync/pack-plan.impure.ts",
         "packages/adr/src/sync/observe.impure.ts",
         "packages/adr/src/sync/plan.pure.ts",
+        "packages/adr/src/sync/lint-rules.pure.ts",
         "packages/adr/src/sync/retire.pure.ts"
       ],
       "allow": ["kernel", "adr"],

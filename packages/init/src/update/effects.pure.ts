@@ -1,8 +1,8 @@
 import { lockedSpecs } from '../apply/locked-specs.pure.ts';
 import type { LockedState } from '../apply/locked-specs.types.ts';
 import { installSpec, isDevDependency } from './devdeps.pure.ts';
-import type { Entry } from './reconcile.types.ts';
 import type { Effect } from './effects.types.ts';
+import type { Entry } from './reconcile.types.ts';
 import { folderPath } from './skill-folder.pure.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 

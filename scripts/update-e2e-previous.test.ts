@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { GIT_IDENTITY } from './adopter-eval-environment.ts';
 import { invoke } from './adopter-eval-process.ts';
 import {

@@ -1,5 +1,7 @@
 import { basename, dirname, join } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import { isolationEnvironment } from './isolation-environment.pure.ts';
 import type {
   IsolatedPlace,

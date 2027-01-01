@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
+
 import { configDefaults, defineConfig } from 'vitest/config';
+
 import { shardFrom } from './scripts/ci-shard.ts';
 import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 

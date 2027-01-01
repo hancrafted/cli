@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { cpus, homedir } from 'node:os';
+
 import type { InterruptSignal, Machine } from '@hancrafted/kernel';
+
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { configDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';

@@ -1,7 +1,9 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { detect } from '../detect/detect.impure.ts';
+
 import type { Session } from '../command/session.types.ts';
+import { detect } from '../detect/detect.impure.ts';
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
@@ -9,8 +11,8 @@ import type { Answers, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { registry } from '../plan/registry.pure.ts';
 import { missingKeys } from './choices.pure.ts';
 import type { Declared, Inference, Settled } from './choices.types.ts';
-import { rulesIn } from './oxlint-rules.pure.ts';
 import { observeParts } from './observe.impure.ts';
+import { rulesIn } from './oxlint-rules.pure.ts';
 import type { Part } from './part.types.ts';
 import { partsOf } from './parts.pure.ts';
 

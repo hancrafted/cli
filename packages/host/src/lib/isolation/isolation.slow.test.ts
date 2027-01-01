@@ -5,8 +5,10 @@ import { createServer as createHttpServer } from 'node:http';
 import { connect, createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath, ProcessResult } from '@hancrafted/kernel';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
 import { openIsolation } from './isolation.impure.ts';

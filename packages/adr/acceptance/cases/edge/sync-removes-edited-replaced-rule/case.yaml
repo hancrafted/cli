@@ -1,0 +1,9 @@
+title: 'removes a rule that the plugin for oxlint replaced, and says that the project had edited it'
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+output:
+  removes:
+    - .archgate/adrs/HCODE-005-naming.rules.ts

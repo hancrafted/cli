@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import type { FrontmatterRule } from '../../section.ts';
 import { violationsForFile } from './file-verdict.pure';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { childPath, inTreeOrder } from './tree-path.pure';
 
 describe('success cases', () => {

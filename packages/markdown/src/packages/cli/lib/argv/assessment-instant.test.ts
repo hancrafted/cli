@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isAssessmentInstant } from './assessment-instant.pure';
 
 describe('success cases', () => {

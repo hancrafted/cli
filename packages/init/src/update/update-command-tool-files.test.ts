@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { sourceTreeRoot } from '@hancrafted/host';
-import { partKey, relPath } from './locator.pure.ts';
-import type { Locator } from './part.types.ts';
 import type { InterruptSignal } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
+import { partKey, relPath } from './locator.pure.ts';
+import type { Locator } from './part.types.ts';
 import {
   counter,
   current,
@@ -40,17 +42,17 @@ const write = (path, text, mode) => {
 };
 const run = (request) => request.command === 'git' ? real.proc.run(request) : Promise.resolve({ code: 0, stdout: '', stderr: '', milliseconds: 0 });
 const ports = { ...real, fs: { ...real.fs, write }, proc: { ...real.proc, run } };
-const io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text), readStdin: async () => '' };
-process.exitCode = await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, process.cwd());
+const io = { out: () => undefined, err: (text) => process.stderr.write(text), readStdin: async () => '' };
+process.stdout.write(await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, process.cwd()));
 `;
 
-function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: number | null; err: string } {
+function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: string; err: string } {
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', SELF_SIGNALLING_UPDATE, signal], {
     cwd,
     encoding: 'utf8',
     env: cleanEnvironment(),
   });
-  return { code: result.status, err: result.stderr };
+  return { code: result.stdout, err: result.stderr };
 }
 
 const VERIFY_SCRIPT = relPath('package.json');
@@ -69,7 +71,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toMatch(inSync);
       expect(outcome.writes).toEqual([]);
       expect(outcome.foreign).toEqual([]);
@@ -81,7 +83,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, args);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes).toEqual([]);
     });
 
@@ -91,7 +93,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes).toEqual([]);
     });
   });
@@ -126,7 +128,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       for (const line of lines) expect(outcome.out).toContain(line);
       expect(read(cwd, SEED_FILE)).toBe(seedBefore);
     });
@@ -140,10 +142,10 @@ describe('success cases', () => {
       commitAll(cwd);
       const second = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(first.code).toBe(0);
+      expect(first.code).toBe('succeeded');
       expect(snapshot(cwd)).toEqual(snapshot(fresh));
       expect(readdirSync(cwd)).not.toContain('legacy');
-      expect(second.code).toBe(0);
+      expect(second.code).toBe('succeeded');
       expect(second.writes).toEqual([]);
     });
 
@@ -154,7 +156,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check'], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -167,7 +169,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check'], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(GRADER_REPLACE);
       expect(outcome.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
@@ -187,12 +189,12 @@ describe('success cases', () => {
       const later = await runUpdate(cwd);
       const forced = await runUpdate(cwd, [`--force=${OXLINT}`]);
       // ASSERT
-      expect(keeping.code).toBe(0);
-      expect(later.code).toBe(0);
+      expect(keeping.code).toBe('succeeded');
+      expect(later.code).toBe('succeeded');
       expect(later.out).toContain(keptLine);
       expect(later.writes).toEqual([]);
       expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
     });
   });
 
@@ -211,7 +213,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(kept);
       expect(outcome.out).toContain('update: already at 9.9.9');
       expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
@@ -223,7 +225,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force=.gitignore']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
     });
 
@@ -235,7 +237,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(created);
       expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
     });
@@ -257,7 +259,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(kept);
       expect(read(cwd, '.claude/settings.json')).not.toContain(JSON.stringify(removed));
     });
@@ -272,8 +274,8 @@ describe('success cases', () => {
       const refused = await runUpdate(cwd);
       const forced = await runUpdate(cwd, [`--force=${link}`]);
       // ASSERT
-      expect(refused.code).toBe(1);
-      expect(forced.code).toBe(0);
+      expect(refused.code).toBe('answeredNo');
+      expect(forced.code).toBe('succeeded');
       expect(snapshot(cwd)[link]).toBe(target);
     });
   });
@@ -291,11 +293,11 @@ describe('failure cases', () => {
       const first = await runUpdate(cwd, [], { version: NEXT });
       const second = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(first.code).toBe(1);
+      expect(first.code).toBe('answeredNo');
       expect(first.out).toContain(conflict);
       expect(first.out).toContain('+++');
       expect(snapshot(cwd)).toEqual(before);
-      expect(second.code).toBe(1);
+      expect(second.code).toBe('answeredNo');
       expect(second.out).toBe(first.out);
       expect(first.writes).toEqual([]);
     });
@@ -310,7 +312,7 @@ describe('failure cases', () => {
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
       expect(outcome.out).toContain(GRADER_REPLACE);
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(snapshot(cwd)).toEqual(before);
       expect(read(cwd, GRADER_FILE)).toContain(OLDER_GRADER_LINE.slice(1));
     });
@@ -324,7 +326,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [`--force=${OXLINT}`]);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(unnamed);
       expect(outcome.writes).toEqual([]);
     });
@@ -336,7 +338,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
     });
   });
@@ -351,9 +353,9 @@ describe('failure cases', () => {
       const refused = await runUpdate(cwd);
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(refused.code).toBe(1);
+      expect(refused.code).toBe('answeredNo');
       expect(refused.out).toContain(conflict);
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
     });
   });
@@ -369,9 +371,9 @@ describe('failure cases', () => {
       const refused = await runUpdate(cwd);
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(refused.code).toBe(1);
+      expect(refused.code).toBe('answeredNo');
       expect(refused.out).toContain(conflict);
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(snapshot(cwd)['legacy/old.txt']).toBeUndefined();
     });
   });
@@ -386,7 +388,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.err).toMatch(message);
       expect(snapshot(cwd)).toEqual(before);
       expect(outcome.writes).toEqual([]);
@@ -406,17 +408,17 @@ describe('failure cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(stopped.code).toBe(130);
+      expect(stopped.code).toBe('interrupted');
       expect(restored).toEqual(before);
       expect(status()).toBe('');
-      expect(rerun.code).toBe(0);
+      expect(rerun.code).toBe('succeeded');
       expect(again.writes).toEqual([]);
     });
 
     it.each([
-      ['SIGINT', 130],
-      ['SIGTERM', 143],
-    ] as const)('is put back by a real %s that lands during the writes, with exit %i', (signal, exit) => {
+      ['SIGINT', 'interrupted'],
+      ['SIGTERM', 'terminated'],
+    ] as const)('is put back by a real %s that lands during the writes, and ends as %s', (signal, ending) => {
       // ARRANGE
       useCopyOf('olderBoth');
       const before = snapshot(cwd);
@@ -425,7 +427,7 @@ describe('failure cases', () => {
       const outcome = updateSignalledAtFirstWrite(cwd, signal);
       // ASSERT
       expect(outcome.err).toContain(message);
-      expect(outcome.code).toBe(exit);
+      expect(outcome.code).toBe(ending);
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
     });
@@ -437,7 +439,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes.length).toBeGreaterThan(1);
       expect(outcome.writes.at(-1)).toBe(manifest);
       expect(outcome.writes.filter((path) => path === manifest)).toHaveLength(1);
@@ -456,7 +458,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuseManifest });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
     });
@@ -476,7 +478,7 @@ describe('failure cases', () => {
         failWrite: refuseManifest,
       });
       // ASSERT
-      expect(outcome.code).toBe(130);
+      expect(outcome.code).toBe('interrupted');
       expect(outcome.err).toMatch(/stopped by SIGINT; disk refused .*manifest\.json\./);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -501,7 +503,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT }).finally(() => chmodSync(folder, 0o755));
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain('The project is back as it was before update.');
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
@@ -514,7 +516,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuseManifestOnce() });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.writes).not.toContain(manifest);
       expect(status()).toBe('');
     });
@@ -532,7 +534,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuse });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
     });
@@ -544,7 +546,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { failWrite: refuseManifestOnce(), failRemove: stuck });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain('Putting the project back failed too');
       expect(outcome.err).toContain(GRADER_FILE);
     });
@@ -559,7 +561,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [`--keep=${path}`]);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toContain(path);
     });
   });

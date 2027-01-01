@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { nodeMachine } from './node-machine.impure.ts';
 import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 

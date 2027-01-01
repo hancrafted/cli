@@ -1,8 +1,8 @@
+import type { Decision } from './decide.types.ts';
 import { isDevDependency } from './devdeps.pure.ts';
+import type { Edits } from './edits.types.ts';
 import { inject } from './inject.pure.ts';
 import { pathOf } from './locator.pure.ts';
-import type { Decision } from './decide.types.ts';
-import type { Edits } from './edits.types.ts';
 import type { Entry } from './reconcile.types.ts';
 
 const WRITES: ReadonlySet<string> = new Set(['create', 'replace', 'delete']);

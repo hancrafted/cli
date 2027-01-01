@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { planSync } from './plan.pure.ts';
 import type { Change, Desired, Observed } from './sync.types.ts';
 
@@ -12,7 +13,7 @@ const desired: Desired = {
   domains: { 'harness-adr': 'HADR' },
   links: [{ path: LINK, target: '../../.archgate/adrs/HADR-001-content.md' }],
   unscopedLinks: ['.claude/rules/hadr-002-plain.md'],
-  retire: { stems: ['HADR-001-old', 'GEN-001-adr'] },
+  retire: { stems: ['HADR-001-old', 'GEN-001-adr'], rules: [] },
   droppedDomains: ['harness-module'],
 };
 

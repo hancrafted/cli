@@ -1,9 +1,11 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
@@ -30,7 +32,7 @@ function plant(gitDirectory: string, hook: string, text: string): void {
   writeFileSync(file, text);
 }
 
-async function verify(argv: string[], cwd: AbsolutePath = main): Promise<{ code: number; out: string; err: string }> {
+async function verify(argv: string[], cwd: AbsolutePath = main): Promise<{ code: Outcome; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
@@ -133,7 +135,7 @@ describe('failure cases', () => {
       // ACT
       const run = await verify(['commit', '--dry-run']);
       // ASSERT
-      expect(run.code).toBe(1);
+      expect(run.code).toBe('invalidCall');
       expect(run.err).toContain('warning: the pre-commit hook skipped c');
     });
   });

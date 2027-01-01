@@ -1,5 +1,7 @@
 import { isAbsolute, join } from 'node:path';
+
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
+
 import type { TreeState } from '../detect/tree.types.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { plannedPaths } from './planned-paths.pure.ts';

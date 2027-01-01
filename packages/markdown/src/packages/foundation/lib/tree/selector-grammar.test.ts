@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { fileNameOf, folderOf, isFileNameToken, isFolderToken } from './selector-grammar.pure.ts';
 
 describe('success cases', () => {

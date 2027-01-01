@@ -11,20 +11,20 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, Assets, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createAdrCommand } from '../index.ts';
+
 import { PACK_IDS } from '../contract.ts';
+import { createAdrCommand } from '../index.ts';
 import { readCatalog, releasedAssets } from './catalog.impure.ts';
-import { stemOf } from './adr-files.pure.ts';
 
 const sources = treeAssets(sourceTreeRoot());
 const assets = releasedAssets(sources);
-const SHIPPED_ADRS = 27;
-const CORE_ADRS = 17;
+const SHIPPED_ADRS = 28;
+const CORE_ADRS = 18;
 const UNRELEASED_PACK = 'hdoc';
-const REPO_ONLY_ADR = 'HCODE-006';
 const SHARED_STAND_IN_IMPORT = "from '../rule-context.testing'";
 const cleanups: (() => void)[] = [];
 
@@ -32,7 +32,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: ExitCode; err: string }> {
+async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: Outcome; err: string }> {
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const code = await createAdrCommand(nodePorts(assets)).run(argv, io, target);
@@ -97,15 +97,6 @@ describe('success cases', () => {
       expect(tests.length).toBeGreaterThan(0);
       expect(handBuilt).toEqual([]);
     });
-
-    it('neither ships HCODE-006 nor lists it in the history, so sync never writes or retires it', () => {
-      // ARRANGE
-      const catalog = readCatalog(assets);
-      // ACT
-      const stems = [...catalog.adrs.map((adr) => stemOf(adr.doc)), ...catalog.manifest.history];
-      // ASSERT
-      expect(stems.filter((stem) => stem.startsWith(`${REPO_ONLY_ADR}-`))).toEqual([]);
-    });
   });
 
   describe('adr sync on a real folder', () => {
@@ -118,7 +109,7 @@ describe('success cases', () => {
       const synced = await syncInto(['sync', ...packs], target);
       const checked = await syncInto(['sync', '--check', ...packs], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       for (const adr of catalog.adrs) {
         const link = join(target, '.claude', 'rules', adr.doc.toLowerCase());
         for (const file of adr.files) {
@@ -128,19 +119,6 @@ describe('success cases', () => {
           adr.scoped ? `../../.archgate/adrs/${adr.doc}` : undefined,
         );
       }
-    });
-
-    it('writes no HCODE-006 file and no link for it into a fresh folder, whatever the packs', async () => {
-      // ARRANGE
-      const target = scratchTarget();
-      // ACT
-      await syncInto(['sync', '--pack', 'hmod'], target);
-      const written = [
-        ...readdirSync(join(target, '.archgate', 'adrs')),
-        ...readdirSync(join(target, '.claude', 'rules')),
-      ];
-      // ASSERT
-      expect(written.filter((name) => name.toLowerCase().startsWith(REPO_ONLY_ADR.toLowerCase()))).toEqual([]);
     });
   });
 });
@@ -156,7 +134,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect(actual.code).toBe(1);
+      expect(actual.code).toBe('answeredNo');
       expect(actual.err).toContain('.archgate/adrs/HCODE-003-comments.md differs from the pack');
     });
   });
@@ -178,7 +156,7 @@ describe('failure cases', () => {
       const synced = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([1, 1]);
+      expect([synced.code, checked.code]).toEqual(['answeredNo', 'answeredNo']);
       for (const err of [synced.err, checked.err]) {
         expect(err).toContain('.claude/rules/hadr-001-adr-content.md');
         expect(err).toContain('.claude/rules/hadr-002-adr-layout-and-frontmatter.md');
@@ -206,7 +184,7 @@ describe('edge cases', () => {
       const missing = await syncInto(['sync', '--check'], target);
       await syncInto(['sync'], target);
       // ASSERT
-      expect([checked.code, missing.code]).toEqual([0, 1]);
+      expect([checked.code, missing.code]).toEqual(['succeeded', 'answeredNo']);
       expect(kept).toBe(`${seeded}declare type Newer = 1;\n`);
       expect(readFileSync(types, 'utf8')).toBe(seeded);
     });
@@ -222,10 +200,25 @@ describe('edge cases', () => {
       const dropped = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([dropped.code, checked.code]).toEqual([0, 0]);
+      expect([dropped.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);
       expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
       expect(readFileSync(join(target, '.archgate', 'config.json'), 'utf8')).not.toContain('harness-module');
+    });
+
+    it('deletes the rule and the test of each ADR that the plugin for oxlint checks now', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync'], target);
+      const adrs = join(target, '.archgate', 'adrs');
+      const former = ['HCODE-005-naming.rules.ts', 'HCODE-005-naming.rules.test.ts'];
+      for (const file of former) writeFileSync(join(adrs, file), 'former\n');
+      // ACT
+      const checked = await syncInto(['sync', '--check'], target);
+      const synced = await syncInto(['sync'], target);
+      // ASSERT
+      expect([checked.code, synced.code]).toEqual(['answeredNo', 'succeeded']);
+      expect(readdirSync(adrs).filter((name) => name.startsWith('HCODE-005-'))).toEqual(['HCODE-005-naming.md']);
     });
 
     it('leaves the optional pack out unless it is chosen', async () => {
@@ -252,31 +245,10 @@ describe('edge cases', () => {
       const synced = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect(readdirSync(adrs).filter((name) => name.startsWith('HCODE-007-'))).toEqual(own.toSorted());
       expect(readlinkSync(join(target, '.claude', 'rules', 'hcode-007-ours.md'))).toBe(
         '../../.archgate/adrs/HCODE-007-ours.md',
-      );
-    });
-
-    it('keeps the repo-only HCODE-006 with its rules, its test and its link, and --check still passes', async () => {
-      // ARRANGE
-      const target = scratchTarget();
-      const adrs = join(target, '.archgate', 'adrs');
-      const stem = `${REPO_ONLY_ADR}-escalated-tech-debt`;
-      const owned = [`${stem}.md`, `${stem}.rules.ts`, `${stem}.rules.test.ts`];
-      mkdirSync(adrs, { recursive: true });
-      mkdirSync(join(target, '.claude', 'rules'), { recursive: true });
-      for (const file of owned) writeFileSync(join(adrs, file), 'own\n');
-      symlinkSync(`../../.archgate/adrs/${stem}.md`, join(target, '.claude', 'rules', `${stem.toLowerCase()}.md`));
-      // ACT
-      const synced = await syncInto(['sync'], target);
-      const checked = await syncInto(['sync', '--check'], target);
-      // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
-      expect(readdirSync(adrs).filter((name) => name.startsWith(`${REPO_ONLY_ADR}-`))).toEqual(owned.toSorted());
-      expect(readlinkSync(join(target, '.claude', 'rules', `${stem.toLowerCase()}.md`))).toBe(
-        `../../.archgate/adrs/${stem}.md`,
       );
     });
   });

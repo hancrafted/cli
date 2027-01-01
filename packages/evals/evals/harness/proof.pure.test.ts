@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseRound, proofRounds, proofShapeFailures, type ProofFile } from './proof.pure.ts';
 
 const proof: ProofFile = { CAL01: { good: 'CAL01.good.md', bad: 'CAL01.bad.md' } };

@@ -1,4 +1,6 @@
 import { posix, win32 } from 'node:path';
+
+import { InvalidCall } from '../lib/invalid-call.pure.ts';
 import { isRecord } from '../lib/json.pure.ts';
 import { PLAN_NAMES } from './plan-names.pure.ts';
 import type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan.types.ts';
@@ -13,7 +15,7 @@ const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 function fail(where: string, message: string): never {
-  throw new Error(`harness.config.json: ${where} ${message}`);
+  throw new InvalidCall(`harness.config.json: ${where} ${message}`);
 }
 
 function listOf<T extends string>(value: unknown, allowed: readonly T[] | null, where: string): T[] {
@@ -115,10 +117,10 @@ function mutationSettings(config: Record<string, unknown>): MutationSettings {
 }
 
 export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): VerifyConfig {
-  if (!isRecord(raw)) throw new Error('harness.config.json: must be a JSON object');
+  if (!isRecord(raw)) throw new InvalidCall('harness.config.json: must be a JSON object');
   const config = raw;
   const extra = config.extraVerifySteps ?? [];
-  if (!Array.isArray(extra)) throw new Error('harness.config.json: extraVerifySteps must be a list');
+  if (!Array.isArray(extra)) throw new InvalidCall('harness.config.json: extraVerifySteps must be a list');
   return {
     baseBranch: optionalString(config.baseBranch, 'baseBranch') ?? detectedBaseBranch,
     buildScript: optionalString(config.buildScript, 'buildScript') ?? null,

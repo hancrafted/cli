@@ -75,18 +75,19 @@ describe('success cases', () => {
     expect(violations).toEqual([]);
   });
 
-  it('reads the workspace members from pnpm-workspace.yaml', async () => {
+  it('reads the workspace members from pnpm-workspace.yaml, less a negated folder', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       'package.json': JSON.stringify({ name: 'root', private: true }),
       'pnpm-workspace.yaml': JSON.stringify({ packages: ['libs/*', '!libs/old'] }),
-      'libs/a/package.json': member('a', { left: '^1.0.0' }),
-      'libs/old/package.json': member('old', { left: '^1.0.0' }),
+      'libs/a/package.json': member('a', { b: '*', old: '*' }),
+      'libs/b/package.json': member('b'),
+      'libs/old/package.json': member('old'),
     });
     // ACT
     await ranges.check(ctx);
     // ASSERT
-    expect(violations.map((reported) => reported.file)).toEqual(['libs/a/package.json']);
+    expect(violations.map((reported) => reported.message.split(' uses ')[0])).toEqual(['dependencies.old']);
   });
 
   it.each([
@@ -241,74 +242,52 @@ describe('edge cases', () => {
     expect(violations).toEqual([]);
   });
 
-  it('skips files the config exempts for HDEP-002', async () => {
-    // ARRANGE
-    const config = JSON.stringify({ adrExemptions: { 'HDEP-002': ['package.json', '.npmrc'] } });
-    const { ctx, violations } = fakeRuleContext({
-      'harness.config.json': config,
-      'package.json': pkg({ a: '^1.0.0' }),
-    });
-    // ACT
-    await ranges.check(ctx);
-    await npmrc.check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
-  });
-
-  it('skips a file that adrExemptions names with a leading ./', async () => {
-    // ARRANGE
-    const config = JSON.stringify({ adrExemptions: { 'HDEP-002': ['./package.json', './.npmrc'] } });
-    const { ctx, violations } = fakeRuleContext({
-      'harness.config.json': config,
-      'package.json': pkg({ a: '^1.0.0' }),
-      '.npmrc': 'save-prefix=^\n',
-    });
-    // ACT
-    await ranges.check(ctx);
-    await npmrc.check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
-  });
-
-  it('reads the workspaces of the object form and skips a negated folder', async () => {
+  it('reads the workspaces of the object form and leaves out a negated folder', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       'package.json': root({ packages: ['libs/*', '!libs/old'] }),
-      'libs/a/package.json': member('a', { left: '^1.0.0' }),
-      'libs/old/package.json': member('old', { left: '^1.0.0' }),
+      'libs/a/package.json': member('a', { b: '*', old: '*' }),
+      'libs/b/package.json': member('b'),
+      'libs/old/package.json': member('old'),
     });
     // ACT
     await ranges.check(ctx);
     // ASSERT
-    expect(violations.map((reported) => reported.file)).toEqual(['libs/a/package.json']);
+    expect(violations.map((reported) => reported.message.split(' uses ')[0])).toEqual(['dependencies.old']);
   });
 
-  it('ignores a manifest that no workspace names and a workspace folder with no manifest', async () => {
+  it('checks a manifest that no workspace names, and no test data of an acceptance folder', async () => {
     // ARRANGE
+    const loose = member('tools', { left: '^1.0.0' });
     const { ctx, violations } = fakeRuleContext({
       'package.json': root(['packages/*', 'missing']),
-      'tools/package.json': member('tools', { left: '^1.0.0' }),
+      'skills/tools/package.json': loose,
+      'packages/a/acceptance/cases/b/input/package.json': loose,
     });
     // ACT
     await ranges.check(ctx);
     // ASSERT
-    expect(violations).toEqual([]);
+    expect(violations.map((reported) => reported.file)).toEqual(['skills/tools/package.json']);
   });
 
-  it('skips a workspace manifest the config exempts and reports invalid JSON in another', async () => {
+  it('reads no exemption from harness.config.json and reports invalid JSON', async () => {
     // ARRANGE
-    const config = JSON.stringify({ adrExemptions: { 'HDEP-002': ['packages/a/package.json'] } });
+    const exempt = ['package.json', '.npmrc', 'packages/a/package.json'];
     const { ctx, violations } = fakeRuleContext({
-      'harness.config.json': config,
+      'harness.config.json': JSON.stringify({ adrExemptions: { 'HDEP-002': exempt } }),
       'package.json': root(['packages/*']),
       'packages/a/package.json': member('a', { left: '^1.0.0' }),
       'packages/b/package.json': '{ nope',
     });
     // ACT
     await ranges.check(ctx);
+    await npmrc.check(ctx);
     // ASSERT
-    expect(violations.map((reported) => reported.file)).toEqual(['packages/b/package.json']);
-    expect(messagesOf(violations)).toMatch(/not valid JSON/);
+    expect(violations.map((reported) => reported.file)).toEqual([
+      'packages/a/package.json',
+      'packages/b/package.json',
+      '.npmrc',
+    ]);
   });
 
   it('reports invalid package.json JSON', async () => {

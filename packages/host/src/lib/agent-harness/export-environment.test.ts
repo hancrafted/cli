@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { exportEnvironment, receiverEndpoint } from './export-environment.pure.ts';
 
 describe('success cases', () => {

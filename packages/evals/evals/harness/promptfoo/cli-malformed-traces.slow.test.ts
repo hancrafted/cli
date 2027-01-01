@@ -11,8 +11,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 import { PROMPTFOO_BUILT_AGAINST } from './promptfoo-version.pure.ts';
 
@@ -98,7 +100,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(reportWritten, result.stdout + result.stderr).toBe(true);
-    expect(result.code).toBe(1);
+    expect(result.code).toBe(3);
     expect(result.stderr).toContain('traceId or spans');
   });
 });

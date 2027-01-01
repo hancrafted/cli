@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { Plan, Step } from '../plan/plan.types.ts';
 import { runPlan } from './run-plan.impure.ts';
 

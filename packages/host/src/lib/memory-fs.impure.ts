@@ -1,6 +1,8 @@
-import type { Entry, MemoryTime } from './memory-fs.types.ts';
 import { dirname, join } from 'node:path';
+
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs, FsRead } from '@hancrafted/kernel';
+
+import type { Entry, MemoryTime } from './memory-fs.types.ts';
 import type { MemorySeed } from './memory-ports.types.ts';
 
 const FOLLOW_LIMIT = 8;

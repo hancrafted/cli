@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
 import { parseCopilotStream } from './copilot-stream.pure.ts';

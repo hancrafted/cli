@@ -1,6 +1,6 @@
-import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import type { Unreadable } from '../../../foundation/read-corpus.ts';
 import type { ModuleAssess, ModuleAudit, ModuleCheck, ModuleClaim } from '../../../response-contract/index.ts';
+import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import type { ReportingCommand } from '../argv/argv.types.ts';
 
 export type QueryAnswer<TRequirements = unknown> = readonly ModuleClaim<TRequirements>[];

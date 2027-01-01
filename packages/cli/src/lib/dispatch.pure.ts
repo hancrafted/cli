@@ -1,5 +1,6 @@
-import type { Route } from './dispatch.types.ts';
 import type { Command } from '@hancrafted/kernel';
+
+import type { Route } from './dispatch.types.ts';
 
 type Listed = Pick<Command, 'name' | 'summary'>;
 
@@ -22,7 +23,8 @@ function columns(rows: readonly Row[]): string[] {
 
 export function route(argv: readonly string[]): Route {
   const [name, ...rest] = argv;
-  if (name === undefined || name === '--help' || name === '-h') return { kind: 'usage' };
+  if (name === undefined) return { kind: 'usage', asked: false };
+  if (name === '--help' || name === '-h') return { kind: 'usage', asked: true };
   if (VERSION_TOKENS.includes(name)) return { kind: 'version' };
   return { kind: 'run', name, argv: rest };
 }
@@ -43,4 +45,18 @@ export function usageText(commands: readonly Listed[]): string {
 
 export function unknownCommandText(name: string, commands: readonly Listed[]): string {
   return `hancrafted: unknown command '${name}'\n\n${usageText(commands)}`;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+export const lostOutputText = (error: unknown): string =>
+  `hancrafted: the output could not be written in full: ${messageOf(error)}\n` +
+  'The program that read it may have closed the pipe early. Run the command again with a reader that takes all of it, or send the output to a file.\n';
+
+const ISSUES = 'https://github.com/hancrafted/cli/issues';
+
+export function unexpectedErrorText(error: unknown): string {
+  const stack = error instanceof Error ? error.stack : undefined;
+  const advice = `Fix the cause and run the command again. If hancrafted is the cause, report it at ${ISSUES} with these lines.`;
+  return `hancrafted: unexpected error: ${messageOf(error)}\n${advice}\n${stack === undefined ? '' : `${stack}\n`}`;
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isFrontmatterConfig } from './section-narrowing.pure';
 
 const rule = { ruleId: 'research', intent: 'Research notes cite what they drew on', folders: ['docs/'] };

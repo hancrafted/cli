@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { under } from './absolute.pure.ts';
 import { parseRound, type ProofFile } from './proof.pure.ts';
 import { type ProofStore, type ProvableCase, proofStore, suiteProofFailures } from './proof.ts';

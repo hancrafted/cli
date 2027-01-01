@@ -1,5 +1,6 @@
 import type { AbsolutePath, Lease, LeaseId, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { underAgentSlot } from './agent-slot.impure.ts';
 
 const cwd = '/work/repo' as AbsolutePath;

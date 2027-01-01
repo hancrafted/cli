@@ -1,9 +1,10 @@
 import { cancel, confirm, isCancel, multiselect, select } from '@clack/prompts';
+
 import { DEFAULT_HOOKS, hookOptions } from '../integrations/husky.pure.ts';
-import { deselect } from '../plan/preset.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
-import { registry } from '../plan/registry.pure.ts';
 import type { Answers, CleanCodeRuleId, HuskyHook } from '../plan/plan.types.ts';
+import { deselect } from '../plan/preset.pure.ts';
+import { registry } from '../plan/registry.pure.ts';
 
 interface PackChoice {
   id: string;

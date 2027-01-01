@@ -11,6 +11,7 @@
     "packages/verify/src",
     "packages/markdown/src",
     "packages/adr/src",
+    "packages/adr/packs/oxlint-plugin",
     "packages/init/src",
     "packages/cli/src",
     "packages/evals/evals",

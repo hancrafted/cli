@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { claudeSpec } from './claude.pure.ts';
 import { copilotSpec } from './copilot.pure.ts';
 

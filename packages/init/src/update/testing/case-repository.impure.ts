@@ -1,13 +1,15 @@
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { afterAll, beforeAll, beforeEach } from 'vitest';
-import { GRADER_ASSET, OLDER_BOTH, OLDER_PACK, OLDER_SEED } from './older-binaries.impure.ts';
+
 import { canonical } from '../canonical.pure.ts';
 import { relPath } from '../locator.pure.ts';
 import type { Locator } from '../part.types.ts';
-import { digestOf, rewriteManifest } from './recorded-parts.impure.ts';
+import { GRADER_ASSET, OLDER_BOTH, OLDER_PACK, OLDER_SEED } from './older-binaries.impure.ts';
 import { commitAll, git, read, write } from './project-files.impure.ts';
+import { digestOf, rewriteManifest } from './recorded-parts.impure.ts';
 import { assetsWithout } from './shipped-assets.impure.ts';
 import { drive } from './update-run.impure.ts';
 import type { Behaviour } from './update-run.types.ts';
@@ -17,7 +19,7 @@ export function makeTemplate(root: string, name: string, behaviour: Behaviour = 
   mkdirSync(cwd, { recursive: true });
   git(cwd, 'init', '--quiet', '-b', 'main');
   return drive({ command: 'init', cwd, argv: ['--yes'] }, behaviour).then(({ code, err }) => {
-    if (code !== 0) throw new Error(`init exited ${code}: ${err}`);
+    if (code !== 'succeeded') throw new Error(`init exited ${code}: ${err}`);
     commitAll(cwd, 'init');
     return cwd;
   });

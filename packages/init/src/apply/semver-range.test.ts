@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { satisfies } from './semver-range.pure.ts';
 
 describe('success cases', () => {

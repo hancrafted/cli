@@ -12,9 +12,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Lease, LeaseId, Ports, SlotPool } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { cpu, owner } from '../fixtures/records.pure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';

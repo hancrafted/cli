@@ -2,12 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { memoryPorts } from './memory-ports.impure.ts';
+import { treeAssets } from './node-assets.impure.ts';
 import { nodeClock } from './node-clock.impure.ts';
 import { nodeFs } from './node-fs.impure.ts';
-import { treeAssets } from './node-assets.impure.ts';
 import { nodeHash } from './node-hash.impure.ts';
 import { nodeMachine } from './node-machine.impure.ts';
 import { createNodeProc } from './node-proc.impure.ts';

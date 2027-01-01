@@ -1,4 +1,5 @@
 import { Lexer } from 'marked';
+
 import type { Frontmatter } from '../../../foundation/read-corpus.ts';
 import { copiedField, copiedText, faultOf } from './copied-text.pure.ts';
 import type { CopiedText, EntryOutcome, EntrySource, TextFault } from './entry.types.ts';

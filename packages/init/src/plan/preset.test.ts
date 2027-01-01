@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { registry } from './registry.pure.ts';
 import { deselect, fullPreset } from './preset.pure.ts';
+import { registry } from './registry.pure.ts';
 
 const everyId = registry.map((integration) => integration.id);
 

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+
 import { createAdrCommand } from '@hancrafted/adr';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/evals';
 import { hostAgentHarness } from '@hancrafted/host';
@@ -7,6 +8,7 @@ import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancr
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { createSlotCommand, slotPool, slotSettings } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
+
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { readHarnessConfig } from './harness-config.impure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';

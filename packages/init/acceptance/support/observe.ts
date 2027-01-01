@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { git, REPOSITORY } from '../../../../tooling/acceptance/hancrafted.ts';
 import { type Tree, treeOf } from '../../../../tooling/acceptance/layers.ts';
-import { inOneText, isGenerated, isOfTheEvals, LABEL, shownText } from './generated-texts.ts';
+import { inOneText, isGenerated, isOfTheEvals, LABEL, shownText, storedPath } from './generated-texts.ts';
 import { toolCalls } from './stand-ins.ts';
 
 const labelIn = (file: string): string =>
@@ -100,7 +100,9 @@ function renderedTexts(project: string, target: Tree): Tree {
   const inFull = shownInFull.has(project);
   return {
     ...(inFull ? { 'rendered/evals.txt': inOneText(Object.fromEntries(evals)) } : {}),
-    ...Object.fromEntries((inFull ? others : differing).map(([path, text]) => [`rendered/target/${path}`, text])),
+    ...Object.fromEntries(
+      (inFull ? others : differing).map(([path, text]) => [`rendered/target/${storedPath(path)}`, text]),
+    ),
   };
 }
 

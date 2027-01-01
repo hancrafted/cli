@@ -1,7 +1,8 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import type { AbsolutePath, Io, ProcessRequest, ProcessResult, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createInitCommand } from '../index.ts';
 
 const CWD = '/project' as AbsolutePath;
@@ -14,14 +15,14 @@ const ASSETS: Readonly<Record<string, string>> = Object.fromEntries(
     .map((id) => [id, tree.text(id)]),
 );
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
   err: string;
   ports: ReturnType<typeof memoryPorts>;
 }
 
-async function run(argv: string[], seed: MemorySeed = {}): Promise<Outcome> {
+async function run(argv: string[], seed: MemorySeed = {}): Promise<Answer> {
   const ports = memoryPorts({ assets: ASSETS, directories: [CWD], ...seed });
   let out = '';
   let err = '';
@@ -42,7 +43,7 @@ describe('success cases', () => {
       // ACT
       const { code, ports } = await run(['--yes']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(text(ports, '.oxlintrc.json')).toContain('typescript/no-floating-promises');
       expect(text(ports, '.husky/pre-commit')).toContain('hancrafted verify commit --from-hook');
       expect(text(ports, 'package.json')).toContain('"verify": "hancrafted verify all"');
@@ -114,7 +115,7 @@ describe('success cases', () => {
         // ACT
         const { code, out, err, ports } = await run(argv);
         // ASSERT
-        expect(code).toBe(0);
+        expect(code).toBe('succeeded');
         expect(out).toContain('usage: hancrafted init');
         expect(err).toBe('');
         expect(ports.ran()).toEqual([]);
@@ -167,7 +168,7 @@ describe('success cases', () => {
       // ACT
       const { code, out, ports } = await run(['--yes', '--dry-run']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('Planned changes (dry run):');
       expect(out).toContain('Dry run — nothing was changed.');
       expect(text(ports, 'package.json')).toBeUndefined();
@@ -183,7 +184,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await run(['--nope']);
       // ASSERT
-      expect(code).toBe(2);
+      expect(code).toBe('invalidCall');
       expect(err).toContain('usage: hancrafted init');
     });
 
@@ -195,7 +196,7 @@ describe('failure cases', () => {
         // ACT
         const { code, err, ports } = await run(argv, seed);
         // ASSERT
-        expect(code).toBe(2);
+        expect(code).toBe('invalidCall');
         expect(err).toContain('pass --yes');
         expect(ports.ran()).toEqual([]);
       },
@@ -207,7 +208,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err, ports } = await run(['--yes'], seed);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toMatch(/pnpm.*not supported/s);
       expect(text(ports, '.npmrc')).toBeUndefined();
       expect(ports.ran().every((request) => request.command === 'git')).toBe(true);
@@ -219,7 +220,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err, ports } = await run(['--yes'], seed);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('hancrafted update');
       expect(text(ports, 'package.json')).toBeUndefined();
     });
@@ -235,7 +236,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await run(['--yes'], { respond });
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(err).toContain('npm install --save-dev');
     });
   });
@@ -248,7 +249,7 @@ describe('edge cases', () => {
       // ACT
       const { code, out, ports } = await run(['render', '/render']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('Rendered the greenfield harness 9.9.9 into /render/target');
       expect(ports.fs.read('/render/report.json' as AbsolutePath).kind).toBe('text');
       expect(ports.ran().filter((request) => request.command !== 'git')).toEqual([]);
@@ -261,7 +262,7 @@ describe('edge cases', () => {
       // ACT
       const { code, err } = await run(['render', '/render', '--packs', 'nope']);
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(err).toContain('unknown optional ADR pack "nope"');
     });
   });

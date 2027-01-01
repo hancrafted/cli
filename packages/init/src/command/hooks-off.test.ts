@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { hooksOffWarnings } from './hooks-off.impure.ts';
 

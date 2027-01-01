@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const line = (event: unknown): string => JSON.stringify(event);

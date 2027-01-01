@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { at, cpu, leaseRecord, owner, ticketRecord } from '../fixtures/records.pure.ts';
 import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';

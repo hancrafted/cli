@@ -8,17 +8,9 @@ input:
 output:
   removes:
     - .archgate/adrs/HMOD-001-source-layout.md
-    - .archgate/adrs/HMOD-001-source-layout.rules.test.ts
-    - .archgate/adrs/HMOD-001-source-layout.rules.ts
     - .archgate/adrs/HMOD-002-file-classifiers-and-names.md
-    - .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts
-    - .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.ts
     - .archgate/adrs/HMOD-003-types-classifier.md
-    - .archgate/adrs/HMOD-003-types-classifier.rules.test.ts
-    - .archgate/adrs/HMOD-003-types-classifier.rules.ts
     - .archgate/adrs/HMOD-004-pure-classifier.md
-    - .archgate/adrs/HMOD-004-pure-classifier.rules.test.ts
-    - .archgate/adrs/HMOD-004-pure-classifier.rules.ts
     - .archgate/adrs/HMOD-005-impure-classifier.md
     - .archgate/adrs/HMOD-006-package-boundaries.md
     - .claude/rules/hmod-001-source-layout.md

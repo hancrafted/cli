@@ -1,9 +1,9 @@
-import type { Selection } from '../../../foundation/lib/rules/rule-selection.types.ts';
 import {
   selectionFor as pathSelectionFor,
   reaches,
   selectorMatches,
 } from '../../../foundation/lib/rules/rule-selection.pure.ts';
+import type { Selection } from '../../../foundation/lib/rules/rule-selection.types.ts';
 import type { BodyStructureRule } from '../../section.ts';
 
 function typeMatches(rule: BodyStructureRule, type: string | undefined): boolean {

@@ -6,12 +6,12 @@ input:
     - synced
   removes:
     - .archgate/adrs/HADR-001-adr-content.md
-    - .archgate/adrs/HTEST-001-test-determinism.rules.ts
+    - .archgate/adrs/HDEP-002-version-ranges.rules.ts
     - .claude/rules/hadr-001-adr-content.md
 output:
   copies:
     .archgate/adrs/HADR-001-adr-content.md: packages/adr/packs/adrs/HADR-001-adr-content.md
-    .archgate/adrs/HTEST-001-test-determinism.rules.ts: packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts
+    .archgate/adrs/HDEP-002-version-ranges.rules.ts: packages/adr/packs/adrs/HDEP-002-version-ranges.rules.ts
     .archgate/rule-context.testing.ts: packages/adr/packs/rule-context.testing.ts
   links:
     .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-001-adr-content.md

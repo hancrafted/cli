@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { hostPorts } from './testing/host-ports.ts';
+import { afterAll, describe, expect, it } from 'vitest';
+
 import { runIdFrom } from './results-folder.pure.ts';
 import { resultsFolder } from './results-folder.ts';
 import type { Span } from './run-rows.types.ts';
+import { hostPorts } from './testing/host-ports.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'results-folder-test-')) as AbsolutePath;
 const { fs } = hostPorts({});

@@ -1,4 +1,5 @@
 import type { PoolSnapshot } from '@hancrafted/kernel';
+
 import { reserveFor, serviceOrder } from './grant.pure.ts';
 import type { PoolLimits, Standing } from './pool.types.ts';
 

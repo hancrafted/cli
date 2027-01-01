@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import type { Part, PartKey } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { FolderState } from './skill-folder.types.ts';

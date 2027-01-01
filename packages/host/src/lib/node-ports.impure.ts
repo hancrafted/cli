@@ -1,4 +1,5 @@
 import type { Assets, Ports } from '@hancrafted/kernel';
+
 import { embeddedAssets } from './embedded-assets.impure.ts';
 import { nodeClock } from './node-clock.impure.ts';
 import { nodeFs } from './node-fs.impure.ts';

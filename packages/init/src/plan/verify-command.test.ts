@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { verifyCommand } from './verify-command.pure.ts';
 
 describe('success cases', () => {

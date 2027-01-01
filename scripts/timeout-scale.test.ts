@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { timeoutScaleFrom } from './timeout-scale.ts';
 
 describe('success cases', () => {

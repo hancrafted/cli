@@ -12,7 +12,9 @@ import {
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 import { PROMPTFOO_BUILT_AGAINST, PROMPTFOO_INSTALL } from './promptfoo-version.pure.ts';
 
@@ -143,7 +145,7 @@ describe('failure cases', () => {
       const outcome = await run(bare, 'two-agents', { variables });
 
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe(2);
       expect(outcome.stderr).toContain('real copilot CLI');
       expect(existsSync(resultsOf(bare, 'two-agents'))).toBe(false);
     });
@@ -158,7 +160,7 @@ describe('failure cases', () => {
       const outcome = await run(bare, suite);
 
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe(3);
       expect(outcome.stderr).toContain(PROMPTFOO_INSTALL);
       expect(outcome.stderr).toContain(PROMPTFOO_BUILT_AGAINST);
       expect(existsSync(resultsOf(bare, suite))).toBe(false);

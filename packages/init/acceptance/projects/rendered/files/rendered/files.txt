@@ -24,25 +24,49 @@
 .archgate/adrs/HCODE-003-comments.rules.test.ts: file tool
 .archgate/adrs/HCODE-003-comments.rules.ts: file tool
 .archgate/adrs/HCODE-004-pointer-markers.md: file tool
-.archgate/adrs/HCODE-004-pointer-markers.rules.test.ts: file tool
-.archgate/adrs/HCODE-004-pointer-markers.rules.ts: file tool
 .archgate/adrs/HCODE-005-naming.md: file tool
-.archgate/adrs/HCODE-005-naming.rules.test.ts: file tool
-.archgate/adrs/HCODE-005-naming.rules.ts: file tool
+.archgate/adrs/HCODE-006-escalated-tech-debt.md: file tool
 .archgate/adrs/HDEP-001-dependency-admission-bar.md: file tool
 .archgate/adrs/HDEP-002-version-ranges.md: file tool
 .archgate/adrs/HDEP-002-version-ranges.rules.test.ts: file tool
 .archgate/adrs/HDEP-002-version-ranges.rules.ts: file tool
 .archgate/adrs/HDEP-003-dependency-graph-base.md: file tool
 .archgate/adrs/HTEST-001-test-determinism.md: file tool
-.archgate/adrs/HTEST-001-test-determinism.rules.test.ts: file tool
-.archgate/adrs/HTEST-001-test-determinism.rules.ts: file tool
 .archgate/adrs/HTEST-002-test-shape.md: file tool
-.archgate/adrs/HTEST-002-test-shape.rules.test.ts: file tool
-.archgate/adrs/HTEST-002-test-shape.rules.ts: file tool
 .archgate/adrs/HTEST-003-test-lanes.md: file tool
 .archgate/config.json: json tool
 .archgate/markdown-harness.config.yaml: file seed
+.archgate/oxlint-plugin/ambient-reads.pure.ts: file tool
+.archgate/oxlint-plugin/banned-text.pure.ts: file tool
+.archgate/oxlint-plugin/code-rule.impure.ts: file tool
+.archgate/oxlint-plugin/code-steps.pure.ts: file tool
+.archgate/oxlint-plugin/comment-markers.pure.ts: file tool
+.archgate/oxlint-plugin/comment-scan.pure.ts: file tool
+.archgate/oxlint-plugin/comment-scan.types.ts: file tool
+.archgate/oxlint-plugin/comments.pure.ts: file tool
+.archgate/oxlint-plugin/file-names.pure.ts: file tool
+.archgate/oxlint-plugin/governed-files.pure.ts: file tool
+.archgate/oxlint-plugin/index.ts: file tool
+.archgate/oxlint-plugin/jsx-steps.pure.ts: file tool
+.archgate/oxlint-plugin/literal-texts.pure.ts: file tool
+.archgate/oxlint-plugin/markdown-anchors.pure.ts: file tool
+.archgate/oxlint-plugin/marked-bodies.pure.ts: file tool
+.archgate/oxlint-plugin/marker-registry.impure.ts: file tool
+.archgate/oxlint-plugin/no-comments.impure.ts: file tool
+.archgate/oxlint-plugin/package-folders.pure.ts: file tool
+.archgate/oxlint-plugin/package.json: file tool
+.archgate/oxlint-plugin/path-patterns.pure.ts: file tool
+.archgate/oxlint-plugin/plugin.types.ts: file tool
+.archgate/oxlint-plugin/pointer-targets.impure.ts: file tool
+.archgate/oxlint-plugin/repository.impure.ts: file tool
+.archgate/oxlint-plugin/settings.pure.ts: file tool
+.archgate/oxlint-plugin/source-layout.pure.ts: file tool
+.archgate/oxlint-plugin/syntax.pure.ts: file tool
+.archgate/oxlint-plugin/test-determinism.pure.ts: file tool
+.archgate/oxlint-plugin/test-file.pure.ts: file tool
+.archgate/oxlint-plugin/three-blocks.impure.ts: file tool
+.archgate/oxlint-plugin/types-placement.pure.ts: file tool
+.archgate/oxlint-plugin/unit-suffix.pure.ts: file tool
 .archgate/rule-context.testing.ts: file tool
 .archgate/rules.d.ts: file seed
 .claude/rules/hadr-001-adr-content.md link to ../../.archgate/adrs/HADR-001-adr-content.md: link tool
@@ -56,6 +80,7 @@
 .claude/rules/hcode-003-comments.md link to ../../.archgate/adrs/HCODE-003-comments.md: link tool
 .claude/rules/hcode-004-pointer-markers.md link to ../../.archgate/adrs/HCODE-004-pointer-markers.md: link tool
 .claude/rules/hcode-005-naming.md link to ../../.archgate/adrs/HCODE-005-naming.md: link tool
+.claude/rules/hcode-006-escalated-tech-debt.md link to ../../.archgate/adrs/HCODE-006-escalated-tech-debt.md: link tool
 .claude/rules/hdep-001-dependency-admission-bar.md link to ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md: link tool
 .claude/rules/hdep-002-version-ranges.md link to ../../.archgate/adrs/HDEP-002-version-ranges.md: link tool
 .claude/rules/hdep-003-dependency-graph-base.md link to ../../.archgate/adrs/HDEP-003-dependency-graph-base.md: link tool

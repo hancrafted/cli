@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 const commands = [{ name: 'markdown', summary: 'Check markdown' }] as const;
@@ -61,6 +62,6 @@ describe('edge cases', () => {
     // ACT
     const actual = argvs.map((argv) => route(argv));
     // ASSERT
-    expect(actual).toEqual(argvs.map(() => ({ kind: 'usage' })));
+    expect(actual).toEqual(argvs.map((argv) => ({ kind: 'usage', asked: argv.length > 0 })));
   });
 });

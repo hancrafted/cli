@@ -1,11 +1,13 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
+
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { decodeTicket, encode } from '../store/record-codec.pure.ts';
+import type { TicketRecord } from '../store/records.types.ts';
 import { attempt, inspect, withdraw } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
-import type { TicketRecord } from '../store/records.types.ts';
 import type { PoolLimits } from './pool.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 

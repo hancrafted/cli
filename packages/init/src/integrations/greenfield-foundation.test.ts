@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import type { Facts } from '../detect/facts.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import type { Answers } from '../plan/plan.types.ts';

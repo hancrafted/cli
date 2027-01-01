@@ -1,9 +1,10 @@
-import type { ChangeRequest, GitCommand } from './git-facts.types.ts';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { errorText } from '../lib/error-text.pure.ts';
 import type { Changes, SinceBase } from '../plan/plan.types.ts';
 import { NO_CHANGES, PLANS } from '../plan/plans.pure.ts';
 import { baseBranchFrom, hiddenFromStatus, hookIndex, splitLines } from './git-facts.pure.ts';
+import type { ChangeRequest, GitCommand } from './git-facts.types.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
 

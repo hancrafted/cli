@@ -1,17 +1,19 @@
 import { basename, isAbsolute, join } from 'node:path';
-import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
+
+import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
+import type { AbsolutePath, Proc, Outcome } from '@hancrafted/kernel';
+
+import { apply } from '../apply/apply.impure.ts';
+import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { Facts } from '../detect/facts.types.ts';
-import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
-import { apply } from '../apply/apply.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import { registry } from '../plan/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
+import { registry } from '../plan/registry.pure.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
 import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
 import { renderReport } from './report.pure.ts';
 import type { RenderReport } from './report.types.ts';
-import type { Session } from '../command/session.types.ts';
-import { UpdateStop } from '../update/update-stop.pure.ts';
 
 const recordOnly = (proc: Proc): Proc => ({
   ...proc,
@@ -59,24 +61,24 @@ function refusal(args: readonly string[], session: Session): { out: AbsolutePath
   return { out, packs: parsed.packs };
 }
 
-export async function renderCommand(args: readonly string[], session: Session): Promise<ExitCode> {
+export async function renderCommand(args: readonly string[], session: Session): Promise<Outcome> {
   const { ports, io } = session;
   const checked = refusal(args, session);
   if (typeof checked === 'string') {
     io.err(checked);
-    return 2;
+    return 'invalidCall';
   }
   try {
     const report = await render(checked.out, checked.packs, session);
     ports.fs.write(join(checked.out, 'report.json') as AbsolutePath, `${JSON.stringify(report, null, 2)}\n`);
     io.out(`${summary(report, checked.out)}\n`);
-    return 0;
+    return 'succeeded';
   } catch (error) {
     if (error instanceof UpdateStop) {
       io.err(`${error.message}\n`);
-      return error.code;
+      return 'invalidCall';
     }
     io.err(`init: ${error instanceof Error ? error.message : String(error)}\n`);
-    return 3;
+    return 'environmentFailed';
   }
 }

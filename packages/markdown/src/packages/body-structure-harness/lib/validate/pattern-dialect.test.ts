@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isAnchoredLiteral, isPattern } from './pattern-dialect.pure.ts';
 
 describe('success cases', () => {

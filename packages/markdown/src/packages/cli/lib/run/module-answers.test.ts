@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { gatherAnswers, implementing, inScope, moduleCommands, settledAnswers } from './module-answers.pure.ts';
 
 const ZULU = { key: 'zulu' };

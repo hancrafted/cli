@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { formatInheritedLease, parseInheritedLease } from './inherited-lease.pure.ts';
 
 describe('success cases', () => {

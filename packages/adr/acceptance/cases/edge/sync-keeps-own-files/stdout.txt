@@ -24,24 +24,48 @@ wrote .archgate/adrs/HCODE-003-comments.md
 wrote .archgate/adrs/HCODE-003-comments.rules.ts
 wrote .archgate/adrs/HCODE-003-comments.rules.test.ts
 wrote .archgate/adrs/HCODE-004-pointer-markers.md
-wrote .archgate/adrs/HCODE-004-pointer-markers.rules.ts
-wrote .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
 wrote .archgate/adrs/HCODE-005-naming.md
-wrote .archgate/adrs/HCODE-005-naming.rules.ts
-wrote .archgate/adrs/HCODE-005-naming.rules.test.ts
+wrote .archgate/adrs/HCODE-006-escalated-tech-debt.md
 wrote .archgate/adrs/HDEP-001-dependency-admission-bar.md
 wrote .archgate/adrs/HDEP-002-version-ranges.md
 wrote .archgate/adrs/HDEP-002-version-ranges.rules.ts
 wrote .archgate/adrs/HDEP-002-version-ranges.rules.test.ts
 wrote .archgate/adrs/HDEP-003-dependency-graph-base.md
 wrote .archgate/adrs/HTEST-001-test-determinism.md
-wrote .archgate/adrs/HTEST-001-test-determinism.rules.ts
-wrote .archgate/adrs/HTEST-001-test-determinism.rules.test.ts
 wrote .archgate/adrs/HTEST-002-test-shape.md
-wrote .archgate/adrs/HTEST-002-test-shape.rules.ts
-wrote .archgate/adrs/HTEST-002-test-shape.rules.test.ts
 wrote .archgate/adrs/HTEST-003-test-lanes.md
 wrote .archgate/rule-context.testing.ts
+wrote .archgate/oxlint-plugin/ambient-reads.pure.ts
+wrote .archgate/oxlint-plugin/banned-text.pure.ts
+wrote .archgate/oxlint-plugin/code-rule.impure.ts
+wrote .archgate/oxlint-plugin/code-steps.pure.ts
+wrote .archgate/oxlint-plugin/comment-markers.pure.ts
+wrote .archgate/oxlint-plugin/comment-scan.pure.ts
+wrote .archgate/oxlint-plugin/comment-scan.types.ts
+wrote .archgate/oxlint-plugin/comments.pure.ts
+wrote .archgate/oxlint-plugin/file-names.pure.ts
+wrote .archgate/oxlint-plugin/governed-files.pure.ts
+wrote .archgate/oxlint-plugin/index.ts
+wrote .archgate/oxlint-plugin/jsx-steps.pure.ts
+wrote .archgate/oxlint-plugin/literal-texts.pure.ts
+wrote .archgate/oxlint-plugin/markdown-anchors.pure.ts
+wrote .archgate/oxlint-plugin/marked-bodies.pure.ts
+wrote .archgate/oxlint-plugin/marker-registry.impure.ts
+wrote .archgate/oxlint-plugin/no-comments.impure.ts
+wrote .archgate/oxlint-plugin/package-folders.pure.ts
+wrote .archgate/oxlint-plugin/package.json
+wrote .archgate/oxlint-plugin/path-patterns.pure.ts
+wrote .archgate/oxlint-plugin/plugin.types.ts
+wrote .archgate/oxlint-plugin/pointer-targets.impure.ts
+wrote .archgate/oxlint-plugin/repository.impure.ts
+wrote .archgate/oxlint-plugin/settings.pure.ts
+wrote .archgate/oxlint-plugin/source-layout.pure.ts
+wrote .archgate/oxlint-plugin/syntax.pure.ts
+wrote .archgate/oxlint-plugin/test-determinism.pure.ts
+wrote .archgate/oxlint-plugin/test-file.pure.ts
+wrote .archgate/oxlint-plugin/three-blocks.impure.ts
+wrote .archgate/oxlint-plugin/types-placement.pure.ts
+wrote .archgate/oxlint-plugin/unit-suffix.pure.ts
 wrote .archgate/rules.d.ts
 updated the pack domains in .archgate/config.json
 linked .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md (it was missing)
@@ -55,10 +79,11 @@ linked .claude/rules/hcode-002-no-suppression-directives.md -> ../../.archgate/a
 linked .claude/rules/hcode-003-comments.md -> ../../.archgate/adrs/HCODE-003-comments.md (it was missing)
 linked .claude/rules/hcode-004-pointer-markers.md -> ../../.archgate/adrs/HCODE-004-pointer-markers.md (it was missing)
 linked .claude/rules/hcode-005-naming.md -> ../../.archgate/adrs/HCODE-005-naming.md (it was missing)
+linked .claude/rules/hcode-006-escalated-tech-debt.md -> ../../.archgate/adrs/HCODE-006-escalated-tech-debt.md (it was missing)
 linked .claude/rules/hdep-001-dependency-admission-bar.md -> ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md (it was missing)
 linked .claude/rules/hdep-002-version-ranges.md -> ../../.archgate/adrs/HDEP-002-version-ranges.md (it was missing)
 linked .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/HDEP-003-dependency-graph-base.md (it was missing)
 linked .claude/rules/htest-001-test-determinism.md -> ../../.archgate/adrs/HTEST-001-test-determinism.md (it was missing)
 linked .claude/rules/htest-002-test-shape.md -> ../../.archgate/adrs/HTEST-002-test-shape.md (it was missing)
 linked .claude/rules/htest-003-test-lanes.md -> ../../.archgate/adrs/HTEST-003-test-lanes.md (it was missing)
-adr sync: 63 change(s) (core)
+adr sync: 88 change(s) (core)

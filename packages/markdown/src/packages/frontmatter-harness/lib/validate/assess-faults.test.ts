@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { assessBlockFaults, hasStalePrompt, unfireableAssessFaults } from './assess-faults.pure';
 
 const AT = 'frontmatter.rules[0]';

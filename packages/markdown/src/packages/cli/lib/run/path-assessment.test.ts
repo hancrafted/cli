@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { ModuleAssess } from '../../../response-contract/index.ts';
 import { pathAssessment } from './path-assessment.pure.ts';
 

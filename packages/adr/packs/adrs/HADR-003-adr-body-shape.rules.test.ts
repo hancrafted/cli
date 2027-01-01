@@ -139,7 +139,36 @@ describe('failure cases', () => {
     });
   });
 
+  describe('adr-required-sections (order)', () => {
+    it.each([
+      ['a section twice', VALID_ADR.replace('## References', '## Context\n\nAgain.\n\n## References'), 'more than once'],
+      [
+        'two sections in the wrong order',
+        VALID_ADR.replace('## Context', '## X').replace('## Decision', '## Context').replace('## X', '## Decision'),
+        "section '## Decision' is out of order",
+      ],
+    ])('fails on %s', async (_label, adr, expected) => {
+      // ARRANGE
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adr });
+      // ACT
+      await rules['adr-required-sections'].check(ctx);
+      // ASSERT
+      expect(violations.map((violation) => violation.message).join('\n')).toContain(expected);
+      expect(violations).toHaveLength(1);
+    });
+  });
+
   describe('adr-numbered-decision', () => {
+    it.each(['### 1. ', '### 1.', '### 1. (📜 Rule: `demo-rule`)'])('fails on the anchor "%s" without a title', async (anchor) => {
+      // ARRANGE
+      const decision = `${anchor}\n\n1. Alpha.`;
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      // ACT
+      await rules['adr-numbered-decision'].check(ctx);
+      // ASSERT
+      expect(violations.map((violation) => violation.message)).toEqual([expect.stringContaining('carries no title')]);
+    });
+
     it('fails on an unordered first-level bullet inside an anchor', async () => {
       // ARRANGE
       const decision = '### 1. First\n\n- loose bullet';

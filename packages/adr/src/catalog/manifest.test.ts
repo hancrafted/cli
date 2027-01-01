@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
+
 import { domainsOf, parseManifest, selectPacks } from './manifest.pure.ts';
 
 const valid = {
   domains: { 'harness-adr': 'HADR', 'harness-module': 'HMOD' },
   packs: [
-    { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001', 'HADR-002'] },
-    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'] },
+    {
+      id: 'core',
+      label: 'Core',
+      optional: false,
+      adrs: ['HADR-001', 'HADR-002'],
+      lintRules: { 'no-comments': 'HADR-001' },
+    },
+    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: {} },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
+  retiredRules: { 'HMOD-001-layout.rules.ts': ['0a'] },
   supportingFiles: ['rule-context.testing.ts'],
   seededFiles: ['rules.d.ts'],
 };
@@ -72,8 +80,20 @@ describe('failure cases', () => {
         { ...valid, packs: [valid.packs[0], { ...valid.packs[1], adrs: ['HADR-001'] }] },
         /ADR "HADR-001" is listed twice/,
       ],
+      [
+        'lint rules without their ADR',
+        { ...valid, packs: [{ ...valid.packs[0], lintRules: ['no-comments'] }] },
+        /pack "core" needs "lintRules" to map each rule name to an ADR of the pack/,
+      ],
+      [
+        'a lint rule of an ADR that the pack does not hold',
+        { ...valid, packs: [{ ...valid.packs[0], lintRules: { 'no-comments': 'HMOD-001' } }] },
+        /pack "core" needs "lintRules" to map each rule name to an ADR of the pack/,
+      ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
+      ['retired rules without digests', { ...valid, retiredRules: ['HMOD-001-layout'] }, /"retiredRules" must map/],
+      ['a retired rule with an empty list', { ...valid, retiredRules: { a: [] } }, /"retiredRules" must map/],
       ['seeded files that are not strings', { ...valid, seededFiles: [1] }, /"seededFiles" must be a list of paths/],
       ['a history stem listed twice', { ...valid, history: ['GEN-001-adr', 'GEN-001-adr'] }, /listed twice/],
     ])('rejects %s', (_name, raw, message) => {
@@ -100,13 +120,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('parseManifest', () => {
-    it('reads a manifest with no seededFiles as seeding nothing', () => {
+    it('reads a manifest with no seededFiles and no retiredRules as seeding and retiring nothing', () => {
       // ARRANGE
-      const raw = { ...valid, seededFiles: undefined };
+      const raw = { ...valid, seededFiles: undefined, retiredRules: undefined };
       // ACT
-      const actual = parseManifest(raw).seededFiles;
+      const { seededFiles, retiredRules } = parseManifest(raw);
       // ASSERT
-      expect(actual).toEqual([]);
+      expect([seededFiles, retiredRules]).toEqual([[], {}]);
+    });
+
+    it('reads a pack with no lintRules as switching no rule on', () => {
+      // ARRANGE
+      const raw = { ...valid, packs: [{ ...valid.packs[0], lintRules: undefined }] };
+      // ACT
+      const actual = parseManifest(raw).packs[0].lintRules;
+      // ASSERT
+      expect(actual).toEqual({});
     });
 
     it('accepts an empty history', () => {

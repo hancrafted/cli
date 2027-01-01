@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { faultForUnread } from './read-fault.pure';
 
 const LOCATION = 'markdown-harness.config.yaml';

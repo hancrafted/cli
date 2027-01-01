@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { satisfies } from '../apply/semver-range.pure.ts';
 import type { Action, PlanInput } from '../plan/plan.types.ts';
 import { dependencyName, devDependencyParts } from '../update/devdeps.pure.ts';

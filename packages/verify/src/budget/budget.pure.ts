@@ -1,8 +1,8 @@
-import type { OverBudget } from './budget.types.ts';
 import { relative, sep } from 'node:path';
 
 import { isRecord, parseJson } from '../lib/json.pure.ts';
 import type { VitestJsonReport } from '../plan/plan.types.ts';
+import type { OverBudget } from './budget.types.ts';
 
 const isAssertion = (value: unknown): boolean =>
   isRecord(value) &&

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { intentFaults } from './intent-faults.pure.ts';
 
 const AT = 'section.rules[0]';

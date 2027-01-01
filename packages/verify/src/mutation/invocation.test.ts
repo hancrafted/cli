@@ -1,8 +1,9 @@
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import type { MutationSettings } from '../plan/plan.types.ts';
-import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
+import { cacheDirectory, invocation, verdictOf, RUNNER_CONFIG } from './invocation.pure.ts';
 
 const settings: MutationSettings = { minScore: 70, timeBudgetSeconds: 300 };
 
@@ -44,14 +45,14 @@ describe('success cases', () => {
     });
   });
 
-  describe('outcome', () => {
+  describe('verdictOf', () => {
     it('passes the gate at or above the threshold', () => {
       // ARRANGE
       const fallowCode = 0;
       // ACT
-      const result = outcome('gate', settings, fallowCode);
+      const result = verdictOf('gate', settings, fallowCode);
       // ASSERT
-      expect(result.code).toBe(0);
+      expect(result.outcome).toBe('succeeded');
       expect(result.line).toContain('70%');
     });
 
@@ -59,9 +60,9 @@ describe('success cases', () => {
       // ARRANGE
       const fallowCode = 0;
       // ACT
-      const result = outcome('advisory', settings, fallowCode);
+      const result = verdictOf('advisory', settings, fallowCode);
       // ASSERT
-      expect(result).toEqual({ code: 0, line: expect.stringContaining('300 s') });
+      expect(result).toEqual({ outcome: 'succeeded', line: expect.stringContaining('300 s') });
     });
   });
 
@@ -89,14 +90,14 @@ describe('failure cases', () => {
     });
   });
 
-  describe('outcome', () => {
+  describe('verdictOf', () => {
     it('fails the gate under the threshold', () => {
       // ARRANGE
       const fallowCode = 1;
       // ACT
-      const result = outcome('gate', settings, fallowCode);
+      const result = verdictOf('gate', settings, fallowCode);
       // ASSERT
-      expect(result.code).toBe(1);
+      expect(result.outcome).toBe('answeredNo');
       expect(result.line).toContain('below 70%');
     });
 
@@ -104,9 +105,9 @@ describe('failure cases', () => {
       // ARRANGE
       const fallowCode = 2;
       // ACT
-      const result = outcome('gate', settings, fallowCode);
+      const result = verdictOf('gate', settings, fallowCode);
       // ASSERT
-      expect(result.code).toBe(1);
+      expect(result.outcome).toBe('answeredNo');
       expect(result.line).toContain('exit code 2');
     });
 
@@ -114,9 +115,9 @@ describe('failure cases', () => {
       // ARRANGE
       const fallowCode = 2;
       // ACT
-      const result = outcome('advisory', settings, fallowCode);
+      const result = verdictOf('advisory', settings, fallowCode);
       // ASSERT
-      expect(result.code).toBe(0);
+      expect(result.outcome).toBe('succeeded');
       expect(result.line).toContain('fallow failed with exit code 2');
     });
   });
@@ -156,14 +157,14 @@ describe('edge cases', () => {
     });
   });
 
-  describe('outcome', () => {
+  describe('verdictOf', () => {
     it('does not block the advisory run on a gate-style exit code 1', () => {
       // ARRANGE
       const fallowCode = 1;
       // ACT
-      const result = outcome('advisory', settings, fallowCode);
+      const result = verdictOf('advisory', settings, fallowCode);
       // ASSERT
-      expect(result.code).toBe(0);
+      expect(result.outcome).toBe('succeeded');
     });
   });
 

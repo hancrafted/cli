@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+
 import { memoryPorts } from './memory-ports.impure.ts';
 
 const cwd = '/repo' as AbsolutePath;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Action } from './plan.types.ts';
 import { summarize } from './summary.pure.ts';
 

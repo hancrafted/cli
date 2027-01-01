@@ -1,4 +1,5 @@
 import type { AgentQuestion, AgentReply } from '@hancrafted/kernel';
+
 import type { JudgePorts } from './agent-cli.types.ts';
 import { claudeJudgeArgs, claudeSpec } from './claude.pure.ts';
 import { copilotJudgeArgs } from './copilot-judge.pure.ts';

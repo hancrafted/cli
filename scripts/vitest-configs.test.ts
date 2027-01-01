@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { createVitest } from 'vitest/node';
+
 import { afterEach, describe, expect, it } from 'vitest';
+import { createVitest } from 'vitest/node';
 
 const SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 const repository = resolve(import.meta.dirname, '..');

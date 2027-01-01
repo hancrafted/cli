@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-006-update-manifest.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-006-update-manifest.rules';
 
 const ADR_PATH = '.archgate/adrs/ARCH-006-update-manifest.md';
 const UPDATE = 'packages/init/src/update';

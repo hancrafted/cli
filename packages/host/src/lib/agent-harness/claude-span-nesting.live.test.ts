@@ -3,14 +3,16 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { launchCli } from './launcher.impure.ts';
-import { traceVariables } from './host-agent-harness.impure.ts';
-import { hostPorts } from './variable-ports.impure.ts';
-import { claudeSpec } from './claude.pure.ts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { contentLeaks, logRecordsFromPost, nestingUnder, spansFromPost } from './claude-span-nesting.pure.ts';
 import type { LogRecord, Span } from './claude-span-nesting.types.ts';
+import { claudeSpec } from './claude.pure.ts';
+import { traceVariables } from './host-agent-harness.impure.ts';
+import { launchCli } from './launcher.impure.ts';
+import { hostPorts } from './variable-ports.impure.ts';
 
 const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
 const RUN_SPAN_ID = 'b7ad6b7169203331';

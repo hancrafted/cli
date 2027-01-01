@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { compose } from './compose.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -81,7 +82,7 @@ describe('failure cases', () => {
       const [off, on] = [await run(argv, unbounded), await run(argv, pooled)];
       // ASSERT
       expect(on).toEqual(off);
-      expect(on.code).toBe(1);
+      expect(on.code).toBe('answeredNo');
     });
   });
 });

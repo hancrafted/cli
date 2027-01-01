@@ -10,13 +10,14 @@ core (required): Core harness ADRs (HADR, HCODE, HDEP, HTEST)
   HCODE-003  Comments
   HCODE-004  Pointer Markers
   HCODE-005  Naming
+  HCODE-006  Escalated Tech Debt
   HDEP-001  Dependency Admission Bar
   HDEP-002  Version Ranges
   HDEP-003  Dependency Graph Base
   HTEST-001  Test Determinism
   HTEST-002  Test Shape
   HTEST-003  Test Lanes
-hmod (optional): HMOD module structure (Packages by packageGlob, file classifiers)
+hmod (optional): HMOD module structure (Packages by packageFolders, file classifiers)
   HMOD-001  Source Layout
   HMOD-002  File Classifiers and Names
   HMOD-003  The types Classifier

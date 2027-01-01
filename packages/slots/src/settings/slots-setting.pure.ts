@@ -1,4 +1,5 @@
 import type { Machine } from '@hancrafted/kernel';
+
 import type { SlotsChoice, SlotsSetting } from './slots-setting.types.ts';
 
 const isSetting = (value: unknown): value is SlotsSetting => value === 'on' || value === 'off';

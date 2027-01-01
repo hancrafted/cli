@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { connect, type Socket } from 'node:net';
+
 import { connectionVerdict } from './connect-policy.pure.ts';
 import type { AccessDescription, ConnectionVerdict, Dial, ModelProxy } from './isolation.types.ts';
 

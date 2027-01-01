@@ -1,10 +1,12 @@
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hostPorts } from './variable-ports.impure.ts';
+
 import { claudeJudgeArgs } from './claude.pure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
+import { hostPorts } from './variable-ports.impure.ts';
 
 const FAILING_EXIT = 3;
 const PATH = '/bin:/usr/bin';

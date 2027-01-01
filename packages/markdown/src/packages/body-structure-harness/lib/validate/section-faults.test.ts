@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { isBodyStructureConfig, sectionFaults } from './section-faults.pure.ts';
 
 const SOUND = {

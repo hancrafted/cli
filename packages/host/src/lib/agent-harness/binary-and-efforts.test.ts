@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor } from './binary-choice.pure.ts';
 import { claudeSpec } from './claude.pure.ts';

@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+
 import { fullPreset } from '../plan/preset.pure.ts';
 import { GREENFIELD, recordingPorts, runHarness, SILENT } from '../testing.ts';
 import {

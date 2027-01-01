@@ -1,5 +1,7 @@
 import { basename, dirname, isAbsolute, join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { isRecord } from '../lib/json.pure.ts';
 import type { CheckoutFacts } from '../plan/preflight.types.ts';
 import { gitCommonDir, runGit } from './git-facts.impure.ts';

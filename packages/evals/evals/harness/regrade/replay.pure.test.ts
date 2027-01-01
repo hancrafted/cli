@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { RunRow } from '../run-rows.types.ts';
 import { replayOf } from './replay.pure.ts';
 
