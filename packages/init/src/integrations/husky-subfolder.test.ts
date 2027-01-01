@@ -7,15 +7,12 @@ import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Answers, HuskyHook } from '../plan/plan.types.ts';
 import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
+import { HUSKY_RUNNER_FILES } from './testing/husky-runner.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 const NODE_FOLDER = dirname(process.execPath);
 const IDENTITY = ['-c', 'user.name=husky-test', '-c', 'user.email=husky-test@example.com'];
 const WITH_VERIFY: Answers = { integrations: ['husky', 'verify'], husky: { hooks: ['pre-commit', 'pre-push'] } };
-const FROZEN_INIT = join(sourceTreeRoot(), 'packages/init/fixtures/inits/current-06820cd6.json');
-const HUSKY_RUNNER_FILES = Object.entries(
-  (JSON.parse(readFileSync(FROZEN_INIT, 'utf8')) as { files: Record<string, string> }).files,
-).filter(([path]) => path.startsWith('.husky/_/'));
 
 const CHECK_SEES_FOLDER = 'echo "$PWD" > "$ROOT_MARKER/ran-in"; test ! -e "$PWD/checks-fail"';
 
