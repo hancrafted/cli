@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { encodeStamp, inputsFingerprint, parseStamp, stampCovers } from './stamp.pure.ts';
 import type { PassStamp } from './stamp.types.ts';
 

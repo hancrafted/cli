@@ -1,8 +1,10 @@
-import type { Capabilities } from './capabilities.types.ts';
 import { dirname, join } from 'node:path';
+
 import type { AbsolutePath, EntryKind, Ports } from '@hancrafted/kernel';
+
 import { isRecord } from '../lib/json.pure.ts';
 import type { BinNeed } from '../plan/plan.types.ts';
+import type { Capabilities } from './capabilities.types.ts';
 import { runGit } from './git-facts.impure.ts';
 import {
   configuresLintStaged,

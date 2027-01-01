@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { choicesOf } from './choices.pure.ts';
 
 const config = (fields: Record<string, unknown>): string => JSON.stringify(fields);

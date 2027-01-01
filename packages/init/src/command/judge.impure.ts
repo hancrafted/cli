@@ -1,14 +1,16 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
+import { placeholderBases } from '../plan/placeholder-bases.pure.ts';
+import type { Action, Answers } from '../plan/plan.types.ts';
+import { withoutSeedHosted } from '../plan/seed-hosts.pure.ts';
+import { digester } from '../update/digest.pure.ts';
 import { pathOf } from '../update/locator.pure.ts';
 import type { Part } from '../update/part.types.ts';
+import type { Proposal } from '../update/proposal.types.ts';
 import { propose } from '../update/propose.impure.ts';
 import { folderLines } from '../update/report.pure.ts';
-import type { Proposal } from '../update/proposal.types.ts';
-import { digester } from '../update/digest.pure.ts';
-import { placeholderBases } from '../plan/placeholder-bases.pure.ts';
-import { withoutSeedHosted } from '../plan/seed-hosts.pure.ts';
-import type { Action, Answers } from '../plan/plan.types.ts';
 import { conflictLines } from './conflict-lines.pure.ts';
 import type { Judgement } from './judge.types.ts';
 import type { Session } from './session.types.ts';

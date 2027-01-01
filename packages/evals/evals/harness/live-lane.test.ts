@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { promptfooBinary, stageJudgeShim } from './testing/rubric-judge.ts';
 

@@ -1,5 +1,6 @@
 import type { InterruptSignal, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { endingWith, type Ending } from './interruptible.ts';
 
 function stoppable() {

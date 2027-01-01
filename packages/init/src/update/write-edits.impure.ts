@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { removeStep, symlinkStep, writeStep } from '../apply/apply-files.impure.ts';
 import type { ApplyContext } from '../apply/session.types.ts';
 import type { Action } from '../plan/plan.types.ts';

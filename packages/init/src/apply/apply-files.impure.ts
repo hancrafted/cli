@@ -1,10 +1,11 @@
 import { basename } from 'node:path';
+
+import { mergeJsonText } from '../plan/json-merge.pure.ts';
 import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { appendedText } from './append-lines.pure.ts';
 import { ensureFolderOf, at, exists, fileMode, readText } from './file-access.impure.ts';
 import { keepingLayout } from './keep-layout.pure.ts';
-import { mergeJsonText } from '../plan/json-merge.pure.ts';
 import { applyManagedBlock } from './managed-block.pure.ts';
 import { mergedPackageJson, minimalPackageJson } from './package-json.pure.ts';
 import type { ApplyContext } from './session.types.ts';

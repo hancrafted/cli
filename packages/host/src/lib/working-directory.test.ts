@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { longWorkingDirectory } from './working-directory.pure.ts';
 
 const SHORT = String.raw`C:\Users\RUNNER~1\AppData\project`;

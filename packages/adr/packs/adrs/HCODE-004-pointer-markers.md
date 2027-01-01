@@ -3,8 +3,8 @@ type: adr
 id: HCODE-004
 title: 'Pointer Markers'
 domain: harness-code
-rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '**/*.md', 'harness.config.json', '.oxlintrc.json']
+rules: false
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '**/*.md', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
 description: 'A pointer marker (decision:, spec:, evidence:, debt:) names one in-repo target, sits directly above its code, and its target is checked offline; an external URL fails.'
 ---
@@ -29,7 +29,7 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
    | `evidence:` | a repo file that records an outside source |
    | `debt:` | a repo file that records an accepted shortcut: its cost and what removes it |
 
-### 2. Offline targets (📜 Rule: `pointer-targets`)
+### 2. Offline targets
 
 1. Every target MUST resolve in the repository: the ADR and its anchor, the file, the heading slug (GitHub style).
 2. An external URL MUST fail: an outside fact enters through a repo file and `evidence:`, and a shortcut through a repo file and `debt:`, so each is judged once.
@@ -42,7 +42,7 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 
 1. **DO** write `// decision: HTEST-002 §1` above the code that applies a decision. (Decision 1)
 2. **DO** record an outside source or an accepted shortcut in a repo file and point at it with `evidence:` or `debt:`. (Decision 2)
-3. **DO** repoint or delete a pointer when its target moves. (Decision 2, 📜 Rule: `pointer-targets`)
+3. **DO** repoint or delete a pointer when its target moves. (Decision 2)
 
 ### Don'ts
 
@@ -68,10 +68,9 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, records in every governed folder `decision-records/`, and the check of a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `pointer-targets` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It accepts only records in `docs/decision-records/`.
-
 1. **Rule** `pointer-targets` (plugin for oxlint, error): every pointer in a governed file, as the settings of the plugin in `.oxlintrc.json` name them.
-2. **HCODE-003** admits the pointer as a marker; this ADR judges its target.
+2. **Review:** the target of a pointer in CSS, which oxlint does not read.
+3. **HCODE-003** admits the pointer as a marker; this ADR judges its target.
 
 **Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 

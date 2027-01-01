@@ -7,16 +7,12 @@
   "tabWidth": 2,
   "arrowParens": "always",
   "endOfLine": "lf",
+  "sortImports": {},
   "overrides": [
     {
-      "files": [
-        "packages/evals/evals/harness/testing/skills/**",
-        "packages/evals/evals/skills/**",
-        "skills/**",
-        "evals/**"
-      ],
+      "files": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"],
       "options": {
-        "sortImports": {}
+        "sortImports": false
       }
     }
   ],
@@ -24,10 +20,11 @@
     ".archgate/rules.d.ts",
     ".archgate/rule-context.testing.ts",
     ".archgate/adrs/H*",
-    "!.archgate/adrs/HCODE-006*",
+    ".archgate/oxlint-plugin/**",
     "packages/init/assets/**",
     "packages/evals/assets/**",
-    "packages/adr/packs/**",
+    "packages/adr/packs/adrs/**",
+    "packages/adr/packs/*.{ts,json}",
     "**/*.generated.ts",
     "packages/markdown/fixtures/**",
     "packages/*/acceptance/cases/**",

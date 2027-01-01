@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Lease, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { cpu, leaseRecord, owner, ticketRecord, at } from '../fixtures/records.pure.ts';
 import { after, watched } from '../fixtures/watched-clock.impure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';

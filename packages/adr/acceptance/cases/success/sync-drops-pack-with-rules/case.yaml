@@ -1,0 +1,26 @@
+title: removes the rules and the tests of a pack that the config no longer lists
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+    - hmod
+    - evl
+output:
+  removes:
+    - .archgate/adrs/EVL-001-skill-eval-layout.md
+    - .archgate/adrs/EVL-001-skill-eval-layout.rules.test.ts
+    - .archgate/adrs/EVL-001-skill-eval-layout.rules.ts
+    - .archgate/adrs/EVL-002-case-identity-and-scoring.md
+    - .archgate/adrs/EVL-002-case-identity-and-scoring.rules.test.ts
+    - .archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts
+    - .archgate/adrs/EVL-003-fixture-claims.md
+    - .archgate/adrs/EVL-003-fixture-claims.rules.test.ts
+    - .archgate/adrs/EVL-003-fixture-claims.rules.ts
+    - .archgate/adrs/EVL-004-grader-contracts.md
+    - .archgate/adrs/EVL-004-grader-contracts.rules.test.ts
+    - .archgate/adrs/EVL-004-grader-contracts.rules.ts
+    - .claude/rules/evl-001-skill-eval-layout.md
+    - .claude/rules/evl-002-case-identity-and-scoring.md
+    - .claude/rules/evl-003-fixture-claims.md
+    - .claude/rules/evl-004-grader-contracts.md

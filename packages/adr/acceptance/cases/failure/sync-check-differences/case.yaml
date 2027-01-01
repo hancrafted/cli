@@ -5,5 +5,5 @@ input:
   projects:
     - synced
   removes:
-    - .archgate/adrs/HTEST-001-test-determinism.rules.ts
+    - .archgate/adrs/HDEP-002-version-ranges.rules.ts
     - .claude/rules/hcode-003-comments.md

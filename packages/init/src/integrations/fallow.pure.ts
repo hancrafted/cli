@@ -2,8 +2,8 @@ import type { ZoneGlobs } from '../detect/facts.types.ts';
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { Action, Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { binariesOutsideTheProject, ignoredPaths } from './ignores.pure.ts';
 import { classifierModel, TEST_GLOBS, zoneModel } from './fallow-zones.pure.ts';
+import { binariesOutsideTheProject, ignoredPaths } from './ignores.pure.ts';
 
 export const FALLOW_VERSION = '3.51.0';
 

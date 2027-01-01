@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { normalizeLineEndings } from './line-endings.impure.ts';
 
 const CWD = '/project' as AbsolutePath;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import { findUnrecognisedTopLevelKeys, namesAnyModule } from './top-level-keys.pure';
 

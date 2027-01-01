@@ -1,4 +1,5 @@
 import type { AbsolutePath, AgentName } from '@hancrafted/kernel';
+
 import { ancestors, under } from '../absolute.pure.ts';
 import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { isGitVariable } from '../git-environment.ts';

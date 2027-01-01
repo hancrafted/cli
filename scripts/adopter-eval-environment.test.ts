@@ -1,7 +1,9 @@
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import {
   excerpt,
   GIT_ISOLATION,

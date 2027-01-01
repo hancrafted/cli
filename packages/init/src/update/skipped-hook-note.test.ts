@@ -2,9 +2,11 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 

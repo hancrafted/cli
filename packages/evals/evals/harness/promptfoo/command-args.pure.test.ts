@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { HELP, parseInvocation } from './command-args.pure.ts';
 
 describe('success cases', () => {

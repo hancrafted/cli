@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { EntrySource } from './entry.types.ts';
 import { indexEntry } from './index-entry.pure.ts';
 

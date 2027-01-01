@@ -1,7 +1,9 @@
-import type { AssetId, InterruptSignal } from '@hancrafted/kernel';
 import { readlinkSync } from 'node:fs';
 import { join } from 'node:path';
+
+import type { AssetId, InterruptSignal } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { cwd, startEachTestFromCurrent, status } from './testing/case-repository.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';

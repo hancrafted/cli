@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 
 const USAGE_LEAD = 'usage: hancrafted markdown';

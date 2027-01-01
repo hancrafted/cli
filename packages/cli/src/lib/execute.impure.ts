@@ -1,7 +1,8 @@
-import type { RunningProcess, Surroundings } from './execute.types.ts';
 import type { Command, Outcome } from '@hancrafted/kernel';
+
+import { route, unknownCommandText, usageText, lostOutputText, unexpectedErrorText } from './dispatch.pure.ts';
+import type { Surroundings, RunningProcess } from './execute.types.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
-import { lostOutputText, route, unexpectedErrorText, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 export async function execute(
   argv: readonly string[],

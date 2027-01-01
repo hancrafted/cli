@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { sleepAtLeast } from './node-clock.impure.ts';
 import type { Timer } from './node-clock.types.ts';
 

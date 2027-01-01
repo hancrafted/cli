@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-015-packs-are-the-source-of-shipped-adrs.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-015-packs-are-the-source-of-shipped-adrs.rules';
 
 const MANIFEST = {
   domains: { 'harness-code': 'HCODE' },
@@ -19,9 +20,9 @@ async function messages(adrs: readonly string[], history: readonly string[] = MA
 }
 
 describe('success cases', () => {
-  it('passes a shipped ADR, an ADR of this repository and the one exception', async () => {
+  it('passes a shipped ADR and an ADR of this repository', async () => {
     // ARRANGE
-    const adrs = ['HCODE-001-lint', 'ARCH-001-binary', 'HCODE-006-debt'];
+    const adrs = ['HCODE-001-lint', 'ARCH-001-binary'];
     // ACT
     const actual = await messages(adrs);
     // ASSERT
@@ -61,15 +62,5 @@ describe('edge cases', () => {
       expect.stringContaining("names 'GEN-003-own'"),
       expect.stringContaining("names 'ARCH-099-gone'"),
     ]);
-  });
-
-  it('fails the exception too when the history names it', async () => {
-    // ARRANGE
-    const adrs = ['HCODE-006-debt'];
-    const history = ['HCODE-006-debt'];
-    // ACT
-    const actual = await messages(adrs, history);
-    // ASSERT
-    expect(actual).toHaveLength(1);
   });
 });

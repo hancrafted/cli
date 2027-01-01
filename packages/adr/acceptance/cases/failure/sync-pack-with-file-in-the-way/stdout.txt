@@ -1,0 +1,21 @@
+note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets, hancrafted/unit-suffix-in-full, hancrafted/test-determinism, hancrafted/suite-three-blocks, hancrafted/test-body-aaa, hancrafted/hmod-source-layout, hancrafted/hmod-file-names, hancrafted/hmod-types-placement, hancrafted/pure-no-ambient-reads: there is no config of oxlint. Install oxlint and create .oxlintrc.json with this text:
+{
+  "jsPlugins": [
+    "./.archgate/oxlint-plugin/index.ts"
+  ],
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error",
+    "hancrafted/hmod-source-layout": "error",
+    "hancrafted/hmod-file-names": "error",
+    "hancrafted/hmod-types-placement": "error",
+    "hancrafted/pure-no-ambient-reads": "error"
+  }
+}

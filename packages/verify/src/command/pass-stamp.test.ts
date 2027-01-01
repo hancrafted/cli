@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createVerifyCommand } from '../index.ts';
 import { NOBODY, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';

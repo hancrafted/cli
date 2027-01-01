@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
 import { projectProblems } from './binary-smoke-project.ts';
 import { invoke, platformShape, run, withoutVariables, withToolsOnPath, writeStubTool } from './binary-smoke-tools.ts';
 import { treeDifferences } from './parity-init-diff.ts';
@@ -17,7 +18,7 @@ import { commandProblems, verifyCommands } from './sign-binary.ts';
 import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
-const SHIPPED_ADRS = 27;
+const SHIPPED_ADRS = 28;
 const UNRELEASED = /hdoc|harness-doc/i;
 const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
@@ -73,16 +74,19 @@ function checkUnreleasedRefused(binary: string, cwd: string): void {
     problems.push(`adr sync --pack hdoc beside a planted packs.json: exit ${refused.code}: ${refused.stderr.trim()}`);
 }
 
-function checkSyncedFiles(target: string): void {
-  const files = readdirSync(join(repository, PACKS, 'adrs')).filter((file) => !UNRELEASED.test(file));
+function checkSameAsPack(target: string, files: readonly string[]): void {
   for (const file of files) {
-    const written = join(target, '.archgate', 'adrs', file);
-    if (!sameBytes(join(repository, PACKS, 'adrs', file), written))
-      problems.push(`adr sync: ${written} differs from the pack`);
+    const written = join(target, '.archgate', file);
+    if (!sameBytes(join(repository, PACKS, file), written)) problems.push(`adr sync: ${written} differs from the pack`);
   }
-  if (!sameBytes(join(repository, PACKS, 'rules.d.ts'), join(target, '.archgate', 'rules.d.ts'))) {
-    problems.push('adr sync: .archgate/rules.d.ts differs from the pack');
-  }
+}
+
+const packFiles = (folder: string): string[] =>
+  readdirSync(join(repository, PACKS, folder)).map((file) => `${folder}/${file}`);
+
+function checkSyncedFiles(target: string): void {
+  const adrs = packFiles('adrs').filter((file) => !UNRELEASED.test(file));
+  checkSameAsPack(target, [...adrs, ...packFiles('oxlint-plugin'), 'rules.d.ts']);
   const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
   if (!lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink())
     problems.push(`adr sync: ${link} is not a symlink`);

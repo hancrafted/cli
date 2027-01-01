@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { lockedSources, rewriteConfig } from './adopter-eval-mirror.ts';
 
 describe('success cases', () => {

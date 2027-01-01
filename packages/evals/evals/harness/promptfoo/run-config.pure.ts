@@ -1,5 +1,6 @@
-import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
 import type { AgentName, AgentHarness } from '@hancrafted/kernel';
+import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
+
 import { InvalidCall } from '../invalid-call.pure.ts';
 import { parseProviderConfig } from './agent-choice.ts';
 import { CONFIG_FILE } from './suite-folder.pure.ts';

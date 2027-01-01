@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { join } from 'node:path';
+
 import type { AbsolutePath, Assets } from '@hancrafted/kernel';
+
 import { idsUnder, staysInside, unknownAsset } from './assets.pure.ts';
 
 function entriesOf(path: string): Dirent[] {

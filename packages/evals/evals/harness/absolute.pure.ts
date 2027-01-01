@@ -1,4 +1,5 @@
 import path from 'node:path';
+
 import type { AbsolutePath, AssetId } from '@hancrafted/kernel';
 
 export const under = (base: AbsolutePath, ...segments: string[]): AbsolutePath =>

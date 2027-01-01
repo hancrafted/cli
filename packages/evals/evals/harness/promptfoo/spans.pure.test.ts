@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { spansFromOutput, withoutGraderExplanations } from './spans.pure.ts';
 
 const providerSpan = {

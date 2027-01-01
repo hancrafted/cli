@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { FIELD_VIOLATION_CODES } from './violation.pure';
 
 describe('success cases', () => {

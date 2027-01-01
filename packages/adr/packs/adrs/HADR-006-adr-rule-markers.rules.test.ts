@@ -20,7 +20,23 @@ description: "A well-formed fixture ADR."
 
 const rules = ruleSet.rules;
 
-const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
+const node = (type: string, fields: Record<string, unknown>): EsTreeNode => ({ type, ...fields });
+const objectOf = (entries: Record<string, EsTreeNode>): EsTreeNode =>
+  node('ObjectExpression', {
+    properties: Object.entries(entries).map(([key, value]) =>
+      node('Property', { key: node('Literal', { value: key }), value }),
+    ),
+  });
+const named = (name: string): EsTreeNode => node('Identifier', { name });
+const constant = (name: string, init: EsTreeNode): EsTreeNode =>
+  node('VariableDeclaration', { declarations: [node('VariableDeclarator', { id: named(name), init })] });
+const programOf = (...body: EsTreeNode[]): EsTreeProgram => ({ type: 'Program', sourceType: 'module', body });
+const exported = (declaration: EsTreeNode): EsTreeNode => node('ExportDefaultDeclaration', { declaration });
+
+const DEMO_RULES = objectOf({ 'demo-rule': objectOf({}) });
+const DEMO_PROGRAM = programOf(exported(objectOf({ rules: DEMO_RULES })));
+const contextWith = (adr: string, program = DEMO_PROGRAM) =>
+  fakeRuleContext({ [ADR_PATH]: adr, [RULES_PATH]: '' }, { programs: { [RULES_PATH]: program } });
 
 function adrWith(decision: string, dosDonts: string): string {
   return `${FM}
@@ -60,8 +76,7 @@ describe('success cases', () => {
     it('passes when a rule is marked on both sides with an aligned back-reference', async () => {
       // ARRANGE
       const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** not.";
-      const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-      const { ctx, violations } = fakeRuleContext(files);
+      const { ctx, violations } = contextWith(adrWith(decision, dosDonts));
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -75,8 +90,7 @@ describe('failure cases', () => {
     it("fails when the Do's/Don'ts-side marker is missing", async () => {
       // ARRANGE
       const dosDonts = "1. **DO** it.\n\n1. **DON'T** not.";
-      const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-      const { ctx, violations } = fakeRuleContext(files);
+      const { ctx, violations } = contextWith(adrWith(decision, dosDonts));
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -87,7 +101,7 @@ describe('failure cases', () => {
       // ARRANGE
       const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\nAlso ghosted. (📜 Rule: `ghost-rule`)\n\n1. Body.';
       const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** skip.";
-      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES });
+      const { ctx, violations } = contextWith(adrWith(decision, dosDonts));
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -97,6 +111,33 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('adr-rule-mentions (declared rules)', () => {
+    const marked = adrWith(decision, '1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)');
+
+    it('takes no quoted key outside the exported rule set for a rule', async () => {
+      // ARRANGE
+      const messages = constant('MESSAGES', objectOf({ 'not-a-rule': objectOf({}) }));
+      const program = programOf(messages, exported(objectOf({ rules: DEMO_RULES })));
+      const { ctx, violations } = contextWith(marked, program);
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+
+    it('follows a rule set that a constant of the file holds', async () => {
+      // ARRANGE
+      const more = objectOf({ 'demo-rule': objectOf({}), 'unmarked-rule': objectOf({}) });
+      const program = programOf(constant('rules', more), exported(objectOf({ rules: named('rules') })));
+      const { ctx, violations } = contextWith(marked, program);
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations).toHaveLength(2);
+      expect(violations.every((violation) => violation.message.includes("'unmarked-rule'"))).toBe(true);
+    });
+  });
+
   describe('adr-rule-mentions (no rules file)', () => {
     it('flags markers as phantoms when the ADR has no rules file at all', async () => {
       // ARRANGE

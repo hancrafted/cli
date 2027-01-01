@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+
 import { platformShape, withoutVariables, withToolsOnPath } from './binary-smoke-tools.ts';
 
 const TIMEOUT_MILLISECONDS = 900_000;

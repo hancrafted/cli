@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { HeadingEntry } from '../../section.ts';
 import { endOfHeadingsUnder, walkNested } from './nested-walk.pure.ts';
 

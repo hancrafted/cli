@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RuleHead } from './rule-selection.types.ts';
+
 import { firstMatch, reaches, selectionFor, selectorMatches, selectorRefFor } from './rule-selection.pure.ts';
+import type { RuleHead } from './rule-selection.types.ts';
 
 const rule = (fields: Partial<RuleHead> & { ruleId: string }): RuleHead => ({ intent: 'Because.', ...fields });
 

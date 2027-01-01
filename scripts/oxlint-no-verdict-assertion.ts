@@ -26,4 +26,4 @@ const rule = {
   },
 };
 
-export default { meta: { name: 'hancrafted' }, rules: { 'no-verdict-assertion': rule } };
+export default { meta: { name: 'hancrafted-verdict' }, rules: { 'no-verdict-assertion': rule } };

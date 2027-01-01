@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 export function readHarnessConfig(fs: Fs, cwd: AbsolutePath): unknown {

@@ -2,8 +2,9 @@
 
 // decision: HDEP-002 §1
 // decision: HDEP-002 §2
-const ADR_ID = 'HDEP-002';
 const PACKAGE_JSON = 'package.json';
+const EVERY_PACKAGE_JSON = '**/package.json';
+const TEST_DATA_RE = /(?:^|\/)acceptance\//;
 const PNPM_WORKSPACE = 'pnpm-workspace.yaml';
 const YARNRC = '.yarnrc.yml';
 const NPMRC = '.npmrc';
@@ -22,23 +23,6 @@ type ManifestEntry = readonly [string, Manifest | null];
 
 const isMap = (value: unknown): value is Manifest =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function withoutDotSlash(path: string): string {
-  return path.replace(/^(?:\.\/)+/, '');
-}
-
-async function isExempt(ctx: RuleContext, file: string): Promise<boolean> {
-  try {
-    const raw = (await ctx.readJSON('harness.config.json')) as { adrExemptions?: Record<string, unknown> };
-    const globs = raw?.adrExemptions?.[ADR_ID];
-    if (!Array.isArray(globs)) return false;
-    if (globs.includes(file)) return true;
-    const matched = await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(String(glob)))));
-    return matched.flat().includes(file);
-  } catch {
-    return false;
-  }
-}
 
 async function readOrNull(ctx: RuleContext, path: string): Promise<string | null> {
   try {
@@ -129,18 +113,17 @@ async function readYamlFile(ctx: RuleContext, path: string): Promise<Manifest | 
   }
 }
 
-async function readManifests(
-  ctx: RuleContext,
-  root: Manifest | null,
-  files: string[],
-): Promise<Map<string, Manifest | null>> {
-  const manifests = new Map<string, Manifest | null>([[PACKAGE_JSON, root]]);
+async function readManifests(ctx: RuleContext, files: string[]): Promise<Map<string, Manifest | null>> {
+  const manifests = new Map<string, Manifest | null>();
   for (const file of files) manifests.set(file, parseManifest((await readOrNull(ctx, file)) ?? ''));
   return manifests;
 }
 
-function workspaceNamesOf(manifests: ReadonlyMap<string, Manifest | null>): Set<string> {
-  const names = [...manifests].filter(([file]) => file !== PACKAGE_JSON).map(([, manifest]) => manifest?.name);
+const trackedManifests = async (ctx: RuleContext): Promise<string[]> =>
+  (await ctx.glob(EVERY_PACKAGE_JSON)).filter((file) => !TEST_DATA_RE.test(file)).sort();
+
+function workspaceNamesOf(manifests: ReadonlyMap<string, Manifest | null>, members: string[]): Set<string> {
+  const names = members.map((file) => manifests.get(file)?.name);
   return new Set(names.filter((name): name is string => typeof name === 'string'));
 }
 
@@ -150,14 +133,13 @@ function manifestProblems(file: string, pkg: Manifest | null, names: ReadonlySet
 }
 
 async function reportManifest(ctx: RuleContext, [file, pkg]: ManifestEntry, names: ReadonlySet<string>) {
-  if (await isExempt(ctx, file)) return;
   for (const problem of manifestProblems(file, pkg, names)) {
     ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file });
   }
 }
 
 async function reportYamlCatalog(ctx: RuleContext, path: string, parsed: Manifest | null | undefined): Promise<void> {
-  if (parsed === undefined || (await isExempt(ctx, path))) return;
+  if (parsed === undefined) return;
   const problems =
     parsed === null ? [`${path} is not valid YAML, so the ranges it holds cannot be checked`] : catalogProblems(parsed);
   for (const problem of problems) {
@@ -177,16 +159,13 @@ export default {
   rules: {
     'dependency-range-form': {
       description:
-        'Every dependencies and devDependencies entry in the root package.json and in each workspace manifest (the workspaces field and the packages list of pnpm-workspace.yaml) is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail. A dependency on a workspace package of the same repository may be * or workspace:*, workspace:~ or workspace:^, and a catalog: reference is allowed because the catalog entry it names, in pnpm-workspace.yaml, .yarnrc.yml or the root package.json, is held to the same form.',
+        'Every dependencies and devDependencies entry of each package.json that git tracks, except test data in an acceptance/ folder, is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail. A dependency on a workspace package of the same repository may be * or workspace:*, workspace:~ or workspace:^, and a catalog: reference is allowed because the catalog entry it names, in pnpm-workspace.yaml, .yarnrc.yml or the root package.json, is held to the same form.',
       severity: 'error',
       async check(ctx) {
-        const rootRaw = await readOrNull(ctx, PACKAGE_JSON);
-        if (rootRaw === null) return;
-        const root = parseManifest(rootRaw);
+        const manifests = await readManifests(ctx, await trackedManifests(ctx));
         const pnpm = await readYamlFile(ctx, PNPM_WORKSPACE);
-        const files = await workspaceManifests(ctx, workspacePatterns(root, pnpm));
-        const manifests = await readManifests(ctx, root, files);
-        const names = workspaceNamesOf(manifests);
+        const members = await workspaceManifests(ctx, workspacePatterns(manifests.get(PACKAGE_JSON) ?? null, pnpm));
+        const names = workspaceNamesOf(manifests, members);
         for (const entry of manifests) await reportManifest(ctx, entry, names);
         await reportYamlCatalog(ctx, PNPM_WORKSPACE, pnpm);
         await reportYamlCatalog(ctx, YARNRC, await readYamlFile(ctx, YARNRC));
@@ -197,7 +176,6 @@ export default {
         'The project .npmrc sets save-prefix=~, so a plain npm or pnpm install writes a tilde range. A repository that declares yarn or bun, through packageManager or a yarn.lock, .yarnrc.yml, bun.lock or bun.lockb, does not read .npmrc for it and is skipped.',
       severity: 'error',
       async check(ctx) {
-        if (await isExempt(ctx, NPMRC)) return;
         if (!(await readsNpmrc(ctx))) return;
         const npmrc = await readOrNull(ctx, NPMRC);
         if (npmrc !== null && SAVE_PREFIX_RE.test(npmrc)) return;

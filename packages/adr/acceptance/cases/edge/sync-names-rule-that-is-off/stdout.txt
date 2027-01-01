@@ -1,0 +1,11 @@
+adr sync: already in sync (core)
+note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets: .oxlintrc.json does not switch them on. To switch them on, add these entries to .oxlintrc.json. Where a key is there already, add to its value; where a rule is there already, replace its value:
+{
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error"
+  }
+}

@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { fakeInstalls } from '../testing.ts';
 import { cwd, startEachTestFromCurrent, useEmptyRepository } from './testing/case-repository.impure.ts';
 import { editFolder, lockOf, missingFolder, MY_EDIT, userSkill } from './testing/installed-skills.impure.ts';

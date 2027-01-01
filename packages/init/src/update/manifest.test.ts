@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Digest, PartKey } from './part.types.ts';
-import type { Manifest } from './manifest.types.ts';
+
 import { ManifestAheadError, parseManifest, serializeManifest } from './manifest.pure.ts';
+import type { Manifest } from './manifest.types.ts';
+import type { Digest, PartKey } from './part.types.ts';
 
 const BINARY = '0.2.0';
 

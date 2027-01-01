@@ -11,8 +11,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 import { PROMPTFOO_BUILT_AGAINST } from './promptfoo-version.pure.ts';
 

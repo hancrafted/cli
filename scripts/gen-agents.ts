@@ -1,5 +1,6 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
+
 import { adrLine, describeDrift, indexLine, skillLine, withBlock, type Block } from './agents-blocks.ts';
 import { refuseSharedIds } from './agents-visions.ts';
 

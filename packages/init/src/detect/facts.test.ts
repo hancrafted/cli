@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { BaseBranchSources } from './facts.types.ts';
+
 import { baseBranchOf, declaredBaseBranchOf, rootHuskyDeclarationOf } from './facts.pure.ts';
+import type { BaseBranchSources } from './facts.types.ts';
 
 const FOLDER = 'app';
 

@@ -4,7 +4,7 @@ id: HCODE-002
 title: 'No Suppression Directives'
 domain: harness-code
 rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json']
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: 'No inline eslint-*, oxlint-* or fallow-* suppression directive in governed code: an exception lives in reviewed tool config, behind a glob, with its reason.'
 ---
@@ -19,7 +19,7 @@ A tool config is the single place that says what a project enforces. An inline d
 
 ### 1. No inline directive (📜 Rule: `no-suppression-directives`)
 
-1. A governed file MUST NOT carry `eslint-disable`, `eslint-enable`, `oxlint-disable`, `oxlint-enable` (with their `-line` and `-next-line` forms), `fallow-ignore-next-line`, `fallow-ignore-file`, `fallow-ignore-start`, `fallow-ignore-end` or `fallow-override-threshold-next-line`, in any comment form.
+1. A governed file MUST NOT carry `eslint-disable`, `eslint-enable`, `oxlint-disable`, `oxlint-enable` (with their `-line` and `-next-line` forms), `fallow-ignore-next-line`, `fallow-ignore-file`, `fallow-ignore-start`, `fallow-ignore-end` or `fallow-override-threshold-next-line`, in any comment form and on any line of a comment.
 2. Governed are all code files that git tracks, except generated ones. The rule holds without a setting.
 
 ### 2. Where an exception goes
@@ -57,9 +57,7 @@ A tool config is the single place that says what a project enforces. An inline d
 
 ## Compliance and Enforcement
 
-**Not built yet:** a rule without a setting that covers every code file that git tracks. The Story `lint-plugin` builds it. Until then, the archgate rule `no-suppression-directives` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR.
-
-1. **Rule** `no-suppression-directives` (archgate, error): every governed file. It is an archgate rule because a comment could switch it off in oxlint (HADR-004 adr-rules-files).
+1. **Rule** `no-suppression-directives` (archgate, error): every governed file, read as a whole, because oxlint also obeys a directive that starts below the first line of a comment or after a no-break space. It is an archgate rule because a comment could switch it off in oxlint (HADR-004 adr-rules-files).
 2. **Review:** override globs in tool config stay narrow and carry a reason.
 
 **Exceptions:** raise a separate ADR; human approval required.

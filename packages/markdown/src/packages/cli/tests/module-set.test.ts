@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
 import { bodyStructureModule } from '../../body-structure-harness/module.ts';
-import type { LoadedConfig, ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
 import { loadConfig } from '../../foundation/load-config.ts';
+import type { LoadedConfig, ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
 import { MODULE_SET } from '../module-set.ts';
 
 function duplicateKeys(modules: readonly ModuleDescriptor<unknown>[]): readonly string[] {

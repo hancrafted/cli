@@ -1,21 +1,23 @@
+import { posix } from 'node:path';
+
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createInitCommand } from '../index.ts';
-import { fakeInstalls, SILENT, withFakeHashes } from '../testing.ts';
+
 import { detect } from '../detect/detect.impure.ts';
-import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import { createInitCommand } from '../index.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
+import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import { fakeInstalls, SILENT, withFakeHashes } from '../testing.ts';
 import { decide } from './decide.pure.ts';
 import { digester } from './digest.pure.ts';
 import { extract } from './extract.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
-import { partsOf } from './parts.pure.ts';
 import type { Part } from './part.types.ts';
+import { partsOf } from './parts.pure.ts';
 import { record } from './record.pure.ts';
 
 const CWD = '/project' as AbsolutePath;

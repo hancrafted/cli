@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './EVL-003-fixture-claims.rules';
+
 import { fakeRuleContext, type Reported } from '../rule-context.testing';
+import ruleSet from './EVL-003-fixture-claims.rules';
 
 const caseFixture = ruleSet.rules['case-fixture'];
 const coverage = ruleSet.rules['fixture-coverage'];

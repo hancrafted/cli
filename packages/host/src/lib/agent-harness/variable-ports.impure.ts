@@ -1,4 +1,5 @@
 import type { Assets, Ports } from '@hancrafted/kernel';
+
 import { memoryPorts } from '../memory-ports.impure.ts';
 import { treeAssets } from '../node-assets.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';

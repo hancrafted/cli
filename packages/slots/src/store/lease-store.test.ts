@@ -1,9 +1,10 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { at, cpu, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
-import type { LeaseRecord, TicketRecord } from './records.types.ts';
 import { leaseStore } from './lease-store.impure.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
 
 const root = '/state/slots' as AbsolutePath;
 const lease = (id: string): LeaseRecord => leaseRecord({ id, holding: { kind: 'cpu', cpu: 2 } });

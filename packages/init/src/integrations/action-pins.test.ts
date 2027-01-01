@@ -1,10 +1,12 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+
 import type { Answers, CiBinary, IntegrationId } from '../plan/plan.types.ts';
 import { GREENFIELD, SILENT, recordingPorts, runHarness } from '../testing.ts';
 import { ACTION_PINS } from './action-pins.pure.ts';

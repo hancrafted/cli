@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
+
 import { describe, expect, it } from 'vitest';
+
 import type { Tree } from './parity-init-diff.ts';
 import { churnedFiles } from './template-churn.ts';
 

@@ -72,6 +72,7 @@ export interface Facts {
   apiDependentTools: string[];
   typescriptMajor?: number;
   zoneGlobs?: ZoneGlobs;
+  packageGlob?: unknown;
   commentString: string;
   localCommentSettings: readonly GitSetting[];
   gitFolder: string;

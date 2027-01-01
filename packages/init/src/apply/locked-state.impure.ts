@@ -1,5 +1,7 @@
 import { dirname, join, relative, sep } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { declaredNames, lockedVersions, workspacesCover } from './locked-specs.pure.ts';
 import type { LockedState } from './locked-specs.types.ts';
 

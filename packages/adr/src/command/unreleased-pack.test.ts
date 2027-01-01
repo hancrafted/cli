@@ -1,8 +1,9 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { createAdrCommand, releasedAssets } from '../index.ts';
+
 import { planPacks } from '../contract.ts';
+import { createAdrCommand, releasedAssets } from '../index.ts';
 
 const CWD = '/project' as AbsolutePath;
 const ROOT = 'packages/adr/packs';

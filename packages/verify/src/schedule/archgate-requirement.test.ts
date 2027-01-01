@@ -1,11 +1,13 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { planFor } from '../plan/plans.pure.ts';
+
 import type { Plan, PlanName, VerifyConfig } from '../plan/plan.types.ts';
+import { planFor } from '../plan/plans.pure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
 import { runPlan } from './run-plan.impure.ts';
 

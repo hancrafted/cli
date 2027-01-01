@@ -1,6 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { unboundedPool } from './unbounded-pool.impure.ts';
 
 const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'test' };

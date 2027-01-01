@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseCopilotStream } from './copilot-stream.pure.ts';
 
 const stream = (...events: unknown[]): string => events.map((event) => JSON.stringify(event)).join('\n');

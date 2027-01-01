@@ -71,7 +71,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** archgate rules that read no setting (§2.2). The Story `lint-plugin` builds them, and the Story `document-folders` moves the values of HDOC-001 document-folders. Until then, some shipped rules read project values from `harness.config.json`.
+**Not built yet:** §2.2 for HDOC-001 document-folders, whose archgate rule reads `harness.config.json`. The Story `document-folders` moves its values.
 
 1. **Rule** `adr-size-budget` (archgate, error): every `.archgate/adrs/*.md` file.
 2. **Review:** one decision per ADR (§1) and portable prose (§2).

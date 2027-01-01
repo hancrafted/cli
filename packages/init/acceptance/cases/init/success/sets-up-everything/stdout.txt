@@ -33,24 +33,48 @@ write  .archgate/adrs/HCODE-003-comments.md
 write  .archgate/adrs/HCODE-003-comments.rules.ts
 write  .archgate/adrs/HCODE-003-comments.rules.test.ts
 write  .archgate/adrs/HCODE-004-pointer-markers.md
-write  .archgate/adrs/HCODE-004-pointer-markers.rules.ts
-write  .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
 write  .archgate/adrs/HCODE-005-naming.md
-write  .archgate/adrs/HCODE-005-naming.rules.ts
-write  .archgate/adrs/HCODE-005-naming.rules.test.ts
+write  .archgate/adrs/HCODE-006-escalated-tech-debt.md
 write  .archgate/adrs/HDEP-001-dependency-admission-bar.md
 write  .archgate/adrs/HDEP-002-version-ranges.md
 write  .archgate/adrs/HDEP-002-version-ranges.rules.ts
 write  .archgate/adrs/HDEP-002-version-ranges.rules.test.ts
 write  .archgate/adrs/HDEP-003-dependency-graph-base.md
 write  .archgate/adrs/HTEST-001-test-determinism.md
-write  .archgate/adrs/HTEST-001-test-determinism.rules.ts
-write  .archgate/adrs/HTEST-001-test-determinism.rules.test.ts
 write  .archgate/adrs/HTEST-002-test-shape.md
-write  .archgate/adrs/HTEST-002-test-shape.rules.ts
-write  .archgate/adrs/HTEST-002-test-shape.rules.test.ts
 write  .archgate/adrs/HTEST-003-test-lanes.md
 write  .archgate/rule-context.testing.ts
+write  .archgate/oxlint-plugin/ambient-reads.pure.ts
+write  .archgate/oxlint-plugin/banned-text.pure.ts
+write  .archgate/oxlint-plugin/code-rule.impure.ts
+write  .archgate/oxlint-plugin/code-steps.pure.ts
+write  .archgate/oxlint-plugin/comment-markers.pure.ts
+write  .archgate/oxlint-plugin/comment-scan.pure.ts
+write  .archgate/oxlint-plugin/comment-scan.types.ts
+write  .archgate/oxlint-plugin/comments.pure.ts
+write  .archgate/oxlint-plugin/file-names.pure.ts
+write  .archgate/oxlint-plugin/governed-files.pure.ts
+write  .archgate/oxlint-plugin/index.ts
+write  .archgate/oxlint-plugin/jsx-steps.pure.ts
+write  .archgate/oxlint-plugin/literal-texts.pure.ts
+write  .archgate/oxlint-plugin/markdown-anchors.pure.ts
+write  .archgate/oxlint-plugin/marked-bodies.pure.ts
+write  .archgate/oxlint-plugin/marker-registry.impure.ts
+write  .archgate/oxlint-plugin/no-comments.impure.ts
+write  .archgate/oxlint-plugin/package-folders.pure.ts
+write  .archgate/oxlint-plugin/package.json
+write  .archgate/oxlint-plugin/path-patterns.pure.ts
+write  .archgate/oxlint-plugin/plugin.types.ts
+write  .archgate/oxlint-plugin/pointer-targets.impure.ts
+write  .archgate/oxlint-plugin/repository.impure.ts
+write  .archgate/oxlint-plugin/settings.pure.ts
+write  .archgate/oxlint-plugin/source-layout.pure.ts
+write  .archgate/oxlint-plugin/syntax.pure.ts
+write  .archgate/oxlint-plugin/test-determinism.pure.ts
+write  .archgate/oxlint-plugin/test-file.pure.ts
+write  .archgate/oxlint-plugin/three-blocks.impure.ts
+write  .archgate/oxlint-plugin/types-placement.pure.ts
+write  .archgate/oxlint-plugin/unit-suffix.pure.ts
 write  .archgate/rules.d.ts (unless it exists)
 merge  .archgate/config.json keys: domains
 symlink .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md
@@ -64,6 +88,7 @@ symlink .claude/rules/hcode-002-no-suppression-directives.md -> ../../.archgate/
 symlink .claude/rules/hcode-003-comments.md -> ../../.archgate/adrs/HCODE-003-comments.md
 symlink .claude/rules/hcode-004-pointer-markers.md -> ../../.archgate/adrs/HCODE-004-pointer-markers.md
 symlink .claude/rules/hcode-005-naming.md -> ../../.archgate/adrs/HCODE-005-naming.md
+symlink .claude/rules/hcode-006-escalated-tech-debt.md -> ../../.archgate/adrs/HCODE-006-escalated-tech-debt.md
 symlink .claude/rules/hdep-001-dependency-admission-bar.md -> ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md
 symlink .claude/rules/hdep-002-version-ranges.md -> ../../.archgate/adrs/HDEP-002-version-ranges.md
 symlink .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/HDEP-003-dependency-graph-base.md

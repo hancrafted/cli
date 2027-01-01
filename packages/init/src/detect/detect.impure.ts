@@ -1,6 +1,10 @@
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+
 import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
-import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
+
+import { messageOf } from '../command/failure.impure.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
+import type { DetectPorts } from './detect.types.ts';
 import {
   apiDependentTools,
   baseBranchOf,
@@ -19,10 +23,8 @@ import {
   typescriptMajorOf,
   zoneGlobsOf,
 } from './facts.pure.ts';
-import { messageOf } from '../command/failure.impure.ts';
+import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
 import { readHarnessConfig } from './harness-config.impure.ts';
-import type { DetectPorts } from './detect.types.ts';
-import { UpdateStop } from '../update/update-stop.pure.ts';
 
 async function gitResult(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<ProcessResult> {
   const environment = ports.machine.baseEnvironment();
@@ -175,9 +177,10 @@ function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string
 async function harnessConfigFacts(
   ports: DetectPorts,
   cwd: AbsolutePath,
-): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs'>> {
+): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs' | 'packageGlob'>> {
   const config = parseJsonObject(readHarnessConfig(ports.fs, cwd));
-  return { defaultBranch: await baseBranchAt(ports, cwd, config), zoneGlobs: zoneGlobsOf(config) };
+  const defaultBranch = await baseBranchAt(ports, cwd, config);
+  return { defaultBranch, zoneGlobs: zoneGlobsOf(config), packageGlob: config.packageGlob };
 }
 
 export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Facts> {

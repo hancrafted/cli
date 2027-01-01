@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import type { ApplyContext } from './session.types.ts';
 
 export const at = (session: ApplyContext, relative: string): AbsolutePath =>

@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
+  "jsPlugins": ["./.archgate/oxlint-plugin/index.ts"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    ".worktrees/**",
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "complexity": ["error", { "max": 7 }],
+    "max-lines-per-function": ["error", { "max": 30 }],
+    "max-params": ["error", { "max": 3 }],
+    "max-depth": ["error", { "max": 3 }],
+    "max-lines": ["error", { "max": 250 }]
+  },
+  "overrides": [{ "files": ["**/*.test.ts"], "rules": { "max-lines-per-function": "off", "max-lines": "off" } }]
+}

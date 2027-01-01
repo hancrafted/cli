@@ -1,15 +1,17 @@
-import type { MutationContext } from './mutation.types.ts';
 import { join } from 'node:path';
+
 import type { AbsolutePath, LeaseOwner, Outcome } from '@hancrafted/kernel';
-import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
+
 import { readConfig } from '../facts/config.impure.ts';
-import type { VerifyConfig } from '../plan/plan.types.ts';
+import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
+import type { VerifyConfig } from '../plan/plan.types.ts';
 import { cpuRequest } from '../schedule/cpu-request.pure.ts';
 import { loweredMinimumNote } from '../schedule/step-report.pure.ts';
 import { cacheDirectory, invocation, RUNNER_CONFIG, verdictOf } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
+import type { MutationContext } from './mutation.types.ts';
 
 class ToolMissing extends Error {}
 

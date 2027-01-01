@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { describeDrift, embeddedIds, GENERATED_FILE, listAssets, renderEmbedded } from './embedded-table.ts';
 
 const IDS = ['packages/adr/packs/adrs/HADR-001-a.md', 'packages/adr/packs/packs.json'];

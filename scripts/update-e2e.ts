@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+
 import { excerpt, GIT_IDENTITY, STALE_PREFIX } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
 import { invoke, note, type Result } from './adopter-eval-process.ts';

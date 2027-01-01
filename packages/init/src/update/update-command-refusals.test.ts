@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest } from './manifest.pure.ts';
 import type { Locator } from './part.types.ts';
-import { describe, expect, it } from 'vitest';
 import {
   counter,
   current,

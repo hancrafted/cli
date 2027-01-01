@@ -1,5 +1,6 @@
-import type { Timer } from './node-clock.types.ts';
 import type { Clock, EpochMilliseconds } from '@hancrafted/kernel';
+
+import type { Timer } from './node-clock.types.ts';
 
 export function sleepAtLeast(timer: Timer): (milliseconds: number) => Promise<void> {
   return async (milliseconds) => {

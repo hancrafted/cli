@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+
 import type { Hash } from '@hancrafted/kernel';
 
 export const nodeHash = {

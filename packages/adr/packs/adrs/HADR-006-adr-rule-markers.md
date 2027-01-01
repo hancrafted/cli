@@ -55,8 +55,6 @@ A rule that no prose names is invisible to the author, and prose that names a ru
 
 ## Compliance and Enforcement
 
-**Not built yet:** the reading of the exported rule set (§1.2). The Story `lint-plugin` builds it. Until then, `adr-rule-mentions` takes each quoted key with an object behind it for a declared rule.
-
 1. **Rule** `adr-rule-mentions` (archgate, error): every ADR in `.archgate/adrs/` against its companion `.rules.ts`.
 2. **Review:** the marked anchor states what the rule checks.
 

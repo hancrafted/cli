@@ -1,4 +1,5 @@
 import type { Desired } from '@hancrafted/adr/contract';
+
 import type { PackSource } from '../detect/facts.types.ts';
 import type { Action, Bundle, Integration } from '../plan/plan.types.ts';
 

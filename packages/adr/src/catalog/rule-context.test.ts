@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { sourceTreeRoot } from '@hancrafted/host';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { fakeRuleContext, globToRegExp } from '../../packs/rule-context.testing.ts';
 
 const cleanups: (() => void)[] = [];

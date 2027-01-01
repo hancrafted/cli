@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { levelViolations, unlistedViolations } from './outline-violations.pure.ts';
 
 type WalkedSpine = Parameters<typeof unlistedViolations>[0]['spines'][number];

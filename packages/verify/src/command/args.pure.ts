@@ -1,7 +1,7 @@
-import type { VerifyArgs } from './args.types.ts';
 import { PLAN_NAMES } from '../plan/plan-names.pure.ts';
 import type { PlanName } from '../plan/plan.types.ts';
 import { PLANS } from '../plan/plans.pure.ts';
+import type { VerifyArgs } from './args.types.ts';
 
 const DEFAULT_PLAN: PlanName = 'all';
 

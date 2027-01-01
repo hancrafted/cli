@@ -1,4 +1,5 @@
 import type { AbsolutePath, LeaseId, Ports } from '@hancrafted/kernel';
+
 import type { LeaseStore } from '../store/lease-store.types.ts';
 
 export type SlotPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'>;

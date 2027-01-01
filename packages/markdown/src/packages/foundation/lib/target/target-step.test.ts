@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { HostEntry } from '../platform/node-host.types.ts';
 import { targetStep } from './target-step.pure.ts';
 

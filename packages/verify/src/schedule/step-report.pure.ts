@@ -1,4 +1,5 @@
 import type { Lease } from '@hancrafted/kernel';
+
 import type { BinNeed, Requirement, Step, StepRun } from '../plan/plan.types.ts';
 
 const UNMET_NEED: Record<BinNeed, string> = {

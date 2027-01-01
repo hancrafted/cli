@@ -1,6 +1,7 @@
-import type { CandidateConfig } from './capabilities.types.ts';
 import { basename } from 'node:path';
+
 import { isRecord, parseJson } from '../lib/json.pure.ts';
+import type { CandidateConfig } from './capabilities.types.ts';
 
 const PACKAGE_JSON = 'package.json';
 const PACKAGE_YAML = ['package.yaml', 'package.yml'];

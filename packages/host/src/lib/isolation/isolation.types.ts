@@ -1,4 +1,5 @@
 import type { Socket } from 'node:net';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 
 export type AgentSystemService = 'com.apple.SecurityServer';

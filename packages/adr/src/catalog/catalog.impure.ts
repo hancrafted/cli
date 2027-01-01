@@ -1,5 +1,7 @@
 import type { AssetId, Assets } from '@hancrafted/kernel';
+
 import { ADRS_FOLDER, adrMembers, describeAdr, stemOf, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
+import { ADR_FILE_STEM_RE } from './adr-id.pure.ts';
 import type { Catalog, CatalogAdr, CatalogFile, PackManifest } from './catalog.types.ts';
 import { MANIFEST_FILE, parseManifest, releasedOnly } from './manifest.pure.ts';
 import { PACKS_ROOT } from './pack-sources.pure.ts';
@@ -48,6 +50,21 @@ function assertHistory(manifest: PackManifest, adrs: readonly CatalogAdr[]): voi
   if (early.length > 0) throw new Error(`${MANIFEST_FILE}: "history" lists the unreleased ${early.join(', ')}`);
 }
 
+const isShippedStem = ({ history }: PackManifest, file: string): boolean =>
+  history.includes(ADR_FILE_STEM_RE.exec(file)?.[1] ?? '');
+
+function assertRetiredRules(manifest: PackManifest, listing: readonly string[]): void {
+  const retired = Object.keys(manifest.retiredRules);
+  const foreign = retired.filter((file) => file.endsWith('.md') || !isShippedStem(manifest, file));
+  if (foreign.length > 0)
+    throw new Error(
+      `${MANIFEST_FILE}: "retiredRules" lists ${foreign.join(', ')}, which no pack has shipped as a rule`,
+    );
+  const shipped = retired.filter((file) => listing.includes(file));
+  if (shipped.length > 0)
+    throw new Error(`${MANIFEST_FILE}: "retiredRules" lists the shipped file ${shipped.join(', ')}`);
+}
+
 export function readCatalog(assets: Assets): Catalog {
   const every = manifestIn(assets);
   const folder = packFile(`${ADRS_FOLDER}/`);
@@ -59,6 +76,7 @@ export function readCatalog(assets: Assets): Catalog {
   if (unlisted.length > 0)
     throw new Error(`${PACKS_ROOT}/${ADRS_FOLDER} holds files no pack lists: ${unlisted.join(', ')}`);
   assertHistory(manifest, adrs);
+  assertRetiredRules(manifest, listing);
   const supportingFiles = manifest.supportingFiles.map((relative) => fileAt(assets, relative));
   const seededFiles = manifest.seededFiles.map((relative) => fileAt(assets, relative));
   return { manifest, adrs, supportingFiles, seededFiles };

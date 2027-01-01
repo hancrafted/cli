@@ -1,9 +1,11 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { recordingPorts, runHarness } from '../testing.ts';
 import { VITE_DEPENDENCY } from './vitest.pure.ts';

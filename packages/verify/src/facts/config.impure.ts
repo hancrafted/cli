@@ -1,8 +1,10 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import { parseVerifyConfig } from '../plan/config.pure.ts';
+
 import { errorText } from '../lib/error-text.pure.ts';
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
+import { parseVerifyConfig } from '../plan/config.pure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
 import { detectBaseBranch, runGit } from './git-facts.impure.ts';
 

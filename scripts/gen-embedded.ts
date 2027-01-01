@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+
 import { describeDrift, GENERATED_FILE, listAssets, renderEmbedded } from './embedded-table.ts';
 
 const root = process.cwd();

@@ -1,7 +1,9 @@
 import { spawn, spawnSync, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+
 import { armDeadline, signalGroup } from './process-group.impure.ts';
 import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 

@@ -1,5 +1,6 @@
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AssetId, Assets } from '@hancrafted/kernel';
+
 import { withFakeHashes } from '../../testing.ts';
 
 export const CURRENT = treeAssets(sourceTreeRoot());

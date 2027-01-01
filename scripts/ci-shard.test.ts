@@ -1,6 +1,8 @@
 import { resolve } from 'node:path';
-import { createVitest } from 'vitest/node';
+
 import { afterEach, describe, expect, it } from 'vitest';
+import { createVitest } from 'vitest/node';
+
 import { shardFrom } from './ci-shard.ts';
 
 const repository = resolve(import.meta.dirname, '..');

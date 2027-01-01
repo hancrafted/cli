@@ -1,4 +1,5 @@
 import type { AgentLaunchSettings } from '@hancrafted/kernel';
+
 import type { AgentSettings } from './settings.types.ts';
 
 const OPT_IN = 'set EVALS_LIVE=1 to opt in';

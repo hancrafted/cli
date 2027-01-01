@@ -1,7 +1,9 @@
 import { join } from 'node:path';
+
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Fs, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import type { Plan, Step } from '../plan/plan.types.ts';
 import { buildLockFolder } from './build-lock.impure.ts';
 import { runPlan } from './run-plan.impure.ts';

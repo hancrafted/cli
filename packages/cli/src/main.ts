@@ -1,4 +1,3 @@
-import type { AbsolutePath, Assets, Outcome } from '@hancrafted/kernel';
 import { releasedAssets } from '@hancrafted/adr';
 import {
   embeddedAssets,
@@ -6,11 +5,13 @@ import {
   nodePorts,
   sourceTreeRoot,
   treeAssets,
-  watchFailures,
   workingDirectory,
+  watchFailures,
 } from '@hancrafted/host';
+import type { AbsolutePath, Assets, Outcome } from '@hancrafted/kernel';
+
 import { compose } from './lib/compose.impure.ts';
-import { endingEveryError, execute } from './lib/execute.impure.ts';
+import { execute, endingEveryError } from './lib/execute.impure.ts';
 import { DEFAULT_EXIT_CODES } from './lib/exit-codes.pure.ts';
 
 function assetsOfTree(root: AbsolutePath): Assets {

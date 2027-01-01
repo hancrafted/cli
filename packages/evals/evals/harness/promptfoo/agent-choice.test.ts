@@ -2,6 +2,7 @@ import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AgentName } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { agentLaunchSettingsOf } from '../launch-settings.pure.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { parseProviderConfig } from './agent-choice.ts';

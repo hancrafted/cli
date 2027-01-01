@@ -1,6 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { createAdrCommand } from '../index.ts';
 
 const OWN_ADR = { '/project/.archgate/adrs/ARCH-001-ours.md': 'our decision' };

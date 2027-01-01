@@ -12,7 +12,9 @@ import {
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
 import { cliRunner } from '../testing/host-ports.ts';
 import { PROMPTFOO_BUILT_AGAINST, PROMPTFOO_INSTALL } from './promptfoo-version.pure.ts';
 

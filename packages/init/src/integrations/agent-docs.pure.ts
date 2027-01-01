@@ -1,4 +1,5 @@
 import type { CatalogAdr, PackPlan } from '@hancrafted/adr/contract';
+
 import type { Action, Integration, Label, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 

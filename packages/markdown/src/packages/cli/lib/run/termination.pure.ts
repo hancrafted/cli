@@ -1,4 +1,3 @@
-import type { ExitCode } from './exit-codes.types.ts';
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import {
   assessResponse,
@@ -15,6 +14,9 @@ import type { ModuleCommands } from '../argv/argv.types.ts';
 import { parseArgv } from '../argv/parse-argv.pure.ts';
 import { HELP, USAGE, usageRefusal } from '../argv/usage.pure.ts';
 import type { DeclaredResponse } from './declared-module.types.ts';
+import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
+import type { ExitCode } from './exit-codes.types.ts';
+import { findingSentences, refusalSentences } from './refusal-sentence.pure.ts';
 import type {
   AssessGathered,
   AuditGathered,
@@ -26,9 +28,7 @@ import type {
   QueryGathered,
   Route,
 } from './termination.types.ts';
-import { findingSentences, refusalSentences } from './refusal-sentence.pure.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
-import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
 
 interface Termination {
   stdout: string;

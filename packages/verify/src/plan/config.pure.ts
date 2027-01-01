@@ -1,6 +1,7 @@
 import { posix, win32 } from 'node:path';
-import { isRecord } from '../lib/json.pure.ts';
+
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
+import { isRecord } from '../lib/json.pure.ts';
 import { PLAN_NAMES } from './plan-names.pure.ts';
 import type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan.types.ts';
 

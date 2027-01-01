@@ -1,5 +1,6 @@
-import type { Route } from './dispatch.types.ts';
 import type { Command } from '@hancrafted/kernel';
+
+import type { Route } from './dispatch.types.ts';
 
 type Listed = Pick<Command, 'name' | 'summary'>;
 

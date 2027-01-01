@@ -1,5 +1,7 @@
 import { connect, createServer, type Server, type Socket } from 'node:net';
+
 import { afterEach, describe, expect, it } from 'vitest';
+
 import type { Dial, ModelProxy } from './isolation.types.ts';
 import { startModelProxy } from './model-proxy.impure.ts';
 

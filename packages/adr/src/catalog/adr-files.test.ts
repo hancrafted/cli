@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   adrMembers,
   describeAdr,
@@ -9,7 +10,7 @@ import {
 } from './adr-files.pure.ts';
 import type { CatalogAdr, CatalogFile, Pack } from './catalog.types.ts';
 
-const pack: Pack = { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001'] };
+const pack: Pack = { id: 'core', label: 'Core', optional: false, lintRules: {}, adrs: ['HADR-001'] };
 const rulesPair = ['HADR-001-adr-content.rules.ts', 'HADR-001-adr-content.rules.test.ts'];
 const listing = ['HADR-001-adr-content.md', ...rulesPair, 'HADR-0010-other.md', 'HCODE-001-toolchain.md'];
 

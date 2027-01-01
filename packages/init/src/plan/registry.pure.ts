@@ -1,10 +1,9 @@
-import type { Integration } from './plan.types.ts';
 import { agentDocs } from '../integrations/agent-docs.pure.ts';
 import { archgate } from '../integrations/archgate.pure.ts';
 import { claudeSettings } from '../integrations/claude-settings.pure.ts';
-import { evalSuites } from '../integrations/eval.pure.ts';
 import { dependabot } from '../integrations/dependabot.pure.ts';
 import { evalManual } from '../integrations/eval-manual.pure.ts';
+import { evalSuites } from '../integrations/eval.pure.ts';
 import { fallow } from '../integrations/fallow.pure.ts';
 import { githubCi } from '../integrations/github-ci.pure.ts';
 import { husky } from '../integrations/husky.pure.ts';
@@ -18,6 +17,7 @@ import { skills } from '../integrations/skills.pure.ts';
 import { trivy } from '../integrations/trivy.pure.ts';
 import { verify } from '../integrations/verify.pure.ts';
 import { vitest } from '../integrations/vitest.pure.ts';
+import type { Integration } from './plan.types.ts';
 
 export const registry: Integration[] = [
   archgate,

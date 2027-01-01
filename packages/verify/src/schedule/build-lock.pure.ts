@@ -1,8 +1,9 @@
-import type { Announcement, BuildLockHolder, BuildLockVerdict, HolderNow, Observed } from './build-lock.types.ts';
 import type { EpochMilliseconds } from '@hancrafted/kernel';
+
 import { isRecord, parseJson } from '../lib/json.pure.ts';
 import type { Step } from '../plan/plan.types.ts';
 import { ownerGone } from '../snapshot/snapshot.pure.ts';
+import type { Announcement, BuildLockHolder, BuildLockVerdict, HolderNow, Observed } from './build-lock.types.ts';
 
 const GENERATION_NAME = /^\d+$/;
 const STAGING_PREFIX = 'staging.';

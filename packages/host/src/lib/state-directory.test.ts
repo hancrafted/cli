@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { configDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';
 
 const home = '~';

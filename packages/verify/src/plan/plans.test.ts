@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { planFor } from './plans.pure.ts';
 import type { Changes, Plan, VerifyConfig } from './plan.types.ts';
+import { planFor } from './plans.pure.ts';
 
 const config: VerifyConfig = {
   baseBranch: 'main',

@@ -1,8 +1,10 @@
 import { dirname, isAbsolute } from 'node:path';
-import type { AbsolutePath, Command, Fs, Io, Outcome, Ports } from '@hancrafted/kernel';
+
+import type { AbsolutePath, Command, Fs, Io, Ports, Outcome } from '@hancrafted/kernel';
+
+import { slotChoicesOf, userSettingsOf } from '../settings/slot-profile.pure.ts';
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
-import { slotChoicesOf, userSettingsOf } from '../settings/slot-profile.pure.ts';
 
 type SlotPorts = Pick<Ports, 'fs' | 'machine'>;
 type Usable = Extract<ReturnType<typeof slotChoicesOf>, { kind: 'usable' }>;

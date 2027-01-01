@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import { plantScriptFaults, plantTableFaults } from './plant-audit.ts';
 
 const auditFolder = resolve(import.meta.dirname, '..', '.audit');

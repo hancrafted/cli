@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-003-workspace-package-graph.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-003-workspace-package-graph.rules';
 
 function makeCtx(files: Record<string, unknown>) {
   return fakeRuleContext(

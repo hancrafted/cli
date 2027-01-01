@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { BlockKind, HeadingEntry } from '../../section.ts';
 import { contentViolations } from './content-violations.pure.ts';
 

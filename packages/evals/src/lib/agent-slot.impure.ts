@@ -1,4 +1,5 @@
 import type { Lease } from '@hancrafted/kernel';
+
 import type { AgentSlot } from './agent-slot.types.ts';
 
 export async function underAgentSlot<Answer>(

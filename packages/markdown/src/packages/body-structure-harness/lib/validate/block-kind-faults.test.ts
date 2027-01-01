@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { mayHoldFaults } from './block-kind-faults.pure.ts';
 
 const AT = 'body-structure.rules[0].headings[0]';

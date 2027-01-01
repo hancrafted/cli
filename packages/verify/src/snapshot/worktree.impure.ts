@@ -1,6 +1,7 @@
-import type { WorktreeScope } from './worktree.types.ts';
 import { join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { runGit } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import {
@@ -14,6 +15,7 @@ import {
   worktreeName,
 } from './snapshot.pure.ts';
 import type { SnapshotTree, WorktreeOwner } from './snapshot.types.ts';
+import type { WorktreeScope } from './worktree.types.ts';
 
 type WorktreePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 

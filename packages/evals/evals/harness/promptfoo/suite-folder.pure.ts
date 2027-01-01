@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
+
 import { under } from '../absolute.pure.ts';
 
 export const CONFIG_FILE = 'promptfooconfig.yaml';

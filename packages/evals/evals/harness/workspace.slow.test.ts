@@ -11,8 +11,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { afterAll, describe, expect, it } from 'vitest';
+
 import { hostPorts } from './testing/host-ports.ts';
 import { createWorkspace } from './workspace.ts';
 

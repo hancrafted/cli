@@ -3,8 +3,8 @@ type: adr
 id: HTEST-001
 title: 'Test Determinism'
 domain: harness-test
-rules: true
-files: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json', '.oxlintrc.json']
+rules: false
+files: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', '.oxlintrc.json']
 paths: ['**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: 'A test is deterministic and proves real behaviour: no mocks, spies, snapshots, skipped or focused tests, ambient clocks or ambient randomness.'
 ---
@@ -17,7 +17,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 ## Decision
 
-### 1. Deterministic inputs (📜 Rule: `test-determinism`)
+### 1. Deterministic inputs
 
 1. Every instant, seed and input a test depends on MUST be passed in. A test MUST NOT read `Date.now()`, `new Date()` with no argument, `performance.now()` or `Math.random()`.
 2. A test MUST NOT reach the network.
@@ -32,7 +32,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 ### Do's
 
-1. **DO** pass every instant, seed and input into the code under test. (Decision 1, 📜 Rule: `test-determinism`)
+1. **DO** pass every instant, seed and input into the code under test. (Decision 1)
 2. **DO** write the expected value out by hand, so a reviewer can disagree with it. (Decision 2)
 3. **DO** hand-write a stand-in in the test file or a shared test helper when a collaborator must be replaced. (Decision 2)
 4. **DO** assert the absence of a side effect against an observation taken before the action. (Decision 2)
@@ -63,8 +63,6 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 1. **A ban hides behind a helper import.** **Mitigation:** review reads shared test helpers; the rule checks every governed test file, helpers included.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the plugin for oxlint, and the check of `it.fails`. The Story `lint-plugin` builds them. Until then, the archgate rule `test-determinism` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. Review checks `it.fails`.
 
 1. **Rule** `test-determinism` (plugin for oxlint, error): every governed test file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** network access, tautological assertions, and stand-ins that grow framework behaviour.

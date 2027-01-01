@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { extract } from './extract.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Observation } from './observe.types.ts';

@@ -1,8 +1,8 @@
-import type { ConfigFault } from './config-fault.types.ts';
 import type { AssessResult } from './assess.types.ts';
 import type { AuditResult } from './audit.types.ts';
 import type { CheckResult } from './check.types.ts';
 import type { ConfigErrorResult } from './config-error.types.ts';
+import type { ConfigFault } from './config-fault.types.ts';
 import type { EachResponse } from './each.types.ts';
 import type { IndexResult } from './index-result.types.ts';
 import type { QueryResult } from './query.types.ts';

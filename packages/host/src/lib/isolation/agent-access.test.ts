@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { AGENT_ACCESS } from './agent-access.pure.ts';
 
 const described = Object.entries(AGENT_ACCESS);

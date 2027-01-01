@@ -3,8 +3,8 @@ type: adr
 id: HMOD-002
 title: 'File Classifiers and Names'
 domain: harness-module
-rules: true
-files: ['**/src/**', 'harness.config.json', '.oxlintrc.json']
+rules: false
+files: ['**/src/**', '.oxlintrc.json']
 paths: ['**/src/**']
 description: 'Position decides the public surface and one suffix decides the discipline: root files have no classifier, every deeper file has exactly one of .pure, .impure, .types, .test or .testing, and every name is a kebab-case subject.'
 ---
@@ -17,7 +17,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ## Decision
 
-### 1. One classifier (📜 Rule: `hmod-file-names`)
+### 1. One classifier
 
 1. A Package root file, a file directly in a folder that the options of the hancrafted plugin in `.oxlintrc.json` name, MUST be a kebab-case entry point with no classifier.
 2. Every file below a Package root MUST carry exactly one classifier: `.pure` (HMOD-004), `.impure` (HMOD-005), `.types` (HMOD-003), `.test`, or `.testing` for test support. The test lanes `.slow.test`, `.build.test`, `.acceptance.test` and `.live.test` (HTEST-003) count as `.test`.
@@ -34,7 +34,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ### Do's
 
-1. **DO** give every subfolder file exactly one classifier. (Decision 1, 📜 Rule: `hmod-file-names`)
+1. **DO** give every subfolder file exactly one classifier. (Decision 1)
 2. **DO** name a file after the subject it serves: `price-rounding.pure.ts`. (Decision 2)
 3. **DO** rename the suffix when a file's discipline changes. (Decision 1)
 
@@ -60,8 +60,6 @@ A reader learns what a file may do from its name before opening it. One classifi
 1. **The classifiers do not fit some file.** **Mitigation:** the misfit surfaces as a review question and can amend this ADR.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the plugin for oxlint, the lane `.acceptance.test` and the classifier `.testing`. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-file-names` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. The rule refuses both new suffixes below a Package root.
 
 1. **Rule** `hmod-file-names` (plugin for oxlint, error): governed files inside the Package folders that the options of the plugin name, `*.generated.*` files excluded.
 2. **Review:** a name states its subject.

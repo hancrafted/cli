@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import { documentTypeOf } from './document-type.pure.ts';
 

@@ -1,9 +1,11 @@
 import type { AbsolutePath, InterruptSignal, Outcome } from '@hancrafted/kernel';
+
 import { apply } from '../apply/apply.impure.ts';
 import { keepNotes, lockedInstalls } from '../apply/locked-specs.pure.ts';
 import { lockedState } from '../apply/locked-state.impure.ts';
-import { detect } from '../detect/detect.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
+import { detect } from '../detect/detect.impure.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import {
   assertCanApply,
   assertNoConflicts,
@@ -14,30 +16,29 @@ import {
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
 import { optionalPacks } from '../plan/bundle.impure.ts';
+import { ofKind } from '../plan/of-kind.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
+import type { Action, Answers } from '../plan/plan.types.ts';
 import { deselect, fullPreset } from '../plan/preset.pure.ts';
 import { registry } from '../plan/registry.pure.ts';
-import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
 import { summarize } from '../plan/summary.pure.ts';
-import { ofKind } from '../plan/of-kind.pure.ts';
-import type { Facts } from '../detect/facts.types.ts';
-import type { Action, Answers } from '../plan/plan.types.ts';
-import type { Proposal } from '../update/proposal.types.ts';
-import type { InitArgs } from './args.types.ts';
-import { OUTCOME_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.ts';
-import { closingNotes } from './closing.pure.ts';
-import { UpdateStop } from '../update/update-stop.pure.ts';
+import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import { show } from '../update/print-report.impure.ts';
+import type { Proposal } from '../update/proposal.types.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
+import type { InitArgs } from './args.types.ts';
+import { closingNotes } from './closing.pure.ts';
 import { commentCharConflicts } from './comment-char.pure.ts';
+import { Interrupted, messageOf, undo, OUTCOME_ON_SIGNAL } from './failure.impure.ts';
 import { hooksOffWarnings } from './hooks-off.impure.ts';
 import { hooksPathConflicts, hooksPathNotes, huskyFolderConflicts } from './hooks-path.pure.ts';
 import { judge } from './judge.impure.ts';
 import { judgedInstalls } from './judged-installs.pure.ts';
-import { skippedCommands } from './skipped-commands.pure.ts';
 import { writeManifest } from './manifest.impure.ts';
 import type { Session } from './session.types.ts';
+import { skippedCommands } from './skipped-commands.pure.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { dependencyName, devDependencyParts, installSpec, isDevDependency } from './devdeps.pure.ts';
 
 const partsOf = (...dev: string[]) => devDependencyParts([{ kind: 'installDeps', dev }]);

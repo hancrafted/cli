@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { headCommit, mustGit, runGit } from '../facts/git-facts.impure.ts';
 import { hookIndex, splitLines } from '../facts/git-facts.pure.ts';
 import { DEPENDENCY_INPUTS, dependencyDrift, treeBlobs } from './snapshot.pure.ts';

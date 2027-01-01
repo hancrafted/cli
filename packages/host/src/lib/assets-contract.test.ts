@@ -1,8 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import type { AbsolutePath, Assets, AssetId } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+
 import { embeddedAssets } from './embedded-assets.impure.ts';
 import { memoryPorts } from './memory-ports.impure.ts';
 import { treeAssets } from './node-assets.impure.ts';

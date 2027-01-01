@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+
 import { run } from './binary-smoke-tools.ts';
 import { installFor, latestScripts, RELEASES, versionScripts } from './install-commands.ts';
 import { cleanMachine, describeRun, type Machine, runOn, withoutBin } from './install-smoke-process.ts';

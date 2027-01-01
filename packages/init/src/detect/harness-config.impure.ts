@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import { UpdateStop } from '../update/update-stop.pure.ts';
 
 const CONFIG = 'harness.config.json';

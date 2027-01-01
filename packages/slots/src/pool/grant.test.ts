@@ -1,8 +1,9 @@
 import type { SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { at, cpu, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
-import { decide, heldAs } from './grant.pure.ts';
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
+import { decide, heldAs } from './grant.pure.ts';
 import type { Conditions, Standing } from './pool.types.ts';
 
 const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({

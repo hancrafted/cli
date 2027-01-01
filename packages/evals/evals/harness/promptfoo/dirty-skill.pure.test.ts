@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
 
 describe('success cases', () => {

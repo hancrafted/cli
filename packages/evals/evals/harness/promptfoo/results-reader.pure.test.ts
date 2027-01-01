@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { PROMPTFOO_FAILURE_ERROR, runFromOutput } from './results-reader.pure.ts';
 
 const rowsFromOutput = (saved: unknown) => runFromOutput(saved).rows;

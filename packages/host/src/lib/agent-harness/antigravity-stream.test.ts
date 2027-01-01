@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseAntigravityStream } from './antigravity-stream.pure.ts';
 
 const MAIN = 'main';

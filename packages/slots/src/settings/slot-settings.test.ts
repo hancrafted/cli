@@ -1,5 +1,6 @@
 import type { AbsolutePath, FsRead, PoolSnapshot } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { slotSettings } from '../index.ts';
 import type { SlotOverrides, SlotSettingSources } from './slot-settings.types.ts';
 

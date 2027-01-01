@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+
 import type { Assets } from '@hancrafted/kernel';
+
 import { idsUnder, unknownAsset } from './assets.pure.ts';
 
 export function embeddedAssets(table: Readonly<Record<string, string>>): Assets {

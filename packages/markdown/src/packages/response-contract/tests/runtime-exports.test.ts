@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { configError, isConfigError } from '../index.ts';
 
 describe('success cases', () => {

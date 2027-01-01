@@ -1,5 +1,7 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+
 import { isRecord, parseJson } from '../lib/json.pure.ts';
 
 export function readPackageJson(ports: Pick<Ports, 'fs'>, root: AbsolutePath): Record<string, unknown> {

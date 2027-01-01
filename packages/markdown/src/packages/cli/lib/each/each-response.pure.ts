@@ -1,7 +1,7 @@
-import type { ExitCode } from '../run/exit-codes.types.ts';
 import type { EachResponse, EachRunResponse } from '../../../response-contract/index.ts';
 import { eachResponse, serializeResponse } from '../../../response-contract/index.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from '../run/exit-codes.pure.ts';
+import type { ExitCode } from '../run/exit-codes.types.ts';
 import type { EachAnswer, EachRun, EachTermination } from './each.types.ts';
 
 function worstCode(runs: readonly EachRunResponse[]): ExitCode {

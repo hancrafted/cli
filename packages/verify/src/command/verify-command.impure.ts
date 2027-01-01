@@ -1,18 +1,19 @@
-import type { PlanRequest } from './verify-command.types.ts';
 import type { Outcome } from '@hancrafted/kernel';
+
 import { readConfig } from '../facts/config.impure.ts';
-import { readSkippedHooks } from '../facts/skipped-hooks.impure.ts';
 import { readChanges } from '../facts/git-facts.impure.ts';
+import { readSkippedHooks } from '../facts/skipped-hooks.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
-import { PLANS, planFor, skippable, stepNames } from '../plan/plans.pure.ts';
 import type { PlanName } from '../plan/plan.types.ts';
+import { PLANS, planFor, skippable, stepNames } from '../plan/plans.pure.ts';
 import type { ClassifiedPlan, Planned } from '../plan/plans.types.ts';
 import { gateAt, printLines } from '../schedule/gate-at.impure.ts';
 import type { Session } from '../schedule/schedule.types.ts';
 import { verifyFromHook } from '../snapshot/hook.impure.ts';
 import { readBasis, recordPass } from '../stamp/stamp.impure.ts';
 import { describePlan } from './describe-plan.pure.ts';
+import type { PlanRequest } from './verify-command.types.ts';
 
 async function choose(name: PlanName, { ports, cwd }: Session): Promise<Planned & ClassifiedPlan> {
   const config = await readConfig(ports, cwd);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseConfigDocument } from './config-document.pure';
 
 const LOCATION = 'markdown-harness.config.yaml';

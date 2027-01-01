@@ -1,0 +1,15 @@
+{
+  "jsPlugins": ["./.archgate/oxlint-plugin/index.ts"],
+  // "hancrafted/pointer-targets": "error"
+  "rules": {
+    "hancrafted/no-comments": "off",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error",
+    "hancrafted/hmod-source-layout": "error",
+    "hancrafted/hmod-file-names": "error",
+    "hancrafted/hmod-types-placement": "error",
+    "hancrafted/pure-no-ambient-reads": "error",
+  },
+}

@@ -1,5 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
+
 import type { ProcessRequest } from '@hancrafted/kernel';
+
 import type { Deadline } from './process-group.types.ts';
 
 const DEFAULT_KILL_GRACE_MILLISECONDS = 10_000;

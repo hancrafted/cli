@@ -10,10 +10,12 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import { nodePorts } from '@hancrafted/host';
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { compose } from './compose.impure.ts';
 
 const cwd = '/nowhere' as AbsolutePath;

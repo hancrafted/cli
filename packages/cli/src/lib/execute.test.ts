@@ -1,6 +1,7 @@
 import type { FailureWatcher } from '@hancrafted/host';
 import type { AbsolutePath, Command, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { endingEveryError, execute } from './execute.impure.ts';
 import type { RunningProcess } from './execute.types.ts';
 

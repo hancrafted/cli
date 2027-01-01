@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+
 import { excerpt, GIT_ISOLATION } from './adopter-eval-environment.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 120_000;

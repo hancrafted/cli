@@ -1,5 +1,7 @@
 import { posix } from 'node:path';
+
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+
 import type { InputRead, Unreadable } from './sync.types.ts';
 
 const LINK_TO_NOTHING = 'it is a link to nothing';

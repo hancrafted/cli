@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { fullPreset } from '../plan/preset.pure.ts';
 import { cwd, generate, read, startEachTestInEmptyFolder, workflow } from './testing/generated-ci-modules.impure.ts';

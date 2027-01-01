@@ -1,8 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './ARCH-014-this-repository-gates-itself.rules';
+
 import { fakeRuleContext } from '../rule-context.testing';
+import ruleSet from './ARCH-014-this-repository-gates-itself.rules';
 
 const CI = '.github/workflows/ci.yml';
 const BUILD = 'npm run -s build:bin:linux-x64';

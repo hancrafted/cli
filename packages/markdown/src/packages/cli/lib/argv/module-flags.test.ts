@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { moduleScopedArgv } from './module-flags.pure.ts';
 
 describe('success cases', () => {

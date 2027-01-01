@@ -7,6 +7,7 @@ import type {
   ProcessResult,
 } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { memoryPorts } from '../memory-ports.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
 

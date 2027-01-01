@@ -1,9 +1,11 @@
 import { join } from 'node:path';
+
 import type { AbsolutePath, Fs, Ports } from '@hancrafted/kernel';
-import type { Action, JsonObject, JsonValue, PlanInput } from './plan.types.ts';
+
 import { buildPlan } from './build-plan.pure.ts';
 import { loadBundle } from './bundle.impure.ts';
 import { npmPlaceholdersOf } from './npm-placeholders.pure.ts';
+import type { Action, JsonObject, JsonValue, PlanInput } from './plan.types.ts';
 
 type PlanRequest = Omit<PlanInput, 'bundle' | 'npmPlaceholders'>;
 

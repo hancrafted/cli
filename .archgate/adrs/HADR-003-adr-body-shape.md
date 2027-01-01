@@ -60,8 +60,6 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 
 ## Compliance and Enforcement
 
-**Not built yet:** the checks for the order of the sections, for a section that appears twice and for an anchor without a title. The Story `lint-plugin` builds them. Until then, `adr-required-sections` checks only that each section is present, and review checks the rest.
-
 1. **Rules** (archgate, error): `adr-required-sections`, `adr-numbered-decision`, `adr-numbered-dos-donts`.
 2. **Review:** section quality.
 

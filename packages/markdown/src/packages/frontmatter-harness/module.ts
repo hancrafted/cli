@@ -1,5 +1,5 @@
-import type { ModuleDescriptor } from '../response-contract/lib/config-module.types.ts';
 import type { ModuleClaim } from '../response-contract/index.ts';
+import type { ModuleDescriptor } from '../response-contract/lib/config-module.types.ts';
 import { assessPath } from './assess.ts';
 import { auditRules } from './audit.ts';
 import { checkCorpus } from './check.ts';

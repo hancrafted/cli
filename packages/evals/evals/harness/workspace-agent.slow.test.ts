@@ -2,8 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { afterAll, describe, expect, it } from 'vitest';
+
 import { withAgentHarness } from './testing/agent-harness.ts';
 import { hostPorts } from './testing/host-ports.ts';
 import { workspaceAgent, type WorkspaceAgentOptions } from './workspace-agent.ts';

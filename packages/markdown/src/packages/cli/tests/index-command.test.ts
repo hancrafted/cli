@@ -10,8 +10,10 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
+
 import { createMarkdownCommand } from '../index.ts';
 
 const CONFIG = 'markdown-harness.config.yaml';

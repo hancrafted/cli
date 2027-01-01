@@ -1,5 +1,6 @@
 import type { AssetId } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import { treeAssets } from './node-assets.impure.ts';
 import { sourceTreeRoot } from './source-tree.impure.ts';
 

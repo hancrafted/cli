@@ -1,59 +1,54 @@
 import { readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-interface Override {
-  files: string[];
-  options: Record<string, unknown>;
+interface OxfmtConfig {
+  readonly sortImports?: unknown;
+  readonly overrides: readonly { readonly files: readonly string[]; readonly options: { sortImports?: unknown } }[];
 }
 
-const SHIPPED_FOLDERS = ['packages/evals/evals/harness/testing/skills/**', 'packages/evals/evals/skills/**'];
+const config = JSON.parse(readFileSync('.oxfmtrc.json', 'utf8')) as OxfmtConfig;
 
-const overrides = (): Override[] => JSON.parse(readFileSync('.oxfmtrc.json', 'utf8')).overrides ?? [];
-
-const sortImportsOf = (folder: string): unknown =>
-  overrides().find((override) => override.files.includes(folder))?.options.sortImports;
+const sortImportsOf = (path: string): unknown =>
+  config.overrides.findLast(({ files }) => files.some((pattern) => matchesGlob(path, pattern)))?.options.sortImports ??
+  config.sortImports;
 
 describe('success cases', () => {
-  describe('root oxfmt config', () => {
-    it.each(SHIPPED_FOLDERS)('sorts imports under %s as the oxfmt config init writes (sortImports {})', (folder) => {
+  it.each(['packages/slots/src/index.ts', 'scripts/a.ts', 'skills/drive/scripts/a.ts', 'vitest.config.ts'])(
+    'sorts the imports of %s as the oxfmt config that init writes',
+    (path) => {
       // ARRANGE
       const adopterSortImports = {};
-
       // ACT
-      const sorted = sortImportsOf(folder);
-
+      const sorted = sortImportsOf(path);
       // ASSERT
       expect(sorted).toEqual(adopterSortImports);
-    });
-  });
+    },
+  );
 });
 
 describe('failure cases', () => {
-  describe('root oxfmt config', () => {
-    it('has no import sorting for a folder it does not ship', () => {
-      // ARRANGE
-      const folder = 'packages/evals/not-shipped/**';
-
-      // ACT
-      const sorted = sortImportsOf(folder);
-
-      // ASSERT
-      expect(sorted).toBeUndefined();
-    });
+  it('switches sorting off for no folder but the Acceptance suites', () => {
+    // ARRANGE
+    const suites = ['packages/*/acceptance/**', 'tooling/*/acceptance/**', 'tooling/acceptance/**'];
+    // ACT
+    const unsorted = config.overrides.filter(({ options }) => options.sortImports === false).flatMap((o) => o.files);
+    // ASSERT
+    expect(unsorted).toEqual(suites);
   });
 });
 
 describe('edge cases', () => {
-  describe('root oxfmt config', () => {
-    it('keeps the rest of the repository on its own import order', () => {
+  it.each(['packages/slots/acceptance/slot-init.acceptance.test.ts', 'tooling/acceptance/cases.ts'])(
+    'leaves the locked file %s in its order',
+    (path) => {
       // ARRANGE
-      const config = JSON.parse(readFileSync('.oxfmtrc.json', 'utf8'));
-
+      const off = false;
       // ACT
-      const sorted = config.sortImports;
-
+      const sorted = sortImportsOf(path);
       // ASSERT
-      expect(sorted).toBeUndefined();
-    });
-  });
+      expect(sorted).toBe(off);
+    },
+  );
 });

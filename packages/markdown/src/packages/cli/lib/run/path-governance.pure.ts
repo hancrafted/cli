@@ -1,7 +1,7 @@
-import type { LoadedConfig } from '../../../response-contract/lib/config-module.types.ts';
 import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import type { ModuleRequirements, QueryResult } from '../../../response-contract/index.ts';
 import { intentsOf } from '../../../response-contract/index.ts';
+import type { LoadedConfig } from '../../../response-contract/lib/config-module.types.ts';
 import type { Invocation } from '../argv/argv.types.ts';
 import type { DeclaredQueryView, DeclaredRequirements } from './declared-module.types.ts';
 import { gatherAnswers } from './module-answers.pure.ts';

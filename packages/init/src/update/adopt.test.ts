@@ -1,9 +1,10 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+
 import { adoptReport, fitOf } from './adopt.pure.ts';
+import type { Decision } from './decide.types.ts';
 import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
-import type { Decision } from './decide.types.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { FolderConflict } from './skill-install.types.ts';

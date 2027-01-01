@@ -1,13 +1,14 @@
 import type { Outcome } from '@hancrafted/kernel';
-import { OUTCOME_ON_SIGNAL, Interrupted, messageOf } from '../command/failure.impure.ts';
+
+import { Interrupted, messageOf, OUTCOME_ON_SIGNAL } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
-import type { UpdateArgs } from './args.types.ts';
 import { adoptReport } from './adopt.pure.ts';
+import type { UpdateArgs } from './args.types.ts';
 import { digester } from './digest.pure.ts';
-import { propose } from './propose.impure.ts';
-import type { Proposal } from './proposal.types.ts';
 import { show } from './print-report.impure.ts';
+import type { Proposal } from './proposal.types.ts';
+import { propose } from './propose.impure.ts';
 import type { Counts } from './report.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 import { retryLabels, writeAll } from './write-all.impure.ts';

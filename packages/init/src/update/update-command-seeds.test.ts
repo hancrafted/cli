@@ -1,8 +1,10 @@
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
 import { canonical } from './canonical.pure.ts';
 import { relPath } from './locator.pure.ts';
-import { describe, expect, it } from 'vitest';
 import { current, cwd, startEachTestFromCurrent, useCopyOf } from './testing/case-repository.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, recordAs, rewriteManifest } from './testing/recorded-parts.impure.ts';

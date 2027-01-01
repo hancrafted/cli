@@ -1,10 +1,10 @@
-import type { ConfigFaultCode } from '../../../response-contract/lib/config-fault.types.ts';
 import type {
   CheckResult,
   IntentRequirements,
   MarkdownHarnessResponse,
   QueryResult,
 } from '../../../response-contract/index.ts';
+import type { ConfigFaultCode } from '../../../response-contract/lib/config-fault.types.ts';
 import type { MODULE_SET } from '../../module-set.ts';
 import type { ReportingCommand } from '../argv/argv.types.ts';
 import type { Implementing } from './module-answers.types.ts';

@@ -1,4 +1,5 @@
 import { dirname, join } from 'node:path';
+
 import type { ProfilePaths } from './isolation.types.ts';
 
 const READ_CLOSED = [
