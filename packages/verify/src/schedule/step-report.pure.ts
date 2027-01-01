@@ -1,3 +1,4 @@
+import type { Lease } from '@hancrafted/kernel';
 import type { BinNeed, Requirement, Step, StepRun } from '../plan/plan.types.ts';
 
 const UNMET_NEED: Record<BinNeed, string> = {
@@ -18,6 +19,12 @@ export function describeRequirement(requirement: Requirement): string {
 function failureHint({ failureHint: hint }: Step, { output }: StepRun): string {
   if (hint === undefined) return '';
   return `${output.endsWith('\n') || output === '' ? '' : '\n'}${hint}`;
+}
+
+export function loweredMinimumNote(name: string, { loweredMinimum }: Lease): string | undefined {
+  if (loweredMinimum === undefined) return undefined;
+  const { asked, available } = loweredMinimum;
+  return `! ${name} asks for at least ${asked} slots and runs with ${available}, because the pool has no more for it\n`;
 }
 
 export function stepReport(step: Step, run: StepRun): string {
