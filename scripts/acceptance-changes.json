@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "path": "tooling/acceptance/cases.ts",
+    "sha256": "178c779a3fe3f2befec294e46a6b21b45f6c32c00527cee7082b1aca816fbed5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8269974265"
+  },
+  {
+    "path": "tooling/acceptance/open-text.ts",
+    "sha256": "6b6c1f21de929aa7077559ea8f7745438ac162c3c08c25ebab240b31da77460d",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8269974265"
+  },
+  {
+    "path": "packages/eval/acceptance/support/setups.ts",
+    "sha256": "7d42edc2742a902b9bea5a49d07a2bdc654c367314d4195fa3188ebc9cb0075a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8269974265"
+  }
+]

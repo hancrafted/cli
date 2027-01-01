@@ -16,9 +16,12 @@ export function withOpenText(actual: string, expected: string): string {
     .join('\n');
 }
 
+const linesOf = (text: string): string[] => text.replace(/\n$/, '').split('\n');
+
 export function linesInAnyOrder(actual: string, expected: string): string {
-  const mostExactFirst = expected.split('\n').toSorted((a, b) => openness(a) - openness(b) || b.length - a.length);
-  const left = actual.split('\n');
+  if (actual.endsWith('\n') !== expected.endsWith('\n')) return actual;
+  const mostExactFirst = linesOf(expected).toSorted((a, b) => openness(a) - openness(b) || b.length - a.length);
+  const left = linesOf(actual);
   for (const line of mostExactFirst) {
     const found = left.findIndex((candidate) => matches(candidate, line));
     if (found === -1) return actual;

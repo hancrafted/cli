@@ -30,7 +30,7 @@ interface CaseFile {
   readonly git?: boolean;
   readonly setup?: string;
   readonly env?: Variables;
-  readonly lines?: 'in any order';
+  readonly lines?: typeof ANY_ORDER;
   readonly input?: Contents;
   readonly output?: Contents;
 }
@@ -64,6 +64,7 @@ const REQUIRED_KEYS = ['title', 'run', 'exit'];
 const KEYS = [...REQUIRED_KEYS, 'in', 'git', 'setup', 'env', 'lines', 'input', 'output'];
 const CONTENT_KEYS = ['projects', 'copies', 'links', 'removes'];
 const ENTRIES = ['case.yaml', 'input', 'output', 'stdin.txt', 'stdout.txt', 'stderr.txt'];
+const ANY_ORDER = 'in any order';
 const THIS_REPOSITORY = 'this repository';
 export const SYSTEM_TOOLS = '/usr/bin:/bin';
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 } as const;
@@ -76,6 +77,7 @@ function caseFileIn(folder: string): CaseFile {
   const problems = [
     ...REQUIRED_KEYS.filter((key) => !(key in file)).map((key) => `case.yaml needs ${key}`),
     ...unknownKeys('case.yaml', file, KEYS),
+    ...('lines' in file && file.lines !== ANY_ORDER ? [`lines must be "${ANY_ORDER}"`] : []),
     ...unknownKeys('input', file.input, CONTENT_KEYS),
     ...unknownKeys('output', file.output, CONTENT_KEYS),
     ...readdirSync(folder).flatMap((name) => (ENTRIES.includes(name) ? [] : [`${name} is no part of a case`])),

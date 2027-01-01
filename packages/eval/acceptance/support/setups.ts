@@ -102,7 +102,7 @@ function startPhoenix(project: string, answer: number): string {
   const phoenix = spawn(process.execPath, standIn, { stdio: 'inherit' });
   onTestFinished(() => void phoenix.kill());
   const waiting = new Int32Array(new SharedArrayBuffer(4));
-  for (let waited = 0; !existsSync(address); waited += POLL_MILLISECONDS) {
+  for (let waited = 0; !existsSync(address) || readText(folder, 'address.txt') === ''; waited += POLL_MILLISECONDS) {
     if (waited > START_LIMIT_MILLISECONDS) throw new Error('the stand-in of Phoenix did not start');
     Atomics.wait(waiting, 0, 0, POLL_MILLISECONDS);
   }
