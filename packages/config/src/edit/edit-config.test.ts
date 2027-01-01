@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
 
 import { editConfig } from './edit-config.pure.ts';
 import {
@@ -9,14 +8,12 @@ import {
   oneOf,
   randomFrom,
   textsFor,
-  linesOutside,
   withEntry,
   withNewEntry,
 } from './generated-configs.testing.ts';
 import type { GeneratedConfig, Place } from './generated-configs.types.ts';
 
 const SEEDS = Array.from({ length: 3_000 }, (_, seed) => seed);
-const COMMENT = /# note \d+/g;
 
 const placesIn = ({ sections }: GeneratedConfig): Place[] =>
   sections.flatMap(({ name, entries }) => entries.map((entry) => ({ section: name, entry: entry.name })));
@@ -39,29 +36,6 @@ function grown(seed: number) {
   }));
   return { seed, place, text: configText(config), expected };
 }
-
-function replacedList(seed: number) {
-  const random = randomFrom(seed);
-  const config = generatedConfig(random);
-  const place = oneOf(random, placesIn(config));
-  const pool = [...textsFor('double'), "it's", 'tab\there'];
-  const held = configValues(config)[place.section][place.entry];
-  const kept = (Array.isArray(held) ? (held as string[]) : []).filter(() => random(2) === 0);
-  const fresh = Array.from({ length: random(3) }, () => oneOf(random, pool));
-  const value = random(2) === 0 ? [...fresh, ...kept] : [...kept, ...fresh];
-  return { seed, config, place, text: configText(config), value };
-}
-
-function isInOrder(lines: readonly string[], text: string): boolean {
-  let next = 0;
-  for (const line of text.split(/\r?\n/)) if (line === lines[next]) next += 1;
-  return next === lines.length;
-}
-
-const valuesAfter = (config: GeneratedConfig, { section, entry }: Place, value: unknown) => {
-  const before = configValues(config);
-  return { ...before, [section]: { ...before[section], [entry]: value } };
-};
 
 describe('success cases', () => {
   it('writes exactly the text of a config with one more item or another value, and keeps its style', () => {
@@ -101,26 +75,6 @@ describe('success cases', () => {
     // ASSERT
     expect(actual).toEqual(expected);
   });
-
-  it('changes only the named list when items go, come and stay', () => {
-    // ARRANGE
-    const configs = SEEDS.map(replacedList).filter(
-      ({ config, place }) => typeof entryAt(config, place)?.value !== 'string',
-    );
-    const comments = (text: string) => text.match(COMMENT) ?? [];
-
-    // ACT
-    const edited = configs.map(({ text, place, value }) => editConfig(text, [place.section, place.entry], value));
-
-    // ASSERT
-    expect(configs.length).toBeGreaterThan(SEEDS.length / 2);
-    for (const [index, { seed, config, place, text, value }] of configs.entries()) {
-      const where = `seed ${seed}\n${text}\n---\n${edited[index]}`;
-      expect(parse(edited[index]), where).toEqual(valuesAfter(config, place, value));
-      expect(comments(edited[index]), where).toEqual(comments(text));
-      expect(isInOrder(linesOutside(config, place), edited[index]), where).toBe(true);
-    }
-  });
 });
 
 describe('failure cases', () => {
@@ -130,6 +84,11 @@ describe('failure cases', () => {
     ['a section that is a list', 'adr:\n  - packs\n', /edit the config by hand/],
     ['a section that is an alias', 'base: &base { packs: [] }\nadr: *base\n', /edit the config by hand/],
     ['a map in the place of the list', 'adr:\n  packs:\n    hmod: true\n', /edit the config by hand/],
+    ['a list that has another item', 'adr:\n  packs: [hmod, hdoc]\n', /can only get new items behind the ones it has/],
+    ['a list in another order', 'adr:\n  packs: [evl, hmod]\n', /can only get new items behind the ones it has/],
+    ['a longer list', 'adr:\n  packs: [hmod, evl, hdoc]\n', /can only get new items behind the ones it has/],
+    ['a list with an item that is null', 'adr:\n  packs:\n    - # none\n', /can only get new items behind/],
+    ['a text with a comment inside', 'adr:\n  packs: >- # keep me\n    hmod\n', /move the comment above the key/],
   ])('refuses to change %s', (_, text, message) => {
     // ARRANGE
     const value = ['hmod', 'evl'];
@@ -166,6 +125,9 @@ describe('edge cases', () => {
       'adr:\n  note: |+\n    a\n\n  packs: [hmod]\nslots: 1\n',
     ],
     ['a file with a mark at its start', '\uFEFFadr: {packs: []}\n', '\uFEFFadr: {packs: [hmod]}\n'],
+    ['an empty section behind such a mark', '\uFEFFadr:\nslots: 1\n', '\uFEFFadr:\n  packs: [hmod]\nslots: 1\n'],
+    ['an empty map that closes on the next line', 'adr: {\n}\n', 'adr: { packs: [hmod]\n}\n'],
+    ['a list that closes on the next line', 'adr:\n  packs: [\n  ]\n', 'adr:\n  packs: [hmod\n  ]\n'],
     ['a file with a start and an end line', '---\nadr: {}\n...\n', '---\nadr: { packs: [hmod] }\n...\n'],
   ])('sets a list in %s', (_, text, expected) => {
     // ARRANGE
@@ -189,6 +151,17 @@ describe('edge cases', () => {
     expect(actual).toBe(text);
   });
 
+  it('quotes a word that YAML reads as something else, and finds a key that is a number', () => {
+    // ARRANGE
+    const text = '1: { packs: [] }\n';
+
+    // ACT
+    const actual = editConfig(text, ['1', 'packs'], ['true', 'null', 'hmod']);
+
+    // ASSERT
+    expect(actual).toBe("1: { packs: ['true', 'null', hmod] }\n");
+  });
+
   it('adds to a list whose bracket closes on a later line', () => {
     // ARRANGE
     const texts = ['packs: [hmod\n  ]\n', 'packs: [hmod, # one\n  ]\n', 'packs: [\n  hmod, evl, # two\n]\n'];
@@ -202,18 +175,6 @@ describe('edge cases', () => {
     const actual = texts.map((text) =>
       editConfig(text, ['packs'], text.includes('evl') ? ['hmod', 'evl', 'hdoc'] : ['hmod', 'hdoc']),
     );
-
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
-
-  it('empties a list and leaves the comments of its items', () => {
-    // ARRANGE
-    const texts = ['packs:\n  - a # one\n  # two\n  - b\n', 'packs: [\n  a, # one\n  b\n]\n', 'packs: [a, b,]\n'];
-    const expected = ['packs: []\n  # one\n  # two\n', 'packs: [\n  # one\n]\n', 'packs: []\n'];
-
-    // ACT
-    const actual = texts.map((text) => editConfig(text, ['packs'], []));
 
     // ASSERT
     expect(actual).toEqual(expected);

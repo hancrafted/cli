@@ -1,6 +1,6 @@
 import { type CST, isCollection, isMap, isScalar, isSeq, type ParsedNode, type YAMLSeq } from 'yaml';
 
-import type { BlockItem, FlowEntry, Source } from './edit.types.ts';
+import type { FlowEntry, Source } from './edit.types.ts';
 import { beforeLineBreak, textBeforeOnLine } from './source.pure.ts';
 import type { ConfigMap, ConfigPair } from './yaml-places.types.ts';
 
@@ -37,32 +37,19 @@ function contentEnd(node: ParsedNode): number {
 export const writtenEnd = (source: Source, node: ParsedNode): number =>
   Math.max(beforeLineBreak(source, contentEnd(node)), node.range[0]);
 
-const itemTokens = (node: ConfigMap | YAMLSeq.Parsed): readonly CST.CollectionItem[] => {
-  const token = node.srcToken;
-  return token !== undefined && 'items' in token ? token.items : [];
-};
+const commasIn = ({ srcToken: token }: ConfigMap | YAMLSeq.Parsed): (number | undefined)[] =>
+  token !== undefined && 'items' in token
+    ? token.items.map(({ start }) => offsetOf(start, 'comma')).filter((comma) => comma !== undefined)
+    : [];
 
-export function flowPlaces(node: ConfigMap | YAMLSeq.Parsed) {
-  const commas = itemTokens(node)
-    .map(({ start }) => offsetOf(start, 'comma'))
-    .filter((comma) => comma !== undefined);
-  const entries = isMap(node)
-    ? node.items.map((pair) => ({ start: pair.key.range[0], end: pairEnd(pair) }))
-    : node.items.map((item) => ({ start: item.range[0], end: contentEnd(item) }));
-  return {
-    bracket: node.range[0],
-    entries: entries.map((entry, index): FlowEntry => ({ ...entry, comma: commas[index] })),
-  };
-}
-
-export function blockItems(source: Source, list: YAMLSeq.Parsed): BlockItem[] {
-  const tokens = itemTokens(list);
-  return list.items.map((item, index) => {
-    const dash = offsetOf(tokens[index]?.start, 'seq-item-ind') ?? item.range[0];
-    const start = isUnwritten(item) ? dash + 1 : item.range[0];
-    const end = isUnwritten(item) ? dash + 1 : writtenEnd(source, item);
-    return { dash, indent: textBeforeOnLine(source, dash).length, start, end };
-  });
+export function lastFlowEntry(node: ConfigMap | YAMLSeq.Parsed): FlowEntry | undefined {
+  const comma = commasIn(node)[node.items.length - 1];
+  if (isMap<ParsedNode, ParsedNode | null>(node)) {
+    const pair = node.items.at(-1);
+    return pair && { start: pair.key.range[0], end: pairEnd(pair), comma };
+  }
+  const item = node.items.at(-1);
+  return item && { start: item.range[0], end: contentEnd(item), comma };
 }
 
 export const indentOf = (source: Source, { items }: ConfigMap): string =>

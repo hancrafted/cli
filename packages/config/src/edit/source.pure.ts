@@ -1,14 +1,8 @@
 import type { Source, Splice } from './edit.types.ts';
 
-const DELETED = '\0';
-const LINES_LEFT_EMPTY = /^[ \t\0]*\0[ \t\0]*(?:\r?\n|$)/gm;
-const DELETIONS = /\0/g;
-
 export const sourceOf = (text: string): Source => ({ text, lineBreak: text.includes('\r\n') ? '\r\n' : '\n' });
 
 export const insertion = (at: number, text: string): Splice => ({ from: at, to: at, text });
-
-export const deletion = (from: number, to: number): Splice => ({ from, to, text: DELETED });
 
 export function spliced(text: string, splices: readonly Splice[]): string {
   let rest = 0;
@@ -17,7 +11,7 @@ export function spliced(text: string, splices: readonly Splice[]): string {
     result += text.slice(rest, from) + replacement;
     rest = to;
   }
-  return (result + text.slice(rest)).replace(LINES_LEFT_EMPTY, '').replace(DELETIONS, '');
+  return result + text.slice(rest);
 }
 
 export function beforeLineBreak({ text }: Source, offset: number): number {

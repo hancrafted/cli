@@ -7,6 +7,6 @@ export function merged(below: unknown, above: unknown): unknown {
   return Object.fromEntries([...names].map((name) => [name, merged(ownValue(below, name), ownValue(above, name))]));
 }
 
-export function ownValue(record: Readonly<Record<string, unknown>>, name: string): unknown {
-  return Object.hasOwn(record, name) ? record[name] : undefined;
+export function ownValue(value: unknown, name: string): unknown {
+  return isRecord(value) && Object.hasOwn(value, name) ? value[name] : undefined;
 }

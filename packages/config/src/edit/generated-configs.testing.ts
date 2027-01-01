@@ -107,14 +107,6 @@ export const configValues = ({ sections }: GeneratedConfig): Record<string, Reco
     ]),
   );
 
-export function linesOutside(config: GeneratedConfig, place: Place): string[] {
-  return config.sections.flatMap((section) => {
-    if (section.name !== place.section) return sectionLines(section);
-    if (section.style === 'flow') return ownLine(section.above, '');
-    return sectionLines({ ...section, entries: section.entries.filter(({ name }) => name !== place.entry) });
-  });
-}
-
 export const withEntry = (config: GeneratedConfig, place: Place, change: (entry: Entry) => Entry): GeneratedConfig => ({
   ...config,
   sections: config.sections.map((section) =>

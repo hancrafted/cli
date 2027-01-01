@@ -2,7 +2,7 @@ import type { EditedKey, EditedValue, Source, Splice } from './edit.types.ts';
 import { insertedAfter, insertedIntoEmpty } from './flow-splices.pure.ts';
 import { blockEntry, flowEntry } from './rendered.pure.ts';
 import { insertion, lineEnd } from './source.pure.ts';
-import { colonOf, flowPlaces, indentOf, isUnwritten, pairEnd } from './yaml-places.pure.ts';
+import { colonOf, indentOf, isUnwritten, lastFlowEntry, pairEnd } from './yaml-places.pure.ts';
 import type { ConfigMap, ConfigPair } from './yaml-places.types.ts';
 
 export function appendedToFile({ text, lineBreak }: Source, key: EditedKey, value: EditedValue): Splice {
@@ -14,10 +14,9 @@ export function addedToMap(source: Source, map: ConfigMap, entry: { key: EditedK
   const { key, value } = entry;
   const last = map.items.at(-1);
   if (map.flow) {
-    const { bracket, entries } = flowPlaces(map);
-    const lastEntry = entries.at(-1);
+    const lastEntry = lastFlowEntry(map);
     return lastEntry === undefined
-      ? [insertedIntoEmpty(source, bracket, ` ${flowEntry(key, value)} `)]
+      ? [insertedIntoEmpty(source, map.range[0], flowEntry(key, value))]
       : insertedAfter(source, lastEntry, [flowEntry(key, value)]);
   }
   if (last === undefined) return [];

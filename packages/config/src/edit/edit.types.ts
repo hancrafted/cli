@@ -20,16 +20,3 @@ export interface FlowEntry {
   readonly end: number;
   readonly comma: number | undefined;
 }
-
-export interface ListChange {
-  readonly start: number;
-  readonly removedCount: number;
-  readonly added: readonly string[];
-}
-
-export interface BlockItem {
-  readonly dash: number;
-  readonly indent: number;
-  readonly start: number;
-  readonly end: number;
-}
