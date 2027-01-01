@@ -132,6 +132,7 @@
         "packages/adr/src/sync/pack-plan.impure.ts",
         "packages/adr/src/sync/observe.impure.ts",
         "packages/adr/src/sync/plan.pure.ts",
+        "packages/adr/src/sync/lint-rules.pure.ts",
         "packages/adr/src/sync/retire.pure.ts"
       ],
       "allow": ["kernel", "adr"],
