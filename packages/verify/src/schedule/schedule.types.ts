@@ -15,6 +15,7 @@ export interface StepSizes {
 export interface VerifySettings {
   readonly stepSizes?: StepSizes | undefined;
   readonly status?: () => readonly string[];
+  readonly mayStamp?: boolean | undefined;
 }
 
 export interface CpuBasis {
@@ -27,6 +28,7 @@ export interface Session {
   readonly cwd: AbsolutePath;
   readonly io: Io;
   readonly stepSizes?: StepSizes | undefined;
+  readonly mayStamp?: boolean | undefined;
 }
 
 export interface RunContext {

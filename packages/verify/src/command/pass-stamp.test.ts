@@ -1,4 +1,4 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -88,7 +88,9 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
     },
   });
   const command: Command = createVerifyCommand({ ...ports, slots: pool });
-  const run = (argv: string[], stdin = '') => command.run(argv, stdinOf(stdin), cwd);
+  const withoutStamp: Command = createVerifyCommand({ ...ports, slots: pool }, { mayStamp: false });
+  const run = (argv: string[], stdin = '') => command.run(argv, stdinOf(stdin), placeAt(cwd));
+  const runWithoutStamp = (argv: string[], stdin = '') => withoutStamp.run(argv, stdinOf(stdin), placeAt(cwd));
   const steps = () => ports.ran().filter((request) => request.command !== 'git').length;
   const stamp = () => {
     const read = ports.fs.read(STAMP as AbsolutePath);
@@ -96,7 +98,7 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
       ? (JSON.parse(read.text) as { commit: string; inputs: string; steps: string[] })
       : undefined;
   };
-  return { repository, run, steps, stamp, out, err, reads };
+  return { repository, run, runWithoutStamp, steps, stamp, out, err, reads };
 }
 
 const RERUN = 'runs in a temporary worktree';
@@ -115,6 +117,26 @@ describe('success cases', () => {
         inputs: 'c1 harness.config.json\np1 package.json\nl1 package-lock.json',
         steps: ['archgate', 'boundaries', 'docs', 'format', 'knip', 'lint', 'mutation', 'slow', 'test', 'typecheck'],
       });
+    });
+
+    it('records nothing when the run may not stamp', async () => {
+      // ARRANGE
+      const { runWithoutStamp, stamp } = setup();
+      // ACT
+      const code = await runWithoutStamp(['push']);
+      // ASSERT
+      expect(code).toBe('succeeded');
+      expect(stamp()).toBeUndefined();
+    });
+
+    it('trusts no stamp when the run may not stamp', async () => {
+      // ARRANGE
+      const { run, runWithoutStamp, out } = setup();
+      await run(['push']);
+      // ACT
+      await runWithoutStamp(['push', '--from-hook'], pushLine(FIRST));
+      // ASSERT
+      expect(out.join('')).toContain(RERUN);
     });
 
     it('lets the pre-push hook through at once when the stamp covers the pushed commit', async () => {

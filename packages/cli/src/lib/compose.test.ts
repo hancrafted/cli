@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Fs, Io, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -20,7 +20,7 @@ const io: Io = { out: () => undefined, err: () => undefined, readStdin: async ()
 async function runUnit(seed: MemorySeed = {}) {
   const ports = memoryPorts({ files, cores: 8, directories: ['/project/node_modules'], ...seed });
   const verify = compose(ports, cwd).find((command) => command.name === 'verify');
-  await verify?.run(['unit'], io, cwd);
+  await verify?.run(['unit'], io, placeAt(cwd));
   const vitest = ports.ran().find((request) => request.command === 'vitest');
   return {
     workers: vitest?.args.find((arg) => arg.startsWith('--maxWorkers=')),
@@ -137,7 +137,7 @@ describe('success cases', () => {
 async function statusFrom(ports: ReturnType<typeof memoryPorts>, repository: AbsolutePath) {
   const printed: string[] = [];
   const verify = compose(ports, repository).find((command) => command.name === 'verify');
-  await verify?.run(['--status'], { ...io, out: (text) => printed.push(text) }, repository);
+  await verify?.run(['--status'], { ...io, out: (text) => printed.push(text) }, placeAt(repository));
   return printed.join('').trimEnd().split('\n');
 }
 
@@ -192,7 +192,10 @@ async function nestedMutationUnderAFullPool(
   };
   const verify = compose(ports, folder as AbsolutePath).find((command) => command.name === 'verify');
   const giveUp = new Promise<'still waiting'>((done) => setTimeout(() => done('still waiting'), 2_000));
-  const outcome = await Promise.race([verify?.run(['mutation', '--gate'], io, folder as AbsolutePath), giveUp]);
+  const outcome = await Promise.race([
+    verify?.run(['mutation', '--gate'], io, placeAt(folder as AbsolutePath)),
+    giveUp,
+  ]);
   rmSync(folder, { recursive: true, force: true });
   return outcome === 'still waiting' ? outcome : (ran[0] ?? 'still waiting');
 }

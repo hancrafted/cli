@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -88,7 +89,7 @@ async function update(cwd: string, argv: string[] = [], running: Running = {}): 
     );
   const variables = { ...machine.variables, HUSKY: huskyOff ? '0' : undefined };
   const ports = { ...REAL, machine: { ...machine, variables, baseEnvironment }, proc: { ...REAL.proc, run } };
-  const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(argv, io, cwd as AbsolutePath);
+  const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(argv, io, placeAt(cwd as AbsolutePath));
   return { code, out, npm };
 }
 

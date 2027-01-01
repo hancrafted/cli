@@ -1,4 +1,4 @@
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -32,7 +32,7 @@ async function init(answer: string | undefined, { argv = [], before = AGENTS_CHO
       return answer;
     },
   });
-  const code = await command.run(['init', ...argv], io, '/' as AbsolutePath);
+  const code = await command.run(['init', ...argv], io, placeAt('/' as AbsolutePath));
   return { code, asked, file: ports.fs.read(FILE) };
 }
 

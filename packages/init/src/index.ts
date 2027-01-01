@@ -15,7 +15,7 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
   return {
     name: 'init',
     summary: 'Install the harness into a new project, or render it into a folder',
-    run: async (argv, io, cwd) => {
+    run: async (argv, io, { root: cwd }) => {
       const args = parseArgs(argv);
       const session = { ports, cwd, io, version };
       if (args.kind === 'help') {
@@ -35,7 +35,7 @@ export function createUpdateCommand(ports: InitPorts, { version }: InitSetup): C
   return {
     name: 'update',
     summary: 'Bring a harness made by init up to this binary',
-    run: async (argv, io, cwd) => {
+    run: async (argv, io, { root: cwd }) => {
       const args = parseUpdateArgs(argv);
       if (args.kind === 'help') {
         io.out(UPDATE_HELP);

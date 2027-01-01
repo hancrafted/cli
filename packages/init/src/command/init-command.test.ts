@@ -1,5 +1,5 @@
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -27,7 +27,7 @@ async function run(argv: string[], seed: MemorySeed = {}): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, CWD);
+  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, placeAt(CWD));
   return { code, out, err, ports };
 }
 

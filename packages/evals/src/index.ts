@@ -61,7 +61,7 @@ export function createEvalCommand(ports: EvalPorts, settings: EvalSettings): Com
   return {
     name: 'evals',
     summary: 'Run a skill eval suite on promptfoo',
-    async run(argv, io, cwd) {
+    async run(argv, io, { root: cwd }) {
       let invocation: Invocation;
       try {
         invocation = parseInvocation(argv);

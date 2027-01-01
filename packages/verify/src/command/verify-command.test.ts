@@ -1,4 +1,4 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Command, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ function setup(seed: MemorySeed = {}) {
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
   const command: Command = createVerifyCommand({ ...ports, slots: pool });
-  return { ports, out, err, run: (argv: string[]) => command.run(argv, io, cwd) };
+  return { ports, out, err, run: (argv: string[]) => command.run(argv, io, placeAt(cwd)) };
 }
 
 const steps = (ports: ReturnType<typeof memoryPorts>) =>
@@ -113,7 +113,7 @@ describe('success cases', () => {
       const io = { out: (text: string) => printed.push(text), err: () => undefined, readStdin: async () => '' };
       const command = createVerifyCommand({ ...ports, slots: grantingPool() }, { status: () => ['one', 'two'] });
       // ACT
-      const code = await command.run(['--status'], io, '/project' as AbsolutePath);
+      const code = await command.run(['--status'], io, placeAt('/project' as AbsolutePath));
       // ASSERT
       expect(code).toBe('succeeded');
       expect(printed.join('')).toBe('one\ntwo\n');
@@ -279,7 +279,7 @@ describe('edge cases', () => {
       };
       const command = createVerifyCommand({ ...ports, slots: pool });
       // ACT
-      await command.run(['push', '--from-hook', '--dry-run'], io, cwd);
+      await command.run(['push', '--from-hook', '--dry-run'], io, placeAt(cwd));
       // ASSERT
       expect(out.join('')).toContain('refs/heads/main names no commit');
     });

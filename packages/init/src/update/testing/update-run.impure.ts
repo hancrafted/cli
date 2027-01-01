@@ -1,4 +1,5 @@
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, InterruptSignal, Io, Ports, ProcessRequest } from '@hancrafted/kernel';
 
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
@@ -76,7 +77,7 @@ export async function drive(
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const make: Factory = command === 'init' ? createInitCommand : createUpdateCommand;
-  const code = await make(ports, { version: behaviour.version ?? VERSION }).run(argv, io, cwd as AbsolutePath);
+  const code = await make(ports, { version: behaviour.version ?? VERSION }).run(argv, io, placeAt(cwd as AbsolutePath));
   return { code, out, err, ...sinks };
 }
 

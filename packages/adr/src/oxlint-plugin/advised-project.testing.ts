@@ -82,7 +82,7 @@ export class AdvisedProject {
     let out = '';
     const print = (text: string): void => void (out += text);
     const io: Io = { out: print, err: print, readStdin: async () => '' };
-    await this.#command.run(['sync'], io, this.#root);
+    await this.#command.run(['sync'], io, { cwd: this.#root, root: this.#root, named: {} });
     return out.split(NOTE_START).filter((part) => part.startsWith('note: '));
   }
 

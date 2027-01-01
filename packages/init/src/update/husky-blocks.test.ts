@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -76,7 +77,7 @@ async function update(cwd: string, argv: string[] = []): Promise<Answer> {
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
   const ports = { ...REAL, proc: { ...REAL.proc, run } };
-  const code = await createUpdateCommand(ports, { version: VERSION }).run(argv, io, cwd as AbsolutePath);
+  const code = await createUpdateCommand(ports, { version: VERSION }).run(argv, io, placeAt(cwd as AbsolutePath));
   return { code, out, commands };
 }
 

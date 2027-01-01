@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -45,10 +46,10 @@ function testPorts() {
 
 const git = (...args: string[]): Promise<string> => gitRunner(testPorts())(main, ...args);
 
-async function verifyPush(argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
+async function verifyPush(argv: string[], stdin = '', mayStamp = true): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
-  const code = await createVerifyCommand({ ...testPorts(), slots: pool }).run(argv, io, main);
+  const code = await createVerifyCommand({ ...testPorts(), slots: pool }, { mayStamp }).run(argv, io, placeAt(main));
   return { code, out: printed.join('') };
 }
 
@@ -156,6 +157,17 @@ describe('success cases', () => {
       );
       // ASSERT
       expect(hook.code).toBe('succeeded');
+      expect(ranIn()).toHaveLength(2);
+    });
+
+    it('stamps nothing after a hook run that may not stamp', async () => {
+      // ARRANGE
+      const line = pushLine(await git('rev-parse', 'HEAD'), 'refs/heads/main');
+      await verifyPush(['push', '--from-hook'], line, false);
+      // ACT
+      const next = await verifyPush(['push', '--from-hook'], line);
+      // ASSERT
+      expect(next.code).toBe('succeeded');
       expect(ranIn()).toHaveLength(2);
     });
 

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -32,7 +33,7 @@ function seedCheckout(directory: string): void {
 async function verifyPush(cwd: string, argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
-  const code = await createVerifyCommand({ ...ports, slots: pool }).run(argv, io, cwd as AbsolutePath);
+  const code = await createVerifyCommand({ ...ports, slots: pool }).run(argv, io, placeAt(cwd as AbsolutePath));
   return { code, out: printed.join('') };
 }
 

@@ -1,4 +1,4 @@
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -37,7 +37,7 @@ async function linesFor(file: string, text: string, ...flags: string[]): Promise
     [`/project/${FOLDER}/${file}`]: text,
   };
   const ports = memoryPorts({ assets: ASSETS, files });
-  await createAdrCommand(ports).run(['sync', ...flags], io, '/project' as AbsolutePath);
+  await createAdrCommand(ports).run(['sync', ...flags], io, placeAt('/project' as AbsolutePath));
   return lines.map((line) => line.trimEnd()).filter((line) => line.includes(file));
 }
 

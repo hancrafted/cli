@@ -1,4 +1,4 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -34,7 +34,7 @@ async function run(argv: string[], variables: Record<string, string>) {
     readStdin: async () => '',
   };
   const verify = compose(ports, cwd).find((command) => command.name === 'verify');
-  const code = await verify?.run(argv, io, cwd);
+  const code = await verify?.run(argv, io, placeAt(cwd));
   const steps = ports.ran().map(({ command, args, cwd: where }) => ({ command, args, cwd: where }));
   return {
     code,

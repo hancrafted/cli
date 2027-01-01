@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -36,7 +37,7 @@ async function verify(argv: string[], cwd: AbsolutePath = main): Promise<{ code:
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
-  const code = await createVerifyCommand({ ...ports(), slots: grantingPool() }).run(argv, io, cwd);
+  const code = await createVerifyCommand({ ...ports(), slots: grantingPool() }).run(argv, io, placeAt(cwd));
   return { code, out: out.join(''), err: err.join('') };
 }
 

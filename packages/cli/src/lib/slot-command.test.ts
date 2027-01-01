@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -32,7 +32,7 @@ async function invoke(ports: Ports, name: string, argv: readonly string[]) {
     readStdin: async () => '',
   };
   const command = compose(ports, cwd).find((candidate) => candidate.name === name);
-  const code = await command?.run(argv, io, cwd);
+  const code = await command?.run(argv, io, placeAt(cwd));
   return { code, ...printed };
 }
 

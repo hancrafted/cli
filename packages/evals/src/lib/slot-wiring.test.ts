@@ -1,5 +1,5 @@
 import { hostAgentHarness } from '@hancrafted/host';
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -78,7 +78,7 @@ describe('success cases', () => {
     const { pool, events } = recordingPool();
 
     // ACT
-    await commandOn(pool).run(['provider'], ioReading(providerCall()), cwd);
+    await commandOn(pool).run(['provider'], ioReading(providerCall()), placeAt(cwd));
 
     // ASSERT
     expect(events).toEqual(['acquire eval:agent', 'release']);
@@ -89,7 +89,7 @@ describe('success cases', () => {
     const { pool, events } = recordingPool();
 
     // ACT
-    await commandOn(pool).run(['judge'], ioReading(judgeCall), cwd);
+    await commandOn(pool).run(['judge'], ioReading(judgeCall), placeAt(cwd));
 
     // ASSERT
     expect(events).toEqual(['acquire eval:judge', 'release']);
@@ -101,7 +101,7 @@ describe('success cases', () => {
     const ports = portsInstallingTheSkill();
 
     // ACT
-    await commandOn(pool, ports).run(['provider'], ioReading(providerCall()), cwd);
+    await commandOn(pool, ports).run(['provider'], ioReading(providerCall()), placeAt(cwd));
 
     // ASSERT
     expect(leaseVariableOf(ports, 'bash')).toBe(slotEnvironment.HANCRAFTED_LEASE);
@@ -113,7 +113,7 @@ describe('success cases', () => {
     const ports = memoryPorts();
 
     // ACT
-    await commandOn(pool, ports).run(['judge'], ioReading(judgeCall), cwd);
+    await commandOn(pool, ports).run(['judge'], ioReading(judgeCall), placeAt(cwd));
 
     // ASSERT
     expect(leaseVariableOf(ports, 'claude-stand-in')).toBe(slotEnvironment.HANCRAFTED_LEASE);
@@ -126,7 +126,7 @@ describe('failure cases', () => {
     const { pool, events } = recordingPool();
 
     // ACT
-    await commandOn(pool).run(['provider'], ioReading(providerCall('/work/repo/old/promptfoo.json')), cwd);
+    await commandOn(pool).run(['provider'], ioReading(providerCall('/work/repo/old/promptfoo.json')), placeAt(cwd));
 
     // ASSERT
     expect(events).toEqual([]);
@@ -139,7 +139,7 @@ describe('edge cases', () => {
     const { pool, events } = recordingPool();
 
     // ACT
-    await commandOn(pool).run(['judge'], ioReading('not json'), cwd);
+    await commandOn(pool).run(['judge'], ioReading('not json'), placeAt(cwd));
 
     // ASSERT
     expect(events).toEqual([]);
@@ -150,7 +150,7 @@ describe('edge cases', () => {
     const { pool, events } = recordingPool();
 
     // ACT
-    await commandOn(pool).run(['provider'], ioReading('not json'), cwd);
+    await commandOn(pool).run(['provider'], ioReading('not json'), placeAt(cwd));
 
     // ASSERT
     expect(events).toEqual([]);

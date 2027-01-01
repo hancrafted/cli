@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, CallPlace, Io } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { createMarkdownCommand } from '../index.ts';
+
+const placeAt = (cwd: AbsolutePath): CallPlace => ({ cwd, root: cwd, named: {} });
 
 const FRONTMATTER_CASE = fileURLToPath(new URL('../../../../fixtures/conformance/frontmatter', import.meta.url));
 const STALE_RUNBOOK = '---\nstale_after: 2000-01-01T00:00:00Z\n---\n\nbody\n';
@@ -48,7 +50,7 @@ describe('success cases', () => {
     const io = memoryIo();
     const expected = readFileSync(join(FRONTMATTER_CASE, 'expected-check.json'), 'utf8');
     // ACT
-    await createMarkdownCommand().run(['check'], io, FRONTMATTER_CASE as AbsolutePath);
+    await createMarkdownCommand().run(['check'], io, placeAt(FRONTMATTER_CASE as AbsolutePath));
     // ASSERT
     expect(io.stdout.join('')).toBe(expected);
   });
@@ -58,7 +60,7 @@ describe('success cases', () => {
     const root = runbookRepository();
     const io = memoryIo(JSON.stringify({ tool_input: { file_path: 'docs/deploy.md' } }));
     // ACT
-    await createMarkdownCommand().run(['assess', '--hook'], io, root);
+    await createMarkdownCommand().run(['assess', '--hook'], io, placeAt(root));
     // ASSERT
     expect(io.stdout.join('')).toContain('Re-check the runbook.');
   });
@@ -71,7 +73,7 @@ describe('failure cases', () => {
     const bare = mkdtempSync(join(tmpdir(), 'markdown-bare-'));
     scratch.push(bare);
     // ACT
-    const code = await createMarkdownCommand().run(['check'], io, bare as AbsolutePath);
+    const code = await createMarkdownCommand().run(['check'], io, placeAt(bare as AbsolutePath));
     // ASSERT
     expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({
       code: 'invalidCall',
@@ -86,7 +88,7 @@ describe('edge cases', () => {
     const root = runbookRepository();
     const io = memoryIo(JSON.stringify({ tool_input: { file_path: join(root, 'docs', 'deploy.md') } }));
     // ACT
-    await createMarkdownCommand().run(['assess', '--hook'], io, FRONTMATTER_CASE as AbsolutePath);
+    await createMarkdownCommand().run(['assess', '--hook'], io, placeAt(FRONTMATTER_CASE as AbsolutePath));
     // ASSERT
     expect(io.stdout.join('')).toContain('Re-check the runbook.');
   });

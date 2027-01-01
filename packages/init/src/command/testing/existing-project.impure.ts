@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach } from 'vitest';
 
@@ -92,7 +93,7 @@ export async function runCommand(command: 'init' | 'update', argv: string[], fak
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const cwd = (faking.folder === undefined ? root : join(root, faking.folder)) as AbsolutePath;
-  const code = await create(ports, { version: '9.9.9' }).run(argv, io, cwd);
+  const code = await create(ports, { version: '9.9.9' }).run(argv, io, placeAt(cwd));
   return { code, out, err, ran };
 }
 

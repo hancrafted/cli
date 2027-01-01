@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, InterruptSignal, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -79,7 +80,7 @@ async function init(argv: string[], scenario: Scenario = {}): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, cwd);
+  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, placeAt(cwd));
   return { code, out, err };
 }
 

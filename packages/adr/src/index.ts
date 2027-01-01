@@ -11,7 +11,7 @@ export function createAdrCommand(ports: AdrPorts): Command {
   return {
     name: 'adr',
     summary: 'Sync the shipped ADR packs into a project and check it against its ADRs',
-    run: async (argv, io, cwd) => {
+    run: async (argv, io, { root: cwd }) => {
       const args = parseArgs(argv);
       if (args.kind === 'help') {
         io.out(HELP);

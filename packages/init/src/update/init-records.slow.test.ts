@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -31,7 +32,7 @@ async function initProject(): Promise<Outcome> {
   const ports = { ...real, proc: { ...real.proc, run } };
   const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
   sh('git', ['init', '--quiet', '-b', 'main']);
-  return createInitCommand(ports, { version: '9.9.9' }).run(['--yes'], io, cwd);
+  return createInitCommand(ports, { version: '9.9.9' }).run(['--yes'], io, placeAt(cwd));
 }
 
 beforeEach(() => {

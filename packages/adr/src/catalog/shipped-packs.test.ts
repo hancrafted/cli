@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -35,7 +36,7 @@ afterEach(() => {
 async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: Outcome; err: string }> {
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(nodePorts(assets)).run(argv, io, target);
+  const code = await createAdrCommand(nodePorts(assets)).run(argv, io, placeAt(target));
   return { code, err };
 }
 

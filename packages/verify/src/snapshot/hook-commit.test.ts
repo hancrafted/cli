@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -28,7 +29,7 @@ const write = (file: string, text: string): void => writeFileSync(path.join(main
 async function verifyCommit(argv: string[]): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
-  const code = await createVerifyCommand({ ...testPorts(), slots: grantingPool() }).run(argv, io, main);
+  const code = await createVerifyCommand({ ...testPorts(), slots: grantingPool() }).run(argv, io, placeAt(main));
   return { code, out: printed.join('') };
 }
 

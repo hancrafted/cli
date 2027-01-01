@@ -23,7 +23,7 @@ export async function execute(
     io.err(unknownCommandText(routed.name, commands));
     return 'invalidCall';
   }
-  return command.run(routed.argv, io, cwd);
+  return command.run(routed.argv, io, { cwd, root: cwd, named: {} });
 }
 
 const STOPPED: readonly Outcome[] = ['interrupted', 'terminated'];

@@ -43,7 +43,7 @@ const write = (path, text, mode) => {
 const run = (request) => request.command === 'git' ? real.proc.run(request) : Promise.resolve({ code: 0, stdout: '', stderr: '', milliseconds: 0 });
 const ports = { ...real, fs: { ...real.fs, write }, proc: { ...real.proc, run } };
 const io = { out: () => undefined, err: (text) => process.stderr.write(text), readStdin: async () => '' };
-process.stdout.write(await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, process.cwd()));
+process.stdout.write(await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, { cwd: process.cwd(), root: process.cwd(), named: {} }));
 `;
 
 function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: string; err: string } {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -60,7 +61,7 @@ async function running(create: typeof createInitCommand, args: string[]): Promis
   const ports = withPinnedGitConfig({ ...REAL, proc: { ...REAL.proc, run } }, globalConfig);
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
-  const code = await create(ports, { version: '9.9.9' }).run(args, io, repo as AbsolutePath);
+  const code = await create(ports, { version: '9.9.9' }).run(args, io, placeAt(repo as AbsolutePath));
   return { code, out };
 }
 

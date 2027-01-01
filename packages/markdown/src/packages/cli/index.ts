@@ -10,7 +10,7 @@ export function createMarkdownCommand(): Command {
   return {
     name: 'markdown',
     summary: 'Check and query a markdown knowledge base against its config',
-    run: async (argv, io, cwd) => {
+    run: async (argv, io, { cwd }) => {
       if (argv.length === 2 && argv[0] === 'assess' && argv[1] === '--hook') {
         const out = assessHook(await io.readStdin(), cwd);
         if (out !== '') io.out(out);

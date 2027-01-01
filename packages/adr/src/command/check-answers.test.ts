@@ -1,4 +1,4 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -26,7 +26,7 @@ async function check(
   const ports = memoryPorts({ ...seed, files, tools: { archgate: '/bin/archgate' }, respond });
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(ports).run(['check', ...argv], io, '/project' as AbsolutePath);
+  const code = await createAdrCommand(ports).run(['check', ...argv], io, placeAt('/project' as AbsolutePath));
   return { code, err, ran: ports.ran().length };
 }
 

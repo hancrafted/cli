@@ -51,20 +51,21 @@ const pushDrift = (commit: string) => (files: string) => [
 ];
 
 async function verifyPushed(pushed: PushedCommit, dryRun: boolean, session: Session): Promise<boolean> {
-  const { ports, cwd, io } = session;
+  const { ports, cwd, io, mayStamp } = session;
   const planned = await planPushed(pushed, session);
   if (dryRun) {
     printLines(io, describePlan(planned.plan, planned.notes));
     return true;
   }
   const steps = stepNames(planned.plan);
-  if ((await coveringStamp(ports, cwd, { commit: pushed.commit, steps })) !== undefined) {
+  if (mayStamp && (await coveringStamp(ports, cwd, { commit: pushed.commit, steps })) !== undefined) {
     io.out(`✔ verify:push: skipped, ${shortObject(pushed.commit)} already passed with this config and lockfile\n`);
     return true;
   }
   io.out(`▶ ${planned.plan.label}: runs in a temporary worktree of ${pushed.refs.join(', ')}\n`);
   const snapshot = { ...planned, base: pushed.commit, tree: pushed.commit, drift: pushDrift(pushed.commit) };
   if (!(await runSnapshot(snapshot, session))) return false;
+  if (!mayStamp) return true;
   io.out(`${await stampCommit(ports, cwd, { commit: pushed.commit, steps })}\n`);
   return true;
 }

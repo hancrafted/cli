@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -54,7 +54,7 @@ async function initProject({ ghFails = false }: { ghFails?: boolean } = {}): Pro
         ? GH_FAILS
         : (acceptedBranchName(request) ?? fakeInstalls(ports)(request) ?? SILENT),
   });
-  const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
+  const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, placeAt(CWD));
   if (code !== 'succeeded') throw new Error(`init exited ${code}`);
   return ports;
 }

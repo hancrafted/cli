@@ -1,4 +1,4 @@
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -37,7 +37,7 @@ async function notesOf(files: Readonly<Record<string, string>>, ...argv: string[
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: () => undefined, readStdin: async () => '' };
   const ports = memoryPorts({ assets: ASSETS, files: { '/project/.git': 'gitdir: elsewhere', ...files } });
-  await createAdrCommand(ports).run(['sync', ...argv], io, '/project' as AbsolutePath);
+  await createAdrCommand(ports).run(['sync', ...argv], io, placeAt('/project' as AbsolutePath));
   return out
     .split(/^(?=note: )/m)
     .filter((part) => part.startsWith('note: '))

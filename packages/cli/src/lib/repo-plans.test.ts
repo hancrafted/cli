@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +24,7 @@ async function phasesOf(plan: string): Promise<string[][]> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: () => undefined, readStdin: async () => '' };
   const verify = compose(portsWithOneCodeChange(), repository).find((command) => command.name === 'verify');
-  await verify?.run([plan, '--dry-run'], io, repository);
+  await verify?.run([plan, '--dry-run'], io, placeAt(repository));
   return printed
     .join('')
     .split('\n')

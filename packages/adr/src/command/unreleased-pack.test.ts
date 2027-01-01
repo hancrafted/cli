@@ -1,4 +1,4 @@
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -52,7 +52,7 @@ async function run(argv: string[], files: Record<string, string>, assets: Assets
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const ports = { ...memoryPorts({ files }), assets };
-  const code = await createAdrCommand(ports).run(argv, io, CWD);
+  const code = await createAdrCommand(ports).run(argv, io, placeAt(CWD));
   return { code, out, err, ports };
 }
 

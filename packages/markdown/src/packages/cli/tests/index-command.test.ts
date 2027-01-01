@@ -11,10 +11,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, CallPlace } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { createMarkdownCommand } from '../index.ts';
+
+const placeAt = (cwd: AbsolutePath): CallPlace => ({ cwd, root: cwd, named: {} });
 
 const CONFIG = 'markdown-harness.config.yaml';
 const INDEXED = [
@@ -50,7 +52,7 @@ async function answer(root: string, argv: readonly string[]) {
     err: (text: string) => void (written.stderr += text),
     readStdin: async () => '',
   };
-  const code = await createMarkdownCommand().run(argv, io, root as AbsolutePath);
+  const code = await createMarkdownCommand().run(argv, io, placeAt(root as AbsolutePath));
   return { code, ...written };
 }
 
