@@ -1,0 +1,1 @@
+adr: archgate ended with the exit code 127, which it does not document, so the ADRs are not fully checked; run 'archgate check' to see why
