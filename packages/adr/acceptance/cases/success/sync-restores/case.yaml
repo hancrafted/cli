@@ -1,4 +1,3 @@
-# The edits of the project in a shipped file are lost, and the output does not say so. Approve this only if it is wanted.
 title: 'restores an edited ADR, an edited helper, a deleted rule and a deleted link'
 run: hancrafted adr sync
 exit: 0

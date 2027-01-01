@@ -57,6 +57,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('says nothing when the sync refuses to run', async () => {
+    // ARRANGE
+    const files = { ...lintConfig(), '/project/.archgate/adrs/HMOD-001-any.md': adr('HMOD-001') };
+    // ACT
+    const actual = await notesOf(files);
+    // ASSERT
+    expect(actual).toEqual([]);
+  });
+
   it('says nothing in a project without oxlint', async () => {
     // ARRANGE
     const files = {};

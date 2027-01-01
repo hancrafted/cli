@@ -3,7 +3,7 @@ import type { Catalog, CatalogFile, Pack } from '../catalog/catalog.types.ts';
 import { domainsOf } from '../catalog/manifest.pure.ts';
 import type { Desired, DesiredFile } from './sync.types.ts';
 
-const ARCHGATE_FOLDER = '.archgate';
+export const ARCHGATE_FOLDER = '.archgate';
 export const ADRS_TARGET = `${ARCHGATE_FOLDER}/adrs`;
 export const CONFIG_PATH = `${ARCHGATE_FOLDER}/config.json`;
 export const RULES_FOLDER = '.claude/rules';

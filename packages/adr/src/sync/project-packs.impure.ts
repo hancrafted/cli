@@ -2,15 +2,17 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import { isStringList } from '../catalog/guards.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
-import { absolute } from './observe.impure.ts';
 import { PROJECT_CONFIG } from './pack-choice.pure.ts';
-import type { ProjectConfig } from './sync.types.ts';
+import { readInput } from './read-input.impure.ts';
+import type { ProjectConfigRead } from './sync.types.ts';
 
-export function readProjectConfig(fs: Fs, cwd: AbsolutePath): ProjectConfig {
-  const read = fs.read(absolute(cwd, PROJECT_CONFIG));
-  if (read.kind !== 'text') return { text: undefined, packs: [] };
+export function readProjectConfig(fs: Fs, cwd: AbsolutePath): ProjectConfigRead {
+  const read = readInput(fs, cwd, PROJECT_CONFIG);
+  if (read.kind === 'unreadable') return read;
+  if (read.kind === 'missing') return { kind: 'config', text: undefined, packs: undefined };
   const { adrPacks: packs } = parseJsonObject(read.text, PROJECT_CONFIG);
-  if (packs === undefined) return { text: read.text, packs: [] };
-  if (!isStringList(packs)) throw new Error(`${PROJECT_CONFIG}: adrPacks must be a list of pack ids`);
-  return { text: read.text, packs };
+  if (packs !== undefined && !isStringList(packs)) {
+    throw new Error(`${PROJECT_CONFIG}: adrPacks must be a list of pack ids`);
+  }
+  return { kind: 'config', text: read.text, packs };
 }

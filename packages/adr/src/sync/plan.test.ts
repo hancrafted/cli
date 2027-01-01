@@ -18,6 +18,7 @@ const desired: Desired = {
 };
 
 const inSync: Observed = {
+  unreadable: [],
   texts: { [DOC]: 'doc', [TYPES]: 'types' },
   config: { baseBranch: 'origin/main', domains: { 'harness-adr': 'HADR', architecture: 'ARCH' } },
   adrFolder: ['HADR-001-content.md', 'ARCH-001-binary.md'],
@@ -40,7 +41,7 @@ describe('success cases', () => {
 
     it('plans every write, the domain registration and every link for an empty project, in that order', () => {
       // ARRANGE
-      const empty: Observed = { texts: {}, config: undefined, adrFolder: [], links: {}, ruleLinks: [] };
+      const empty: Observed = { unreadable: [], texts: {}, config: undefined, adrFolder: [], links: {}, ruleLinks: [] };
       const expected: Change[] = [
         { kind: 'write', path: DOC, text: 'doc', why: 'missing' },
         { kind: 'write', path: TYPES, text: 'types', why: 'missing' },

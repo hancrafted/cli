@@ -16,7 +16,8 @@ function withPacks(text: string | undefined, packs: readonly string[]): string {
 }
 
 export function choiceRecord(config: ProjectConfig, named: readonly string[]): ChoiceRecord | undefined {
-  const unrecorded = [...new Set(named)].filter((id) => !config.packs.includes(id));
+  const recorded = config.packs ?? [];
+  const unrecorded = [...new Set(named)].filter((id) => !recorded.includes(id));
   if (unrecorded.length === 0) return undefined;
-  return { path: PROJECT_CONFIG, text: withPacks(config.text, [...config.packs, ...unrecorded]), packs: unrecorded };
+  return { path: PROJECT_CONFIG, text: withPacks(config.text, [...recorded, ...unrecorded]), packs: unrecorded };
 }
