@@ -50,7 +50,7 @@ One binary built with `bun build --compile` removes the runtime floor and the in
    | `interrupted` | 130 |
    | `terminated` | 143 |
 
-3. Only `succeeded` and `helpShown` MAY be 0.
+3. Every exit code MUST be an integer from 0 to 255. `succeeded` MUST be 0. Only `helpShown` MAY also be 0.
 4. An error that nobody caught MUST be `environmentFailed`.
 5. An error message MUST go to stderr and name what the reader can do.
 
@@ -93,7 +93,7 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 
 **Not built yet:** the file access of `markdown` through a kernel port. The Story `adapters-agree` builds it. Until then, `packages/markdown/src/packages/foundation/lib/platform/` reads the file system with Node directly. It resolves each path against the given `cwd` and never changes the folder of the process.
 
-**Not built yet:** the named outcomes, the map `exitCodes` and all of Decision 4. The Story `exit-codes` builds them. Until then, a command returns its exit code as a number.
+**Not built yet:** the Story `exit-codes` builds Decision 4 and moves commands to named outcomes, except for `markdown`. The Story `markdown-answers` moves `markdown` to named outcomes. Until its Story does so, each command returns a numeric exit code.
 
 1. **tsc:** each factory returns `Command`.
 2. **oxlint** `no-restricted-globals`, `no-restricted-properties` and `no-restricted-imports`: `process`, `globalThis.process`, `console` and every Node builtin outside `host` and the entry; **fallow** `calls.forbidden`: `process.*` in the impure markdown zones.

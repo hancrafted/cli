@@ -58,7 +58,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Markdown check** on the root config: the fields of a glossary, as HDOC-002 names them.
+1. **Markdown check** with the config resolved for each glossary: the fields in HDOC-002 document-types-and-fields.
 2. **A map check of the project,** where it has one: each domain has a glossary, and the map links it.
 3. **Review:** the glossary and the map line of a new domain where no check looks at them, the shape of an entry, and that each new term was accepted.
 
