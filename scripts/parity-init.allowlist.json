@@ -708,11 +708,19 @@
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
+    "difference": "tree .archgate/oxlint-plugin/governed-files.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
     "difference": "tree .archgate/oxlint-plugin/index.ts: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
     "difference": "tree .archgate/oxlint-plugin/jsx-steps.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/literal-texts.pure.ts: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
@@ -733,6 +741,10 @@
   },
   {
     "difference": "tree .archgate/oxlint-plugin/package-folders.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/package.json: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
@@ -864,11 +876,19 @@
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
+    "difference": "report files[.archgate/oxlint-plugin/governed-files.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
     "difference": "report files[.archgate/oxlint-plugin/index.ts]: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
     "difference": "report files[.archgate/oxlint-plugin/jsx-steps.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/literal-texts.pure.ts]: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
@@ -889,6 +909,10 @@
   },
   {
     "difference": "report files[.archgate/oxlint-plugin/package-folders.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/package.json]: added",
     "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
   },
   {
