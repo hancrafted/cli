@@ -64,7 +64,7 @@ Options:
 
 ### Don'ts
 
-1. **DON'T** import `@hancrafted/slots` from `verify`, `eval` or `kernel`. (Decision 1)
+1. **DON'T** import `@hancrafted/slots` from `verify`, `evals` or `kernel`. (Decision 1)
 2. **DON'T** read `HANCRAFTED_LEASE`, `HANCRAFTED_SLOTS` or `HANCRAFTED_SLOT_PROFILE` outside `cli`. (Decision 2, 3)
 3. **DON'T** add a daemon or a second state location for the pool. (Decision 4)
 4. **DON'T** grant a lease smaller than its request's minimum, except when that minimum is above the capacity. (Decision 4)

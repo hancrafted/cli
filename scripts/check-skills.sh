@@ -3,7 +3,7 @@ set -eu
 
 markdown='node packages/cli/src/main.ts markdown check'
 
-$markdown --each packages/eval/skills
+$markdown --each packages/evals/evals/harness/testing/skills
 $markdown --root skills/principles --config skills/principles/markdown-harness.config.yaml
 $markdown --root skills/playbook --config skills/playbook/markdown-harness.config.yaml
 for skill in skills/*/SKILL.md skills/playbook/*/SKILL.md; do

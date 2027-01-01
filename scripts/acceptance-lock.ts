@@ -105,6 +105,12 @@ const holdsTests = (path: string): boolean =>
 const keeps = (path: string, base: Content, head: Content): boolean =>
   base.kind === head.kind && (base.text === head.text || (holdsTests(path) && closesOnlyGaps(base.text, head.text)));
 
+function withOwnPath({ kind, text }: Content, from: string, to: string): Content {
+  const [old, moved] = [from.slice(0, -1), to.slice(0, -1)];
+  const ownPath = new RegExp(`(?<=^|[\\s'"\`:=(])${escaped(old)}(?=$|[/'"\`\\n])`, 'g');
+  return { kind, text: text.replace(ownPath, () => moved) };
+}
+
 type Suites = ReadonlyMap<string, ReadonlySet<string>>;
 
 function suitesIn(files: Files): Suites {
@@ -122,15 +128,16 @@ function movesOf({ base, head }: Comparison, before: Suites, now: Suites): Map<s
     isConformance(from) === isConformance(to) &&
     [...(before.get(from) ?? [])].every((inside) => {
       const [old, moved] = [base.get(from + inside), head.get(to + inside)];
-      return old !== undefined && moved !== undefined && keeps(from + inside, old, moved);
+      if (old === undefined || moved === undefined) return false;
+      return [old, withOwnPath(old, from, to)].some((allowed) => keeps(from + inside, allowed, moved));
     });
-  const gone = [...before.keys()].filter((suite) => !now.has(suite));
-  return new Map(
-    gone.flatMap((from) => {
-      const to = newSuites.find((suite) => arrivedIn(from, suite));
-      return to === undefined ? [] : [[from, to]];
-    }),
-  );
+  const moves = new Map<string, string>();
+  for (const from of [...before.keys()].filter((suite) => !now.has(suite))) {
+    const taken = new Set(moves.values());
+    const to = newSuites.find((suite) => !taken.has(suite) && arrivedIn(from, suite));
+    if (to !== undefined) moves.set(from, to);
+  }
+  return moves;
 }
 
 const foldersAbove = (inside: string): string[] =>

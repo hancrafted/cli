@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { createAdrCommand } from '@hancrafted/adr';
-import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
+import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/evals';
 import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';

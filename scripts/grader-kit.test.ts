@@ -19,7 +19,7 @@ const write = (path: string, contents: string): void => {
   writeFileSync(join(root, path), contents);
 };
 
-const SOURCE = 'packages/eval/evals/harness';
+const SOURCE = 'packages/evals/evals/harness';
 const COPY = 'packages/init/assets/grader-kit/guards.pure.ts.asset';
 
 function seed(): Record<string, string> {

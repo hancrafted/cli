@@ -1,10 +1,10 @@
 {
   "command": "each",
-  "each": "packages/eval/skills",
+  "each": "packages/evals/evals/harness/testing/skills",
   "runs": [
     {
-      "root": "packages/eval/skills/sample",
-      "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+      "root": "packages/evals/evals/harness/testing/skills/sample",
+      "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -12,8 +12,8 @@
           "frontmatter",
           "body-structure"
         ],
-        "root": "packages/eval/skills/sample",
-        "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+        "root": "packages/evals/evals/harness/testing/skills/sample",
+        "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,
