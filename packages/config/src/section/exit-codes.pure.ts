@@ -1,7 +1,6 @@
-import type { Outcome } from '@hancrafted/kernel';
+import type { ConfigSection, NumberRange, Outcome } from '@hancrafted/kernel';
 
 import type { ExitCodes } from './exit-codes.types.ts';
-import type { ConfigSection, NumberRange } from './section.types.ts';
 
 export const DEFAULT_EXIT_CODES: ExitCodes = {
   succeeded: 0,

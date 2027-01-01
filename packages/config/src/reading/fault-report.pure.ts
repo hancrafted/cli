@@ -1,4 +1,5 @@
-import type { ConfigFault, ConfigKey } from '../section/section.types.ts';
+import type { ConfigFault, ConfigKey } from '@hancrafted/kernel';
+
 import type { ConfigLayer, FaultReport, PlacedFault } from './reading.types.ts';
 
 const isBelow = (key: ConfigKey, other: ConfigKey): boolean =>
@@ -9,7 +10,7 @@ export const foundAtOf = ({ key, foundAt }: ConfigFault): ConfigKey => foundAt ?
 const withoutConsequences = (faults: readonly ConfigFault[]): ConfigFault[] =>
   faults.filter((fault) => !faults.some((other) => isBelow(foundAtOf(fault), foundAtOf(other))));
 
-const shownKey = (key: ConfigKey): string =>
+export const shownKey = (key: ConfigKey): string =>
   key.map((part, index) => (typeof part === 'number' ? `[${part}]` : `${index === 0 ? '' : '.'}${part}`)).join('');
 
 export const shownFault = ({ key, wayOut }: Pick<ConfigFault, 'key' | 'wayOut'>): string =>

@@ -1,6 +1,7 @@
+import type { ConfigKey, ConfigSection } from '@hancrafted/kernel';
+
 import type { ConfigValues } from '../document/config-document.types.ts';
 import { isRecord } from '../document/record.pure.ts';
-import type { ConfigKey, ConfigSection } from '../section/section.types.ts';
 import { checkSections, defaultValues } from './check-sections.pure.ts';
 import { layerOf } from './config-file.pure.ts';
 import { foundAtOf, reportOf } from './fault-report.pure.ts';

@@ -240,6 +240,7 @@
       "allow": [
         "kernel",
         "host",
+        "config",
         "markdown",
         "adr",
         "init",

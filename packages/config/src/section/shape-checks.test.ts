@@ -1,6 +1,6 @@
+import type { NumberRange } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
-import type { NumberRange } from './section.types.ts';
 import { SHAPE_CHECKS } from './shape-checks.pure.ts';
 
 const wayOutOf = (value: unknown, range: NumberRange): string | undefined =>

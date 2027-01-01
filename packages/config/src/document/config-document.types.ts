@@ -1,6 +1,5 @@
+import type { ConfigKey } from '@hancrafted/kernel';
 import type { Document, ParsedNode } from 'yaml';
-
-import type { ConfigKey } from '../section/section.types.ts';
 
 export type Parsed = Document.Parsed<ParsedNode>;
 

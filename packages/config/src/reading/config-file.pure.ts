@@ -4,7 +4,7 @@ import { parseConfig } from '../document/config-document.pure.ts';
 import { linesOf } from './fault-report.pure.ts';
 import type { ConfigLayer, FaultReport, PlacedFault } from './reading.types.ts';
 
-const CONFIG_FILE = 'hancrafted.config.yaml';
+export const CONFIG_FILE = 'hancrafted.config.yaml';
 
 const unusable = (faults: readonly PlacedFault[]): FaultReport => ({ faults, lines: linesOf(faults) });
 

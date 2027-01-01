@@ -1,7 +1,6 @@
-import type { FsRead } from '@hancrafted/kernel';
+import type { ConfigSection, FsRead } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
-import type { ConfigSection } from '../section/section.types.ts';
 import { layerOf } from './config-file.pure.ts';
 import { createConfig } from './project-config.impure.ts';
 import { resolvedFrom } from './project-config.pure.ts';

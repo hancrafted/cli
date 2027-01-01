@@ -7,7 +7,7 @@ date: 2027-01-01
 
 # The contract of the new project config
 
-`hancrafted.config.yaml` replaces `harness.config.json` and `markdown-harness.config.yaml` during the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved this contract on 31 December 2026. No code reads it yet. The gap tests in the Acceptance suites are written against it.
+`hancrafted.config.yaml` replaces `harness.config.json` and `markdown-harness.config.yaml` during the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved this contract on 31 December 2026. The Story `one-config` builds it part by part. A gap test in the Acceptance suites marks each key that no code reads yet.
 
 The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) changed these keys on 1 January 2027. [The proposed ADR texts](refactoring-adr-texts.md) give the reasons:
 

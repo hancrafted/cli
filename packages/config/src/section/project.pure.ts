@@ -1,5 +1,6 @@
+import type { Checked, ConfigKey, ConfigSection } from '@hancrafted/kernel';
+
 import type { ProjectSettings, Zone } from './project.types.ts';
-import type { Checked, ConfigKey, ConfigSection } from './section.types.ts';
 import { invalid, SHAPE_CHECKS as shape } from './shape-checks.pure.ts';
 
 const KEYS = ['baseBranch', 'documentFiles', 'documentFolders', 'zones'];

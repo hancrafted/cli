@@ -9,14 +9,16 @@ import { createMarkdownCommand } from '@hancrafted/markdown';
 import { createSlotCommand, slotPool, slotSettings } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
 
+import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
-import { readHarnessConfig } from './harness-config.impure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
+import { readOldFile } from './project-config.impure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 interface Context {
+  readonly settings: CallSettings;
   readonly ports: Ports;
   readonly slots: SlotPool;
   readonly verifySettings: VerifySettings;
@@ -31,7 +33,7 @@ function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
 }
 
 const FACTORIES: Factories = {
-  markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
+  markdown: ({ settings }) => ({ ...createMarkdownCommand(settings.markdown), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
   evals: ({ ports, slots }) => ({
@@ -39,8 +41,8 @@ const FACTORIES: Factories = {
     name: 'evals',
   }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
-  verify: ({ ports, slots, verifySettings }) => ({
-    ...createVerifyCommand({ ...ports, slots }, verifySettings),
+  verify: ({ ports, slots, verifySettings, settings }) => ({
+    ...createVerifyCommand({ ...ports, slots }, { ...verifySettings, mayStamp: settings.mayStamp }),
     name: 'verify',
   }),
   slot: ({ ports, slotCommandSettings }) => ({ ...createSlotCommand(ports, slotCommandSettings), name: 'slot' }),
@@ -55,13 +57,13 @@ function readSlotSettings({ fs, machine }: Ports, cwd: AbsolutePath, userFile: A
   const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
   return slotSettings({
     machine,
-    projectConfig: readHarnessConfig(fs, cwd),
+    projectConfig: readOldFile(fs, cwd),
     userFile: { path: userFile, content: fs.read(userFile) },
     overrides: { pool: HANCRAFTED_SLOTS, profile: HANCRAFTED_SLOT_PROFILE, capacity: HANCRAFTED_CPU_SLOTS },
   });
 }
 
-function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports'> {
+function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'settings'> {
   const { machine } = ports;
   const userFile = join(machine.configDirectory, 'config.json') as AbsolutePath;
   const { enabled, limits, stepSizes, describe } = readSlotSettings(ports, cwd, userFile);
@@ -81,7 +83,7 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports'> {
   return { slots, verifySettings: { stepSizes, status }, slotCommandSettings };
 }
 
-export function compose(ports: Ports, cwd: AbsolutePath): readonly Command[] {
-  const context = { ports, ...slotsFor(ports, cwd) };
+export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
+  const context = { ports, settings, ...slotsFor(ports, cwd) };
   return Object.values(FACTORIES).map((create) => create(context));
 }

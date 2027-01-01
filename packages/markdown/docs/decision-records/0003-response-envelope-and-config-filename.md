@@ -19,8 +19,8 @@ what was asked alongside what was answered, discriminated on `command`. The conf
 `hancrafted.config.yaml`. The command first discovers the nearest one above each file and then resolves
 it, as [ARCH-020 nested-config](../../../../.archgate/adrs/ARCH-020-nested-config.md) decides.
 
-**Not built yet:** the file name `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the file is
-`markdown-harness.config.yaml`.
+**Not built yet:** every key of `markdown` in `hancrafted.config.yaml` but `frontmatter.rules`, without `folders`. The
+Story `one-config` builds them. Until then, a project without the section `markdown` there keeps `markdown-harness.config.yaml`.
 
 **Not built yet:** discover, then resolve. The Story `nested-config` builds it. Until then, the command reads exactly one
 file, at the repo root, resolved from the current directory and never from `--root`.

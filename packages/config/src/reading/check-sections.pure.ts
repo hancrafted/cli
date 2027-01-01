@@ -1,5 +1,6 @@
+import type { ConfigFault } from '@hancrafted/kernel';
+
 import type { ConfigValues } from '../document/config-document.types.ts';
-import type { ConfigFault } from '../section/section.types.ts';
 import { SHAPE_CHECKS } from '../section/shape-checks.pure.ts';
 import { shownFault } from './fault-report.pure.ts';
 import { merged, ownValue } from './merge.pure.ts';

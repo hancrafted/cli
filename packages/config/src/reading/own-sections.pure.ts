@@ -1,6 +1,7 @@
+import type { ConfigSection } from '@hancrafted/kernel';
+
 import { EXIT_CODES_SECTION } from '../section/exit-codes.pure.ts';
 import { PROJECT_SECTION } from '../section/project.pure.ts';
-import type { ConfigSection } from '../section/section.types.ts';
 
 const VERSION_SECTION: ConfigSection<'hancraftedVersion', string | undefined> = {
   name: 'hancraftedVersion',

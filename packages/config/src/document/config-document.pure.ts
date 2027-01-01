@@ -1,6 +1,6 @@
+import type { ConfigKey } from '@hancrafted/kernel';
 import { isAlias, isMap, isSeq, LineCounter, parseDocument, type ParsedNode, visit } from 'yaml';
 
-import type { ConfigKey } from '../section/section.types.ts';
 import type { BrokenDocument, ConfigDocument, LocatedMistake, Mistake, Parsed } from './config-document.types.ts';
 import { isRecord } from './record.pure.ts';
 import { keyName, unusableNodes } from './unusable-nodes.pure.ts';

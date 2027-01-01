@@ -195,13 +195,13 @@ mh check docs/research/new.md
 mh check docs/research/
 mh check docs/research/new.md docs/decisions/
 mh frontmatter check docs/research/new.md
-mh check skills/research/ --root skills
+mh check skills/research/ --root skills --config configs/skills.yaml
 mh frontmatter check skills/research/SKILL.md --root skills --config configs/skills.yaml
 ```
 
 Path arguments resolve from the current working directory, like `--config`, not from the config's
 directory or from `--root`. The corpus root defaults to the current working directory; `--root`
-selects a different corpus root. In the last example, run from the repo root, the input is
+selects a different corpus root and needs `--config`, so that the call says which config applies. In the last example, run from the repo root, the input is
 `skills/research/SKILL.md`, the corpus root is `skills`, and the config is `configs/skills.yaml`.
 Module and path filters compose: `mh frontmatter check <path>` reports only that Module's findings
 within the requested paths.

@@ -18,7 +18,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.fails.each(cases('failure'))('$title', (testCase) => {
+  it.each(cases('failure'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, support);
 

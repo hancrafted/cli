@@ -1190,6 +1190,21 @@
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/failure/missing-folder/case.yaml",
+    "sha256": "076227bccb69461a3d4df510de9e78dce83e8a017c4b1765cb79e4816a878ad4",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/success/adr-judges-another-folder/case.yaml",
+    "sha256": "86a55d29021b266a12aebe69d59e111f40094fb3c5e66423884aac0932f6d55f",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/success/verify-plans-another-folder/case.yaml",
+    "sha256": "7b663ea76bc4b112b808681ac388fb8e9081ee14fc0e1a210e538e9575b93e02",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
     "path": "packages/markdown/acceptance/cases/assess/failure/with-root/case.yaml",
     "sha256": "removed",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
@@ -1238,5 +1253,25 @@
     "path": "packages/markdown/acceptance/support/usage.txt",
     "sha256": "3f756a04602cf060fe47bf9d5f47c42b549181b944629191374e677112fa7b22",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/failure/missing-folder/input/hancrafted.config.yaml",
+    "sha256": "0ca15105232929cd912d9d57c3d318c99a3a7c4cf94abd9b09f2fa5d454653ea",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/success/adr-judges-another-folder/input/hancrafted.config.yaml",
+    "sha256": "0ca15105232929cd912d9d57c3d318c99a3a7c4cf94abd9b09f2fa5d454653ea",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/any-folder-any-config/success/verify-plans-another-folder/input/hancrafted.config.yaml",
+    "sha256": "0ca15105232929cd912d9d57c3d318c99a3a7c4cf94abd9b09f2fa5d454653ea",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/one-config.acceptance.test.ts",
+    "sha256": "f8cc2166dc161629df1dd804f43fc397b772b531357bb8f89f887bec71366500",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   }
 ]

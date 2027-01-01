@@ -47,6 +47,8 @@ export function unknownCommandText(name: string, commands: readonly Listed[]): s
   return `hancrafted: unknown command '${name}'\n\n${usageText(commands)}`;
 }
 
+export const callProblemText = (name: string, problem: string): string => `hancrafted ${name}: ${problem}\n`;
+
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export const lostOutputText = (error: unknown): string =>

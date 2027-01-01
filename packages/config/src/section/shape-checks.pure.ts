@@ -1,5 +1,6 @@
+import type { Checked, ConfigKey, NumberRange, ShapeChecks } from '@hancrafted/kernel';
+
 import { isRecord } from '../document/record.pure.ts';
-import type { Checked, ConfigKey, NumberRange, ShapeChecks } from './section.types.ts';
 
 const ROOT = /^\/+$/;
 

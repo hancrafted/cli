@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@hancrafted/adr": "*",
+    "@hancrafted/config": "*",
     "@hancrafted/evals": "*",
     "@hancrafted/host": "*",
     "@hancrafted/init": "*",

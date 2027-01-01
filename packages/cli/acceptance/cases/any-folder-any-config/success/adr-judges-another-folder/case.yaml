@@ -1,3 +1,3 @@
 title: judges the ADRs of the folder after --root
-run: hancrafted adr check --root other
+run: hancrafted adr check --root other --config hancrafted.config.yaml
 exit: 0
