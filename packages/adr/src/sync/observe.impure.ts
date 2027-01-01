@@ -23,7 +23,9 @@ function configOf(read: InputRead): Observed['config'] {
 export function observe(fs: Fs, cwd: AbsolutePath, desired: Desired): Observed {
   const config = readInput(fs, cwd, CONFIG_PATH);
   const texts = [...desired.files, ...desired.seeds].map(({ path }) => ({ path, read: readInput(fs, cwd, path) }));
-  const folders = [ADRS_TARGET, RULES_FOLDER].flatMap((path) => unlistedFolder(fs, cwd, path));
+  const folders = [ADRS_TARGET, posix.dirname(RULES_FOLDER), RULES_FOLDER].flatMap((path) =>
+    unlistedFolder(fs, cwd, path),
+  );
   const files = [config, ...texts.map(({ read }) => read)].flatMap((read) =>
     read.kind === 'unreadable' ? [read.input] : [],
   );

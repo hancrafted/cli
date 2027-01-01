@@ -67,6 +67,8 @@ describe('failure cases', () => {
       [CORE_ADR, { directories: [`/project/${CORE_ADR}`] }],
       ['.archgate/adrs', { files: { '/project/.archgate/adrs': 'a file' } }],
       ['.claude/rules', { files: { '/project/.claude/rules': 'a file' } }],
+      ['.claude', { files: { '/project/.claude': 'a file' } }],
+      ['.claude', { symlinks: { '/project/.claude': 'gone' } }],
     ])('exits 2, names %s and writes nothing for %j', async (path, seed) => {
       // ARRANGE
       const argvs = [['sync'], ['sync', '--check'], ['sync', '--pack', 'hmod']];
