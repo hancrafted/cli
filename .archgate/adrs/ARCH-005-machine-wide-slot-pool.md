@@ -98,8 +98,6 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** `slots.enabled`, the refusal of a project config that names a profile, and the user's `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off, and the user file is `config.json`.
-
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every value export of its `index.ts` but the three of §1.1.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.

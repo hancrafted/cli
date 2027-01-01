@@ -1,0 +1,5 @@
+slots:
+  profiles:
+    shared:
+      minTestSlots: 9
+      maxTestSlots: 5

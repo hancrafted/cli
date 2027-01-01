@@ -1,6 +1,0 @@
-{
-  "slotProfile": "own",
-  "slotProfiles": {
-    "own": { "cpuPercent": 50, "pushReserve": 1, "toolMaximum": 3, "testMinimum": 5, "testMaximum": 6 }
-  }
-}

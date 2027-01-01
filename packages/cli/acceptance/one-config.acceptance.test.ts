@@ -13,7 +13,6 @@ const OPEN = [
   'index-folder-without-a-slash',
   'shared-folder-without-a-slash',
   'suite-folder-without-a-slash',
-  'wrong-type',
 ];
 const isOpen = ({ title }: { readonly title: string }): boolean => OPEN.includes(title.split(':')[0]);
 const builtCases = (block: Block) => cases(block).filter((testCase) => !isOpen(testCase));

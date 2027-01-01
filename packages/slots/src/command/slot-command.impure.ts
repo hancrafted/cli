@@ -2,12 +2,12 @@ import { dirname, isAbsolute } from 'node:path';
 
 import type { AbsolutePath, Command, Fs, Io, Ports, Outcome } from '@hancrafted/kernel';
 
-import { slotChoicesOf, userSettingsOf } from '../settings/slot-profile.pure.ts';
+import { slotChoicesOf, slotProfileOf } from '../settings/slot-profile.pure.ts';
+import type { UserSettings } from '../settings/slot-profile.types.ts';
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
 
 type SlotPorts = Pick<Ports, 'fs' | 'machine'>;
-type Usable = Extract<ReturnType<typeof slotChoicesOf>, { kind: 'usable' }>;
 
 interface Run {
   readonly fs: Fs;
@@ -20,7 +20,14 @@ interface Chosen {
   readonly preview: SlotPreview | undefined;
 }
 
+interface Change {
+  readonly changed: string;
+  readonly preview: SlotPreview | undefined;
+}
+
 const PREVIEW_WORDS: Readonly<Record<SlotPreview, string>> = { '--check': 'Preview', '--dry-run': 'Dry run' };
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function fail({ io }: Run, message: string, outcome: Outcome): Outcome {
   io.err(`slot init: ${message}\n`);
@@ -36,28 +43,36 @@ function writeTarget(fs: Fs, file: AbsolutePath): AbsolutePath {
   return target;
 }
 
-function save(run: Run, values: Readonly<Record<string, unknown>>): Outcome {
-  const { fs, settings, io } = run;
+function save(run: Run, file: AbsolutePath, text: string): Outcome {
+  const { fs, io } = run;
   try {
-    const target = writeTarget(fs, settings.file);
+    const target = writeTarget(fs, file);
     fs.makeDirectory(dirname(target) as AbsolutePath, false);
-    fs.write(target, `${JSON.stringify(values, null, 2)}\n`);
+    fs.write(target, text);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return fail(run, `cannot write ${settings.file}: ${reason}`, 'environmentFailed');
+    return fail(run, `cannot write ${file}: ${messageOf(error)}`, 'environmentFailed');
   }
-  io.out(`wrote ${settings.file}\n`);
+  io.out(`wrote ${file}\n`);
   return 'succeeded';
 }
 
-function change(run: Run, { values }: Usable, { name, preview }: Chosen): Outcome {
-  const { settings, io } = run;
-  if (values.slotProfile === name) {
-    io.out(`${settings.file} already names this profile; nothing was changed.\n`);
+function textWith(run: Run, { path, text = '' }: UserSettings, name: string) {
+  try {
+    return { kind: 'changed' as const, text: run.settings.editConfig(text, ['slots', 'profile'], name) };
+  } catch (error) {
+    const outcome = fail(run, `${path}: ${messageOf(error)}. Nothing was changed.`, 'invalidCall');
+    return { kind: 'refused' as const, outcome };
+  }
+}
+
+function change(run: Run, { path, text }: UserSettings, { changed, preview }: Change): Outcome {
+  const { io } = run;
+  if (changed === text) {
+    io.out(`${path} already names this profile; nothing was changed.\n`);
     return 'succeeded';
   }
-  if (preview === undefined) return save(run, { ...values, slotProfile: name });
-  io.out(`would write ${settings.file}\n`);
+  if (preview === undefined) return save(run, path, changed);
+  io.out(`would write ${path}\n`);
   return preview === '--check' ? 'answeredNo' : 'succeeded';
 }
 
@@ -67,23 +82,24 @@ function report({ settings, io }: Run, numbers: string, { name, preview }: Chose
   if (preview !== undefined) io.out(`${PREVIEW_WORDS[preview]}: nothing was changed.\n`);
 }
 
-function usableChoices(run: Run): Usable | Outcome {
-  const { file } = run.settings;
-  const choices = slotChoicesOf(userSettingsOf(file, run.fs.read(file)));
-  if (choices.kind === 'usable') return choices;
-  return fail(run, `${file} is left unchanged: ${choices.reason}`, 'invalidCall');
+function usableSettings(run: Run): UserSettings | Outcome {
+  const user = run.settings.userSettings();
+  if (user.kind !== 'unreadable') return user;
+  return fail(run, `${user.lines.join('\n')}; the file is left unchanged`, 'invalidCall');
 }
 
 function apply(run: Run, chosen: Chosen): Outcome {
-  const choices = usableChoices(run);
-  if (typeof choices === 'string') return choices;
-  const { name } = chosen;
-  const profile = choices.profiles.find((candidate) => candidate.name === name);
+  const user = usableSettings(run);
+  if (typeof user === 'string') return user;
+  const choices = slotChoicesOf(user.value);
+  const profile = choices.find(({ name }) => name === chosen.name);
   if (profile === undefined) {
-    const known = choices.profiles.map((candidate) => candidate.name).join(', ');
-    return fail(run, `${JSON.stringify(name)} is not a slot profile; known: ${known}`, 'invalidCall');
+    const known = choices.map(({ name }) => name).join(', ');
+    return fail(run, `${JSON.stringify(chosen.name)} is not a slot profile; known: ${known}`, 'invalidCall');
   }
-  const outcome = change(run, choices, chosen);
+  const changed = textWith(run, user, chosen.name);
+  if (changed.kind === 'refused') return changed.outcome;
+  const outcome = change(run, user, { changed: changed.text, preview: chosen.preview });
   if (outcome !== 'environmentFailed') report(run, profile.numbers, chosen);
   return outcome;
 }
@@ -91,9 +107,10 @@ function apply(run: Run, chosen: Chosen): Outcome {
 async function init(run: Run, { profile, preview }: SlotInit, interactive: boolean): Promise<Outcome> {
   if (profile !== undefined) return apply(run, { name: profile, preview });
   if (!interactive) return fail(run, 'there is no terminal to ask in; pass --profile=<name>', 'invalidCall');
-  const offered = usableChoices(run);
+  const offered = usableSettings(run);
   if (typeof offered === 'string') return offered;
-  const name = await run.settings.ask(offered.profiles, offered.current);
+  const current = slotProfileOf(offered.value, undefined).name;
+  const name = await run.settings.ask(slotChoicesOf(offered.value), current);
   return name === undefined ? 'succeeded' : apply(run, { name, preview });
 }
 

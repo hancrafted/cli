@@ -3,6 +3,7 @@ import type { AbsolutePath, CallPlace, Outcome } from '@hancrafted/kernel';
 import { absoluteFrom } from './absolute-path.pure.ts';
 import { answersWithoutConfig, callOptionsOf } from './call-options.pure.ts';
 import type { CallOptions } from './call-options.types.ts';
+import { SECTIONS } from './compose.impure.ts';
 import {
   callProblemText,
   lostOutputText,
@@ -59,7 +60,7 @@ async function refuse(call: Call | undefined, config: CallConfig, surroundings: 
 
 async function runConfigured(call: Call | undefined, surroundings: Surroundings): Promise<Outcome> {
   const { io, fs, cwd, commandsWith, useExitCodes } = surroundings;
-  const config = await readCallConfig({ fs, cwd, command: call?.name, named: call?.named.config });
+  const config = await readCallConfig({ fs, cwd, command: call?.name, named: call?.named.config }, SECTIONS);
   useExitCodes(config.exitCodes);
   if (config.refusal.length > 0) return refuse(call, config, surroundings);
   if (call !== undefined) return runCommand(call, config, surroundings);

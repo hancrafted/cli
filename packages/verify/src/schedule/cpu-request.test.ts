@@ -7,7 +7,7 @@ const tool: Step = { name: 'lint', command: 'oxlint', args: [], lane: 'code' };
 const vitest: Step = { ...tool, name: 'test', test: { suite: 'fast' } };
 const ALL: PlanName = 'all';
 
-const sizes = { toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
+const sizes = { maxToolSlots: 2, minTestSlots: 3, maxTestSlots: 4 };
 
 describe('success cases', () => {
   describe('cpuRequestFor', () => {

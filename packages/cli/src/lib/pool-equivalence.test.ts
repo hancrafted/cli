@@ -12,9 +12,8 @@ const files = {
   '/project/node_modules/.bin/vitest': '#!/bin/sh',
   '/project/node_modules/.bin/archgate': '#!/bin/sh',
   '/project/node_modules/.bin/tsc': '#!/bin/sh',
-  '/config/config.json': JSON.stringify({
-    slotProfiles: { roomy: { cpuPercent: 100, toolMaximum: 64, testMaximum: 64 } },
-  }),
+  '/config/hancrafted.config.yaml':
+    'slots: { profiles: { roomy: { cpuPercent: 100, maxToolSlots: 64, maxTestSlots: 64 } } }',
 };
 const DEMAND = 64;
 

@@ -6,10 +6,10 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import { absoluteFrom } from './absolute-path.pure.ts';
 import { OLD_CONFIG_FILE, sectionsFromOldFile } from './old-files.pure.ts';
-import { callConfigOf, SECTIONS } from './project-config.pure.ts';
+import { callConfigOf, type sectionsWith } from './project-config.pure.ts';
 import type { CallConfig, ConfigCall } from './project-config.types.ts';
 
-export function readOldFile(fs: Fs, cwd: AbsolutePath): unknown {
+function readOldFile(fs: Fs, cwd: AbsolutePath): unknown {
   const file = fs.read(join(cwd, OLD_CONFIG_FILE) as AbsolutePath);
   if (file.kind !== 'text') return undefined;
   try {
@@ -29,10 +29,13 @@ export function configTextAt(fs: Fs, cwd: AbsolutePath, file: string = CONFIG_FI
   return { file, path, text: content.kind === 'text' ? content.text : undefined };
 }
 
-export async function readCallConfig({ fs, cwd, command, named }: ConfigCall): Promise<CallConfig> {
-  const names = SECTIONS.map(({ name }) => name);
+export async function readCallConfig(
+  { fs, cwd, command, named }: ConfigCall,
+  sections: ReturnType<typeof sectionsWith>,
+): Promise<CallConfig> {
+  const names = sections.map(({ name }) => name);
   const older = named === undefined ? olderSections(fs, cwd, names) : undefined;
   const readAt = async (path: string) => fs.read(absoluteFrom(cwd, path));
-  const reading = await createConfig(SECTIONS).read(named, readAt, older);
+  const reading = await createConfig(sections).read(named, readAt, older);
   return callConfigOf(reading, { command, named, configText: configTextAt(fs, cwd, named) });
 }

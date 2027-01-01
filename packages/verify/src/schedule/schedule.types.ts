@@ -7,9 +7,9 @@ export type SchedulePorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'h
 export type VerifyPorts = SchedulePorts & { readonly slots: SlotPool };
 
 export interface StepSizes {
-  readonly toolMaximum: number;
-  readonly testMinimum: number;
-  readonly testMaximum: number;
+  readonly maxToolSlots: number;
+  readonly minTestSlots: number;
+  readonly maxTestSlots: number;
 }
 
 export interface VerifySettings {

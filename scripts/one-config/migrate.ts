@@ -10,7 +10,7 @@ import type { Migrated } from './translate.ts';
 const NEW_FILE = 'hancrafted.config.yaml';
 const OLD_FILE = 'harness.config.json';
 const OLD_USER_FILE = 'hancrafted/config.json';
-const ANSWERS = ['stdout.txt', 'stderr.txt'];
+const TEXTS = ['case.yaml', 'stdout.txt', 'stderr.txt'];
 const USAGE =
   'usage: node scripts/one-config/migrate.ts --sections=<name>,... [--texts] [--approved-in=<link>] <file or folder>...';
 
@@ -65,7 +65,7 @@ function main({ sections, paths, withTexts, link }: Call): void {
   for (const path of sections.includes('slots') ? files.filter((file) => file.endsWith(OLD_USER_FILE)) : []) {
     migrate(path, migratedUser);
   }
-  for (const path of withTexts ? files.filter((file) => ANSWERS.includes(basename(file))) : []) {
+  for (const path of withTexts ? files.filter((file) => TEXTS.includes(basename(file))) : []) {
     write(path, withNewNames(textAt(path), sections));
   }
   if (link !== undefined) write('scripts/acceptance-changes.json', approvedTexts(paths, link));

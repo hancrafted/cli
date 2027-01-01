@@ -1,22 +1,25 @@
 import { join } from 'node:path';
 
 import { type ConfigText, createAdrCommand } from '@hancrafted/adr';
-import { editConfig } from '@hancrafted/config';
+import { CONFIG_FILE, editConfig, readUserConfig } from '@hancrafted/config';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/evals';
 import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
-import { createSlotCommand, slotPool, slotSettings } from '@hancrafted/slots';
+import { createSlotCommand, SLOTS_SECTION, slotPool, slotSettings, USER_SLOTS_SECTION } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
 
 import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
-import { configTextAt, readOldFile } from './project-config.impure.ts';
+import { configTextAt } from './project-config.impure.ts';
+import { sectionsWith } from './project-config.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
+
+export const SECTIONS = sectionsWith(SLOTS_SECTION);
 
 interface Context {
   readonly settings: CallSettings & { readonly configText: ConfigText };
@@ -57,20 +60,22 @@ function askSlotProfile(profiles: readonly { name: string; numbers: string }[], 
   return askChoice('Which slot profile?', options, current);
 }
 
-function readSlotSettings({ fs, machine }: Ports, cwd: AbsolutePath, userFile: AbsolutePath) {
-  const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
-  return slotSettings({
-    machine,
-    projectConfig: readOldFile(fs, cwd),
-    userFile: { path: userFile, content: fs.read(userFile) },
-    overrides: { pool: HANCRAFTED_SLOTS, profile: HANCRAFTED_SLOT_PROFILE, capacity: HANCRAFTED_CPU_SLOTS },
-  });
+function readUserSettings({ fs, machine }: Ports) {
+  const path = join(machine.configDirectory, CONFIG_FILE) as AbsolutePath;
+  const content = fs.read(path);
+  const text = content.kind === 'text' ? content.text : undefined;
+  return { ...readUserConfig({ path, content }, USER_SLOTS_SECTION), path, text };
 }
 
-function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'settings'> {
+function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'ports' | 'settings'> {
   const { machine } = ports;
-  const userFile = join(machine.configDirectory, 'config.json') as AbsolutePath;
-  const { enabled, limits, stepSizes, describe } = readSlotSettings(ports, cwd, userFile);
+  const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
+  const { enabled, limits, stepSizes, describe } = slotSettings({
+    machine,
+    configured,
+    user: readUserSettings(ports),
+    overrides: { pool: HANCRAFTED_SLOTS, profile: HANCRAFTED_SLOT_PROFILE, capacity: HANCRAFTED_CPU_SLOTS },
+  });
   const unbounded = unboundedPool(ports);
   const slots = leasePool({
     inherited: parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]),
@@ -80,8 +85,9 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'set
   const status = () => describe(slots.snapshot());
   const slotCommandSettings = {
     status,
-    file: userFile,
-    override: machine.variables.HANCRAFTED_SLOT_PROFILE,
+    userSettings: () => readUserSettings(ports),
+    editConfig,
+    override: HANCRAFTED_SLOT_PROFILE,
     ask: askSlotProfile,
   };
   return { slots, verifySettings: { stepSizes, status }, slotCommandSettings };
@@ -89,6 +95,10 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'set
 
 export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
   const configText = settings.configText ?? configTextAt(ports.fs, cwd);
-  const context = { ports, settings: { ...settings, configText }, ...slotsFor(ports, cwd) };
+  const context = {
+    ports,
+    settings: { ...settings, configText },
+    ...slotsFor(ports, settings.slots?.enabled === true),
+  };
   return Object.values(FACTORIES).map((create) => create(context));
 }

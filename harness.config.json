@@ -14,7 +14,6 @@
   ],
   "adrExemptions": {},
   "adrExemptionUnits": {},
-  "slots": "on",
   "docsFolders": ["docs/", "packages/*/docs/"],
   "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
   "huskyHooks": [],

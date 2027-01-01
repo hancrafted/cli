@@ -3,6 +3,7 @@ import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { SECTIONS } from './compose.impure.ts';
 import { olderSections, readCallConfig } from './project-config.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -11,10 +12,10 @@ const RULES = 'markdown: { frontmatter: { rules: [{ ruleId: page, intent: A page
 const fsWith = (files: Readonly<Record<string, string>>) => memoryPorts({ files }).fs;
 
 const markdownCall = (files: Readonly<Record<string, string>>, named?: string) =>
-  readCallConfig({ fs: fsWith(files), cwd, command: 'markdown', named });
+  readCallConfig({ fs: fsWith(files), cwd, command: 'markdown', named }, SECTIONS);
 
 async function packsWith(files: Readonly<Record<string, string>>) {
-  const { adr, refusal } = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: undefined });
+  const { adr, refusal } = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: undefined }, SECTIONS);
   return adr?.packs ?? refusal;
 }
 
@@ -37,7 +38,7 @@ describe('success cases', () => {
     // ARRANGE
     const files = { '/project/shop.yaml': 'adr: { packs: [hmod] }', '/project/hancrafted.config.yaml': '' };
     // ACT
-    const actual = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: 'shop.yaml' });
+    const actual = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: 'shop.yaml' }, SECTIONS);
     // ASSERT
     expect([actual.adr, actual.configText]).toEqual([
       { packs: ['hmod'] },
@@ -64,7 +65,7 @@ describe('success cases', () => {
     // ACT
     const actual = olderSections(nodePorts().fs, sourceTreeRoot(), sections);
     // ASSERT
-    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'project', 'init', 'slots', 'verify']);
+    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'project', 'init', 'verify']);
   });
 });
 

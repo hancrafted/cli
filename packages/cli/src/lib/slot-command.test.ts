@@ -19,10 +19,11 @@ import { describe, expect, it } from 'vitest';
 import { compose } from './compose.impure.ts';
 
 const cwd = '/nowhere' as AbsolutePath;
-const USER_FILE = '/config/config.json' as AbsolutePath;
-const AGENTS = 'cpuPercent 100, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4';
-const SHARED = 'cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4';
-const EXISTING = '{"z":1,"slotProfile":"shared","slotProfiles":{"mine":{"cpuPercent":50}},"a":[true]}';
+const USER_FILE = '/config/hancrafted.config.yaml' as AbsolutePath;
+const AGENTS = 'cpuPercent 100, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';
+const SHARED = 'cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';
+const EXISTING = '# mine\nz: 1\nslots:\n  profile: shared\n  profiles: { mine: { cpuPercent: 50 } }\na: [true]\n';
+const AGENTS_CHOSEN = 'slots:\n  profile: agents\n';
 
 async function invoke(ports: Ports, name: string, argv: readonly string[]) {
   const printed = { out: '', err: '' };
@@ -43,6 +44,8 @@ async function slot(argv: readonly string[], seed: MemorySeed = {}) {
   return { ...run, file: file.kind === 'text' ? file.text : undefined };
 }
 
+const refusal = (reason: string) => `slot init: ${USER_FILE}:1: ${reason}; the file is left unchanged\n`;
+
 const seeded = (text: string, variables: Record<string, string> = {}): MemorySeed => ({
   files: { [USER_FILE]: text },
   variables,
@@ -60,7 +63,7 @@ describe('success cases', () => {
   describe('slot', () => {
     it('prints what verify --status prints, outside any repository', async () => {
       // ARRANGE
-      const ports = memoryPorts({ ...seeded('{"slotProfile":"agents"}', { HANCRAFTED_SLOTS: 'on' }), cores: 16 });
+      const ports = memoryPorts({ ...seeded(AGENTS_CHOSEN, { HANCRAFTED_SLOTS: 'on' }), cores: 16 });
       // ACT
       const [actual, verify] = [await invoke(ports, 'slot', []), await invoke(ports, 'verify', ['--status'])];
       // ASSERT
@@ -78,19 +81,18 @@ describe('success cases', () => {
       // ACT
       const actual = await slot(argv);
       // ASSERT
-      expect(actual.file).toBe('{\n  "slotProfile": "agents"\n}\n');
+      expect(actual.file).toBe(AGENTS_CHOSEN);
       expect(actual.out).toBe(`wrote ${USER_FILE}\nslot profile: agents: ${AGENTS}\n`);
       expect(actual.code).toBe('succeeded');
     });
 
-    it('changes slotProfile only, keeping every other key, value and the key order', async () => {
+    it('changes slots.profile only, keeping every other key, the order and the comment', async () => {
       // ARRANGE
       const seed = seeded(EXISTING);
       // ACT
       const actual = await slot(['init', '--profile=agents'], seed);
       // ASSERT
-      const expected = { ...JSON.parse(EXISTING), slotProfile: 'agents' };
-      expect(actual.file).toBe(`${JSON.stringify(expected, null, 2)}\n`);
+      expect(actual.file).toBe(EXISTING.replace('profile: shared', 'profile: agents'));
     });
 
     it('accepts a profile the user file defines and prints its numbers', async () => {
@@ -100,61 +102,56 @@ describe('success cases', () => {
       const actual = await slot(['init', '--profile=mine'], seed);
       // ASSERT
       expect(actual.out).toContain(
-        'slot profile: mine: cpuPercent 50, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
+        'slot profile: mine: cpuPercent 50, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4',
       );
       expect(actual.code).toBe('succeeded');
     });
 
     it('keeps a symlinked file a symlink and changes its target, on a real file system', async () => {
       // ARRANGE
-      const links = ['../dotfiles/hancrafted.json', '../dotfiles/missing/hancrafted.json'];
+      const links = ['../dotfiles/hancrafted.yaml', '../dotfiles/missing/hancrafted.yaml'];
       // ACT
       const actual = await Promise.all(
         links.map((link, index) =>
           inTemporaryConfig(async (folder, ports) => {
-            const path = join(folder, 'config', 'config.json');
+            const path = join(folder, 'config', 'hancrafted.config.yaml');
             const target = join(dirname(path), link);
             mkdirSync(dirname(path), { recursive: true });
             mkdirSync(join(folder, 'dotfiles'));
-            if (index === 0) writeFileSync(target, '{"kept":1}');
+            if (index === 0) writeFileSync(target, 'kept: 1\n');
             symlinkSync(link, path);
             const { code } = await invoke(ports, 'slot', ['init', '--profile=agents']);
-            return [
-              code,
-              lstatSync(path).isSymbolicLink(),
-              readlinkSync(path),
-              JSON.parse(readFileSync(target, 'utf8')),
-            ];
+            return [code, lstatSync(path).isSymbolicLink(), readlinkSync(path), readFileSync(target, 'utf8')];
           }),
         ),
       );
       // ASSERT
       expect(actual).toEqual([
-        ['succeeded', true, links[0], { kept: 1, slotProfile: 'agents' }],
-        ['succeeded', true, links[1], { slotProfile: 'agents' }],
+        ['succeeded', true, links[0], `kept: 1\n${AGENTS_CHOSEN}`],
+        ['succeeded', true, links[1], AGENTS_CHOSEN],
       ]);
     });
 
     it('changes the file the system resolves, through links that are chained, absolute or climb out of a linked folder', async () => {
       // ARRANGE
-      const settings = '{"kept":1}';
+      const settings = 'kept: 1\n';
       // ACT
       const actual = await inTemporaryConfig(async (folder, ports) => {
         const config = join(folder, 'config');
-        const target = join(folder, 'dotfiles/slots.json');
-        const beside = join(config, 'slots.json');
+        const target = join(folder, 'dotfiles/slots.yaml');
+        const beside = join(config, 'slots.yaml');
         mkdirSync(config);
         mkdirSync(join(folder, 'dotfiles/linked'), { recursive: true });
         writeFileSync(target, settings);
         writeFileSync(beside, 'unrelated');
         symlinkSync(join(folder, 'dotfiles/linked'), join(config, 'climb'));
-        symlinkSync('climb/../slots.json', join(config, 'second'));
-        symlinkSync(join(config, 'second'), join(config, 'config.json'));
+        symlinkSync('climb/../slots.yaml', join(config, 'second'));
+        symlinkSync(join(config, 'second'), join(config, 'hancrafted.config.yaml'));
         const { code } = await invoke(ports, 'slot', ['init', '--profile=agents']);
-        return [code, JSON.parse(readFileSync(target, 'utf8')), readFileSync(beside, 'utf8')];
+        return [code, readFileSync(target, 'utf8'), readFileSync(beside, 'utf8')];
       });
       // ASSERT
-      expect(actual).toEqual(['succeeded', { kept: 1, slotProfile: 'agents' }, 'unrelated']);
+      expect(actual).toEqual(['succeeded', `kept: 1\n${AGENTS_CHOSEN}`, 'unrelated']);
     });
   });
 });
@@ -185,19 +182,20 @@ describe('failure cases', () => {
 
     it('stops on a file it cannot use, names it with the reason and changes nothing', async () => {
       // ARRANGE
-      const texts = ['{"slotProfile":', '[1]', 'null'];
+      const texts = ['slots: [', '[1]', 'slots'];
       // ACT
       const actual = await Promise.all(texts.map((text) => slot(['init', '--profile=agents'], seeded(text))));
       const folder = await slot(['init', '--profile=agents'], { directories: [USER_FILE] });
       // ASSERT
+      const broken = [
+        'Flow sequence in block collection must be sufficiently indented and end with a ]; repair the YAML',
+        'must be a map of keys',
+        'must be a map of keys',
+      ];
       expect(actual.map((run) => [run.code, run.err, run.file])).toEqual(
-        [
-          ['it is not valid JSON', texts[0]],
-          ['it is not an object', texts[1]],
-          ['it is not an object', texts[2]],
-        ].map(([reason, text]) => ['invalidCall', `slot init: ${USER_FILE} is left unchanged: ${reason}\n`, text]),
+        broken.map((reason, index) => ['invalidCall', refusal(reason), texts[index]]),
       );
-      expect(folder.err).toBe(`slot init: ${USER_FILE} is left unchanged: it cannot be read (EISDIR)\n`);
+      expect(folder.err).toBe(refusal('cannot be read (EISDIR)'));
       expect(folder.code).toBe('invalidCall');
     });
 
@@ -263,14 +261,14 @@ describe('edge cases', () => {
 
     it('says so and writes nothing when the file already names the profile', async () => {
       // ARRANGE
-      const seed = seeded('{"slotProfile":"shared"}');
+      const seed = seeded('slots: { profile: shared }');
       // ACT
       const actual = await slot(['init', '--profile=shared'], seed);
       // ASSERT
       expect(actual.out).toBe(
         `${USER_FILE} already names this profile; nothing was changed.\nslot profile: shared: ${SHARED}\n`,
       );
-      expect(actual.file).toBe('{"slotProfile":"shared"}');
+      expect(actual.file).toBe('slots: { profile: shared }');
       expect(actual.code).toBe('succeeded');
     });
 
