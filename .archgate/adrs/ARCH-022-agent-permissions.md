@@ -32,6 +32,7 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 1. An agent MUST get no general right to a shell unless its case names one.
 2. A case names its commands in `shellCommands` of its `metadata`. Such an entry allows the command with any arguments after it.
 3. A shell counts as limited when permission rules name the allowed commands, or when a sandbox keeps every write inside the workspace. A bare permission for `bash` is not a limit.
+4. An isolated run is no run of a case. It MAY allow `bash`, because its sandbox keeps every write inside the copy of the repository. Decision record 0003 which-agents-run-isolated says why it needs that.
 
 ### 3. An agent harness without limits
 
@@ -42,18 +43,24 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 ### 4. Safety layers
 
 1. The layers in `safety` MUST be on in a new project.
-2. An agent MAY change the config. While `safety.protectConfig` is on, `hancrafted verify` MUST compare the config with the one on the target branch before the first step of each plan with `changes: since-base`, and MUST refuse a weakening that has no approval.
+2. An agent MAY change the config. While `safety.protectConfig` is on, `hancrafted verify` MUST compare the config with the one at the merge base with the target branch before the first step of each plan with `changes: since-base`, and MUST refuse a weakening that has no approval. When the merge base has no config, it MUST compare with the shipped defaults.
 3. These changes are a weakening:
    - a looser key of `safety`, also `protectConfig: false`
    - an entry removed from `init.integrations`, `init.lintRules`, `adr.packs` or `verify.gitHooks`
-   - a step that is removed from a plan, becomes advisory or gets another command, and a plan without its `preflight`
+   - a step that is removed from a plan, also through its `runsIn`, that becomes advisory, or that gets another command or other arguments, also in one plan only
+   - a plan without its `preflight`
    - a lower `minScorePercent` or a higher `testBudgetMilliseconds`
    - fewer files to check: a longer `project.documentFiles` or `nested.excludeFolders`
    - another exit code for an outcome that is a failure
 4. A changed document rule or import zone MUST be named and MUST NOT be refused.
-5. An approval MUST name the config file, its `sha256` and a link to the place where a person approved it. It holds for that text of the file only.
-6. When `protectConfig` is `false` on the target branch, nothing is compared, and point 7 does not apply.
-7. During an eval, an agent MAY change the config in its workspace. When it changed a config, a nested config or a hook of the repository itself, the run MUST restore the file, keep the changed version in its results folder, name the file and end as `answeredNo`.
+5. An approval is an entry in `.hancrafted/approvals.json` with `key`, `value` and `approvedIn`, the link to the place where a person approved it. It MUST hold for this value of this key only, and a later edit of another key MUST NOT need a new one.
+   - `key` is the path of the changed key in the config, and `value` is what the config says there now. A key that is gone has the value `null`.
+   - A list stands there as a whole. So a removed entry of `init.integrations` is approved with the list that is left, and fewer files to check with the longer list.
+   - A removed step is `verify.steps.<id>` with `null`. A changed step is `verify.steps.<id>` with `.command`, `.args`, `.runsIn` or `.advisory` behind it.
+   - A refusal MUST name the key and the value of each weakening that has no approval, and the file for the approval.
+6. When `protectConfig` is `false` at the merge base, nothing is compared.
+7. During an eval, an agent MAY change the config in its workspace. When it changed a config, a nested config or a hook of the repository itself, the run MUST give the file the text back that it had before the agent started, also when nobody had committed that text. It MUST keep the changed version in its results folder, name the file and end as `answeredNo`.
+8. For point 7, the config of the checkout as it was before the agent started decides. When `protectConfig` was `false` there, the run leaves the files as they are.
 
 ### 5. Regrade
 
@@ -84,7 +91,7 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 
 1. **More stops at first:** a suite that forgot a variable does not start.
 2. **Some agent harnesses cannot run** until a person permits them.
-3. **Each later edit needs a new approval,** because an approval holds for one text of the config.
+3. **Each other value needs a new approval,** also a stricter one that is still weaker than on the target branch.
 
 **Risks:**
 

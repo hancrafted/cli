@@ -33,7 +33,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 ### 2. What a record holds
 
-1. A record MUST be one JSON file with the fields `version`, `startedAt`, `command`, `outcome`, `durationMilliseconds` and `safetyLayersOff`, a list. The record of an eval MUST also hold `tokens`.
+1. A record MUST be one JSON file with the fields `version`, `startedAt`, `command`, `outcome`, `durationMilliseconds` and `safetyLayersOff`, a list. `startedAt` is the time in UTC as ISO 8601 text. The record of an eval MUST also hold `tokens`, and the record of `verify` MUST also hold `steps`, the names of its steps.
 2. `tokens` MUST name each model, also the one of a judge, with its `input` and its `output`, or with `not available` when the agent harness reports none.
 3. It MUST NOT hold a prompt, a reply, a variable's value or a path outside the repository.
 
@@ -46,7 +46,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 1. When the end of the record cannot be written after the work, the run MUST end as `environmentFailed`, and MUST say what changed and whether it is safe to run it again. The started record stays.
 2. A run that already ended as `answeredNo` or `invalidCall` MUST keep that outcome and name both problems.
-3. A run that somebody stops with Ctrl+C MUST end its record with the outcome `interrupted`. Only a run that was killed or still runs has a record without an end.
+3. A run that somebody stops with Ctrl+C MUST end its record with the outcome `interrupted`, and a run that SIGTERM stops with `terminated`. Only a run that was killed or still runs has a record without an end.
 
 ### 5. Where records stay
 
@@ -82,7 +82,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 **Positive:**
 
-1. **Runs that broke off are visible,** because their record has no end or ends as `interrupted`.
+1. **Runs that broke off are visible,** because their record has no end or ends as `interrupted` or `terminated`.
 2. **Nothing private by accident:** a record can be shown without a search for secrets.
 
 **Negative:**

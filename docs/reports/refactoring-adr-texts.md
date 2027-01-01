@@ -387,6 +387,16 @@ The Story changes these locked cases. The approval of this file covers them.
 | `tooling/acceptance/layers.ts` | compares every file | leaves out `.hancrafted/runs/` in any folder | otherwise each run record breaks a case. One new case compares the records themselves |
 | every locked case that calls `hancrafted eval` | `eval` | `evals` | the name decided in ticket 98. The gap cases call `evals` already |
 
+The rows of this second table came later, with the last cases. They wait for the approval of those cases.
+
+| Case | From | To | Reason |
+| --- | --- | --- | --- |
+| verify `checkout/failure/husky-is-not-installed` | no config | a config with `init.integrations: [husky]` | a folder `.husky/` alone no longer counts. The answer stays. With `own-defaults` |
+| cli `success/help` | text | text | lists the new command `runs`. With `run-records` |
+| host `agent-start/success/`: `copilot`, `copilot-with-a-trace`, `copilot-with-a-full-trace`, `copilot-with-every-choice`, and `agent-start/edge/copilot-as-another-program` | `--allow-tool=shell(bash:*)` | without that argument | ARCH-022 agent-permissions §2.1. With `agent-permissions` |
+
+The cases in `isolated-start/` of host keep `bash` for Copilot and Claude: ARCH-022 agent-permissions §2.4.
+
 ## 9. What has no gap test
 
 - **Run records, permissions, `eject`:** new abilities. Their Story writes the cases first and asks for their approval. These cases are already agreed:
@@ -413,6 +423,8 @@ All ADRs come first, in one pull request. Then the Stories of section 12, each i
 6. `own-defaults` and `nested-config` before `verify-proves`, because one case there needs `extends`.
 7. `setup-says-what-it-does` after `one-config` and `own-defaults`, because its texts name both.
 8. `run-records` before `agent-permissions`, which adds its own fields to the record.
+9. `own-defaults`, `nested-config` and `one-config` before `agent-permissions`. Its cases of `verify` have a plan and steps of their own, `nested.excludeFolders` and `init.lintRules`.
+10. `one-config` does not read `nested` yet. The cases `nested-folder-without-a-slash` and `excluded-folder-without-a-slash` belong to `nested-config`. They would pass too early, and a gap case that passes turns the suite red.
 
 ## 11. Own checks that exist already
 

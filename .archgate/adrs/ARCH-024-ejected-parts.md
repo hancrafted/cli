@@ -29,7 +29,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 ### 2. Without hancrafted
 
-1. The ejected part MUST run without hancrafted installed.
+1. The ejected part MUST run without hancrafted installed, and MUST bring an offline check of its graders.
 
 ### 3. Recorded origin
 
@@ -38,7 +38,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 ### 4. A second run
 
 1. A second run MUST replace the whole folder. The edits are in the git diff, and an agent brings them back.
-2. It MUST write nothing when the folder has uncommitted changes, or when files are in it that `eject` did not create.
+2. It MUST write nothing when the folder has uncommitted changes, or when files are in it that `eject` did not create. Git tells which files those are: each one that is not tracked, and each one that was added after the commit that brought the version in `ejected`. In a folder whose config has no `ejected`, every file is one.
 3. `--check` MUST write nothing and MUST say whether the copy is older than the release.
 
 ### 5. Parts as data
