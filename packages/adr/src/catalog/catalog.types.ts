@@ -6,6 +6,7 @@ export interface Pack {
   readonly optional: boolean;
   readonly unreleased?: true;
   readonly adrs: readonly string[];
+  readonly lintRules: readonly string[];
 }
 
 export interface PackManifest {

@@ -31,13 +31,22 @@
         "HTEST-001",
         "HTEST-002",
         "HTEST-003"
+      ],
+      "lintRules": [
+        "no-comments",
+        "pointer-targets",
+        "unit-suffix-in-full",
+        "test-determinism",
+        "suite-three-blocks",
+        "test-body-aaa"
       ]
     },
     {
       "id": "hmod",
-      "label": "HMOD module structure (Packages by packageGlob, file classifiers)",
+      "label": "HMOD module structure (Packages by packageFolders, file classifiers)",
       "optional": true,
-      "adrs": ["HMOD-001", "HMOD-002", "HMOD-003", "HMOD-004", "HMOD-005", "HMOD-006"]
+      "adrs": ["HMOD-001", "HMOD-002", "HMOD-003", "HMOD-004", "HMOD-005", "HMOD-006"],
+      "lintRules": ["hmod-source-layout", "hmod-file-names", "hmod-types-placement", "pure-no-ambient-reads"]
     },
     {
       "id": "evl",
@@ -84,6 +93,36 @@
     "HTEST-002-test-shape",
     "HTEST-003-test-lanes"
   ],
-  "supportingFiles": ["rule-context.testing.ts"],
+  "supportingFiles": [
+    "rule-context.testing.ts",
+    "oxlint-plugin/ambient-reads.pure.ts",
+    "oxlint-plugin/banned-text.pure.ts",
+    "oxlint-plugin/code-rule.impure.ts",
+    "oxlint-plugin/code-steps.pure.ts",
+    "oxlint-plugin/comment-markers.pure.ts",
+    "oxlint-plugin/comment-scan.pure.ts",
+    "oxlint-plugin/comment-scan.types.ts",
+    "oxlint-plugin/comments.pure.ts",
+    "oxlint-plugin/file-names.pure.ts",
+    "oxlint-plugin/index.ts",
+    "oxlint-plugin/jsx-steps.pure.ts",
+    "oxlint-plugin/markdown-anchors.pure.ts",
+    "oxlint-plugin/marked-bodies.pure.ts",
+    "oxlint-plugin/marker-registry.impure.ts",
+    "oxlint-plugin/no-comments.impure.ts",
+    "oxlint-plugin/package-folders.pure.ts",
+    "oxlint-plugin/path-patterns.pure.ts",
+    "oxlint-plugin/plugin.types.ts",
+    "oxlint-plugin/pointer-targets.impure.ts",
+    "oxlint-plugin/repository.impure.ts",
+    "oxlint-plugin/settings.pure.ts",
+    "oxlint-plugin/source-layout.pure.ts",
+    "oxlint-plugin/syntax.pure.ts",
+    "oxlint-plugin/test-determinism.pure.ts",
+    "oxlint-plugin/test-file.pure.ts",
+    "oxlint-plugin/three-blocks.impure.ts",
+    "oxlint-plugin/types-placement.pure.ts",
+    "oxlint-plugin/unit-suffix.pure.ts"
+  ],
   "seededFiles": ["rules.d.ts"]
 }

@@ -172,9 +172,10 @@ function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string
 async function harnessConfigFacts(
   ports: DetectPorts,
   cwd: AbsolutePath,
-): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs'>> {
+): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs' | 'packageGlob'>> {
   const config = readJson(ports, join(cwd, 'harness.config.json'));
-  return { defaultBranch: await baseBranchAt(ports, cwd, config), zoneGlobs: zoneGlobsOf(config) };
+  const defaultBranch = await baseBranchAt(ports, cwd, config);
+  return { defaultBranch, zoneGlobs: zoneGlobsOf(config), packageGlob: config.packageGlob };
 }
 
 export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Facts> {

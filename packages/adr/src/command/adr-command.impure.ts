@@ -1,12 +1,14 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
 
 import { readCatalog } from '../catalog/catalog.impure.ts';
+import type { Pack } from '../catalog/catalog.types.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { runArchgate } from '../check/archgate.impure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
 import { desire } from '../sync/desire.pure.ts';
-import { observe } from '../sync/observe.impure.ts';
+import { describeMissingLintRules, LINT_CONFIG } from '../sync/lint-rules.pure.ts';
+import { absolute, observe } from '../sync/observe.impure.ts';
 import { choiceRecord } from '../sync/pack-choice.pure.ts';
 import { planSync } from '../sync/plan.pure.ts';
 import { readProjectConfig } from '../sync/project-packs.impure.ts';
@@ -84,6 +86,12 @@ function applyChosen(args: SyncArgs, { desired, selected, record }: Chosen, { po
   return reportSync([...changes.map(describeApplied), ...records.map(describeRecorded)], selected, io);
 }
 
+function noteMissingLintRules(packs: readonly Pack[], { ports, cwd, io }: Session): void {
+  const config = ports.fs.read(absolute(cwd, LINT_CONFIG));
+  const text = config.kind === 'text' ? config.text : undefined;
+  for (const line of describeMissingLintRules(packs, text)) io.out(`${line}\n`);
+}
+
 function sync(args: SyncArgs, session: Session): ExitCode {
   const { ports, cwd, io } = session;
   if (refusesOutsideProject(session)) return 2;
@@ -96,7 +104,9 @@ function sync(args: SyncArgs, session: Session): ExitCode {
   }
   const selected = selection.packs.map((pack) => pack.id).join(', ');
   const desired = desire(catalog, selection.packs);
-  return applyChosen(args, { desired, selected, record: choiceRecord(config, args.packs) }, session);
+  const code = applyChosen(args, { desired, selected, record: choiceRecord(config, args.packs) }, session);
+  noteMissingLintRules(selection.packs, session);
+  return code;
 }
 
 export async function runAdr(args: RunnableArgs, session: Session): Promise<ExitCode> {

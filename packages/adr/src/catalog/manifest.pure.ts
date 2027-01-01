@@ -35,7 +35,7 @@ function unreleasedMark(id: string, unreleased: unknown): Pick<Pack, 'unreleased
   return { unreleased };
 }
 
-function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
+function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs' | 'lintRules'> {
   const { id, label, optional, unreleased } = raw;
   if (typeof id !== 'string' || !isPackId(id)) fail(`every pack needs an "id" from ${PACK_IDS.join(', ')}`);
   if (typeof label !== 'string' || typeof optional !== 'boolean') fail(`pack "${id}" needs "label" and "optional"`);
@@ -45,10 +45,11 @@ function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
   if (!isRecord(raw)) fail('every pack must be an object');
   const header = packHeader(raw);
-  const { adrs } = raw;
+  const { adrs, lintRules = [] } = raw;
   if (!isStringList(adrs) || adrs.length === 0) fail(`pack "${header.id}" needs a non-empty "adrs" list`);
+  if (!isStringList(lintRules)) fail(`pack "${header.id}" needs "lintRules" to be a list of rule names`);
   assertReserved(adrs, `pack "${header.id}"`, prefixes);
-  return { ...header, adrs };
+  return { ...header, adrs, lintRules };
 }
 
 function assertUnique(values: readonly string[], what: string): void {

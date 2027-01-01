@@ -63,6 +63,15 @@ const pkg = (value: object): Record<string, string> => ({ 'package.json': JSON.s
 
 describe('success cases', () => {
   describe('detect — git settings', () => {
+    it('reads the packageGlob that harness.config.json names', async () => {
+      // ARRANGE
+      const files = { 'harness.config.json': JSON.stringify({ packageGlob: ['packages/*/src'] }) };
+      // ACT
+      const actual = (await factsOf(files)).packageGlob;
+      // ASSERT
+      expect(actual).toEqual(['packages/*/src']);
+    });
+
     it('reads a core.hooksPath the repository sets as its own', async () => {
       // ARRANGE
       const repository = { localHooksPath: '.githooks', globalHooksPath: '/somewhere/.githooks' };

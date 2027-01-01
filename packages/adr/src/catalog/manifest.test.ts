@@ -5,8 +5,8 @@ import { domainsOf, parseManifest, selectPacks } from './manifest.pure.ts';
 const valid = {
   domains: { 'harness-adr': 'HADR', 'harness-module': 'HMOD' },
   packs: [
-    { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001', 'HADR-002'] },
-    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'] },
+    { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001', 'HADR-002'], lintRules: ['no-comments'] },
+    { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: [] },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
   supportingFiles: ['rule-context.testing.ts'],
@@ -73,6 +73,11 @@ describe('failure cases', () => {
         { ...valid, packs: [valid.packs[0], { ...valid.packs[1], adrs: ['HADR-001'] }] },
         /ADR "HADR-001" is listed twice/,
       ],
+      [
+        'lint rules that are not strings',
+        { ...valid, packs: [{ ...valid.packs[0], lintRules: [1] }] },
+        /pack "core" needs "lintRules" to be a list of rule names/,
+      ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
       ['seeded files that are not strings', { ...valid, seededFiles: [1] }, /"seededFiles" must be a list of paths/],
@@ -106,6 +111,15 @@ describe('edge cases', () => {
       const raw = { ...valid, seededFiles: undefined };
       // ACT
       const actual = parseManifest(raw).seededFiles;
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('reads a pack with no lintRules as switching no rule on', () => {
+      // ARRANGE
+      const raw = { ...valid, packs: [{ ...valid.packs[0], lintRules: undefined }] };
+      // ACT
+      const actual = parseManifest(raw).packs[0].lintRules;
       // ASSERT
       expect(actual).toEqual([]);
     });

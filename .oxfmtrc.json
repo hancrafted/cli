@@ -20,6 +20,7 @@
     ".archgate/rules.d.ts",
     ".archgate/rule-context.testing.ts",
     ".archgate/adrs/H*",
+    ".archgate/oxlint-plugin/**",
     "!.archgate/adrs/HCODE-006*",
     "packages/init/assets/**",
     "packages/evals/assets/**",
