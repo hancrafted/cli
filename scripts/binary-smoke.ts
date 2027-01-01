@@ -110,18 +110,18 @@ function checkSurface(binary: string, cwd: string): void {
   if (/\bmh\b/.test(help.stdout)) problems.push('markdown --help: still names mh');
 }
 
-const EVAL_USAGE_LEAD = 'usage: hancrafted eval';
+const EVAL_USAGE_LEAD = 'usage: hancrafted evals';
 
 function checkEval(binary: string, cwd: string): void {
-  const help = run(binary, ['eval', '--help'], cwd);
-  expectExit('eval --help', help);
-  if (!help.stdout.startsWith(EVAL_USAGE_LEAD)) problems.push(`eval --help: does not open with '${EVAL_USAGE_LEAD}'`);
-  const missing = run(binary, ['eval', 'fake-cli'], cwd);
+  const help = run(binary, ['evals', '--help'], cwd);
+  expectExit('evals --help', help);
+  if (!help.stdout.startsWith(EVAL_USAGE_LEAD)) problems.push(`evals --help: does not open with '${EVAL_USAGE_LEAD}'`);
+  const missing = run(binary, ['evals', 'fake-cli'], cwd);
   if (
     missing.code !== 1 ||
     !missing.stderr.replaceAll('\\', '/').includes('no evals/skills/fake-cli/promptfooconfig.yaml')
   )
-    problems.push(`eval fake-cli in an empty folder: exit ${missing.code}: ${missing.stderr.trim()}`);
+    problems.push(`evals fake-cli in an empty folder: exit ${missing.code}: ${missing.stderr.trim()}`);
 }
 
 const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];

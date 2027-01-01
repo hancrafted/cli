@@ -4,7 +4,7 @@ Every run traces itself and stores its spans; one command loads them into a loca
 
 ## What a run stores
 
-`hancrafted eval <skill>` turns on promptfoo's tracing (the skill's `promptfooconfig.yaml`). The provider hands promptfoo's `traceparent` to the CLI as `TRACEPARENT`, and the CLI exports its own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1` at a port the run picked free, tagged `eval.run_id=<run id>`. The CLI's spans nest under promptfoo's provider span. After the run the harness writes `results/<timestamp>-<run id>/traces.json`: `{ "runId", "spans" }`, every span carrying its `traceId`. A row of `promptfoo.json` names its trace by the same `traceId`.
+`hancrafted evals <skill>` turns on promptfoo's tracing (the skill's `promptfooconfig.yaml`). The provider hands promptfoo's `traceparent` to the CLI as `TRACEPARENT`, and the CLI exports its own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1` at a port the run picked free, tagged `eval.run_id=<run id>`. The CLI's spans nest under promptfoo's provider span. After the run the harness writes `results/<timestamp>-<run id>/traces.json`: `{ "runId", "spans" }`, every span carrying its `traceId`. A row of `promptfoo.json` names its trace by the same `traceId`.
 
 `traces.json` holds prompts and user emails; it stays under git-ignored `results/`. Phoenix stays on loopback.
 
@@ -14,8 +14,8 @@ Each run picks its own free port, so runs do not collide. A run whose picked por
 
 ```bash
 evals/harness/phoenix/phoenix.sh start             # Phoenix 22.2.0 on http://127.0.0.1:6006
-hancrafted eval export refine                      # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
-hancrafted eval export refine a1b2c3d4             # a run id, or its results folder name
+hancrafted evals export refine                      # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
+hancrafted evals export refine a1b2c3d4             # a run id, or its results folder name
 ```
 
 The spans appear in the Phoenix project named for the skill. Phoenix takes OTLP protobuf only, so `replay.ts` encodes with `@opentelemetry/otlp-transformer`. It posts the spans in requests of at most 100 spans each. Phoenix need not run during an eval. `phoenix.sh stop` stops the instance that `start` began; data stays in `~/.phoenix`.

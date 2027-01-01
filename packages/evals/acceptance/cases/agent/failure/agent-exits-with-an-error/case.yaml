@@ -1,5 +1,5 @@
 title: fails a case whose agent exits with an error, also when the reply would pass
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

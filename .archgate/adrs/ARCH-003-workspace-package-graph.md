@@ -70,8 +70,6 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 
 **Not built yet:** the package `config` and the key `project.zones`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the zones, with `allow` for `mayImport`, and the rule reads it there.
 
-**Not built yet:** the command name `evals`. The package has its name, and the Story `evals-rename` still renames the command. Until then, the command is called `eval`.
-
 **Not built yet:** the package `eject`. The Story `eject` builds it. Until then, there is no such package.
 
 **Not built yet:** the zones of the tooling folders, the checks of §1.6 and §1.7, and the comparison of entry points. The Story `adapters-agree` builds them. Until then, the rule compares package names, and review checks the imports of a tooling folder.

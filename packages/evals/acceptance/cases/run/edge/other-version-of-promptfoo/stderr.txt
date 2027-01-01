@@ -1,1 +1,1 @@
-warning: promptfoo 0.99.0 is installed, but hancrafted eval is built against 0.128.0; results may differ. Run `npm install --save-dev promptfoo@0.128.0` to match.
+warning: promptfoo 0.99.0 is installed, but hancrafted evals is built against 0.128.0; results may differ. Run `npm install --save-dev promptfoo@0.128.0` to match.

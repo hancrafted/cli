@@ -1,2 +1,2 @@
 warning: skills/greeter has uncommitted changes: skills/greeter/SKILL.md, skills/greeter/draft.md
-eval grades the committed HEAD, not them; commit them or pass --ref <commit>
+evals grades the committed HEAD, not them; commit them or pass --ref <commit>

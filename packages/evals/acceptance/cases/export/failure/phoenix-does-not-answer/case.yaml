@@ -1,7 +1,7 @@
 # Known bug: after "start it with" the command names evals/harness/phoenix/phoenix.sh, which no project of a user holds.
 # stderr.txt leaves that text open with {{any}}.
 title: says how to start Phoenix when it does not answer
-run: hancrafted eval export greeter
+run: hancrafted evals export greeter
 exit: 1
 setup: the suite is evals/skills/greeter, Phoenix does not run
 input:

@@ -1,5 +1,5 @@
 title: removes the main checkout of a linked worktree after the run
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

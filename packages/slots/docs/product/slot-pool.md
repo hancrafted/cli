@@ -11,7 +11,7 @@ The slot pool is one CPU budget that every `hancrafted` process on a machine sha
 | | |
 | --- | --- |
 | **Status** | On in this repository and in `hancrafted/skills`. Off by default everywhere else. |
-| **Used by** | `hancrafted verify` and `hancrafted eval` |
+| **Used by** | `hancrafted verify` and `hancrafted evals` |
 | **Platforms** | macOS and Linux. Always off on Windows. |
 | **Tested on** | One 16-core Mac, 24 and 25 December 2026 |
 | **Code** | [`packages/slots`](../../src) |

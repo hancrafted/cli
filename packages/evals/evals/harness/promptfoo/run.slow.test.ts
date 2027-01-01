@@ -52,7 +52,7 @@ const invocations = path.join(skillFolder, 'cli-invocations.log');
 const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 
 const runProbe = (args: string[], environment: Record<string, string> = {}, probe = skill) =>
-  hancrafted(['eval', probe, '--repo', probeRepo, ...args], {
+  hancrafted(['evals', probe, '--repo', probeRepo, ...args], {
     cwd: repoRoot,
     variables: { ...childEnvironment, FAKE_CLI_LOG: invocations, ...environment },
   });
@@ -123,7 +123,7 @@ afterAll(() => {
 describe('failure cases', () => {
   it('refuses when no run exists to re-grade, and names the command that makes one', async () => {
     // ARRANGE
-    const refusal = 'hold promptfoo.json; run `hancrafted eval <skill>` first';
+    const refusal = 'hold promptfoo.json; run `hancrafted evals <skill>` first';
 
     // ACT
     const attempt = await runProbe(['--regrade'], {}, emptySkill);
@@ -163,7 +163,7 @@ describe('failure cases', () => {
     const reply = 'nothing useful';
 
     // ACT
-    const run = await hancrafted(['eval', 'fake-cli', '--repo', probeRepo], {
+    const run = await hancrafted(['evals', 'fake-cli', '--repo', probeRepo], {
       cwd: repoRoot,
       variables: { ...childEnvironment, FAKE_CLI_REPLY: reply },
     });
@@ -184,7 +184,7 @@ describe('failure cases', () => {
     const refusal = 'no row ran';
 
     // ACT
-    const run = await hancrafted(['eval', 'fake-cli', '--repo', probeRepo, ...filter], {
+    const run = await hancrafted(['evals', 'fake-cli', '--repo', probeRepo, ...filter], {
       cwd: repoRoot,
       variables: childEnvironment,
     });
@@ -199,7 +199,7 @@ describe('failure cases', () => {
     const expectedStats = { successes: 0, errors: 2 };
 
     // ACT
-    const run = await hancrafted(['eval', 'fake-cli', '--repo', probeRepo], {
+    const run = await hancrafted(['evals', 'fake-cli', '--repo', probeRepo], {
       cwd: repoRoot,
       variables: { ...childEnvironment, FAKE_CLI_EXIT: '1' },
     });
@@ -219,7 +219,7 @@ describe('success cases', () => {
     const expectedStats = { successes: 2, failures: 0, errors: 0 };
 
     // ACT
-    const run = await hancrafted(['eval', 'fake-cli', '--repo', probeRepo], {
+    const run = await hancrafted(['evals', 'fake-cli', '--repo', probeRepo], {
       cwd: repoRoot,
       variables: childEnvironment,
     });
@@ -241,7 +241,7 @@ describe('success cases', () => {
     const runIdPattern = /-([0-9a-f]{8})$/;
 
     // ACT
-    const run = await hancrafted(['eval', 'fake-cli', '--repo', probeRepo], {
+    const run = await hancrafted(['evals', 'fake-cli', '--repo', probeRepo], {
       cwd: repoRoot,
       variables: childEnvironment,
     });

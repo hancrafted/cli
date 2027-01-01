@@ -61,7 +61,7 @@ const RUN_EVAL = [
   "    if (!fs.existsSync('evals/skills/' + env.SKILL + '/promptfooconfig.yaml')) refuse('the skill input names no folder under evals/skills');",
   `    if (!/${PROVIDERS_PATTERN}/.test(env.PROVIDERS)) refuse('the providers input must match ${PROVIDERS_PATTERN}');`,
   "    const filter = env.PROVIDERS ? ['--filter-providers', env.PROVIDERS] : [];",
-  "    const run = spawnSync('hancrafted', ['eval', env.SKILL, ...filter], { stdio: 'inherit' });",
+  "    const run = spawnSync('hancrafted', ['evals', env.SKILL, ...filter], { stdio: 'inherit' });",
   '    exit(run.status ?? 1);',
 ];
 

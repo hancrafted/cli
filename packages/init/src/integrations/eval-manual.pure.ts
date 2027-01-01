@@ -3,7 +3,7 @@ import { has } from '../plan/selection.pure.ts';
 import { evalWorkflow } from './eval-manual-workflow.pure.ts';
 
 const NEEDS_EVAL =
-  'eval-manual runs `hancrafted eval`, which needs promptfoo and an evals/ folder: select the eval integration with it.';
+  'eval-manual runs `hancrafted evals`, which needs promptfoo and an evals/ folder: select the eval integration with it.';
 
 export const evalManual: Integration = {
   id: 'eval-manual',

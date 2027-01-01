@@ -1,5 +1,5 @@
 title: fails when Phoenix answers with an error, and names the status
-run: hancrafted eval export greeter
+run: hancrafted evals export greeter
 exit: 1
 setup: the suite is evals/skills/greeter, Phoenix answers each request with status 500
 input:

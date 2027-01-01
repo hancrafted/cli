@@ -49,7 +49,7 @@ function uploadsReportOnly(flow: Workflow, runStep: Step | undefined): boolean {
 
 function evalProblems(flow: Workflow): string[] {
   const triggers = Object.keys(flow.on);
-  const runStep = jobSteps(flow).find((step) => step.run?.includes("['eval'"));
+  const runStep = jobSteps(flow).find((step) => step.run?.includes("['evals'"));
   const checks: [string, boolean][] = [
     ['it starts only by workflow_dispatch', triggers.length === 1 && triggers[0] === 'workflow_dispatch'],
     ['it never triggers on a change', !triggers.some((trigger) => TRIGGERS_ON_CHANGE.includes(trigger))],
@@ -58,7 +58,7 @@ function evalProblems(flow: Workflow): string[] {
       ['skill', 'providers'].every((name) => name in inputsOf(flow)),
     ],
     ['the job sets EVALS_LIVE=1', Object.values(flow.jobs).every((job) => job.env?.EVALS_LIVE === '1')],
-    ['it runs hancrafted eval', runStep?.run?.includes("['eval'") === true],
+    ['it runs hancrafted evals', runStep?.run?.includes("['evals'") === true],
     [
       'no secret sits in the workflow env or a job env',
       ![flow.env, ...Object.values(flow.jobs).map((job) => job.env)].some(mentionsSecret),
@@ -85,7 +85,9 @@ interface EvalRun {
 }
 
 function evalRun(variables: Record<string, string>, skillFolder?: string): EvalRun {
-  const step = jobSteps(workflow('.github/workflows/eval.yml')).find((candidate) => candidate.run?.includes("['eval'"));
+  const step = jobSteps(workflow('.github/workflows/eval.yml')).find((candidate) =>
+    candidate.run?.includes("['evals'"),
+  );
   const bin = join(cwd, 'bin');
   const callsFile = join(cwd, 'calls.jsonl');
   mkdirSync(bin);
@@ -128,34 +130,34 @@ describe('success cases', () => {
       expect(problems).toEqual([]);
     });
 
-    it('passes the skill and the provider filter to hancrafted eval through the environment, not the script text', async () => {
+    it('passes the skill and the provider filter to hancrafted evals through the environment, not the script text', async () => {
       // ARRANGE
       await generate(fullPreset().integrations);
       // ACT
-      const run = jobSteps(workflow('.github/workflows/eval.yml')).find((step) => step.run?.includes("['eval'"));
+      const run = jobSteps(workflow('.github/workflows/eval.yml')).find((step) => step.run?.includes("['evals'"));
       // ASSERT
       expect(run?.env).toMatchObject({ SKILL: '${{ inputs.skill }}', PROVIDERS: '${{ inputs.providers }}' });
       expect(run?.run).not.toContain('${{');
     });
 
-    it('runs hancrafted eval with the skill and the provider filter, and prints no secret', async () => {
+    it('runs hancrafted evals with the skill and the provider filter, and prints no secret', async () => {
       // ARRANGE
       await generate(fullPreset().integrations);
       // ACT
       const run = evalRun({ SKILL: 'refine', PROVIDERS: 'claude-.*' }, 'refine');
       // ASSERT
       expect(run.code).toBe(0);
-      expect(run.calls).toEqual([['eval', 'refine', '--filter-providers', 'claude-.*']]);
+      expect(run.calls).toEqual([['evals', 'refine', '--filter-providers', 'claude-.*']]);
       expect(Object.values(SENTINELS).filter((value) => run.output.includes(value))).toEqual([]);
     });
 
-    it('runs hancrafted eval over every provider when the filter is empty', async () => {
+    it('runs hancrafted evals over every provider when the filter is empty', async () => {
       // ARRANGE
       await generate(fullPreset().integrations);
       // ACT
       const run = evalRun({ SKILL: 'refine' }, 'refine');
       // ASSERT
-      expect(run.calls).toEqual([['eval', 'refine']]);
+      expect(run.calls).toEqual([['evals', 'refine']]);
     });
   });
 });
@@ -301,7 +303,7 @@ describe('edge cases', () => {
       const { actions } = await runHarness(ports, { integrations: ['eval-manual'] }, { cwd, facts: GREENFIELD });
       // ASSERT
       expect(actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : [])).join('\n')).toContain(
-        'select the eval integration',
+        'eval-manual runs `hancrafted evals`, which needs promptfoo and an evals/ folder: select the eval integration with it.',
       );
     });
 
