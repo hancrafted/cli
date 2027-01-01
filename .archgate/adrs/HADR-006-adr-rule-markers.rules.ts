@@ -99,7 +99,7 @@ function resolved(program: EsTreeProgram, node: unknown): EsTreeNode | undefined
 const propertiesOf = (node: EsTreeNode | undefined): EsTreeNode[] =>
   node?.type === 'ObjectExpression' ? nodesIn(node.properties) : [];
 
-function ruleKeysOf(program: EsTreeProgram): string[] {
+function exportedRuleKeys(program: EsTreeProgram): string[] {
   const exported = program.body.find(({ type }) => type === 'ExportDefaultDeclaration');
   const ruleSet = propertiesOf(resolved(program, exported?.declaration));
   const rules = resolved(program, ruleSet.find((property) => keyOf(property) === 'rules')?.value);
@@ -171,7 +171,7 @@ export default {
           const content = await ctx.readFile(file);
           const problems = ruleMentionProblems({
             sibling,
-            declared: source === null ? [] : ruleKeysOf(await ctx.ast(sibling, 'typescript')),
+            declared: source === null ? [] : exportedRuleKeys(await ctx.ast(sibling, 'typescript')),
             decisionMarks: decisionMarkers(getSection(content, '## Decision') ?? ''),
             backReferences: ddMarkers(getSection(content, "## Do's and Don'ts") ?? ''),
           });

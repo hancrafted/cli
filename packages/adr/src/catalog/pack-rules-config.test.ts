@@ -42,9 +42,9 @@ async function errorOf(file: string, config: string | undefined): Promise<string
 }
 
 describe('success cases', () => {
-  it('finds the ten shipped rules files that read harness.config.json', () => {
+  it('finds the nine shipped rules files that read harness.config.json', () => {
     // ARRANGE
-    const expected = 10;
+    const expected = 9;
     // ACT
     const actual = configRuleFiles.length;
     // ASSERT
@@ -81,10 +81,10 @@ describe('failure cases', () => {
   });
 
   it.each([
-    ['sourceGlobs', '{"sourceGlobs": "src/**/*.ts"}', 10],
-    ['sourceGlobs', '{"sourceGlobs": ["src/**/*.ts", 7]}', 10],
+    ['sourceGlobs', '{"sourceGlobs": "src/**/*.ts"}', 9],
+    ['sourceGlobs', '{"sourceGlobs": ["src/**/*.ts", 7]}', 9],
     ['jsdocGlobs', '{"jsdocGlobs": [true]}', 1],
-    ['adrExemptions', '{"adrExemptions": ["src/**"]}', 10],
+    ['adrExemptions', '{"adrExemptions": ["src/**"]}', 9],
   ])('every rules file that reads %s fails on a wrong type for it', async (key, config, readers) => {
     // ARRANGE
     const files = configRuleFiles.filter((file) => readsKey(file, key));
