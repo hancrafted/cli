@@ -12,14 +12,6 @@
     "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   },
   {
-    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
-  },
-  {
-    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.ts: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3g (T2.4) made its harness.config.json read fail on a config that does not parse or a known key of the wrong type"
-  },
-  {
     "difference": "tree .archgate/adrs/HTEST-003-test-lanes.md: content",
     "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3e added vitest*.config.* to files: so a change to a vitest config triggers it; U5c1 added the .live lane (opt-in, own config), the operator decision of 2026-12-14"
   },
@@ -232,14 +224,6 @@
     "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   },
   {
-    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.test.ts: content",
-    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
-  },
-  {
-    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.test.ts: content",
-    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
-  },
-  {
     "difference": "tree .archgate/adrs/HADR-001-adr-content.md: content",
     "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   },
@@ -262,18 +246,6 @@
   {
     "difference": "tree .archgate/adrs/HCODE-002-no-suppression-directives.rules.ts: content",
     "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
-  },
-  {
-    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.ts: content",
-    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
-  },
-  {
-    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.ts: content",
-    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
-  },
-  {
-    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.ts: content",
-    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults; U5c1 pairs the three blocks across every lane file of one stem, .live included"
   },
   {
     "difference": "tree knip.json: content",
@@ -314,10 +286,6 @@
   {
     "difference": "tree .archgate/adrs/HTEST-001-test-determinism.md: content",
     "reason": "U3i (AQ2) lets a hand-written stand-in live in a shared test helper, so HTEST-001 section 2.3 agrees with HADR-004 section 1.2"
-  },
-  {
-    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.test.ts: content",
-    "reason": "U3i (AQ2) the rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of its own stand-in"
   },
   {
     "difference": "tree .archgate/rule-context.testing.ts: added",
@@ -666,5 +634,313 @@
   {
     "difference": "tree .archgate/adrs/HDEP-003-dependency-graph-base.md: content",
     "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.test.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-006-escalated-tech-debt.md: added",
+    "reason": "issue 98, Story lint-plugin: HCODE-006 escalated-tech-debt joins the core pack; the old harness does not have it"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.test.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.test.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.ts: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/ambient-reads.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/banned-text.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/code-rule.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/code-steps.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/comment-markers.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/comment-scan.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/comment-scan.types.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/comments.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/file-names.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/index.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/jsx-steps.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/markdown-anchors.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/marked-bodies.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/marker-registry.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/no-comments.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/package-folders.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/path-patterns.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/plugin.types.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/pointer-targets.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/repository.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/settings.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/source-layout.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/syntax.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/test-determinism.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/test-file.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/three-blocks.impure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/types-placement.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .archgate/oxlint-plugin/unit-suffix.pure.ts: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "tree .claude/rules/hcode-006-escalated-tech-debt.md: added",
+    "reason": "issue 98, Story lint-plugin: HCODE-006 escalated-tech-debt joins the core pack; the old harness does not have it"
+  },
+  {
+    "difference": "tree .oxlintrc.json: content",
+    "reason": "issue 98, Story lint-plugin: the lint config loads the plugin for oxlint and switches on the rules of the chosen packs"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HCODE-004-pointer-markers.rules.test.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HCODE-004-pointer-markers.rules.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HCODE-005-naming.rules.test.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HCODE-005-naming.rules.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HCODE-006-escalated-tech-debt.md]: added",
+    "reason": "issue 98, Story lint-plugin: HCODE-006 escalated-tech-debt joins the core pack; the old harness does not have it"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HTEST-001-test-determinism.rules.test.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HTEST-001-test-determinism.rules.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HTEST-002-test-shape.rules.test.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HTEST-002-test-shape.rules.ts]: removed",
+    "reason": "issue 98, Story lint-plugin: the plugin for oxlint replaces this archgate rule (HADR-004 section 7)"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/ambient-reads.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/banned-text.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/code-rule.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/code-steps.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/comment-markers.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/comment-scan.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/comment-scan.types.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/comments.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/file-names.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/index.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/jsx-steps.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/markdown-anchors.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/marked-bodies.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/marker-registry.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/no-comments.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/package-folders.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/path-patterns.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/plugin.types.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/pointer-targets.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/repository.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/settings.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/source-layout.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/syntax.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/test-determinism.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/test-file.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/three-blocks.impure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/types-placement.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.archgate/oxlint-plugin/unit-suffix.pure.ts]: added",
+    "reason": "issue 98, Story lint-plugin: the rules for code of the packs are a plugin for oxlint, which init installs into .archgate/oxlint-plugin/ (HADR-004 section 7); the old harness has none"
+  },
+  {
+    "difference": "report files[.claude/rules/hcode-006-escalated-tech-debt.md]: added",
+    "reason": "issue 98, Story lint-plugin: HCODE-006 escalated-tech-debt joins the core pack; the old harness does not have it"
   }
 ]
