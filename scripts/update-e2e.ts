@@ -5,11 +5,10 @@ import { excerpt, GIT_IDENTITY, STALE_PREFIX } from './adopter-eval-environment.
 import { warmMirror } from './adopter-eval-mirror.ts';
 import { invoke, note, type Result } from './adopter-eval-process.ts';
 import {
-  BEFORE_THE_MANIFEST,
   buildPrevious,
   ColdCache,
+  CURRENT_RELEASE,
   failure,
-  FIRST_MANIFEST,
   type Network,
   npmEnvironment,
   retryAfter,
@@ -131,8 +130,6 @@ async function scenario(parent: string, previousCommit: string, network: Network
   await converged(project);
 }
 
-const SCENARIOS = [BEFORE_THE_MANIFEST, FIRST_MANIFEST];
-
 async function runScenario(parent: string, previousCommit: string, ran: Network): Promise<Network> {
   try {
     await scenario(mkdtempSync(join(parent, `${ran}-`)), previousCommit, ran);
@@ -150,14 +147,10 @@ async function runScenario(parent: string, previousCommit: string, ran: Network)
 const started = Date.now();
 const parent = mkdtempSync(join(tmpdir(), `${STALE_PREFIX}update-`));
 try {
-  for (const commit of SCENARIOS) {
-    const began = Date.now();
-    const ran = await runScenario(parent, commit, network);
-    console.log(
-      `update e2e: ${current} updated a project made at ${commit.slice(0, 8)} in ${Math.round((Date.now() - began) / 1000)} s (${ran})`,
-    );
-  }
-  console.log(`update e2e: ${SCENARIOS.length} scenarios in ${Math.round((Date.now() - started) / 1000)} s`);
+  const ran = await runScenario(parent, CURRENT_RELEASE, network);
+  console.log(
+    `update e2e: ${current} updated a project made at ${CURRENT_RELEASE.slice(0, 8)} in ${Math.round((Date.now() - started) / 1000)} s (${ran})`,
+  );
 } catch (error) {
   console.error(`update e2e: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

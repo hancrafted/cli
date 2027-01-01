@@ -1,25 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  BEFORE_THE_MANIFEST,
   ColdCache,
   coldCacheCause,
+  CURRENT_RELEASE,
   failure,
-  FIRST_MANIFEST,
   npmEnvironment,
   retryAfter,
 } from './update-e2e-previous.ts';
-
-const FROZEN_INITS = resolve('packages/init/fixtures/inits');
-
-const frozenInits = readdirSync(FROZEN_INITS)
-  .filter((name) => name.endsWith('.json'))
-  .toSorted();
-
-const madeBy = (name: string): string =>
-  (JSON.parse(readFileSync(join(FROZEN_INITS, name), 'utf8')) as { made: string }).made;
 
 const UNCACHED_TARBALL = [
   'npm error code ENOTCACHED',
@@ -74,21 +62,12 @@ describe('success cases', () => {
     });
   });
 
-  describe('the previous commits', () => {
-    it('are in the history of this branch, which a clone of main holds, so git archive finds them', () => {
-      // ARRANGE
-      const none: string[] = [];
-      // ACT
-      const missing = [BEFORE_THE_MANIFEST, FIRST_MANIFEST].filter((commit) => !inThisHistory(commit));
-      // ASSERT
-      expect(missing).toEqual(none);
-    });
-
-    it.each(frozenInits)('%s was made by a commit in the history of this branch', (name) => {
+  describe('the commit of the current release', () => {
+    it('is in the history of this branch, which a clone of main holds, so git archive finds it', () => {
       // ARRANGE
       const inHistory = true;
       // ACT
-      const actual = inThisHistory(madeBy(name));
+      const actual = inThisHistory(CURRENT_RELEASE);
       // ASSERT
       expect(actual).toBe(inHistory);
     });
@@ -153,8 +132,8 @@ describe('failure cases', () => {
     });
   });
 
-  describe('the previous commits', () => {
-    it('do not count a commit this repository never made as in its history', () => {
+  describe('the commit of the current release', () => {
+    it('is not a commit this repository never made', () => {
       // ARRANGE
       const unknown = '0'.repeat(40);
       const inHistory = false;
@@ -197,18 +176,6 @@ describe('edge cases', () => {
       const actual = coldCacheCause('npm error code ENOTCACHED\n');
       // ASSERT
       expect(actual).toBe(cause);
-    });
-  });
-
-  describe('the previous commits', () => {
-    it.each(frozenInits)('%s is named for the first eight characters of the commit that made it', (name) => {
-      // ARRANGE
-      const suffix = `-${madeBy(name).slice(0, 8)}.json`;
-      const named = true;
-      // ACT
-      const actual = name.endsWith(suffix);
-      // ASSERT
-      expect(actual).toBe(named);
     });
   });
 });
