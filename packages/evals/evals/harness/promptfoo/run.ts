@@ -1,4 +1,4 @@
-import type { AbsolutePath, AgentHarness, InterruptSignal, Io, Outcome, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, Io, Outcome, Ports } from '@hancrafted/kernel';
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { InvalidCall } from '../invalid-call.pure.ts';
@@ -8,6 +8,7 @@ import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
+import { endingWith, type Ending } from './interruptible.ts';
 import { checkTooling, runEnvironment } from './tooling-check.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
@@ -27,7 +28,6 @@ const SHIM_ASSETS = {
 } as const;
 
 const RUN_FILE = 'run.json';
-const OUTCOME_ON_SIGNAL: Readonly<Record<InterruptSignal, Outcome>> = { SIGINT: 'interrupted', SIGTERM: 'terminated' };
 
 export interface Surroundings {
   readonly ports: RunPorts;
@@ -130,7 +130,7 @@ interface Prepared {
 
 function configTextOf(ports: RunPorts, { config }: Target): string {
   const read = ports.fs.read(config);
-  if (read.kind !== 'text') throw new InvalidCall(`cannot read ${config}`);
+  if (read.kind !== 'text') throw new InvalidCall(`cannot read ${config}; make it a file that you may read`);
   return read.text;
 }
 
@@ -195,11 +195,6 @@ function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): n
   return record.rows.length;
 }
 
-interface Ending {
-  readonly outcome: Outcome;
-  readonly problem: string;
-}
-
 const noResult = (code: number | null): string =>
   `promptfoo ${code === null ? 'was killed' : `ended with the exit code ${code}`} and wrote no result, so no case was judged; fix what its output names and run again\n`;
 
@@ -228,23 +223,11 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
 const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
 
 export async function runEval(surroundings: Surroundings, args: Args): Promise<Outcome> {
-  const { fs, machine } = surroundings.ports;
+  const { io, ports } = surroundings;
+  const { fs, machine } = ports;
   const prepared = await prepare(surroundings, args);
-  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
-  for (const warning of prepared.warnings) surroundings.io.err(warning);
-  let interruptedBy: InterruptSignal | undefined;
-  const stop = machine.onInterrupt((signal) => {
-    interruptedBy = signal;
-    fs.remove(prepared.transient);
-    stop();
-  });
-  try {
-    const { outcome, problem } = await execute(surroundings, args, prepared);
-    if (interruptedBy !== undefined) return OUTCOME_ON_SIGNAL[interruptedBy];
-    if (problem !== '') surroundings.io.err(problem);
-    return outcome;
-  } finally {
-    stop();
-    fs.remove(prepared.transient);
-  }
+  if (args.traceContent) io.err(TRACE_CONTENT_NOTICE);
+  for (const warning of prepared.warnings) io.err(warning);
+  const cleanUp = (): void => fs.remove(prepared.transient);
+  return endingWith({ machine, io, cleanUp }, () => execute(surroundings, args, prepared));
 }
