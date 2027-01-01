@@ -395,16 +395,17 @@ The rows of this second table came later, with the last cases. They wait for the
 | cli `success/help` | text | text | lists the new command `runs`. With `run-records` |
 | host `agent-start/success/`: `copilot`, `copilot-with-a-trace`, `copilot-with-a-full-trace`, `copilot-with-every-choice`, and `agent-start/edge/copilot-as-another-program` | `--allow-tool=shell(bash:*)` | without that argument | ARCH-022 agent-permissions §2.1. With `agent-permissions` |
 
+| verify `mutation/failure/`: `fallow-is-missing`, `fallow-fails` | 1 | 3 | fallow gave no answer about the score. Changed already, together with the code |
+| adr `failure/sync-check-empty-project`, `edge/sync-folder-with-own-archgate` | the text about the code rules is a note on stdout | it is a reason for the 1, on stderr | ARCH-015 packs-are-the-source-of-shipped-adrs §5.1. With `setup-owns-what-it-wrote` |
+| init `init/success/keeps-line-endings-and-indent`, `setup-says-what-it-does/success/own-archgate-folder` | no word about the code rules | the note that nothing checks them | ARCH-015 packs-are-the-source-of-shipped-adrs §5.2. With `setup-says-what-it-does` |
+
 The cases in `isolated-start/` of host keep `bash` for Copilot and Claude: ARCH-022 agent-permissions §2.4.
+
+`scripts/binary-smoke.ts` is no locked file. It runs `adr sync --check` in a project without oxlint and expects 0, so the Story `setup-owns-what-it-wrote` gives this project a config of oxlint.
 
 ## 9. What has no gap test
 
-- **Run records, permissions, `eject`:** new abilities. Their Story writes the cases first and asks for their approval. These cases are already agreed:
-  - a record that cannot be started, and nothing changed;
-  - a record that cannot be ended after an update that worked;
-  - an agent harness without limits for the shell, refused before it starts, as a stand-in program;
-  - with `safety.protectConfig: false`, an agent may edit the config, but not a key of `safety`.
-- **`document-folders`, a plan with `preflight`, and the lists of configs in `markdown audit`:** their Stories `document-folders`, `own-defaults` and `nested-config` write the cases first and ask for their approval.
+- **`eject`:** ticket [131, eject](https://github.com/hancrafted/cli/issues/131) writes its cases first and asks for their approval. Run records, permissions, `document-folders`, `preflight` and the lists of `markdown audit` have gap tests now.
 - **`version` and `--help` with a broken config, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
 - **A chosen `mutation` whose tool is missing by hand, and a left-out default for each key:** the same Story adds one case for each default that a command shows.
 - **Speed:** the Story of ARCH-020 nested-config measures the time to find and resolve the configs. The Story of `verify-proves` measures the time of a push with mutation tests. Each writes a report.
@@ -461,8 +462,8 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | `nested-config` | discover, then resolve |
 | `own-defaults` | shipped plans, steps and profiles as plain values; own plans, also behind a hook; `preflight` |
 | `verify-proves` | required checks, the stamp, the integration `typecheck` |
-| `setup-owns-what-it-wrote` | manifest, recovery, kept parts, and the answer to a run that was interrupted |
-| `setup-says-what-it-does` | the help of `init`, its questions and the exit code of `init --check` |
+| `setup-owns-what-it-wrote` | manifest, recovery, kept parts, the answer to a run that was interrupted, an edited ADR of a dropped pack, and `adr sync --check` for a code rule that nothing checks |
+| `setup-says-what-it-does` | the help of `init`, its questions, the exit code of `init --check` and the note for `archgate` without `oxlint` |
 | `no-old-releases` | removes ARCH-007, ARCH-011 and the code for old releases |
 | `one-integration` | `init` with a few integrations |
 | `adr-sync-safety` | `adr sync` and `adr check` |

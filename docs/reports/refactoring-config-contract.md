@@ -17,7 +17,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 - `typecheck` is a new integration.
 - `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
 - `project.documentFolders` stays for `hancrafted markdown check`. Its default is now empty, so that no project fails before it names a folder.
-- Later answers of the same day changed rules 1 and 10, added rule 12 and changed the comments of `nested`, `project.documentFolders`, `safety`, `runs` and `evals`. No key changed.
+- Later answers changed rules 1 and 10, added rule 12 and changed the comments of `nested`, `project.baseBranch`, `project.documentFolders`, `safety`, `runs`, `evals` and the `lane` of a step. No key changed.
 
 ## Rules that a type cannot state
 
@@ -30,7 +30,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 7. A named `--config` is used alone, with its `extends`. The run ignores nested configs and writes no pass stamp, so a lax config cannot approve a push.
 8. Only `succeeded` and `helpShown` may be 0. A broken config uses the default exit codes.
 9. Every chosen integration with a check needs a step in the plan that `verify.gitHooks` names for `pre-push`, and in the plan `push` when that hook is `false`. Otherwise the config is refused.
-10. An agent may change the config, also `safety`. `hancrafted verify` compares it with the target branch and refuses a weakening without an approval. An approval is an entry in `.hancrafted/approvals.json` with the key, its value and a link, and it holds for this value of this key only. ARCH-022 agent-permissions lists the weakenings. `protectConfig: false` is one of them. Once it is on the target branch, nothing is compared.
+10. An agent may change the config, also `safety`. `hancrafted verify` compares it with the target branch and refuses a weakening without an approval. An approval is an entry in `.hancrafted/approvals.json` with the key, its value and a link, and it holds for this value of this key only, on the branch that adds it. The target branch is the one of the pull request, and otherwise the one that the config on the default branch names, never a new `project.baseBranch`. ARCH-022 agent-permissions lists the weakenings. `protectConfig: false` is one of them. Once it is on the target branch, nothing is compared.
 11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
 12. Every folder ends with a slash. One without it is a wrong config, and the message names the right spelling.
 
@@ -148,6 +148,7 @@ exitCodes:
 project:
   # The branch that pull requests merge into, without `origin/`.
   # default: the default branch of origin, then git's init.defaultBranch, then main
+  # Another name needs the approval of a person, like a looser value in `safety`.
   baseBranch: main
 
   # A commit that touches only these files skips the code checks. default: []
@@ -251,6 +252,7 @@ verify:
       command: npm
       args: [run, -s, check:links]
       lane: docs # runs for every change. options: code (not for document-only changes), always, slow, build, mutation
+      # Another lane needs the approval of a person, like a looser value in `safety`.
       runsIn: # steps in the same phase run at the same time
         - { plan: all, phase: 1 }
         - { plan: push, phase: 1 }
