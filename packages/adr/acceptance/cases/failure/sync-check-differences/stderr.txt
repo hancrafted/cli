@@ -1,5 +1,5 @@
 .archgate/adrs/HADR-001-adr-content.md differs from the pack
-.archgate/adrs/HTEST-001-test-determinism.rules.ts is missing
+.archgate/adrs/HDEP-002-version-ranges.rules.ts is missing
 .archgate/config.json does not hold the pack domains
 .claude/rules/hcode-003-comments.md is missing
 adr sync --check: 4 difference(s) from the packs (core); run 'hancrafted adr sync'

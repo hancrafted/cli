@@ -1,15 +1,7 @@
 wrote .archgate/adrs/HMOD-001-source-layout.md
-wrote .archgate/adrs/HMOD-001-source-layout.rules.ts
-wrote .archgate/adrs/HMOD-001-source-layout.rules.test.ts
 wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.md
-wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.ts
-wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts
 wrote .archgate/adrs/HMOD-003-types-classifier.md
-wrote .archgate/adrs/HMOD-003-types-classifier.rules.ts
-wrote .archgate/adrs/HMOD-003-types-classifier.rules.test.ts
 wrote .archgate/adrs/HMOD-004-pure-classifier.md
-wrote .archgate/adrs/HMOD-004-pure-classifier.rules.ts
-wrote .archgate/adrs/HMOD-004-pure-classifier.rules.test.ts
 wrote .archgate/adrs/HMOD-005-impure-classifier.md
 wrote .archgate/adrs/HMOD-006-package-boundaries.md
 updated the pack domains in .archgate/config.json
@@ -20,4 +12,4 @@ linked .claude/rules/hmod-004-pure-classifier.md -> ../../.archgate/adrs/HMOD-00
 linked .claude/rules/hmod-005-impure-classifier.md -> ../../.archgate/adrs/HMOD-005-impure-classifier.md (it was missing)
 linked .claude/rules/hmod-006-package-boundaries.md -> ../../.archgate/adrs/HMOD-006-package-boundaries.md (it was missing)
 recorded the pack choice (hmod) in hancrafted.config.yaml
-adr sync: 22 change(s) (core, hmod)
+adr sync: 14 change(s) (core, hmod)

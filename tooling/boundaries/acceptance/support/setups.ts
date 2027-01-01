@@ -1,6 +1,7 @@
-import { addTools, editText, withTools } from '../../../acceptance/repository.ts';
+import { editText, withTools } from '../../../acceptance/repository.ts';
 
 const BOUNDARY_FILE = '.fallowrc.json';
+const LINT_CONFIG = '.oxlintrc.json';
 
 interface BoundaryFile {
   readonly boundaries: {
@@ -18,8 +19,19 @@ const withBoundaryFile = (change: (file: BoundaryFile) => void) =>
     }),
   );
 
+const NAMES_THE_CODE_RULES = /oxlint-plugin\/|"hancrafted\//;
+
+const withoutCodeRules = withTools((project) =>
+  editText(project, LINT_CONFIG, (text) =>
+    text
+      .split('\n')
+      .filter((line) => !NAMES_THE_CODE_RULES.test(line))
+      .join('\n'),
+  ),
+);
+
 const setups = {
-  'the tools of this repository': addTools,
+  'the tools of this repository': withoutCodeRules,
   'a zone of the boundary file names other files': withBoundaryFile(({ boundaries }) => {
     for (const zone of boundaries.zones) if (zone.name === 'slots') zone.patterns = ['packages/slots/lib/**'];
   }),
