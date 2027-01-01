@@ -32,7 +32,7 @@ Options:
    - `product/`: what it does, for whom, why and how to use it.
    - `decision-records/`: why it was decided.
    - `reports/`: what was measured or tried, with a date.
-   - `references/`: unchanged texts from outside.
+   - `references/`: texts from outside. The body stays unchanged, below the fields that HDOC-002 document-types-and-fields demands.
 3. The root `docs/` MAY also hold `vision/`, which agents always read, and `agents/`, which tools and skills read by a fixed path.
 4. A text that answers questions of two kinds MUST be cut into one document for each kind.
 5. `project.documentFolders` in the root `hancrafted.config.yaml` names the docs folders, each with a trailing slash; `*` stands for one folder name. Without this key, `hancrafted markdown check` requires no document folders.

@@ -19,7 +19,7 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ### 1. Two range forms (📜 Rule: `dependency-range-form`)
 
-1. Every `dependencies` and `devDependencies` entry of the root `package.json`, of each workspace manifest, and of a `package.json` in a tooling folder or a grader kit that ships MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
+1. Every `dependencies` and `devDependencies` entry of each `package.json` that git tracks MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail. Test data in an `acceptance/` folder is not checked, because it shows what a command reads or writes.
 2. A dependency that names another workspace package of the same repository MAY be `*`, `workspace:*`, `workspace:~` or `workspace:^`, since the package manager links the workspace folder.
 3. A `catalog:` reference MAY stand for a range; the entry it names, in `catalog` or `catalogs` of `pnpm-workspace.yaml`, of yarn's `.yarnrc.yml` or of the root `package.json`, MUST itself be `~x.y.z` or an exact `x.y.z`.
 4. The workspace manifests are the folders of the root `workspaces` field and of the `packages` list in `pnpm-workspace.yaml`.
@@ -59,9 +59,9 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ## Compliance and Enforcement
 
-**Not built yet:** rules without a setting, and the check of a `package.json` in a tooling folder or a grader kit. The Story `lint-plugin` builds them. Until then, `dependency-range-form` checks the root `package.json`, every workspace manifest and the catalogs, and an `adrExemptions` glob in `harness.config.json` can exempt a file.
+**Not built yet:** rules without a setting, and the check of a `package.json` that is neither the root one nor a workspace manifest. The Story `lint-plugin` builds them. Until then, `dependency-range-form` checks the root `package.json`, every workspace manifest and the catalogs, and an `adrExemptions` glob in `harness.config.json` can exempt a file.
 
-1. **Rules** (archgate, error): `dependency-range-form` on every `package.json` that git tracks and on the catalogs of `pnpm-workspace.yaml`, `npmrc-save-prefix` on `.npmrc`. Neither reads a setting (HADR-004 adr-rules-files).
+1. **Rules** (archgate, error): `dependency-range-form` on every `package.json` that §1.1 covers and on the catalogs of `pnpm-workspace.yaml`, `npmrc-save-prefix` on `.npmrc`. Neither reads a setting (HADR-004 adr-rules-files).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
