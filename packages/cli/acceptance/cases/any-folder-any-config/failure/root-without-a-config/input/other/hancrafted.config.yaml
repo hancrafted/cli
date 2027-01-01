@@ -1,0 +1,8 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        intent: A note.
+        folders: [./]
+        fields:
+          title: { presence: required, intent: Name the subject. }

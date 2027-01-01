@@ -17,7 +17,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 - `typecheck` is a new integration.
 - `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
 - `project.documentFolders` stays for `hancrafted markdown check`. Its default is now empty, so that no project fails before it names a folder.
-- Later answers changed rules 1 and 10, added rule 12 and changed the comments of `nested`, `project.baseBranch`, `project.documentFolders`, `safety`, `runs`, `evals` and the `lane` of a step. No key changed.
+- Later answers changed rules 1, 7 and 10, added rule 12 and changed the comments of `--root`, `nested`, `project.baseBranch`, `project.documentFolders`, `safety`, `runs`, `evals` and the `lane` of a step. No key changed.
 
 ## Rules that a type cannot state
 
@@ -27,10 +27,10 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 4. Keys that are not nestable always come from the root. A nested config that sets a key outside `nested.allowedKeys` is refused with file and line. So are unknown keys, cycles and missing parents.
 5. **Paths.** `*` is any text inside one name, `**` any number of folders. Case always counts. A wildcard matches no dot folder.
 6. When several entries of `indexes.folders` match a folder, the nearest config wins, then an exact path beats a pattern. Two patterns with different settings for one folder are refused. A pattern skips folders without the index file; an exact path without it fails.
-7. A named `--config` is used alone, with its `extends`. The run ignores nested configs and writes no pass stamp, so a lax config cannot approve a push.
+7. A named `--config` is used alone, with its `extends`. The run ignores nested configs and writes no pass stamp, so a lax config cannot approve a push. `--root` without `--config` is refused.
 8. Only `succeeded` and `helpShown` may be 0. A broken config uses the default exit codes.
 9. Every chosen integration with a check needs a step in the plan that `verify.gitHooks` names for `pre-push`, and in the plan `push` when that hook is `false`. Otherwise the config is refused.
-10. An agent may change the config, also `safety`. `hancrafted verify` compares it with the target branch and refuses a weakening without an approval. An approval is an entry in `.hancrafted/approvals.json` with the key, its value and a link, and it holds for this value of this key only, on the branch that adds it. The target branch is the one of the pull request, and otherwise the one that the config on the default branch names, never a new `project.baseBranch`. ARCH-022 agent-permissions lists the weakenings. `protectConfig: false` is one of them. Once it is on the target branch, nothing is compared.
+10. An agent may change the config, also `safety`. `hancrafted verify` compares the resolved config with the one at the merge base with the target branch, and refuses a weakening without an approval in `.hancrafted/approvals.json`. ARCH-022 agent-permissions §4 lists the weakenings and says which branch and which approval count.
 11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
 12. Every folder ends with a slash. One without it is a wrong config, and the message names the right spelling.
 
@@ -96,6 +96,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 #   `--root <dir>` and `--config <file>` work on every command (NEW for all but `markdown`),
 #   except `markdown query`, which reads no documents and takes only --config. A config that you name
 #   with --config is used alone: nested configs are ignored, and the run writes no pass stamp.
+#   `--root` needs `--config`, so that a call always says which config applies.
 
 # The release that wrote the generated files. `hancrafted update` changes it.
 hancraftedVersion: '0.4.0'

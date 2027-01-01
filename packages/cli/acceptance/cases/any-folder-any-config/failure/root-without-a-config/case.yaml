@@ -1,0 +1,4 @@
+# The folder has a config of its own. It does not count by itself, so the call always says which config applies.
+title: refuses --root without --config, and names the missing option
+run: hancrafted markdown check --root other
+exit: 2
