@@ -1,3 +1,5 @@
 {{any}}"key":"project.documentFiles","value":["*.md","src/**"]{{any}}
 {{any}}"key":"nested.excludeFolders","value":["packages/drafts/"]{{any}}
+{{any}}"key":"nested.folders","value":["packages/*/"]{{any}}
+{{any}}"key":"verify.build.inputFiles","value":["package.json"]{{any}}
 {{any}}.hancrafted/approvals.json{{any}}

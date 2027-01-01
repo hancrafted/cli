@@ -2,6 +2,11 @@
   {
     "key": "safety.sandbox",
     "value": false,
+    "approvedIn": "https://github.com/example/shop/pull/3"
+  },
+  {
+    "key": "safety.sandbox",
+    "value": false,
     "approvedIn": "https://github.com/example/shop/pull/7"
   }
 ]

@@ -4,6 +4,9 @@ project:
 nested:
   excludeFolders: []
 verify:
+  build:
+    script: build
+    inputFiles: ['src/**', 'package.json']
   plans:
     links:
       audience: ci

@@ -1,5 +1,6 @@
 project:
   baseBranch: main
+  documentFolders: []
   zones:
     shop: { files: ['src/**'], mayImport: [lib] }
     lib: { files: ['lib/**'], mayImport: [] }
@@ -11,6 +12,8 @@ markdown:
         folders: [docs/]
         fields:
           title: { presence: optional, intent: Name the subject. }
+evals:
+  suiteFolders: [evals/more/]
 verify:
   plans:
     links:

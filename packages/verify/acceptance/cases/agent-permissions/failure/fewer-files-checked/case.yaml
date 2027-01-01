@@ -1,4 +1,5 @@
 # A change that touches only files of project.documentFiles skips the code checks, so a longer list checks less.
+# nested.folders is everywhere by default, and the build runs only when one of its input files changed.
 title: refuses a config that checks fewer files
 run: hancrafted verify links
 exit: 1

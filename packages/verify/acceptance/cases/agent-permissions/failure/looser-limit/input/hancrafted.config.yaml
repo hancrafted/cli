@@ -4,6 +4,7 @@ verify:
   testBudgetMilliseconds: 3000
   mutation:
     minScorePercent: 60
+    timeBudgetSeconds: 300
   plans:
     links:
       audience: ci

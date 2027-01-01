@@ -43,29 +43,33 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 ### 4. Safety layers
 
 1. The layers in `safety` MUST be on in a new project.
-2. An agent MAY change the config. While `safety.protectConfig` is on, `hancrafted verify` MUST compare the config with the one at the merge base with the target branch before the first step of each plan with `changes: since-base`, and MUST refuse a weakening that has no approval. When there is no merge base, or no config there, it MUST compare with the shipped defaults.
+2. An agent MAY change the config. `hancrafted verify` MUST compare the config with the one at the merge base with the target branch, and MUST refuse a weakening that has no approval.
+   - It compares before the first step of each plan with `changes: since-base`. A plan or a hook that compared at the merge base MUST still compare.
+   - It MUST resolve each side on its own, with `extends` and the shipped defaults. A missing config or merge base counts as those defaults.
+   - When `protectConfig` is `false` at the merge base, nothing is compared.
 3. These changes are a weakening:
-   - a looser key of `safety`, also `protectConfig: false`
-   - an entry removed from `init.integrations`, `init.lintRules`, `adr.packs` or `verify.gitHooks`
-   - a step that is removed from a plan, also through its `runsIn`, that becomes advisory, that moves to another `lane`, or that gets another command or other arguments, also in one plan only
-   - a plan without its `preflight`
-   - a lower `minScorePercent` or a higher `testBudgetMilliseconds`
-   - fewer files to check: a longer `project.documentFiles` or `nested.excludeFolders`
-   - another exit code for an outcome that is a failure
-   - another branch in `project.baseBranch`
-4. A changed document rule or import zone MUST be named and MUST NOT be refused.
-5. The target branch MUST NOT come from the config of the branch that is checked. It is the first of these that names a branch:
+   - `hancraftedVersion`: an older release
+   - `safety`: a looser value, also `protectConfig: false`
+   - `exitCodes`: another number for a failure
+   - `project.baseBranch`: another branch
+   - `project.documentFiles`, `nested.excludeFolders`, `nested.allowedKeys`: one entry more
+   - `init.integrations`, `init.lintRules`, `adr.packs`, `nested.folders`: one entry less
+   - `verify.gitHooks`: `false` or another plan for a hook, or the whole key gone
+   - `verify.plans`: another `changes`, `audience: developer` in place of `ci`, or no `preflight`
+   - `verify.steps`: a step that is gone, leaves a plan or becomes `advisory`, that has another `command`, `args`, `lane` or `integration`, or that has one entry less in `outputFiles`
+   - `verify.build`: gone, another `script`, or one entry less in `inputFiles`
+   - `verify.testBudgetMilliseconds`: higher; `verify.mutation`: a lower number
+4. A changed document rule, document folder, import zone or suite folder MUST be named and MUST NOT be refused.
+5. A changed config is never a document, whatever `project.documentFiles` says. So `hancrafted verify <plan> --skippable` MUST answer `run`.
+6. The target branch MUST NOT come from the config of the branch that is checked. It is the first of these that names a branch:
    - the target of the pull request. GitHub Actions names it in `GITHUB_BASE_REF`.
    - `project.baseBranch` in the newest config on the default branch of the repository
    - that default branch itself. git names it: `origin/HEAD`, then `init.defaultBranch`, then `main`.
-6. An approval is an entry in `.hancrafted/approvals.json` with `key`, `value` and `approvedIn`, the link to the place where a person approved it. It MUST hold for this value of this key only, and a later edit of another key MUST NOT need a new one. It counts only on the branch that adds it: an entry that the merge base has already MUST NOT count. What is merged stays valid, because the next branch is compared with it.
-   - `key` is the path of the changed key in the config, and `value` is what the config says there now. A key that is gone has the value `null`.
-   - A list stands there as a whole. So a removed entry of `init.integrations` is approved with the list that is left, and fewer files to check with the longer list.
-   - A removed step is `verify.steps.<id>` with `null`. A changed step is `verify.steps.<id>` with `.command`, `.args`, `.runsIn`, `.lane` or `.advisory` behind it.
-   - A refusal MUST name the key and the value of each weakening that has no approval, and the file for the approval.
-7. When `protectConfig` is `false` at the merge base, nothing is compared.
-8. During an eval, an agent MAY change the config in its workspace. When it changed a config, a nested config or a hook of the repository itself, the run MUST give the file the text back that it had before the agent started, also when nobody had committed that text. It MUST keep the changed version in its results folder, name the file and end as `answeredNo`.
-9. For point 8, the config of the checkout as it was before the agent started decides. When `protectConfig` was `false` there, the run leaves the files as they are.
+7. An approval is an entry in `.hancrafted/approvals.json` with `key`, `value` and `approvedIn`, the link to the place where a person gave it. It MUST hold for this value of this key only.
+   - `key` is the path in the config, such as `verify.steps.<id>.lane`. `value` is what the resolved config says there now, a list as a whole. It is `null` for a step, a build or `verify.gitHooks` that is gone.
+   - An entry that the merge base has already, with the same three values, MUST NOT count. With another link, it is a new one.
+   - A refusal MUST name the key and the value of each weakening without an approval, and the file for the approval.
+8. During an eval, an agent MAY change the config in its workspace. When it changed a config, a nested config or a hook of the repository itself, the run MUST give the file its text from before the start of the agent back, also when nobody had committed it. The run MUST keep the changed version in its results folder, name the file and end as `answeredNo`. When `protectConfig` was `false` before the start, the files stay as they are.
 
 ### 5. Regrade
 
@@ -97,12 +101,15 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 1. **More stops at first:** a suite that forgot a variable does not start.
 2. **Some agent harnesses cannot run** until a person permits them.
 3. **Each other value needs a new approval,** also a stricter one that is still weaker than on the target branch.
-4. **The approval and the weaker config belong to one pull request.** An entry that is merged first does not count later.
+4. **The approval and the weaker config belong to one pull request.** What is merged needs no approval any more, and an entry that is merged first does not count later.
 
 **Risks:**
 
 1. **An allowed command starts another one.** A script that a case allows can do what its author wrote into it. **Mitigation:** the sandbox stays on where the agent harness has one.
-2. **An agent writes the approval itself,** or switches the comparison off on its own machine. **Mitigation:** CI compares too, and the approval stands in the diff that a person reads before the merge. Where agents have accounts of their own, the code host can also demand a review of `.hancrafted/approvals.json` (`CODEOWNERS`).
+2. **An agent writes the approval itself.** **Mitigation:** the approval stands in the diff that a person reads before the merge. Where agents have accounts of their own, the code host can also demand a review of `.hancrafted/approvals.json` (`CODEOWNERS`).
+3. **A check gets weaker outside the config:** in a script that a step starts, in the config of another tool such as oxlint, or in a new step that changes files for the next one. Nothing compares these. **Mitigation:** the diff shows them.
+4. **The comparison itself is avoided:** by a workflow that names another target in `GITHUB_BASE_REF`, another plan or `--config`, or by a release from before the comparison in `hancraftedVersion`. **Mitigation:** the diff shows it. On a developer machine, an agent can skip every check, so CI compares too.
+5. **A parent config outside the repository** has no older text, so its changes stay unseen. **Mitigation:** CI refuses a parent that it does not find.
 
 ## Compliance and Enforcement
 

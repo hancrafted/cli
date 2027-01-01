@@ -1,6 +1,8 @@
 project:
   baseBranch: main
 verify:
+  build:
+    script: build
   plans:
     links:
       audience: ci
@@ -34,9 +36,22 @@ verify:
       lane: docs
       runsIn:
         - { plan: links, phase: 1 }
+    check-maps:
+      command: sh
+      args: [check-maps.sh]
+      outputFiles: [reports/maps.json]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
     check-names:
       command: sh
       args: [check-names.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-quotes:
+      command: sh
+      args: [check-quotes.sh]
       lane: docs
       runsIn:
         - { plan: links, phase: 1 }

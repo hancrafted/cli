@@ -1,0 +1,17 @@
+# The hook pre-push ran the plan links. Now it names the plan light, which compares nothing and has no step.
+# The case prints the lines of the refusal from the output of the push.
+title: compares a push when the hook ran a comparing plan on the target branch, and refuses another plan for the hook
+run:
+  - sh
+  - -c
+  - |
+    git push origin topic > .git/output-of-the-push.txt 2>&1
+    code=$?
+    grep -e '"key"' -e approvals.json .git/output-of-the-push.txt
+    exit $code
+exit: 1
+setup: branch topic with the pre-push hook
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,10 @@
+# Both old entries are on main already. On the branch they change places, the fields of one change their order, and a new
+# entry for another key comes. Only the new one counts.
+title: refuses a weakening when its old approval only moved beside a new one
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

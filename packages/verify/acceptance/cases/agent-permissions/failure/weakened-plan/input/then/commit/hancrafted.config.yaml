@@ -1,9 +1,11 @@
 project:
   baseBranch: main
 verify:
+  build:
+    script: lint
   plans:
     links:
-      audience: ci
+      audience: developer
       changes: since-base
       preflight: false
     nightly:
@@ -31,6 +33,19 @@ verify:
     check-links:
       command: sh
       args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-maps:
+      command: sh
+      args: [check-maps.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-quotes:
+      command: sh
+      args: [check-quotes.sh]
+      integration: trivy
       lane: docs
       runsIn:
         - { plan: links, phase: 1 }

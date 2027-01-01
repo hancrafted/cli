@@ -1,0 +1,9 @@
+# Without the config, only the shipped plans are left. The shipped plan static compares.
+title: compares the shipped defaults when the config is gone
+run: hancrafted verify static
+exit: 1
+setup: branch topic, the config is deleted in a commit
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

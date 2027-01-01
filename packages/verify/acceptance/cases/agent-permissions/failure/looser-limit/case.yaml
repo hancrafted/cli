@@ -1,4 +1,5 @@
-title: refuses a lower mutation score and a longer test budget
+# The shipped nested.allowedKeys has five keys. With the sixth one, a nested config can set its own test budget.
+title: refuses a lower mutation score, a shorter time for mutants, and a longer test budget, also for nested configs
 run: hancrafted verify links
 exit: 1
 setup: branch topic

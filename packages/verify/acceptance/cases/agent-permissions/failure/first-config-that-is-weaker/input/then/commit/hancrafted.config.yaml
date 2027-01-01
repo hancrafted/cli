@@ -1,0 +1,18 @@
+project:
+  baseBranch: main
+safety:
+  sandbox: false
+verify:
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    typecheck:
+      advisory: true

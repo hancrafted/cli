@@ -1,0 +1,3 @@
+{{any}}"key":"safety.sandbox","value":false{{any}}
+{{any}}"key":"verify.steps.typecheck.advisory","value":true{{any}}
+{{any}}.hancrafted/approvals.json{{any}}
