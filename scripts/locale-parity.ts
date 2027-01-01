@@ -170,29 +170,24 @@ const NAMES = [
   'đ.md',
 ];
 
-const NODE_DEFAULT_ORDER = `
-const names = JSON.parse(process.argv.at(-1));
-process.stdout.write(JSON.stringify(names.sort((left, right) => left.localeCompare(right))));
-`;
-
-const BINARY_ORDER = `
+const FOLDER_HASH = `
 const [module, list] = process.argv.slice(-2);
-const { collationOf } = await import(module);
-const { locale, caseFirst } = collationOf(process.env);
-const names = JSON.parse(list);
-process.stdout.write(JSON.stringify(names.sort((left, right) => left.localeCompare(right, locale, { caseFirst }))));
+Promise.all([import('node:crypto'), import(module)]).then(([{ createHash }, { skillFolderHash }]) => {
+  const files = JSON.parse(list).map((name) => [name, new TextEncoder().encode(name)]);
+  process.stdout.write(skillFolderHash(files, (data) => createHash('sha256').update(data).digest('hex')));
+});
 `;
 
-const COLLATION_MODULE = resolve('packages/init/src/update/skill-folder.pure.ts');
+const HASH_MODULE = resolve('packages/init/src/update/skill-folder.pure.ts');
 
 function variablesOf(environment: string): Record<string, string> {
   const pairs = environment.split(' ').filter((pair) => pair !== '');
   return Object.fromEntries(pairs.map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]));
 }
 
-function orderOf(command: string, args: readonly string[], variables: Record<string, string>): string {
-  const result = spawnSync(command, args, {
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...variables },
+function hashIn(command: string, variables: Record<string, string>): string {
+  const result = spawnSync(command, ['-e', FOLDER_HASH, HASH_MODULE, JSON.stringify(NAMES)], {
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...variables, BUN_BE_BUN: '1' },
     encoding: 'utf8',
   });
   if (result.status !== 0) throw new Error(`${command} exited ${String(result.status)}: ${result.stderr}`);
@@ -201,21 +196,17 @@ function orderOf(command: string, args: readonly string[], variables: Record<str
 
 function main(): void {
   const binary = resolve(process.argv[2] ?? 'dist/hancrafted');
-  const list = JSON.stringify(NAMES);
+  const expected = hashIn(binary, {});
   const differing = ENVIRONMENTS.filter((environment) => {
     const variables = variablesOf(environment);
-    const node = orderOf(process.execPath, ['-e', NODE_DEFAULT_ORDER, list], variables);
-    const ours = orderOf(binary, ['-e', BINARY_ORDER, COLLATION_MODULE, list], { ...variables, BUN_BE_BUN: '1' });
-    return node !== ours;
+    return [binary, process.execPath].some((command) => hashIn(command, variables) !== expected);
   });
   for (const environment of differing) {
-    console.error(
-      `locale parity: [${environment}] the binary orders names unlike node's default, so a legacy hash differs`,
-    );
+    console.error(`locale parity: [${environment}] the hash of a skill folder differs from the one with no locale set`);
   }
   const verdict = differing.length === 0 ? 'SAME' : `${differing.length} DIFF`;
   console.log(
-    `locale parity: ${binary} against node ${process.versions.icu ?? ''} ICU, ${ENVIRONMENTS.length} environments: ${verdict}`,
+    `locale parity: the skill folder hash of ${binary} and of node in ${ENVIRONMENTS.length} environments: ${verdict}`,
   );
   process.exitCode = differing.length === 0 ? 0 : 1;
 }

@@ -388,5 +388,10 @@
     "path": "packages/adr/acceptance/cases/failure/check-archgate-unknown-exit-code/stderr.txt",
     "sha256": "4009b79613f79ce7f797d851b2f351e203a978e8baee76b73c25024287f2021f",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/init/acceptance/cases/update/failure/manifest-of-an-unknown-schema/stderr.txt",
+    "sha256": "749205bedb832f900eb498b197f4e4f0e0f791071f30317f9e9052491e169040",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]

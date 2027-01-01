@@ -1,4 +1,3 @@
-import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +10,7 @@ import {
 } from './testing/case-repository.impure.ts';
 import { npmInstalls } from './testing/foreign-installs.pure.ts';
 import { handWritten } from './testing/hand-written.impure.ts';
-import { commitAll, commitIfChanged, git, read, snapshot, write } from './testing/project-files.impure.ts';
+import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, editPackage, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { GRADER_FILE } from './testing/shipped-paths.pure.ts';
 import { runUpdate } from './testing/update-run.impure.ts';
@@ -19,18 +18,6 @@ import { runUpdate } from './testing/update-run.impure.ts';
 const NPM_INSTALL = ['install', '--save-dev', '--save-exact=false', '--save-prefix=~'];
 
 const PROMPTFOO_KEY = 'json:package.json#/devDependencies/promptfoo';
-
-const DEV_DEPENDENCY_KEY = 'json:package.json#/devDependencies/';
-
-function unrecordedPromptfoo(cwd: string, range: string): void {
-  editPackage(cwd, ({ devDependencies }) => {
-    devDependencies.promptfoo = range;
-  });
-  rewriteManifest(cwd, (parts) => {
-    for (const key of Object.keys(parts)) if (key.startsWith(DEV_DEPENDENCY_KEY)) delete parts[key];
-  });
-  commitAll(cwd, 'the first init that wrote a manifest, which recorded no dev dependency');
-}
 
 function handInstalledPromptfoo(cwd: string): void {
   editPackage(cwd, ({ devDependencies }) => {
@@ -109,22 +96,6 @@ const VITE_KEPT =
 startEachTestFromCurrent();
 
 describe('success cases', () => {
-  describe('a dev dependency an older init wrote without a record', () => {
-    it('reads promptfoo at the range the older init wrote as the tool part, then converges with no conflict', async () => {
-      // ARRANGE
-      unrecordedPromptfoo(cwd, '~0.127.0');
-      const promptfooConflict = /^conflict \S+ json:package\.json#\/devDependencies\/promptfoo$/m;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      commitIfChanged(cwd, 'update');
-      const again = await runUpdate(cwd, ['--check']);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).not.toMatch(promptfooConflict);
-      expect(again.code).toBe(0);
-    });
-  });
-
   describe('dev dependencies', () => {
     const olderFallow = (): void => {
       editPackage(cwd, ({ devDependencies }) => {
@@ -361,24 +332,8 @@ describe('failure cases', () => {
     });
   });
 
-  describe('a dev dependency an older init wrote without a record, at a range the user changed', () => {
-    it('refuses promptfoo "^0.127.0" as conflict unknown and runs no npm', async () => {
-      // ARRANGE
-      unrecordedPromptfoo(cwd, '^0.127.0');
-      const conflict = `conflict unknown ${PROMPTFOO_KEY}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain(conflict);
-      expect(outcome.foreign).toEqual([]);
-    });
-  });
-
-  describe('a hand-installed promptfoo at the range an older init wrote without a record', () => {
+  describe('a hand-installed promptfoo that the manifest does not record', () => {
     const PROMPTFOO_CONFLICT = `conflict unknown ${PROMPTFOO_KEY}`;
-
-    const PROMPTFOO_REPLACE = `replace ${PROMPTFOO_KEY}`;
 
     it('refuses it when a manifest that records dev dependencies has no eval record, as eval is newly enabled', async () => {
       // ARRANGE
@@ -386,28 +341,6 @@ describe('failure cases', () => {
         for (const key of Object.keys(parts)) if (/evals\/|scripts\/eval|promptfoo/.test(key)) delete parts[key];
       });
       handInstalledPromptfoo(cwd);
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
-      expect(outcome.foreign).toEqual([]);
-    });
-
-    it('refuses it when the manifest records no dev dependency and the user kept every package.json part', async () => {
-      // ARRANGE
-      editPackage(cwd, ({ scripts }) => {
-        scripts.eval = 'node my-eval.js';
-      });
-      unrecordedPromptfoo(cwd, '~0.127.0');
-      rewriteManifest(cwd, (parts) => {
-        for (const [key, recorded] of Object.entries(parts)) {
-          if (key.startsWith('json:package.json#') && (recorded as { policy: string }).policy === 'tool') {
-            parts[key] = { policy: 'kept' };
-          }
-        }
-      });
-      commitAll(cwd, 'a legacy --keep=package.json run');
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
@@ -426,38 +359,6 @@ describe('failure cases', () => {
       // ASSERT
       expect(outcome.code).toBe(1);
       expect(outcome.out).toContain(differs);
-    });
-
-    it('reads it as unknown in a repo with no manifest and no git history', async () => {
-      // ARRANGE
-      rmSync(join(cwd, '.hancrafted'), { recursive: true });
-      rmSync(join(cwd, '.git'), { recursive: true });
-      editPackage(cwd, ({ devDependencies }) => {
-        devDependencies.promptfoo = '~0.127.0';
-      });
-      // ACT
-      const outcome = await runUpdate(cwd, ['--check']);
-      // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
-      expect(outcome.out).not.toContain(PROMPTFOO_REPLACE);
-    });
-
-    it('reads it as unknown in a repo with no manifest whose init commit held no dev dependency', async () => {
-      // ARRANGE
-      rmSync(join(cwd, '.hancrafted'), { recursive: true });
-      editPackage(cwd, (manifest) => {
-        manifest.devDependencies = {};
-      });
-      git(cwd, 'add', '-A');
-      git(cwd, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '--amend', '--no-edit');
-      handInstalledPromptfoo(cwd);
-      // ACT
-      const outcome = await runUpdate(cwd, ['--check']);
-      // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
-      expect(outcome.out).not.toContain(PROMPTFOO_REPLACE);
     });
   });
 

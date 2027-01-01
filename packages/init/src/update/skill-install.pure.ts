@@ -1,4 +1,6 @@
+import { INSTALL_COMMAND } from '../integrations/skills.pure.ts';
 import type { ForceSpec } from './args.types.ts';
+import { LOCK_FILE } from './locator.pure.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
@@ -10,6 +12,7 @@ import type {
   LockedSkills,
   SkillInstall,
 } from './skill-install.types.ts';
+import { splitLayout } from './text-layout.pure.ts';
 
 const REPLACING: ReadonlySet<string> = new Set(['create', 'replace']);
 
@@ -111,19 +114,39 @@ interface StoredLock {
   readonly skills?: Record<string, Stored>;
 }
 
-function parsedLock(text: string | undefined): StoredLock {
+function parsedLock(text: string): StoredLock | undefined {
   try {
-    const lock = JSON.parse(text ?? '{}') as StoredLock | null;
-    return typeof lock === 'object' && lock !== null ? lock : {};
+    const lock = JSON.parse(splitLayout(text).body) as StoredLock | null;
+    return typeof lock === 'object' && lock !== null ? lock : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
-export function lockedSkills(text: string | undefined, parts: readonly Part[]): LockedSkills {
+const LOCK_VERSION = 2;
+
+const holdsSkills = (lock: StoredLock): lock is Required<StoredLock> =>
+  typeof lock.skills === 'object' && lock.skills !== null;
+
+const installerMigrates = (text: string, lock: StoredLock | undefined): boolean =>
+  lock?.version === 1 && holdsSkills(lock) && !splitLayout(text).layout.byteOrderMark;
+
+const FROM_INSTALLER = `Copy the skills you edited out of .agents/skills, run \`${INSTALL_COMMAND.command} ${INSTALL_COMMAND.args.join(' ')}\`, which restores them and writes version ${LOCK_VERSION}, commit, and run this again.`;
+
+const FROM_HISTORY = `Find the last version ${LOCK_VERSION} with \`git log -p -- ${LOCK_FILE}\` and bring it back, or set the file aside when there is none, commit, and run this again.`;
+
+export function lockVersionProblem(text: string | undefined): string | undefined {
+  if (text === undefined) return undefined;
   const lock = parsedLock(text);
-  const stored = typeof lock.skills === 'object' && lock.skills !== null ? lock.skills : {};
+  if (lock?.version === LOCK_VERSION) return undefined;
+  const advice = installerMigrates(text, lock) ? FROM_INSTALLER : FROM_HISTORY;
+  return `${LOCK_FILE} is not version ${LOCK_VERSION}, the only one this binary reads. ${advice}`;
+}
+
+export function lockedSkills(text: string | undefined, parts: readonly Part[]): LockedSkills {
+  const lock = text === undefined ? undefined : parsedLock(text);
+  const stored = lock !== undefined && holdsSkills(lock) ? lock.skills : {};
   const current = Object.entries(stored).map(([name, entry]) => ({ ...entry, name }));
   const shipped = shippedEntries(parts).filter(({ sourceType }) => sourceType !== 'node_modules');
-  return { version1: lock.version === 1, skills: new Map([...shipped, ...current].map(lockedOf)) };
+  return new Map([...shipped, ...current].map(lockedOf));
 }
