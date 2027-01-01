@@ -1,5 +1,6 @@
 import type { AgentName, AgentHarness } from '@hancrafted/kernel';
 import { isRecord } from '../guards.pure.ts';
+import { InvalidCall } from '../invalid-call.pure.ts';
 
 const AGENTS: readonly AgentName[] = ['claude', 'copilot', 'antigravity', 'codex', 'fake'];
 
@@ -48,7 +49,7 @@ const refusal = (traitsOf: TraitsOf): string =>
   ].join(', ');
 
 export function parseProviderConfig(value: unknown, traitsOf: TraitsOf): ProviderConfig {
-  if (!isValidConfig(value, traitsOf)) throw new Error(refusal(traitsOf));
+  if (!isValidConfig(value, traitsOf)) throw new InvalidCall(refusal(traitsOf));
   return {
     agent: value.agent,
     ...(typeof value.skill === 'string' ? { skill: value.skill } : {}),

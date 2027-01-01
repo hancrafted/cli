@@ -93,9 +93,11 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 
 **Not built yet:** the file access of `markdown` through a kernel port. The Story `adapters-agree` builds it. Until then, `packages/markdown/src/packages/foundation/lib/platform/` reads the file system with Node directly. It resolves each path against the given `cwd` and never changes the folder of the process.
 
-**Not built yet:** the Story `exit-codes` builds Decision 4 and moves commands to named outcomes, except for `markdown`. The Story `markdown-answers` moves `markdown` to named outcomes. Until its Story does so, each command returns a numeric exit code.
+**Not built yet:** the named outcomes inside `markdown`. The Story `markdown-answers` builds them. Until then, `markdown` works with the numbers 0, 1 and 2, and its command turns them into outcomes.
 
-1. **tsc:** each factory returns `Command`.
+**Not built yet:** the key `exitCodes` of the config. The Story `one-config` builds it. Until then, the defaults in `packages/cli/src/lib/exit-codes.pure.ts` always apply.
+
+1. **tsc:** each factory returns `Command`, and a command returns the closed type `Outcome` of `kernel`, so a number does not compile.
 2. **oxlint** `no-restricted-globals`, `no-restricted-properties` and `no-restricted-imports`: `process`, `globalThis.process`, `console` and every Node builtin outside `host` and the entry; **fallow** `calls.forbidden`: `process.*` in the impure markdown zones.
 3. **fallow** zones: only `cli` imports command packages and `host` (ARCH-003).
 4. **Review:** a new command lands as a package plus one table line.

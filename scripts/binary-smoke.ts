@@ -118,7 +118,7 @@ function checkEval(binary: string, cwd: string): void {
   if (!help.stdout.startsWith(EVAL_USAGE_LEAD)) problems.push(`evals --help: does not open with '${EVAL_USAGE_LEAD}'`);
   const missing = run(binary, ['evals', 'fake-cli'], cwd);
   if (
-    missing.code !== 1 ||
+    missing.code !== 2 ||
     !missing.stderr.replaceAll('\\', '/').includes('no evals/skills/fake-cli/promptfooconfig.yaml')
   )
     problems.push(`evals fake-cli in an empty folder: exit ${missing.code}: ${missing.stderr.trim()}`);

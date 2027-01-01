@@ -63,7 +63,7 @@ describe('success cases', () => {
       const [actual, verify] = [await invoke(ports, 'slot', []), await invoke(ports, 'verify', ['--status'])];
       // ASSERT
       expect(actual).toEqual(verify);
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect(actual.out).toContain('slot pool: 0 of 15 cpu slots held');
       expect(actual.out).toContain(`slot profile: agents: ${AGENTS}\nslot settings: ${USER_FILE}\n`);
     });
@@ -78,7 +78,7 @@ describe('success cases', () => {
       // ASSERT
       expect(actual.file).toBe('{\n  "slotProfile": "agents"\n}\n');
       expect(actual.out).toBe(`wrote ${USER_FILE}\nslot profile: agents: ${AGENTS}\n`);
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
 
     it('changes slotProfile only, keeping every other key, value and the key order', async () => {
@@ -100,7 +100,7 @@ describe('success cases', () => {
       expect(actual.out).toContain(
         'slot profile: mine: cpuPercent 50, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
       );
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
 
     it('keeps a symlinked file a symlink and changes its target, on a real file system', async () => {
@@ -128,8 +128,8 @@ describe('success cases', () => {
       );
       // ASSERT
       expect(actual).toEqual([
-        [0, true, links[0], { kept: 1, slotProfile: 'agents' }],
-        [0, true, links[1], { slotProfile: 'agents' }],
+        ['succeeded', true, links[0], { kept: 1, slotProfile: 'agents' }],
+        ['succeeded', true, links[1], { slotProfile: 'agents' }],
       ]);
     });
 
@@ -152,7 +152,7 @@ describe('success cases', () => {
         return [code, JSON.parse(readFileSync(target, 'utf8')), readFileSync(beside, 'utf8')];
       });
       // ASSERT
-      expect(actual).toEqual([0, { kept: 1, slotProfile: 'agents' }, 'unrelated']);
+      expect(actual).toEqual(['succeeded', { kept: 1, slotProfile: 'agents' }, 'unrelated']);
     });
   });
 });
@@ -165,7 +165,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await slot(argv);
       // ASSERT
-      expect(actual.code).toBe(2);
+      expect(actual.code).toBe('invalidCall');
       expect(actual.err).toContain('--profile=<name>');
       expect(actual.file).toBeUndefined();
     });
@@ -176,7 +176,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await slot(['init', '--profile=typo'], seed);
       // ASSERT
-      expect(actual.code).toBe(2);
+      expect(actual.code).toBe('invalidCall');
       expect(actual.err).toBe('slot init: "typo" is not a slot profile; known: shared, agents, mine\n');
       expect(actual.file).toBe(EXISTING);
     });
@@ -193,10 +193,10 @@ describe('failure cases', () => {
           ['it is not valid JSON', texts[0]],
           ['it is not an object', texts[1]],
           ['it is not an object', texts[2]],
-        ].map(([reason, text]) => [1, `slot init: ${USER_FILE} is left unchanged: ${reason}\n`, text]),
+        ].map(([reason, text]) => ['invalidCall', `slot init: ${USER_FILE} is left unchanged: ${reason}\n`, text]),
       );
       expect(folder.err).toBe(`slot init: ${USER_FILE} is left unchanged: it cannot be read (EISDIR)\n`);
-      expect(folder.code).toBe(1);
+      expect(folder.code).toBe('invalidCall');
     });
 
     it('names the file when it cannot be written', async () => {
@@ -213,7 +213,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual.err).toBe(`slot init: cannot write ${USER_FILE}: EACCES: denied\n`);
       expect(actual.out).toBe('');
-      expect(actual.code).toBe(1);
+      expect(actual.code).toBe('environmentFailed');
     });
 
     it('answers usage with exit 2 to anything it does not know', async () => {
@@ -232,7 +232,7 @@ describe('failure cases', () => {
       const actual = await Promise.all(argvs.map((argv) => slot(argv)));
       // ASSERT
       for (const run of actual) {
-        expect(run).toMatchObject({ code: 2, out: '', file: undefined });
+        expect(run).toMatchObject({ code: 'invalidCall', out: '', file: undefined });
         expect(run.err).toContain('usage: hancrafted slot');
       }
     });
@@ -248,8 +248,11 @@ describe('edge cases', () => {
       const actual = await Promise.all(flags.map((flag) => slot(['init', '--profile=agents', flag], seeded(EXISTING))));
       // ASSERT
       expect(actual.map((run) => [run.code, run.out, run.file])).toEqual(
-        ['Preview', 'Dry run'].map((word) => [
-          0,
+        [
+          ['answeredNo', 'Preview'],
+          ['succeeded', 'Dry run'],
+        ].map(([outcome, word]) => [
+          outcome,
           `would write ${USER_FILE}\nslot profile: agents: ${AGENTS}\n${word}: nothing was changed.\n`,
           EXISTING,
         ]),
@@ -266,7 +269,7 @@ describe('edge cases', () => {
         `${USER_FILE} already names this profile; nothing was changed.\nslot profile: shared: ${SHARED}\n`,
       );
       expect(actual.file).toBe('{"slotProfile":"shared"}');
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
 
     it('says that HANCRAFTED_SLOT_PROFILE overrides the file', async () => {
@@ -285,7 +288,7 @@ describe('edge cases', () => {
       const actual = await Promise.all(argvs.map((argv) => slot(argv)));
       // ASSERT
       for (const run of actual) {
-        expect(run).toMatchObject({ code: 0, err: '', file: undefined });
+        expect(run).toMatchObject({ code: 'succeeded', err: '', file: undefined });
         expect(run.out).toContain('usage: hancrafted slot [init [--profile=<name>] [--check | --dry-run]]');
       }
     });

@@ -55,8 +55,8 @@ describe('success cases', () => {
     await answer(root, ['index', ...scope]);
     const after = await answer(root, ['check', ...scope]);
     // ASSERT
-    expect({ code: before.code, stderr: before.stderr }).toEqual({ code: 1, stderr: said });
-    expect({ code: after.code, stderr: after.stderr }).toEqual({ code: 0, stderr: '' });
+    expect({ code: before.code, stderr: before.stderr }).toEqual({ code: 'answeredNo', stderr: said });
+    expect({ code: after.code, stderr: after.stderr }).toEqual({ code: 'succeeded', stderr: '' });
   });
 });
 
@@ -75,7 +75,7 @@ describe('failure cases', () => {
     const { code, stdout, stderr } = await answer(root, ['check', '--each', 'skills']);
     const { runs } = JSON.parse(stdout) as { runs: { exit: number }[] };
     // ASSERT
-    expect(code).toBe(1);
+    expect(code).toBe('answeredNo');
     expect(runs.map((run) => run.exit)).toEqual(exits);
     expect(stderr).toContain('skills/a: hancrafted markdown check: docs/: its index.md is missing\n');
     expect(stderr).toContain(fix);
@@ -105,7 +105,7 @@ describe('edge cases', () => {
     // ACT
     const { code } = await answer(root, ['check']);
     // ASSERT
-    expect(code).toBe(1);
+    expect(code).toBe('answeredNo');
     expect(changeTimes(root)).toEqual(before);
   });
 });

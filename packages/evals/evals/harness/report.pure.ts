@@ -1,4 +1,5 @@
 import { captureNote } from './copilot-capture.pure.ts';
+import { InvalidCall } from './invalid-call.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -42,7 +43,8 @@ const tally = (outcomes: readonly Outcome[]): Tally => {
 function gradersOf(label: string, row: RunRow) {
   const graders = new Map<string, Outcome>();
   for (const { name, outcome } of row.graders) {
-    if (graders.has(name)) throw new Error(`two graders of case ${label} are both named ${name}; name each apart`);
+    if (graders.has(name))
+      throw new InvalidCall(`two graders of case ${label} are both named ${name}; name each apart`);
     graders.set(name, outcome);
   }
   return graders;

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
 import { gitTestEnvironment, SILENT, withPinnedGitConfig } from '../testing.ts';
@@ -53,7 +53,7 @@ function declaring(baseBranch: unknown): void {
   git('commit', '--quiet', '-m', 'base');
 }
 
-async function running(create: typeof createInitCommand, args: string[]): Promise<{ code: ExitCode; out: string }> {
+async function running(create: typeof createInitCommand, args: string[]): Promise<{ code: Outcome; out: string }> {
   const run = async (request: ProcessRequest) => (request.command === 'git' ? REAL.proc.run(request) : SILENT);
   const ports = withPinnedGitConfig({ ...REAL, proc: { ...REAL.proc, run } }, globalConfig);
   let out = '';
@@ -62,9 +62,9 @@ async function running(create: typeof createInitCommand, args: string[]): Promis
   return { code, out };
 }
 
-const adopt = (): Promise<{ code: ExitCode; out: string }> => running(createUpdateCommand, ['--adopt', '--force']);
+const adopt = (): Promise<{ code: Outcome; out: string }> => running(createUpdateCommand, ['--adopt', '--force']);
 
-const initYes = (): Promise<{ code: ExitCode; out: string }> => running(createInitCommand, ['--yes']);
+const initYes = (): Promise<{ code: Outcome; out: string }> => running(createInitCommand, ['--yes']);
 
 const shipped = (path: string): string => readFileSync(join(repo, path), 'utf8');
 
@@ -91,7 +91,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await adopt();
       // ASSERT
-      expect(outcome.code, outcome.out).toBe(0);
+      expect(outcome.code, outcome.out).toBe('succeeded');
       expect(shipped(CI_WORKFLOW)).toContain(`branches: ['${declared}']`);
       expect(archgateBaseBranch()).toBe(`origin/${declared}`);
     });
@@ -106,7 +106,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await adopt();
       // ASSERT
-      expect(outcome.code, outcome.out).toBe(0);
+      expect(outcome.code, outcome.out).toBe('succeeded');
       expect(shipped(CI_WORKFLOW)).toContain(`branches: ['${originHead}']`);
       expect(archgateBaseBranch()).toBe(`origin/${originHead}`);
     });
@@ -119,7 +119,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await adopt();
       // ASSERT
-      expect(outcome.code, outcome.out).toBe(0);
+      expect(outcome.code, outcome.out).toBe('succeeded');
       expect(shipped(CI_WORKFLOW)).toContain(`branches: ['${initDefaultBranch}']`);
       expect(archgateBaseBranch()).toBe(`origin/${initDefaultBranch}`);
     });
@@ -132,7 +132,7 @@ describe('failure cases', () => {
       'exits 2 for %j, names the value and writes nothing',
       async (declared) => {
         // ARRANGE
-        const usageErrorCode = 2;
+        const refused = 'invalidCall';
         const named = `baseBranch to ${JSON.stringify(declared)}`;
         const unchanged = 'Nothing was changed.';
         cloneWithOriginHead('main');
@@ -140,7 +140,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await adopt();
         // ASSERT
-        expect(outcome.code, outcome.out).toBe(usageErrorCode);
+        expect(outcome.code, outcome.out).toBe(refused);
         expect(outcome.out).toContain(named);
         expect(outcome.out).toContain(unchanged);
         expect(existsSync(join(repo, CI_WORKFLOW))).toBe(false);
@@ -153,7 +153,7 @@ describe('failure cases', () => {
       'exits 2 for %j, asks for the branch name alone and writes nothing',
       async (declared) => {
         // ARRANGE
-        const usageErrorCode = 2;
+        const refused = 'invalidCall';
         const named = `baseBranch to ${JSON.stringify(declared)}, which names a ref, not a branch.`;
         const fix = 'Set it to the branch name alone, such as "main". Nothing was changed.';
         cloneWithOriginHead('main');
@@ -161,7 +161,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await adopt();
         // ASSERT
-        expect(outcome.code, outcome.out).toBe(usageErrorCode);
+        expect(outcome.code, outcome.out).toBe(refused);
         expect(outcome.out).toContain(named);
         expect(outcome.out).toContain(fix);
         expect(existsSync(join(repo, CI_WORKFLOW))).toBe(false);
@@ -174,7 +174,7 @@ describe('failure cases', () => {
       'exits 2 for %j, names the value and writes nothing',
       async (declared) => {
         // ARRANGE
-        const usageErrorCode = 2;
+        const refused = 'invalidCall';
         const named = `baseBranch to ${JSON.stringify(declared)}`;
         const unchanged = 'Nothing was changed.';
         cloneWithOriginHead('main');
@@ -182,7 +182,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await initYes();
         // ASSERT
-        expect(outcome.code, outcome.out).toBe(usageErrorCode);
+        expect(outcome.code, outcome.out).toBe(refused);
         expect(outcome.out).toContain(named);
         expect(outcome.out).toContain(unchanged);
         expect(worktreeChanges()).toBe('');
@@ -201,7 +201,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await adopt();
       // ASSERT
-      expect(outcome.code, outcome.out).toBe(0);
+      expect(outcome.code, outcome.out).toBe('succeeded');
       expect(shipped(CI_WORKFLOW)).toContain(`branches: ['${originHead}']`);
     });
   });
@@ -209,7 +209,7 @@ describe('edge cases', () => {
   describe('update --adopt with a declared baseBranch git expands to another branch', () => {
     it('exits 2 for @{-1} after a branch switch, though git check-ref-format accepts it', async () => {
       // ARRANGE
-      const usageErrorCode = 2;
+      const refused = 'invalidCall';
       const declared = '@{-1}';
       const named = `baseBranch to ${JSON.stringify(declared)}`;
       cloneWithOriginHead('main');
@@ -218,7 +218,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await adopt();
       // ASSERT
-      expect(outcome.code, outcome.out).toBe(usageErrorCode);
+      expect(outcome.code, outcome.out).toBe(refused);
       expect(outcome.out).toContain(named);
       expect(existsSync(join(repo, CI_WORKFLOW))).toBe(false);
     });

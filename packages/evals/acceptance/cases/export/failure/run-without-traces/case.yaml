@@ -1,6 +1,6 @@
 title: names a run that stored no traces
 run: hancrafted evals export greeter
-exit: 1
+exit: 2
 setup: the suite is evals/skills/greeter, Phoenix does not run
 input:
   projects:

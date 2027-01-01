@@ -7,7 +7,7 @@ import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
 import { gitTestEnvironment, withPinnedGitConfig } from '../../testing.ts';
-import type { Faking, Outcome } from './existing-project.types.ts';
+import type { Faking, Answer } from './existing-project.types.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -82,7 +82,7 @@ function fakePorts(ran: string[], { npmSaves = false, globalConfig, home }: Faki
   return withHome(withPinnedGitConfig({ ...real, proc: { ...real.proc, run } }, globalConfig), home);
 }
 
-export async function runCommand(command: 'init' | 'update', argv: string[], faking: Faking): Promise<Outcome> {
+export async function runCommand(command: 'init' | 'update', argv: string[], faking: Faking): Promise<Answer> {
   const ran: string[] = [];
   const ports = fakePorts(ran, faking);
   const create = command === 'init' ? createInitCommand : createUpdateCommand;
@@ -94,9 +94,9 @@ export async function runCommand(command: 'init' | 'update', argv: string[], fak
   return { code, out, err, ran };
 }
 
-export const init = (argv: string[], faking: Faking = {}): Promise<Outcome> => runCommand('init', argv, faking);
+export const init = (argv: string[], faking: Faking = {}): Promise<Answer> => runCommand('init', argv, faking);
 
-export const update = (argv: string[]): Promise<Outcome> => runCommand('update', argv, { npmSaves: true });
+export const update = (argv: string[]): Promise<Answer> => runCommand('update', argv, { npmSaves: true });
 
 export function commitAll(): void {
   git('add', '-A');

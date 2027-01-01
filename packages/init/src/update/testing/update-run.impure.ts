@@ -3,7 +3,7 @@ import type { AbsolutePath, InterruptSignal, Io, Ports, ProcessRequest } from '@
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
 import { fakeInstalls, SILENT, withPinnedGitConfig } from '../../testing.ts';
 import { CURRENT_ASSETS } from './shipped-assets.impure.ts';
-import type { Behaviour, Outcome, Sinks } from './update-run.types.ts';
+import type { Behaviour, Answer, Sinks } from './update-run.types.ts';
 
 export const VERSION = '9.9.9';
 
@@ -45,8 +45,9 @@ function machineFor(real: Ports, behaviour: Behaviour, handlers: FireSignal[]): 
   };
   const pathFirst: Record<string, string> =
     behaviour.firstOnPath === undefined ? {} : { PATH: `${behaviour.firstOnPath}:${process.env.PATH}` };
+  const path = behaviour.gitMissing === true ? { PATH: '/nowhere' } : pathFirst;
   const baseEnvironment: typeof real.machine.baseEnvironment = (extra = {}, omit) =>
-    real.machine.baseEnvironment({ ...pathFirst, ...extra }, omit);
+    real.machine.baseEnvironment({ ...path, ...extra }, omit);
   return { ...real.machine, baseEnvironment, onInterrupt };
 }
 
@@ -67,7 +68,7 @@ type Factory = typeof createInitCommand | typeof createUpdateCommand;
 export async function drive(
   { command, cwd, argv }: { command: 'init' | 'update'; cwd: string; argv: string[] },
   behaviour: Behaviour,
-): Promise<Outcome> {
+): Promise<Answer> {
   const sinks: Sinks = { writes: [], foreign: [], order: [] };
   const ports = portsFor(behaviour, sinks);
   let out = '';
@@ -78,5 +79,5 @@ export async function drive(
   return { code, out, err, ...sinks };
 }
 
-export const runUpdate = (cwd: string, argv: string[] = [], behaviour: Behaviour = {}): Promise<Outcome> =>
+export const runUpdate = (cwd: string, argv: string[] = [], behaviour: Behaviour = {}): Promise<Answer> =>
   drive({ command: 'update', cwd, argv }, behaviour);

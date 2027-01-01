@@ -1,8 +1,9 @@
-import type { ExitCode, Io } from '@hancrafted/kernel';
+import type { Io, Outcome } from '@hancrafted/kernel';
 import { runArchgate } from '../check/archgate.impure.ts';
 import { readCatalog } from '../catalog/catalog.impure.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
+import { InvalidCall } from '../sync/invalid-call.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
 import { observe } from '../sync/observe.impure.ts';
@@ -26,35 +27,35 @@ import type { Session } from './session.types.ts';
 type SyncArgs = Extract<AdrArgs, { kind: 'sync' }>;
 type RunnableArgs = Exclude<AdrArgs, { kind: 'usage' | 'help' }>;
 
-function listPacks({ ports, io }: Session): ExitCode {
+function listPacks({ ports, io }: Session): Outcome {
   io.out(`${describePacks(readCatalog(ports.assets)).join('\n')}\n`);
-  return 0;
+  return 'succeeded';
 }
 
-function reportDrift(drift: readonly string[], selected: string, io: Io): ExitCode {
+function reportDrift(drift: readonly string[], selected: string, io: Io): Outcome {
   if (drift.length === 0) {
     io.out(`adr sync --check: .archgate matches the packs (${selected})\n`);
-    return 0;
+    return 'succeeded';
   }
   for (const line of drift) io.err(`${line}\n`);
   io.err(`adr sync --check: ${drift.length} difference(s) from the packs (${selected}); run 'hancrafted adr sync'\n`);
-  return 1;
+  return 'answeredNo';
 }
 
-function reportConflicts(conflicts: readonly Conflict[], command: string, io: Io): ExitCode {
+function reportConflicts(conflicts: readonly Conflict[], command: string, io: Io): Outcome {
   for (const conflict of conflicts) io.err(`${describeConflict(conflict)}\n`);
   io.err(`${command}: ${conflicts.length} path(s) in the way; nothing was changed\n`);
-  return 1;
+  return 'answeredNo';
 }
 
-function reportSync(count: number, selected: string, io: Io): ExitCode {
+function reportSync(count: number, selected: string, io: Io): Outcome {
   io.out(count === 0 ? `adr sync: already in sync (${selected})\n` : `adr sync: ${count} change(s) (${selected})\n`);
-  return 0;
+  return 'succeeded';
 }
 
-function refuse(messages: readonly string[], io: Io): ExitCode {
+function refuse(messages: readonly string[], io: Io): Outcome {
   for (const message of messages) io.err(`adr: ${message}\n`);
-  return 2;
+  return 'invalidCall';
 }
 
 const insideProject = (cwd: string, root: string): string =>
@@ -72,7 +73,7 @@ interface Chosen {
   readonly choice: OpenChoice;
 }
 
-function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session): ExitCode {
+function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session): Outcome {
   const { desired, selected, records, choice } = chosen;
   const observed = observe(ports.fs, cwd, desired);
   const refusals = refusalsOf(observed, desired, choice);
@@ -91,7 +92,7 @@ function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session
   return reportSync(changes.length + records.length, selected, io);
 }
 
-function sync(args: SyncArgs, session: Session): ExitCode {
+function sync(args: SyncArgs, session: Session): Outcome {
   const { ports, cwd, io } = session;
   const config = readProjectConfig(ports.fs, cwd);
   if (config.kind === 'unreadable') return refuse([describeUnreadable(config.input)], io);
@@ -111,7 +112,7 @@ function sync(args: SyncArgs, session: Session): ExitCode {
 function runInProject(
   args: Exclude<RunnableArgs, { kind: 'packs-list' }>,
   session: Session,
-): Promise<ExitCode> | ExitCode {
+): Promise<Outcome> | Outcome {
   const { ports, cwd, io } = session;
   const place = placeOf(ports.fs, cwd);
   if (place.kind === 'inside') return refuse([insideProject(cwd, place.root)], io);
@@ -119,11 +120,11 @@ function runInProject(
   return place.kind === 'none' ? refuse([outsideProject(cwd)], io) : sync(args, session);
 }
 
-export async function runAdr(args: RunnableArgs, session: Session): Promise<ExitCode> {
+export async function runAdr(args: RunnableArgs, session: Session): Promise<Outcome> {
   try {
     return args.kind === 'packs-list' ? listPacks(session) : await runInProject(args, session);
   } catch (error) {
     session.io.err(`adr: ${error instanceof Error ? error.message : String(error)}\n`);
-    return 3;
+    return error instanceof InvalidCall ? 'invalidCall' : 'environmentFailed';
   }
 }

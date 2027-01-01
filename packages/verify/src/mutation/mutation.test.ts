@@ -74,7 +74,7 @@ describe('success cases', () => {
       const code = await run(true);
       // ASSERT
       const fallow = ports.ran().find((request) => request.command === FALLOW);
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(fallow?.args.slice(0, 2)).toEqual(['mutation', '--all']);
       expect(fallow?.output).toBe('inherit');
       expect(fallow?.environment.FALLOW_CACHE_DIR).toBe('/project/.git/harness-cache/fallow');
@@ -149,7 +149,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(false);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out.at(-1)).toContain('mutation (advisory): fallow failed with exit code 2');
     });
   });
@@ -163,7 +163,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(true);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(out.at(-1)).toContain('the score is below 60%');
     });
 
@@ -173,15 +173,35 @@ describe('failure cases', () => {
       // ACT
       const codes = [await run(false), await run(true)];
       // ASSERT
-      expect(codes).toEqual([0, 1]);
+      expect(codes).toEqual(['succeeded', 'answeredNo']);
       expect(err[0]).toBe('✖ mutation (advisory): not run: fallow is not installed: run npm install\n');
       expect(ports.ran().some((request) => request.command !== 'git')).toBe(false);
+    });
+
+    it('ends the gate as environmentFailed for an error that it does not expect', async () => {
+      // ARRANGE
+      const broken: SlotPool = { ...pool, acquire: () => Promise.reject(new Error('ENOSPC: no space left')) };
+      const { err, run } = setup({}, 0, broken);
+      // ACT
+      const outcome = await run(true);
+      // ASSERT
+      expect(outcome).toBe('environmentFailed');
+      expect(err).toEqual(['✖ mutation gate: ENOSPC: no space left\n']);
     });
   });
 });
 
 describe('edge cases', () => {
   describe('runMutation', () => {
+    it('ends the gate as invalidCall for a broken config', async () => {
+      // ARRANGE
+      const { run } = setup({ files: { [FALLOW]: '#!/bin/sh', '/project/harness.config.json': '{' } });
+      // ACT
+      const outcome = await run(true);
+      // ASSERT
+      expect(outcome).toBe('invalidCall');
+    });
+
     it('skips the cache folder under CI', async () => {
       // ARRANGE
       const { ports, run } = setup({ variables: { CI: '1' } });

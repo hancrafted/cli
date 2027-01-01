@@ -129,7 +129,7 @@ describe('failure cases', () => {
     const attempt = await runProbe(['--regrade'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
   });
 
@@ -141,7 +141,7 @@ describe('failure cases', () => {
     const attempt = await runProbe([], { EVALS_JUDGE_AGENT: 'gemini' }, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
     expect(existsSync(path.join(emptySkillFolder, 'results'))).toBe(false);
   });
@@ -154,7 +154,7 @@ describe('failure cases', () => {
     const attempt = await runProbe(['--ref', 'nosuchref'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain(refusal);
   });
 
@@ -443,7 +443,7 @@ describe('edge cases', () => {
     const attempt = await runProbe(['--trace-content', '--ref', 'nosuchref'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.code).toBe(1);
+    expect(attempt.code).toBe(2);
     expect(attempt.stderr).toContain("cannot find the ref 'nosuchref'");
     expect(attempt.stderr).not.toContain(notice);
   });

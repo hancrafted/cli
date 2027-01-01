@@ -1,5 +1,5 @@
 import { dirname, isAbsolute } from 'node:path';
-import type { AbsolutePath, Command, ExitCode, Fs, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, Command, Fs, Io, Outcome, Ports } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
 import { slotChoicesOf, userSettingsOf } from '../settings/slot-profile.pure.ts';
@@ -20,9 +20,9 @@ interface Chosen {
 
 const PREVIEW_WORDS: Readonly<Record<SlotPreview, string>> = { '--check': 'Preview', '--dry-run': 'Dry run' };
 
-function fail({ io }: Run, message: string, code: ExitCode): ExitCode {
+function fail({ io }: Run, message: string, outcome: Outcome): Outcome {
   io.err(`slot init: ${message}\n`);
-  return code;
+  return outcome;
 }
 
 function writeTarget(fs: Fs, file: AbsolutePath): AbsolutePath {
@@ -34,7 +34,7 @@ function writeTarget(fs: Fs, file: AbsolutePath): AbsolutePath {
   return target;
 }
 
-function save(run: Run, values: Readonly<Record<string, unknown>>): ExitCode {
+function save(run: Run, values: Readonly<Record<string, unknown>>): Outcome {
   const { fs, settings, io } = run;
   try {
     const target = writeTarget(fs, settings.file);
@@ -42,21 +42,21 @@ function save(run: Run, values: Readonly<Record<string, unknown>>): ExitCode {
     fs.write(target, `${JSON.stringify(values, null, 2)}\n`);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return fail(run, `cannot write ${settings.file}: ${reason}`, 1);
+    return fail(run, `cannot write ${settings.file}: ${reason}`, 'environmentFailed');
   }
   io.out(`wrote ${settings.file}\n`);
-  return 0;
+  return 'succeeded';
 }
 
-function change(run: Run, { values }: Usable, { name, preview }: Chosen): ExitCode {
+function change(run: Run, { values }: Usable, { name, preview }: Chosen): Outcome {
   const { settings, io } = run;
   if (values.slotProfile === name) {
     io.out(`${settings.file} already names this profile; nothing was changed.\n`);
-    return 0;
+    return 'succeeded';
   }
   if (preview === undefined) return save(run, { ...values, slotProfile: name });
   io.out(`would write ${settings.file}\n`);
-  return 0;
+  return preview === '--check' ? 'answeredNo' : 'succeeded';
 }
 
 function report({ settings, io }: Run, numbers: string, { name, preview }: Chosen): void {
@@ -65,35 +65,34 @@ function report({ settings, io }: Run, numbers: string, { name, preview }: Chose
   if (preview !== undefined) io.out(`${PREVIEW_WORDS[preview]}: nothing was changed.\n`);
 }
 
-function usableChoices(run: Run): Usable | undefined {
+function usableChoices(run: Run): Usable | Outcome {
   const { file } = run.settings;
   const choices = slotChoicesOf(userSettingsOf(file, run.fs.read(file)));
   if (choices.kind === 'usable') return choices;
-  fail(run, `${file} is left unchanged: ${choices.reason}`, 1);
-  return undefined;
+  return fail(run, `${file} is left unchanged: ${choices.reason}`, 'invalidCall');
 }
 
-function apply(run: Run, chosen: Chosen): ExitCode {
+function apply(run: Run, chosen: Chosen): Outcome {
   const choices = usableChoices(run);
-  if (choices === undefined) return 1;
+  if (typeof choices === 'string') return choices;
   const { name } = chosen;
   const profile = choices.profiles.find((candidate) => candidate.name === name);
   if (profile === undefined) {
     const known = choices.profiles.map((candidate) => candidate.name).join(', ');
-    return fail(run, `${JSON.stringify(name)} is not a slot profile; known: ${known}`, 2);
+    return fail(run, `${JSON.stringify(name)} is not a slot profile; known: ${known}`, 'invalidCall');
   }
-  const code = change(run, choices, chosen);
-  if (code === 0) report(run, profile.numbers, chosen);
-  return code;
+  const outcome = change(run, choices, chosen);
+  if (outcome !== 'environmentFailed') report(run, profile.numbers, chosen);
+  return outcome;
 }
 
-async function init(run: Run, { profile, preview }: SlotInit, interactive: boolean): Promise<ExitCode> {
+async function init(run: Run, { profile, preview }: SlotInit, interactive: boolean): Promise<Outcome> {
   if (profile !== undefined) return apply(run, { name: profile, preview });
-  if (!interactive) return fail(run, 'there is no terminal to ask in; pass --profile=<name>', 2);
+  if (!interactive) return fail(run, 'there is no terminal to ask in; pass --profile=<name>', 'invalidCall');
   const offered = usableChoices(run);
-  if (offered === undefined) return 1;
+  if (typeof offered === 'string') return offered;
   const name = await run.settings.ask(offered.profiles, offered.current);
-  return name === undefined ? 0 : apply(run, { name, preview });
+  return name === undefined ? 'succeeded' : apply(run, { name, preview });
 }
 
 export function createSlotCommand({ fs, machine }: SlotPorts, settings: SlotCommandSettings): Command {
@@ -105,10 +104,10 @@ export function createSlotCommand({ fs, machine }: SlotPorts, settings: SlotComm
       if (args.kind === 'init') return init({ fs, settings, io }, args, machine.interactive);
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
-        return 2;
+        return 'invalidCall';
       }
       io.out(args.kind === 'help' ? `${USAGE}\n` : `${settings.status().join('\n')}\n`);
-      return 0;
+      return 'succeeded';
     },
   };
 }

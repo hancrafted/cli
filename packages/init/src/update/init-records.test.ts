@@ -53,7 +53,7 @@ async function initProject({ ghFails = false }: { ghFails?: boolean } = {}): Pro
         : (acceptedBranchName(request) ?? fakeInstalls(ports)(request) ?? SILENT),
   });
   const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
-  if (code !== 0) throw new Error(`init exited ${code}`);
+  if (code !== 'succeeded') throw new Error(`init exited ${code}`);
   return ports;
 }
 

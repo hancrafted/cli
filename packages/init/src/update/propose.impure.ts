@@ -61,7 +61,7 @@ function checkKept(keep: readonly string[], parts: readonly Part[], command: str
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
-    throw new UpdateStop(2, `${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
+    throw new UpdateStop(`${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
   }
 }
 
@@ -100,7 +100,7 @@ function writtenLock({ entries, lockText, textOf }: Planned): string | undefined
 function refuseOtherLock({ command, parts, lockText }: Planned): void {
   if (command !== 'update' || !parts.some(({ locator }) => locator.kind === 'skill')) return;
   const problem = lockVersionProblem(lockText);
-  if (problem !== undefined) throw new UpdateStop(2, `update: ${problem}`);
+  if (problem !== undefined) throw new UpdateStop(`update: ${problem}`);
 }
 
 function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillInstall {
@@ -125,7 +125,7 @@ function baseFor(
   session: Session,
 ): Base {
   if (!args.adopt) return recordedBase(recorded);
-  if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
+  if (recorded !== undefined) throw new UpdateStop(ALREADY_ADOPTED);
   return adoptedBase(session, command);
 }
 

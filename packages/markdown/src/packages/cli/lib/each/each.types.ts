@@ -1,4 +1,4 @@
-import type { ExitCode } from '@hancrafted/kernel';
+import type { ExitCode } from '../run/exit-codes.types.ts';
 
 export interface EachRun {
   readonly root: string;

@@ -68,7 +68,7 @@ describe('success cases', () => {
       const { code, out, err } = await init(['--dry-run', '--yes'], { globalConfig });
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain(
         'note: core.hooksPath is /somewhere/.githooks in your global or system git config; once husky sets .husky/_ in this repository, git will not run the hooks in /somewhere/.githooks here',
       );
@@ -81,7 +81,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--dry-run', '--integrations=husky'], { globalConfig, folder: 'app' });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('once husky sets app/.husky/_ in this repository');
     });
 
@@ -91,7 +91,7 @@ describe('success cases', () => {
       // ACT
       const { code, ran } = await init(['--yes', '--integrations=husky'], { folder: 'app', npmSaves: true });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(ran).toContain('npm run prepare');
       expect(ran).not.toContain('npx husky');
       expect(read('app/package.json')).toContain('"prepare": "cd .. && husky app/.husky"');
@@ -106,7 +106,7 @@ describe('success cases', () => {
       const { code, out } = await runCommand('update', ['--check'], { folder: 'app', npmSaves: true });
       // ASSERT
       expect(out).toContain('update: already at 9.9.9');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it('plans npm run prepare as an effect, not a skipped command, with --keep in a subfolder', async () => {
@@ -115,7 +115,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--check', '--integrations=husky,knip', '--keep=knip.json'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('effect npm run prepare');
       expect(out).not.toContain('\n  npm run prepare\n');
     });
@@ -128,7 +128,7 @@ describe('success cases', () => {
       const { code, out, err } = await init(['--check', '--integrations=skills'], { globalConfig });
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('run    git config core.commentChar ;');
     });
   });
@@ -144,7 +144,7 @@ describe('success cases', () => {
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
       expect(err).not.toContain('conflict hooks');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it.each([PACKAGE_JSON, rootPackage('echo husky')])(
@@ -156,7 +156,7 @@ describe('success cases', () => {
         const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
         // ASSERT
         expect(err).not.toContain('conflict hooks');
-        expect(code).toBe(0);
+        expect(code).toBe('succeeded');
       },
     );
 
@@ -180,7 +180,7 @@ describe('success cases', () => {
       const { code, err } = await init(['--check', '--integrations=knip'], { folder: 'app' });
       // ASSERT
       expect(err).not.toContain('conflict hooks');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
   });
 });
@@ -194,7 +194,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict hooks core.hooksPath');
       expect(err).toContain('core.hooksPath is .githooks in this repository');
       expect(err).toContain('run `git config --local --unset core.hooksPath`');
@@ -207,7 +207,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict hooks core.hooksPath');
       expect(err).toContain('core.hooksPath is .husky, where husky 8 runs its hooks');
       expect(err).toContain('upgrade husky to 9, then run init again');
@@ -220,7 +220,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict hooks core.hooksPath');
     });
 
@@ -231,7 +231,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict hooks core.hooksPath');
     });
 
@@ -243,7 +243,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`conflict hooks core.hooksPath\n${reason}`);
       expect(err).not.toContain('--unset core.hooksPath');
     });
@@ -260,7 +260,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`conflict hooks core.hooksPath\n${reason}`);
       expect(err).not.toContain('--unset core.hooksPath');
     });
@@ -273,7 +273,7 @@ describe('failure cases', () => {
         // ACT
         const { code, err } = await init(['--check', '--integrations=husky'], { folder });
         // ASSERT
-        expect(code).toBe(1);
+        expect(code).toBe('answeredNo');
         expect(err).toContain('conflict hooks folder');
         expect(err).toContain('leave husky out with --integrations');
       },
@@ -287,7 +287,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('core.hooksPath is .githooks in this repository');
     });
 
@@ -299,7 +299,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('core.hooksPath is .husky, where husky 8 runs its hooks');
     });
 
@@ -310,7 +310,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { home: root });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`core.hooksPath is ${root}/.githooks in this repository`);
     });
 
@@ -322,7 +322,7 @@ describe('failure cases', () => {
       // ACT
       const { code, ran } = await init(['--yes', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(ran).toEqual([]);
       expect(git('config', '--get', 'core.hooksPath')).toBe(hooksPath);
     });
@@ -339,7 +339,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`conflict hooks core.hooksPath\n${rootHuskyReason('the folder .husky', HAS_HUSKY_FOLDER)}`);
     });
 
@@ -349,7 +349,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(
         `conflict hooks core.hooksPath\n${rootHuskyReason('the prepare script "husky"', ROOT_HOOKS)}`,
       );
@@ -368,7 +368,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(rootHuskyReason(`the prepare script ${JSON.stringify(prepare)}`, points));
     });
 
@@ -382,7 +382,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky,verify'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(
         `conflict hooks core.hooksPath\n${rootHuskyReason('the folder .husky and the prepare script "husky"', ROOT_HOOKS)}`,
       );
@@ -399,7 +399,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('core.hooksPath is .husky/_ in this repository, the husky folder of its root');
       expect(err).not.toContain('declares husky');
     });
@@ -415,7 +415,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(
         `conflict hooks core.hooksPath\n${rootHuskyReason('the folder .husky and the prepare script "husky"', ROOT_HOOKS)}`,
       );
@@ -433,7 +433,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err, ran } = await init(['--yes', '--integrations=skills']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`conflict comment ${key}`);
       expect(err).toContain(`run \`git config --local --unset ${key}\` or \`git config --local ${key} ';'\``);
       expect(ran).toEqual([]);
@@ -454,7 +454,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=skills']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(`conflict comment ${lastKey}`);
     });
   });
@@ -468,7 +468,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=skills']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict comment core.commentChar');
     });
   });
@@ -483,7 +483,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--check', '--integrations=husky']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it.each(['./.husky/_', '.husky/_/', '<root>/.husky/_'])(
@@ -496,7 +496,7 @@ describe('edge cases', () => {
         const { code, err } = await init(['--check', '--integrations=husky']);
         // ASSERT
         expect(err).toBe('');
-        expect(code).toBe(0);
+        expect(code).toBe('succeeded');
       },
     );
 
@@ -508,7 +508,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it("takes core.hooksPath from the root to the subfolder's husky folder when init runs in that subfolder", async () => {
@@ -519,7 +519,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it('takes core.hooksPath .husky/_ when .husky is a symbolic link to another folder', async () => {
@@ -531,7 +531,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=husky']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it("takes core.hooksPath ~/.husky/_ as husky's own folder when the home folder is the root", async () => {
@@ -542,7 +542,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=husky'], { home: root });
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it("takes a repo-local # that an included config's ; follows as the comment string ;", async () => {
@@ -554,7 +554,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=skills']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it.each([
@@ -571,7 +571,7 @@ describe('edge cases', () => {
       const { code, err, out } = await init(['--check', '--integrations=skills']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).not.toContain(planned);
     });
 
@@ -583,7 +583,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--check', '--integrations=knip']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
 
     it('ignores core.hooksPath when husky is not chosen', async () => {
@@ -593,7 +593,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--check', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
   });
 });

@@ -1,5 +1,5 @@
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Assets, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createAdrCommand, releasedAssets } from '../index.ts';
 import { planPacks } from '../contract.ts';
@@ -35,8 +35,8 @@ const ADOPTER = { '/project/.git': 'gitdir: elsewhere' };
 const CHOOSES = { '/project/harness.config.json': '{ "adrPacks": ["evl"] }' };
 const PLANTED = { ...ADOPTER, [`/project/${ROOT}/packs.json`]: '{}' };
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
   err: string;
   ports: ReturnType<typeof memoryPorts>;
@@ -46,7 +46,7 @@ const sourcesOf = (manifest: unknown): Assets => memoryPorts({ assets: assetsOf(
 const SOURCES = sourcesOf(MANIFEST);
 const RELEASED = releasedAssets(SOURCES);
 
-async function run(argv: string[], files: Record<string, string>, assets: Assets): Promise<Outcome> {
+async function run(argv: string[], files: Record<string, string>, assets: Assets): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
@@ -55,9 +55,9 @@ async function run(argv: string[], files: Record<string, string>, assets: Assets
   return { code, out, err, ports };
 }
 
-const kindAt = ({ ports }: Outcome, path: string) => ports.fs.kindOf(`${CWD}/${path}` as AbsolutePath, false);
+const kindAt = ({ ports }: Answer, path: string) => ports.fs.kindOf(`${CWD}/${path}` as AbsolutePath, false);
 
-function domainsAt({ ports }: Outcome): unknown {
+function domainsAt({ ports }: Answer): unknown {
   const read = ports.fs.read(`${CWD}/.archgate/config.json` as AbsolutePath);
   return read.kind === 'text' ? JSON.parse(read.text).domains : undefined;
 }
@@ -70,7 +70,7 @@ describe('success cases', () => {
       // ACT
       const actual = await run(['sync'], files, SOURCES);
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect([kindAt(actual, HELD_ADR), kindAt(actual, HELD_LINK)]).toEqual(['file', 'symlink']);
       expect(domainsAt(actual)).toEqual({ 'harness-adr': 'HADR', 'harness-eval': 'EVL' });
     });
@@ -81,7 +81,7 @@ describe('success cases', () => {
       // ACT
       const actual = await run(['sync'], files, SOURCES);
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect([kindAt(actual, HELD_ADR), kindAt(actual, HELD_LINK)]).toEqual([undefined, undefined]);
       expect(domainsAt(actual)).toEqual({ 'harness-adr': 'HADR' });
     });
@@ -96,7 +96,7 @@ describe('success cases', () => {
       // ACT
       const actual = await run(['sync'], synced, SOURCES);
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect(kindAt(actual, HELD_ADR)).toBeUndefined();
     });
 
@@ -127,7 +127,7 @@ describe('success cases', () => {
       // ACT
       const actual = await run(['sync', '--pack', 'hmod'], files, RELEASED);
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect([kindAt(actual, HELD_ADR), kindAt(actual, HELD_LINK)]).toEqual([undefined, undefined]);
       expect(domainsAt(actual)).toEqual({ 'harness-adr': 'HADR', 'harness-module': 'HMOD' });
     });
@@ -166,7 +166,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(argv, files, RELEASED);
       // ASSERT
-      expect(actual.code).toBe(2);
+      expect(actual.code).toBe('invalidCall');
       expect(actual.err).toBe(expected);
       expect(kindAt(actual, HELD_ADR)).toBeUndefined();
     });
@@ -179,7 +179,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync'], ADOPTER, sourcesOf(manifest));
       // ASSERT
-      expect(actual.code).toBe(3);
+      expect(actual.code).toBe('environmentFailed');
       expect(actual.err).toContain('"history" lists the unreleased EVL-001-draft');
     });
 
@@ -189,7 +189,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync'], ADOPTER, sourcesOf({ ...MANIFEST, packs }));
       // ASSERT
-      expect(actual.code).toBe(3);
+      expect(actual.code).toBe('environmentFailed');
       expect(actual.err).toContain('pack "evl" sets "unreleased"');
     });
   });

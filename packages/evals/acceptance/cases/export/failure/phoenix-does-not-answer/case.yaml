@@ -2,7 +2,7 @@
 # stderr.txt leaves that text open with {{any}}.
 title: says how to start Phoenix when it does not answer
 run: hancrafted evals export greeter
-exit: 1
+exit: 3
 setup: the suite is evals/skills/greeter, Phoenix does not run
 input:
   projects:

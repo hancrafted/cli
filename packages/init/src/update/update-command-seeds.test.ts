@@ -50,9 +50,9 @@ describe('success cases', () => {
       const checked = await runUpdate(cwd, ['--check']);
       const updated = await runUpdate(cwd);
       // ASSERT
-      expect(checked.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
       expect(checked.out).toContain(SEED_OFFER);
-      expect(updated.code).toBe(0);
+      expect(updated.code).toBe('succeeded');
       expect(updated.out).toContain(OLDER_SEED_LINE);
       expect(updated.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
@@ -65,7 +65,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, SEED_FILE)).toBe(shipped);
     });
 
@@ -78,7 +78,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, '.nvmrc')).toBe(shipped);
     });
   });
@@ -94,11 +94,11 @@ describe('success cases', () => {
       const checked = await runUpdate(cwd, ['--check']);
       const updated = await runUpdate(cwd);
       // ASSERT
-      expect(checked.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
       expect(checked.out).toContain(`offer file:${SUITE_TEST}`);
       expect(checked.out).toContain(upgrade);
       expect(createdSuiteLines(checked.out)).toEqual(none);
-      expect(updated.code).toBe(0);
+      expect(updated.code).toBe('succeeded');
       expect(snapshot(cwd)).toEqual(before);
     });
 
@@ -111,9 +111,9 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(Object.fromEntries(Object.keys(shipped).map((path) => [path, read(cwd, path)]))).toEqual(shipped);
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
       expect(again.writes).toEqual([]);
     });
 
@@ -124,7 +124,7 @@ describe('success cases', () => {
       // ACT
       const forced = await runUpdate(cwd, [`--force=${SUITE_TEST}`]);
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(NEW_SUITE_FILES.map((path) => read(cwd, path))).toEqual(shipped);
     });
 
@@ -139,7 +139,7 @@ describe('success cases', () => {
       // ACT
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(read(cwd, skill)).toBe(edited);
       expect([SUITE_TEST, ...NEW_SUITE_FILES].map((path) => read(cwd, path))).toEqual(shipped);
     });
@@ -161,7 +161,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('conflict edited skill:ask-matt');
       expect(outcome.out).toContain('offer file:skills-lock.json');
       expect(outcome.out).toContain('    -  "older": true,');
@@ -178,7 +178,7 @@ describe('success cases', () => {
         older?: boolean;
         skills: Record<string, { ref: string }>;
       };
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('offer file:skills-lock.json');
       expect(outcome.out).toContain('    -  "older": true,');
       expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
@@ -197,7 +197,7 @@ describe('success cases', () => {
         older?: boolean;
         skills: Record<string, { ref: string }>;
       };
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(lock.older).toBeUndefined();
       expect(lock.skills['ask-matt'].ref).toBe('mine');
     });
@@ -213,7 +213,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { older?: boolean; skills: Record<string, unknown> };
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(lock.older).toBeUndefined();
       expect(Object.keys(lock.skills)).not.toContain('ask-matt');
     });
@@ -229,7 +229,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
       const after = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { ref: string }> };
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(after.skills['ask-matt'].ref).toBe(shipped);
       expect(outcome.foreign.some(({ args }) => args.includes('experimental_install'))).toBe(true);
     });
@@ -246,9 +246,9 @@ describe('success cases', () => {
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { older?: boolean; skills: Record<string, unknown> };
-      expect(refused.code).toBe(1);
+      expect(refused.code).toBe('answeredNo');
       expect(refused.out).toContain('conflict deleted skill:ask-matt');
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(Object.keys(lock.skills)).toContain(removed);
     });
   });
@@ -265,7 +265,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(read(cwd, SEED_FILE)).toBe(edited);
       expect(outcome.writes).toEqual([]);
     });
@@ -291,7 +291,7 @@ describe('failure cases', () => {
       const partial = await runUpdate(cwd, [`--force=${SUITE_TEST}`]);
 
       // ASSERT
-      expect(partial.code).toBe(0);
+      expect(partial.code).toBe('succeeded');
       expect(partial.out).toContain(`offer file:${SUITE_TEST}`);
       expect(partial.out).toContain(`offer file:${config}`);
       expect(snapshot(cwd)).toEqual(before);
@@ -312,7 +312,7 @@ describe('failure cases', () => {
       const after = snapshot(cwd);
 
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(read(cwd, SUITE_TEST)).toBe(previous);
       expect(NEW_SUITE_FILES.filter((file) => Object.hasOwn(after, file))).toEqual(missing);
     });
@@ -332,11 +332,11 @@ describe('failure cases', () => {
       const again = await runUpdate(cwd, ['--check']);
       // ASSERT
       expect(createdSuiteLines(checked.out)).toEqual(none);
-      expect(checked.code).toBe(0);
-      expect(forced.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
+      expect(forced.code).toBe('succeeded');
       expect(readdirSync(join(cwd, 'evals/skills'))).toEqual(none);
       expect(readdirSync(join(cwd, 'skills'))).toEqual(none);
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
     });
   });
 
@@ -351,7 +351,7 @@ describe('failure cases', () => {
       // ACT
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(read(cwd, SUITE_TEST)).toBe(edited);
       expect(snapshot(cwd)).toEqual(before);
       expect(forced.out).toContain('Update the suite manually.');
@@ -370,7 +370,7 @@ describe('failure cases', () => {
       // ACT
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(forced.code).toBe(0);
+      expect(forced.code).toBe('succeeded');
       expect(read(cwd, SUITE_TEST)).toBe(olderTest);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -404,7 +404,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [`--force=${path}`]);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.err).toBe(`update: warning: --force names ${path}, which update does not ship\n`);
     });
   });

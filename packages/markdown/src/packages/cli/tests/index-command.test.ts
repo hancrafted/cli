@@ -64,7 +64,7 @@ describe('success cases', () => {
     // ACT
     const { code } = await answer(root, ['index', '--root', 'corpus', '--config', 'config.yaml']);
     // ASSERT
-    expect(code).toBe(0);
+    expect(code).toBe('succeeded');
     expect(readFileSync(join(root, 'corpus/docs/sub/index.md'), 'utf8')).toBe(listed);
   });
 });
@@ -79,7 +79,7 @@ describe('failure cases', () => {
     const { code, stdout } = await answer(root, ['index']);
     // ASSERT
     expect({ code, refused: refusedIn(stdout) }).toEqual({
-      code: 1,
+      code: 'answeredNo',
       refused: [{ path: 'docs/index.md', refusal: 'INDEXES__SYMLINK' }],
     });
     expect(readFileSync(join(root, 'real.md'), 'utf8')).toBe(kept);
@@ -99,7 +99,7 @@ describe('failure cases', () => {
     // ACT
     const { code, stdout, stderr } = await answer(root, ['index']);
     // ASSERT
-    expect({ code, stderr }).toEqual({ code: 1, stderr: said });
+    expect({ code, stderr }).toEqual({ code: 'answeredNo', stderr: said });
     expect(refusedIn(stdout)).toEqual([{ path: 'docs', refusal: 'INDEXES__SYMLINK' }]);
     expect(readdirSync(join(root, 'real'), { recursive: true })).toHaveLength(entriesBefore);
   });
@@ -119,7 +119,7 @@ describe('failure cases', () => {
     const { code, stdout, stderr } = await answer(root, ['index']);
     // ASSERT
     expect({ code, refused: stdout && refusedIn(stdout) }).toEqual({
-      code: 1,
+      code: 'answeredNo',
       refused: [{ path: link, refusal: 'INDEXES__SYMLINK' }],
     });
     expect(stderr).toContain(`${link}: is a symlink`);
@@ -142,7 +142,7 @@ describe('failure cases', () => {
     // ACT
     const { code, stdout, stderr } = await answer(root, argv);
     // ASSERT
-    expect({ code, stdout }).toEqual({ code: 2, stdout: '' });
+    expect({ code, stdout }).toEqual({ code: 'invalidCall', stdout: '' });
     expect(stderr).toMatch(/^usage: hancrafted markdown/);
   });
 
@@ -157,7 +157,7 @@ describe('failure cases', () => {
     // ACT
     const { code, stdout, stderr } = await answer(root, argv);
     // ASSERT
-    expect({ code, stdout }).toEqual({ code: 2, stdout: '' });
+    expect({ code, stdout }).toEqual({ code: 'invalidCall', stdout: '' });
     expect(stderr).toContain(reason);
     expect(existsSync(join(root, 'docs/sub/index.md'))).toBe(false);
   });
@@ -171,7 +171,7 @@ describe('edge cases', () => {
     // ACT
     const { code, stdout } = await answer(root, ['index']);
     // ASSERT
-    expect(code).toBe(2);
+    expect(code).toBe('invalidCall');
     expect(JSON.parse(stdout)).toMatchObject({ command: 'index', result: { error: 'CONFIG_REJECTED', faults } });
   });
 
