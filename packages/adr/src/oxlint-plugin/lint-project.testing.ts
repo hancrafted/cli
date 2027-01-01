@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 const REPOSITORY_FROM_TESTS = '../../../..';
-const PLUGIN = 'packages/adr/packs/oxlint-plugin/index.ts';
+const PLUGIN_FOLDER = 'packages/adr/packs/oxlint-plugin';
+const INSTALLED_FOLDER = '.archgate/oxlint-plugin';
 const OXLINT = 'node_modules/oxlint/bin/oxlint';
 const RULE_CODE = /^hancrafted\(([\w-]+)\)$/;
 
@@ -13,6 +14,7 @@ interface LintedProject {
   readonly rules: readonly string[];
   readonly settings?: Readonly<Record<string, unknown>>;
   readonly folder?: string;
+  readonly isInstalled?: boolean;
   readonly config?: '.oxlintrc.json' | '.oxlintrc.jsonc';
 }
 
@@ -36,10 +38,10 @@ interface Diagnostic {
   readonly labels: readonly { readonly span: { readonly line: number } }[];
 }
 
-const oxlintConfig = (repository: string, { rules, settings }: LintedProject): string =>
+const oxlintConfig = (pluginFolder: string, { rules, settings }: LintedProject): string =>
   JSON.stringify({
     categories: { correctness: 'off' },
-    jsPlugins: [join(repository, PLUGIN)],
+    jsPlugins: [`${pluginFolder}/index.ts`],
     settings: settings === undefined ? {} : { hancrafted: settings },
     rules: Object.fromEntries(rules.map((rule) => [`hancrafted/${rule}`, 'error'])),
   });
@@ -63,7 +65,10 @@ export const projectLinter =
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'lint-plugin-')));
     try {
       const config = project.config ?? '.oxlintrc.json';
-      writeProject(root, { [config]: oxlintConfig(repository, project), ...project.files });
+      const source = join(repository, PLUGIN_FOLDER);
+      if (project.isInstalled) cpSync(source, join(root, INSTALLED_FOLDER), { recursive: true });
+      const pluginFolder = project.isInstalled ? `./${INSTALLED_FOLDER}` : source;
+      writeProject(root, { [config]: oxlintConfig(pluginFolder, project), ...project.files });
       const command = [join(repository, OXLINT), '--format=json'];
       const cwd = join(root, project.folder ?? '.');
       const { status, stdout, stderr } = spawnSync(process.execPath, command, { cwd, encoding: 'utf8' });

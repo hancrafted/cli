@@ -9,7 +9,7 @@ const valid = {
     { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: [] },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
-  retiredRules: ['HMOD-001-layout'],
+  retiredRules: { 'HMOD-001-layout.rules.ts': ['0a'] },
   supportingFiles: ['rule-context.testing.ts'],
   seededFiles: ['rules.d.ts'],
 };
@@ -81,7 +81,8 @@ describe('failure cases', () => {
       ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
-      ['retired rules that are not strings', { ...valid, retiredRules: [1] }, /"retiredRules" must be a list/],
+      ['retired rules without digests', { ...valid, retiredRules: ['HMOD-001-layout'] }, /"retiredRules" must map/],
+      ['a retired rule with an empty list', { ...valid, retiredRules: { a: [] } }, /"retiredRules" must map/],
       ['seeded files that are not strings', { ...valid, seededFiles: [1] }, /"seededFiles" must be a list of paths/],
       ['a history stem listed twice', { ...valid, history: ['GEN-001-adr', 'GEN-001-adr'] }, /listed twice/],
     ])('rejects %s', (_name, raw, message) => {
@@ -114,7 +115,7 @@ describe('edge cases', () => {
       // ACT
       const { seededFiles, retiredRules } = parseManifest(raw);
       // ASSERT
-      expect([seededFiles, retiredRules]).toEqual([[], []]);
+      expect([seededFiles, retiredRules]).toEqual([[], {}]);
     });
 
     it('reads a pack with no lintRules as switching no rule on', () => {

@@ -13,7 +13,7 @@ export interface PackManifest {
   readonly domains: Readonly<Record<string, string>>;
   readonly packs: readonly Pack[];
   readonly history: readonly string[];
-  readonly retiredRules: readonly string[];
+  readonly retiredRules: Readonly<Record<string, readonly string[]>>;
   readonly supportingFiles: readonly string[];
   readonly seededFiles: readonly string[];
 }

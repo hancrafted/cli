@@ -72,40 +72,41 @@ import asset68 from '../../adr/packs/oxlint-plugin/marked-bodies.pure.ts' with {
 import asset69 from '../../adr/packs/oxlint-plugin/marker-registry.impure.ts' with { type: 'file' };
 import asset70 from '../../adr/packs/oxlint-plugin/no-comments.impure.ts' with { type: 'file' };
 import asset71 from '../../adr/packs/oxlint-plugin/package-folders.pure.ts' with { type: 'file' };
-import asset72 from '../../adr/packs/oxlint-plugin/path-patterns.pure.ts' with { type: 'file' };
-import asset73 from '../../adr/packs/oxlint-plugin/plugin.types.ts' with { type: 'file' };
-import asset74 from '../../adr/packs/oxlint-plugin/pointer-targets.impure.ts' with { type: 'file' };
-import asset75 from '../../adr/packs/oxlint-plugin/repository.impure.ts' with { type: 'file' };
-import asset76 from '../../adr/packs/oxlint-plugin/settings.pure.ts' with { type: 'file' };
-import asset77 from '../../adr/packs/oxlint-plugin/source-layout.pure.ts' with { type: 'file' };
-import asset78 from '../../adr/packs/oxlint-plugin/syntax.pure.ts' with { type: 'file' };
-import asset79 from '../../adr/packs/oxlint-plugin/test-determinism.pure.ts' with { type: 'file' };
-import asset80 from '../../adr/packs/oxlint-plugin/test-file.pure.ts' with { type: 'file' };
-import asset81 from '../../adr/packs/oxlint-plugin/three-blocks.impure.ts' with { type: 'file' };
-import asset82 from '../../adr/packs/oxlint-plugin/types-placement.pure.ts' with { type: 'file' };
-import asset83 from '../../adr/packs/oxlint-plugin/unit-suffix.pure.ts' with { type: 'file' };
-import asset84 from '../../adr/packs/packs.json' with { type: 'file' };
-import asset85 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
-import asset86 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset87 from '../../evals/assets/exchange.mjs' with { type: 'file' };
-import asset88 from '../../evals/assets/judge.mjs' with { type: 'file' };
-import asset89 from '../../evals/assets/provider.mjs' with { type: 'file' };
-import asset90 from '../../host/assets/fake-cli.sh' with { type: 'file' };
-import asset91 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
-import asset92 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
-import asset93 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
-import asset94 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset95 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
-import asset96 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
-import asset97 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
-import asset98 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
-import asset99 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
-import asset100 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
-import asset101 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
-import asset102 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
-import asset103 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
-import asset104 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
-import asset105 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset72 from '../../adr/packs/oxlint-plugin/package.json' with { type: 'file' };
+import asset73 from '../../adr/packs/oxlint-plugin/path-patterns.pure.ts' with { type: 'file' };
+import asset74 from '../../adr/packs/oxlint-plugin/plugin.types.ts' with { type: 'file' };
+import asset75 from '../../adr/packs/oxlint-plugin/pointer-targets.impure.ts' with { type: 'file' };
+import asset76 from '../../adr/packs/oxlint-plugin/repository.impure.ts' with { type: 'file' };
+import asset77 from '../../adr/packs/oxlint-plugin/settings.pure.ts' with { type: 'file' };
+import asset78 from '../../adr/packs/oxlint-plugin/source-layout.pure.ts' with { type: 'file' };
+import asset79 from '../../adr/packs/oxlint-plugin/syntax.pure.ts' with { type: 'file' };
+import asset80 from '../../adr/packs/oxlint-plugin/test-determinism.pure.ts' with { type: 'file' };
+import asset81 from '../../adr/packs/oxlint-plugin/test-file.pure.ts' with { type: 'file' };
+import asset82 from '../../adr/packs/oxlint-plugin/three-blocks.impure.ts' with { type: 'file' };
+import asset83 from '../../adr/packs/oxlint-plugin/types-placement.pure.ts' with { type: 'file' };
+import asset84 from '../../adr/packs/oxlint-plugin/unit-suffix.pure.ts' with { type: 'file' };
+import asset85 from '../../adr/packs/packs.json' with { type: 'file' };
+import asset86 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
+import asset87 from '../../adr/packs/rules.d.ts' with { type: 'file' };
+import asset88 from '../../evals/assets/exchange.mjs' with { type: 'file' };
+import asset89 from '../../evals/assets/judge.mjs' with { type: 'file' };
+import asset90 from '../../evals/assets/provider.mjs' with { type: 'file' };
+import asset91 from '../../host/assets/fake-cli.sh' with { type: 'file' };
+import asset92 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset93 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset94 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset95 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset96 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
+import asset97 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
+import asset98 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
+import asset99 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
+import asset100 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
+import asset101 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
+import asset102 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
+import asset103 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
+import asset104 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
+import asset105 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
+import asset106 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EVL-001-skill-eval-layout.md': asset0,
@@ -180,38 +181,39 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/oxlint-plugin/marker-registry.impure.ts': asset69,
   'packages/adr/packs/oxlint-plugin/no-comments.impure.ts': asset70,
   'packages/adr/packs/oxlint-plugin/package-folders.pure.ts': asset71,
-  'packages/adr/packs/oxlint-plugin/path-patterns.pure.ts': asset72,
-  'packages/adr/packs/oxlint-plugin/plugin.types.ts': asset73,
-  'packages/adr/packs/oxlint-plugin/pointer-targets.impure.ts': asset74,
-  'packages/adr/packs/oxlint-plugin/repository.impure.ts': asset75,
-  'packages/adr/packs/oxlint-plugin/settings.pure.ts': asset76,
-  'packages/adr/packs/oxlint-plugin/source-layout.pure.ts': asset77,
-  'packages/adr/packs/oxlint-plugin/syntax.pure.ts': asset78,
-  'packages/adr/packs/oxlint-plugin/test-determinism.pure.ts': asset79,
-  'packages/adr/packs/oxlint-plugin/test-file.pure.ts': asset80,
-  'packages/adr/packs/oxlint-plugin/three-blocks.impure.ts': asset81,
-  'packages/adr/packs/oxlint-plugin/types-placement.pure.ts': asset82,
-  'packages/adr/packs/oxlint-plugin/unit-suffix.pure.ts': asset83,
-  'packages/adr/packs/packs.json': asset84,
-  'packages/adr/packs/rule-context.testing.ts': asset85,
-  'packages/adr/packs/rules.d.ts': asset86,
-  'packages/evals/assets/exchange.mjs': asset87,
-  'packages/evals/assets/judge.mjs': asset88,
-  'packages/evals/assets/provider.mjs': asset89,
-  'packages/host/assets/fake-cli.sh': asset90,
-  'packages/init/assets/agent-docs/domain.md': asset91,
-  'packages/init/assets/agent-docs/grilling-voice.md': asset92,
-  'packages/init/assets/agent-docs/issue-tracker.md': asset93,
-  'packages/init/assets/agent-docs/triage-labels.md': asset94,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset95,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset96,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset97,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset98,
-  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset99,
-  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset100,
-  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset101,
-  'packages/init/assets/grader-kit/human-rating.md.asset': asset102,
-  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset103,
-  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset104,
-  'packages/init/assets/skills-lock.json': asset105,
+  'packages/adr/packs/oxlint-plugin/package.json': asset72,
+  'packages/adr/packs/oxlint-plugin/path-patterns.pure.ts': asset73,
+  'packages/adr/packs/oxlint-plugin/plugin.types.ts': asset74,
+  'packages/adr/packs/oxlint-plugin/pointer-targets.impure.ts': asset75,
+  'packages/adr/packs/oxlint-plugin/repository.impure.ts': asset76,
+  'packages/adr/packs/oxlint-plugin/settings.pure.ts': asset77,
+  'packages/adr/packs/oxlint-plugin/source-layout.pure.ts': asset78,
+  'packages/adr/packs/oxlint-plugin/syntax.pure.ts': asset79,
+  'packages/adr/packs/oxlint-plugin/test-determinism.pure.ts': asset80,
+  'packages/adr/packs/oxlint-plugin/test-file.pure.ts': asset81,
+  'packages/adr/packs/oxlint-plugin/three-blocks.impure.ts': asset82,
+  'packages/adr/packs/oxlint-plugin/types-placement.pure.ts': asset83,
+  'packages/adr/packs/oxlint-plugin/unit-suffix.pure.ts': asset84,
+  'packages/adr/packs/packs.json': asset85,
+  'packages/adr/packs/rule-context.testing.ts': asset86,
+  'packages/adr/packs/rules.d.ts': asset87,
+  'packages/evals/assets/exchange.mjs': asset88,
+  'packages/evals/assets/judge.mjs': asset89,
+  'packages/evals/assets/provider.mjs': asset90,
+  'packages/host/assets/fake-cli.sh': asset91,
+  'packages/init/assets/agent-docs/domain.md': asset92,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset93,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset94,
+  'packages/init/assets/agent-docs/triage-labels.md': asset95,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset96,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset97,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset98,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset99,
+  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset100,
+  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset101,
+  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset102,
+  'packages/init/assets/grader-kit/human-rating.md.asset': asset103,
+  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset104,
+  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset105,
+  'packages/init/assets/skills-lock.json': asset106,
 };

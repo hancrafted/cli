@@ -2,12 +2,7 @@ import { ADR_FILE_STEM_RE, prefixOf, prefixOfFile } from '../catalog/adr-id.pure
 import type { Pack, RetirePolicy } from '../catalog/catalog.types.ts';
 
 export function retiredAdrFiles(listing: readonly string[], { stems, rules }: RetirePolicy): string[] {
-  const isRetired = (stem: string, file: string): boolean =>
-    stems.includes(stem) || (rules.includes(stem) && !file.endsWith('.md'));
-  return listing.filter((file) => {
-    const stem = ADR_FILE_STEM_RE.exec(file)?.[1];
-    return stem !== undefined && isRetired(stem, file);
-  });
+  return listing.filter((file) => rules.includes(file) || stems.includes(ADR_FILE_STEM_RE.exec(file)?.[1] ?? ''));
 }
 
 export function packsOfFiles(packs: readonly Pack[], files: readonly string[]): string[] {

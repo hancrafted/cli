@@ -80,6 +80,18 @@ function optionalList(raw: Record<string, unknown>, key: string, what: string): 
   return list;
 }
 
+function parseRetired(raw: unknown): PackManifest['retiredRules'] {
+  const named = isRecord(raw)
+    ? Object.entries(raw).flatMap(([file, digests]) =>
+        isStringList(digests) && digests.length > 0 ? [[file, digests] as const] : [],
+      )
+    : [];
+  if (!isRecord(raw) || named.length !== Object.keys(raw).length) {
+    fail('"retiredRules" must map each retired file to the sha256 digests of its shipped texts');
+  }
+  return Object.fromEntries(named);
+}
+
 export function parseManifest(raw: unknown): PackManifest {
   if (!isRecord(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
@@ -88,9 +100,15 @@ export function parseManifest(raw: unknown): PackManifest {
   if (!isStringList(raw.history)) fail('"history" must list every ADR stem the packs have shipped');
   assertUnique(raw.history, 'history stem');
   if (!isStringList(raw.supportingFiles)) fail('"supportingFiles" must be a list of paths');
-  const retiredRules = optionalList(raw, 'retiredRules', 'ADR stems');
   const seededFiles = optionalList(raw, 'seededFiles', 'paths');
-  return { domains, packs, history: raw.history, retiredRules, supportingFiles: raw.supportingFiles, seededFiles };
+  return {
+    domains,
+    packs,
+    history: raw.history,
+    retiredRules: parseRetired(raw.retiredRules ?? {}),
+    supportingFiles: raw.supportingFiles,
+    seededFiles,
+  };
 }
 
 export function releasedOnly(manifest: PackManifest): PackManifest {

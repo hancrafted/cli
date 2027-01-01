@@ -1,3 +1,4 @@
+import type { Deletion, DeletionOf } from './deletion.types.ts';
 import { PROJECT_CONFIG } from './pack-choice.pure.ts';
 import type { Change, ChoiceRecord, Conflict, Unreadable } from './sync.types.ts';
 
@@ -11,7 +12,13 @@ const RELINKED = {
   wrong: 'the old link pointed somewhere else',
 } as const;
 
-export function describeApplied(change: Change): string {
+const deletedBecause = ({ reason, isEdited }: Deletion): string =>
+  isEdited ? `${reason}; its text differed from the shipped one` : reason;
+
+const lostEdit = ({ isEdited }: Deletion): string =>
+  isEdited ? '; adr sync deletes it, and its text differs from the shipped one' : '';
+
+export function describeApplied(change: Change, deletionOf: DeletionOf): string {
   switch (change.kind) {
     case 'write':
       return change.why === 'missing'
@@ -20,7 +27,7 @@ export function describeApplied(change: Change): string {
     case 'config':
       return `updated the pack domains in ${change.path}`;
     case 'delete':
-      return `deleted ${change.path} (a pack ADR the selected packs do not ship)`;
+      return `deleted ${change.path} (${deletedBecause(deletionOf(change.path))})`;
     case 'unlink':
       return `removed ${change.path} (its ADR is gone or unscoped)`;
     case 'link':
@@ -28,14 +35,14 @@ export function describeApplied(change: Change): string {
   }
 }
 
-export function describeDrift(change: Change): string {
+export function describeDrift(change: Change, deletionOf: DeletionOf): string {
   switch (change.kind) {
     case 'write':
       return change.why === 'missing' ? `${change.path} is missing` : `${change.path} differs from the pack`;
     case 'config':
       return `${change.path} does not hold the pack domains`;
     case 'delete':
-      return `${change.path} is retired and still present`;
+      return `${change.path} is retired and still present${lostEdit(deletionOf(change.path))}`;
     case 'unlink':
       return `${change.path} is a stale link`;
     case 'link':

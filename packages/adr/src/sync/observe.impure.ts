@@ -27,16 +27,18 @@ export function observe(fs: Fs, cwd: AbsolutePath, desired: Desired): Observed {
   const config = readInput(fs, cwd, CONFIG_PATH);
   const texts = [...desired.files, ...desired.seeds].map(({ path }) => ({ path, read: readInput(fs, cwd, path) }));
   const adrFolder = fs.list(absolute(cwd, ADRS_TARGET))?.map((entry) => entry.name) ?? [];
-  const retired = retiredAdrFiles(adrFolder, desired.retire).map((file) =>
-    readInput(fs, cwd, `${ADRS_TARGET}/${file}`),
-  );
+  const retired = retiredAdrFiles(adrFolder, desired.retire).map((file) => {
+    const path = `${ADRS_TARGET}/${file}`;
+    return { path, read: readInput(fs, cwd, path) };
+  });
+  const every = [...texts, ...retired];
   const folders = [ADRS_TARGET, RULES_FOLDER].flatMap((path) => unreadableFolders(fs, cwd, path));
-  const files = [config, ...texts.map(({ read }) => read), ...retired].flatMap((read) =>
+  const files = [config, ...every.map(({ read }) => read)].flatMap((read) =>
     read.kind === 'unreadable' ? [read.input] : [],
   );
   return {
     unreadable: folders.length > 0 ? folders : files,
-    texts: Object.fromEntries(texts.map(({ path, read }) => [path, read.kind === 'text' ? read.text : undefined])),
+    texts: Object.fromEntries(every.map(({ path, read }) => [path, read.kind === 'text' ? read.text : undefined])),
     config: configOf(config),
     adrFolder,
     links: Object.fromEntries(desired.links.map((link) => [link.path, linkState(fs, cwd, link)])),

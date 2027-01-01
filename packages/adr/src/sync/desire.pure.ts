@@ -31,7 +31,7 @@ export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
     unscopedLinks: adrs.filter((adr) => !adr.scoped).map((adr) => linkPathOf(adr.doc)),
     retire: {
       stems: retiredStems([...catalog.manifest.history, ...unrecordedStems(catalog)], adrs),
-      rules: catalog.manifest.retiredRules,
+      rules: Object.keys(catalog.manifest.retiredRules),
     },
   };
 }

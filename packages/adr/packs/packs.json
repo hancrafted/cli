@@ -95,16 +95,56 @@
     "HTEST-002-test-shape",
     "HTEST-003-test-lanes"
   ],
-  "retiredRules": [
-    "HCODE-004-pointer-markers",
-    "HCODE-005-naming",
-    "HMOD-001-source-layout",
-    "HMOD-002-file-classifiers-and-names",
-    "HMOD-003-types-classifier",
-    "HMOD-004-pure-classifier",
-    "HTEST-001-test-determinism",
-    "HTEST-002-test-shape"
-  ],
+  "retiredRules": {
+    "HCODE-004-pointer-markers.rules.ts": [
+      "af1e414f830a0d72ced53d12275cef6d74479bc89ccbc021a967dee6fb40148f"
+    ],
+    "HCODE-004-pointer-markers.rules.test.ts": [
+      "f03f249a098483af42fa0ba34099ff8e9cb3360010977fd21028d9666e711b9c"
+    ],
+    "HCODE-005-naming.rules.ts": [
+      "e677848af35fa8a3a647e844656d6825c37ff02711092fe0f35d40bf245d5692"
+    ],
+    "HCODE-005-naming.rules.test.ts": [
+      "d4b447c3fd2b521af1234b8479ef41c48658d28710815987d646c48e6eff7072"
+    ],
+    "HMOD-001-source-layout.rules.ts": [
+      "d812e0257d41d3827df8814e47bc85c4535ffe2c809df6b2e9f6eea20282426f"
+    ],
+    "HMOD-001-source-layout.rules.test.ts": [
+      "ea4838caa9e331f270d901f3ba6a875947c76130ffc12bfbfc647e5be1772677"
+    ],
+    "HMOD-002-file-classifiers-and-names.rules.ts": [
+      "d01477a06e9a2a1647c69c4ef6abce76555395a23ba182e592496169409a6f98"
+    ],
+    "HMOD-002-file-classifiers-and-names.rules.test.ts": [
+      "9a21f6a0e8914f3c73625c35935faaf5ff036282277950042c1e11f5eefbe000"
+    ],
+    "HMOD-003-types-classifier.rules.ts": [
+      "e3796a8314b5a2517472c13da99bef02e5af3c7d5afcc4420cfa9d534a44c1d7"
+    ],
+    "HMOD-003-types-classifier.rules.test.ts": [
+      "a822ae5f6768f80e779c1688a0f745975e06628c240aafd1f1a1c53610bfd925"
+    ],
+    "HMOD-004-pure-classifier.rules.ts": [
+      "d255c82c9d46bbd8a8e839ffc243fb7dbca0bdea414d666303ca673c12cdebd4"
+    ],
+    "HMOD-004-pure-classifier.rules.test.ts": [
+      "dea4371e6ed193af893ddde48b80852ba3077b05c448abea0b45657203ff77c2"
+    ],
+    "HTEST-001-test-determinism.rules.ts": [
+      "1b0c55d62303b8cd604c93eb02c1b7a9ab8328cad6b36e778c161700c08eff93"
+    ],
+    "HTEST-001-test-determinism.rules.test.ts": [
+      "ace07ae3a076d0645ce237623b5bb41dc52922b0179fa5ded1179febc3625c93"
+    ],
+    "HTEST-002-test-shape.rules.ts": [
+      "8200c28d85fca47a08aab555d66791a19bcd734643ce35a521ee4a7fee1abddf"
+    ],
+    "HTEST-002-test-shape.rules.test.ts": [
+      "a6bb3f10720d0bfc40e8f92474969d5a2b4f51c1f99dd322bdd7f288c70812a1"
+    ]
+  },
   "supportingFiles": [
     "rule-context.testing.ts",
     "oxlint-plugin/ambient-reads.pure.ts",
@@ -125,6 +165,7 @@
     "oxlint-plugin/marker-registry.impure.ts",
     "oxlint-plugin/no-comments.impure.ts",
     "oxlint-plugin/package-folders.pure.ts",
+    "oxlint-plugin/package.json",
     "oxlint-plugin/path-patterns.pure.ts",
     "oxlint-plugin/plugin.types.ts",
     "oxlint-plugin/pointer-targets.impure.ts",

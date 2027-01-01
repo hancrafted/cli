@@ -5,7 +5,7 @@ import { retiredAdrFiles } from './retire.pure.ts';
 
 const policy: RetirePolicy = {
   stems: ['HADR-001-old-name', 'GEN-001-adr', 'HMOD-007-dropped'],
-  rules: ['HCODE-004-pointers'],
+  rules: ['HCODE-004-pointers.rules.ts', 'HCODE-004-pointers.rules.test.ts'],
 };
 
 describe('success cases', () => {
