@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "docs/a.md",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "docs/a.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "strict",
+          "intent": "The rule strict."
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "title",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

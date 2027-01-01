@@ -1,0 +1,11 @@
+# One core always stays outside the pool, so a computer with 2 cores has 1 slot.
+title: says it on a computer with a single slot and the shipped profile
+run: hancrafted verify unit
+exit: 0
+setup: 2 cores
+lines: in any order
+env:
+  HANCRAFTED_SLOTS: 'on'
+input:
+  projects:
+    - recorded-test-step

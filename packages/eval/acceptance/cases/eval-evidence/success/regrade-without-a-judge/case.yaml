@@ -1,0 +1,7 @@
+# Today the command refuses, because the config names the real claude, which a regrade never starts.
+title: regrades the replies of a real agent without EVALS_LIVE when no judge runs
+run: hancrafted evals greeter --regrade
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects: [greeter, claude]

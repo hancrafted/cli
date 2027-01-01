@@ -1,0 +1,8 @@
+# Today init refuses every origin that is not on GitHub, although only the workflows and the labels need it.
+title: sets up the markdown integration in a project whose origin is on GitLab
+run: hancrafted init --integrations=markdown
+exit: 0
+setup: committed, origin on gitlab.com
+output:
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest.txt

@@ -1,0 +1,9 @@
+# Today the run ends with 0 and prints no report.
+title: fails the run when promptfoo ends with 0 and writes no result
+run: hancrafted evals greeter
+exit: 3
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects: [greeter]
+  copies:
+    node_modules/.bin/promptfoo: packages/eval/acceptance/support/promptfoo-stand-in.sh

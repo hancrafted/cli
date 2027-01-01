@@ -1,0 +1,4 @@
+# ADR rules read no setting, so an exemption stands in the config of the tool that checks the rule.
+title: refuses a root config that opens the exemptions of the ADRs, which no config holds
+run: hancrafted adr packs list
+exit: 2

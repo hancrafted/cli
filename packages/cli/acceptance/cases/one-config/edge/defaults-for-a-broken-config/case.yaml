@@ -1,0 +1,3 @@
+title: uses the default exit codes when the config is broken
+run: hancrafted adr packs list
+exit: 2

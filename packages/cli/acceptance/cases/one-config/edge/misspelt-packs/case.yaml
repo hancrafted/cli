@@ -1,0 +1,5 @@
+title: does not delete an installed pack because its key is misspelt
+run: hancrafted adr sync
+exit: 2
+input:
+  projects: [synced-with-hmod]

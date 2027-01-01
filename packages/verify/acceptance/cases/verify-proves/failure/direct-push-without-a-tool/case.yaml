@@ -1,0 +1,8 @@
+# The output goes to a file, because only the refusal counts here. Today the command skips the check and ends with 0.
+title: ends with 1 when a person runs verify push and the tool of a chosen integration is missing
+run: [sh, -c, '{{hancrafted}} verify push > .git/output-of-the-pre-push-hook.txt 2>&1']
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json, node_modules/.bin/archgate, node_modules/.bin/knip]

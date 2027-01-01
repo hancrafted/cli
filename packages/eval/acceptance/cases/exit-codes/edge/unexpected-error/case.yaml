@@ -1,0 +1,7 @@
+# The stored traces are cut off in the middle, which the command does not check.
+title: ends with 3 after an error that the command does not expect
+run: hancrafted evals export greeter
+exit: 3
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects: [greeter]

@@ -1,0 +1,3 @@
+title: with extends the rules of the folder come before the inherited ones
+run: hancrafted markdown query packages/shop/docs/pay.md
+exit: 0

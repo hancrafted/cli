@@ -1,0 +1,4 @@
+archgate check, every ADR
+docs-check
+fast tests
+slow tests since main: src/sum.ts, passes without a test

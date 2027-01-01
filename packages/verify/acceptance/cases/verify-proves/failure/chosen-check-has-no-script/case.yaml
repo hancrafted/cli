@@ -1,0 +1,8 @@
+# oxlint is installed, but the script "lint" is gone. Today the check is skipped and the push goes through.
+title: refuses a push when package.json has no script for a chosen integration
+run: [git, push, origin, topic]
+exit: 1
+setup: branch topic with a pre-push hook that writes its output to a file
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,3 @@
+title: checks a folder with a config from another place
+run: hancrafted markdown check --root docs --config rules/strict.yaml
+exit: 0

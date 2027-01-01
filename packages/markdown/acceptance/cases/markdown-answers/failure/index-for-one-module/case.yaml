@@ -1,0 +1,7 @@
+# The help promises this line. Today the command prints only the usage.
+title: says that index runs without a Module
+run: hancrafted markdown frontmatter index
+exit: 2
+input:
+  projects:
+    - indexed

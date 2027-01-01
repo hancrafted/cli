@@ -1,0 +1,9 @@
+# PV-06 consume-individually: the files are TypeScript, but this project uses only the markdown checks.
+title: lets TypeScript through without tsc when the project chose only the markdown checks
+run: [git, push, origin, topic]
+exit: 0
+setup: branch topic with the pre-push hook
+lines: in any order
+input:
+  projects: [project]
+  removes: [node_modules/.bin/tsc]

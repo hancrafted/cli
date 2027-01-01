@@ -1,0 +1,3 @@
+title: names the field of the project in the notice for the agent
+run: hancrafted markdown assess --hook
+exit: 0

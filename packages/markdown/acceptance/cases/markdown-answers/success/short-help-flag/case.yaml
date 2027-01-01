@@ -1,0 +1,4 @@
+# The word "help" stands for the text of the case command-line/success/help.
+title: explains every command for -h, as for --help
+run: hancrafted markdown -h
+exit: 0

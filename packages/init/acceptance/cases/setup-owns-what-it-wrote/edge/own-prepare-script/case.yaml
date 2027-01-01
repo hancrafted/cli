@@ -1,0 +1,7 @@
+# ARCH-012 apply-order: a kept prepare script that is not the pattern of husky runs nothing and gets a note.
+# Today every script that starts with "cd .." runs.
+title: does not run a kept prepare script that only starts like the shipped one
+run: hancrafted update
+exit: 0
+in: app
+setup: husky set up in the folder app, and git does not run its hooks, then the script prepare changed to "cd .. && node setup.js" and kept

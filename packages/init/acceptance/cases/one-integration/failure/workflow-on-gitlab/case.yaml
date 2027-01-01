@@ -1,0 +1,5 @@
+# Today the message names no integration, so the reader does not learn that the markdown integration would work.
+title: refuses a choice with an integration that needs GitHub, names that integration and changes nothing
+run: hancrafted init --integrations=markdown,github-ci
+exit: 1
+setup: committed, origin on gitlab.com

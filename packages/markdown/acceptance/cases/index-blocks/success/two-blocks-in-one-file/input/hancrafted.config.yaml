@@ -1,0 +1,14 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/guides/, docs/api/]
+        intent: Every document is listed
+  indexes:
+    blocks:
+      guides:
+        target: README.md
+        sources: { folders: [docs/guides/] }
+      api:
+        target: README.md
+        sources: { folders: [docs/api/] }

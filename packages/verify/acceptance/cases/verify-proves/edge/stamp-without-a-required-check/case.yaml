@@ -1,0 +1,10 @@
+# archgate was missing during the run by hand. Today that run leaves a pass stamp that names archgate, and no check runs here.
+title: checks again when a required check did not run in the run by hand
+run: [git, push, origin, topic]
+exit: 0
+setup: verify push ran by hand, then the missing tool was installed
+input:
+  projects: [project]
+  removes: [harness.config.json, node_modules/.bin/archgate]
+  copies:
+    then/after/edit/node_modules/.bin/archgate: packages/verify/acceptance/support/tools/archgate.sh

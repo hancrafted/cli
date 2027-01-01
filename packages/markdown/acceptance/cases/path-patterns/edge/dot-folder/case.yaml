@@ -1,0 +1,3 @@
+title: never matches a dot folder with a wildcard
+run: hancrafted markdown query --batch a.md docs/a.md .github/a.md docs/.drafts/a.md
+exit: 0

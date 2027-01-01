@@ -1,0 +1,15 @@
+# The case locks the file itself and opens it again, because the comparison of the files must read it.
+title: names the folder that check cannot read and ends with 3
+run:
+  - sh
+  - -c
+  - |
+    chmod 000 docs/locked
+    {{hancrafted}} markdown check
+    code=$?
+    chmod 755 docs/locked
+    exit $code
+exit: 3
+input:
+  projects:
+    - notes-rule

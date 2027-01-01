@@ -1,0 +1,6 @@
+conflict edited json:package.json#/scripts/check:docs
+    --- current
+    +++ shipped
+    -"{{any}}"
+    +"hancrafted markdown check"
+update: 0 change(s), 0 effect(s), 1 conflict(s)

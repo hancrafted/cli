@@ -1,0 +1,8 @@
+# The command never chooses a place in a file of the project by itself.
+title: writes nothing when the target has no markers for the block, and names the block
+run:
+  - sh
+  - -c
+  - |
+    {{hancrafted}} markdown index > /dev/null
+exit: 1

@@ -1,0 +1,3 @@
+title: takes the title and the description of an entry from the fields that the config names
+run: hancrafted markdown index
+exit: 0

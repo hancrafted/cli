@@ -1,0 +1,5 @@
+slots:
+  profile: shared
+  profiles:
+    night:
+      cpuPercent: 100

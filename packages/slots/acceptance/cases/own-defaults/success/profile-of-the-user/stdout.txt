@@ -1,0 +1,5 @@
+slot pool: 0 of 15 cpu slots held
+holding: nothing
+waiting: nobody
+slot profile: night{{any}}
+slot settings: {{project}}/user/hancrafted/hancrafted.config.yaml

@@ -1,0 +1,3 @@
+title: without extends a folder inherits no rule
+run: hancrafted markdown query skills/a/notes.md
+exit: 0

@@ -1,0 +1,6 @@
+# Nobody chose to drop the pack, so its ADRs must stay. The message names the pack.
+title: does not delete an installed pack because the config is missing
+run: hancrafted adr sync
+exit: 2
+input:
+  projects: [synced, hmod]

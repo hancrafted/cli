@@ -1,0 +1,9 @@
+# Today both links lead to the old repository, hancrafted/markdown-harness.
+# Which page of the repository each link opens is not decided.
+title: links to the repository of the CLI and to no other one
+run:
+  - sh
+  - -c
+  - |
+    {{hancrafted}} markdown --help | grep -o 'https://github.com/[a-z-]*/[a-z-]*' | sort -u
+exit: 0

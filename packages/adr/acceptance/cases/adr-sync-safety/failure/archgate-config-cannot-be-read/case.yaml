@@ -1,0 +1,6 @@
+title: changes nothing when the config of archgate cannot be read
+run: hancrafted adr sync
+exit: 2
+input:
+  projects: [synced]
+  removes: [.archgate/config.json]

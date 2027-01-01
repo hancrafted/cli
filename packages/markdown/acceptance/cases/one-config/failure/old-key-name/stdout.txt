@@ -1,0 +1,18 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "error": "CONFIG_REJECTED",
+    "faults": [
+      {
+        "code": "CONFIG_UNRECOGNISED_KEY",
+        "location": "markdown.frontmatter.rules[0].excludeFiles"
+      }
+    ]
+  }
+}

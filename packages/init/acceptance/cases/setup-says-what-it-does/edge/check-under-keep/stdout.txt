@@ -1,0 +1,22 @@
+init: no tool has written this project yet; each part is judged against what {{any}} writes
+create block:.npmrc#
+create file:.nvmrc
+create file:hancrafted.config.yaml
+create yaml:hancrafted.config.yaml#/init/integrations
+create yaml:hancrafted.config.yaml#/init/lintRules
+create yaml:hancrafted.config.yaml#/verify/gitHooks
+create line:.gitignore#node_modules/
+create line:.gitignore#.env
+create file:tsconfig.json
+kept file:.oxfmtrc.json
+create json:package.json#/type
+create json:package.json#/engines/node
+create json:package.json#/scripts/format
+create json:package.json#/scripts/format:check
+create json:package.json#/devDependencies/typescript
+create json:package.json#/devDependencies/oxfmt
+create yaml:hancrafted.config.yaml#/hancraftedVersion
+effect npm install --save-dev typescript@7 oxfmt@latest
+record .hancrafted/manifest.json
+init: 17 change(s), 1 effect(s), 0 conflict(s)
+Preview — nothing was changed.

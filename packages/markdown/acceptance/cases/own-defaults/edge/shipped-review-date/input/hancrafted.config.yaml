@@ -1,0 +1,8 @@
+markdown:
+  fieldRoles:
+    staleAfter: review_by
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/]
+        intent: Every document is listed

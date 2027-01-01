@@ -1,0 +1,7 @@
+{
+  "results": {
+    "results": [
+      {"provider": {"id": "agent:fake", "label": "fake"}, "prompt": {"raw": "good morning"}, "vars": {"message": "good morning"}, "testCase": {"description": "GRT01 · the agent greets", "metadata": {"id": "GRT01"}}, "response": {"output": "good morning", "metadata": {}}, "success": true, "gradingResult": {"pass": true, "componentResults": []}}
+    ]
+  }
+}

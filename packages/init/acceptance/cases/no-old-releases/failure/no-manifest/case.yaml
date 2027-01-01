@@ -1,0 +1,6 @@
+# Today the command reads the texts of the first release from the git history and writes a manifest.
+# "update --adopt" stays the way in for a project that was set up by hand.
+title: changes nothing when the project has no manifest
+run: hancrafted update
+exit: 2
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the manifest deleted

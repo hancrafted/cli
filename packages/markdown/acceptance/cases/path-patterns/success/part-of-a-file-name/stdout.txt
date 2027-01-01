@@ -1,0 +1,42 @@
+{
+  "command": "query",
+  "batch": true,
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "paths": [
+    "docs/draft-plan.md",
+    "docs/plan.md"
+  ],
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "results": [
+      {
+        "governance": "governed",
+        "path": "docs/draft-plan.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rule": {
+              "ruleId": "notes",
+              "intent": "Every note says what it is"
+            },
+            "requirements": {
+              "fields": [
+                {
+                  "field": "type",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "governance": "invisible",
+        "path": "docs/plan.md"
+      }
+    ]
+  }
+}

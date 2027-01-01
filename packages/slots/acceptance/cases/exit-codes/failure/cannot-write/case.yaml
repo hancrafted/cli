@@ -1,0 +1,8 @@
+title: ends with 3 when it cannot write the settings file
+run: hancrafted slot init --profile=agents
+exit: 3
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'
+input:
+  links:
+    config/hancrafted: ../missing/folder

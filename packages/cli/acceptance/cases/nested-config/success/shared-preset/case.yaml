@@ -1,0 +1,3 @@
+title: a config extends a preset that governs no folder
+run: hancrafted markdown query docs/a.md
+exit: 0

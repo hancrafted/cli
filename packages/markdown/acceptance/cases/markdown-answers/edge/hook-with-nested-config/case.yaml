@@ -1,0 +1,8 @@
+# Today the notice says docs/stale.md, which is another file of this project. A path from the root of the disk is fine too.
+title: names the file that the agent read when a nested config governs it
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks
+  removes: [markdown-harness.config.yaml]

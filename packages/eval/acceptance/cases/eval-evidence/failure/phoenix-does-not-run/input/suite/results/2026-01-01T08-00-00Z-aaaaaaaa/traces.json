@@ -1,0 +1,5 @@
+{
+  "spans": [
+    {"traceId": "00000000000000000000000000000001", "spanId": "000000000000000a", "name": "first span", "startTime": 1000, "endTime": 2000, "attributes": {}}
+  ]
+}

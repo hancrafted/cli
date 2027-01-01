@@ -1,0 +1,6 @@
+# The project holds the core ADRs and those of hmod. Today the command does not read this config, so it calls hmod left over.
+title: reads the packs of the project from the config
+run: hancrafted adr sync --check
+exit: 0
+input:
+  projects: [synced-with-hmod]

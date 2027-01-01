@@ -1,0 +1,3 @@
+title: reports a missing index at an exact path also when a pattern matches the folder
+run: hancrafted markdown check
+exit: 1

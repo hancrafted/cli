@@ -1,0 +1,4 @@
+# All repositories on the machine share the CPU slots, so only the user chooses the profile.
+title: refuses a project config that chooses a slot profile
+run: hancrafted verify unit
+exit: 2

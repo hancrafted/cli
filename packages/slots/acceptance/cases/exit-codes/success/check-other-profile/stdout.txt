@@ -1,0 +1,3 @@
+would write {{project}}/config/hancrafted/{{any}}
+slot profile: agents: {{any}}
+{{any}}nothing was changed{{any}}

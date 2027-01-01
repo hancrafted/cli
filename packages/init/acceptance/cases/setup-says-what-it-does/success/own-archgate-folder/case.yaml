@@ -1,0 +1,5 @@
+# Today the note says that init does not touch .archgate/, above a plan that writes ADRs there.
+title: says that it writes ADRs into the .archgate folder of the project
+run: hancrafted init --integrations=archgate --dry-run
+exit: 0
+setup: committed

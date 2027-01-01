@@ -1,0 +1,7 @@
+# Today the answer is PROCEED. "check" already refuses a missing path in this form.
+title: refuses to assess a file that does not exist
+run: hancrafted markdown assess docs/gone.md
+exit: 2
+input:
+  projects:
+    - runbooks

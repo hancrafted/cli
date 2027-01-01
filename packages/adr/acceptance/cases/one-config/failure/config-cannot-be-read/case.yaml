@@ -1,0 +1,6 @@
+# Today the command reads this as "no packs", deletes the installed pack and ends with 0.
+title: changes nothing when the config cannot be read
+run: hancrafted adr sync
+exit: 2
+input:
+  projects: [synced, hmod]

@@ -1,0 +1,15 @@
+project:
+  baseBranch: main
+init:
+  integrations: [oxlint]
+verify:
+  gitHooks:
+    pre-push: gate
+  plans:
+    gate:
+      audience: ci
+      changes: since-base
+  steps:
+    lint:
+      runsIn:
+        - { plan: gate, phase: 1 }

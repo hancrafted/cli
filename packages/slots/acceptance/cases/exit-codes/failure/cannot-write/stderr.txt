@@ -1,0 +1,1 @@
+slot init: {{any}}{{project}}/config/hancrafted/{{any}}

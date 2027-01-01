@@ -1,0 +1,3 @@
+title: refuses a root config that opens a key which describes the whole project
+run: hancrafted adr packs list
+exit: 2

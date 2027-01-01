@@ -1,0 +1,10 @@
+title: ends with 3 when promptfoo fails before it writes a result
+run: hancrafted evals greeter
+exit: 3
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  STAND_IN_EXIT: '1'
+input:
+  projects: [greeter]
+  copies:
+    node_modules/.bin/promptfoo: packages/eval/acceptance/support/promptfoo-stand-in.sh

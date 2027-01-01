@@ -1,0 +1,6 @@
+title: ends with 2 when export names a run that is not stored
+run: hancrafted evals export greeter ffffffff
+exit: 2
+setup: the suite is evals/skills/greeter, Phoenix does not run
+input:
+  projects: [greeter, stored-runs]

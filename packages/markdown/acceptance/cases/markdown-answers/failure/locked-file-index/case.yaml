@@ -1,0 +1,15 @@
+# The case locks the file itself and opens it again, because the comparison of the files must read it.
+title: ends with 3 when index cannot read a governed file
+run:
+  - sh
+  - -c
+  - |
+    chmod 000 docs/locked.md
+    {{hancrafted}} markdown index
+    code=$?
+    chmod 644 docs/locked.md
+    exit $code
+exit: 3
+input:
+  projects:
+    - indexed

@@ -1,0 +1,8 @@
+# The JSON answer is left out, because nobody decided how it shows a block.
+title: fails the check when the target has no markers for the block
+run:
+  - sh
+  - -c
+  - |
+    {{hancrafted}} markdown check > /dev/null
+exit: 1

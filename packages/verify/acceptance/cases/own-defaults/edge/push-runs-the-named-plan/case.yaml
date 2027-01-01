@@ -1,0 +1,8 @@
+# The hook file calls verify push --from-hook, as always. Today every check of the plan push runs.
+title: runs only the plan that verify.gitHooks names when somebody pushes
+run: [git, push, origin, topic]
+exit: 0
+setup: branch topic with a pre-push hook that writes its output to a file
+input:
+  projects: [project]
+  removes: [harness.config.json]

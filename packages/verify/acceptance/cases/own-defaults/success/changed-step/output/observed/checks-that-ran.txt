@@ -1,0 +1,7 @@
+archgate check, every ADR
+boundaries-check
+docs-check
+knip
+oxfmt --check .
+oxlint .
+tsc --noEmit --strict

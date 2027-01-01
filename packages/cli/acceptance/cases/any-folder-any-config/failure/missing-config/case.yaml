@@ -1,0 +1,3 @@
+title: names a config that does not exist
+run: hancrafted verify quick --config none.yaml
+exit: 2

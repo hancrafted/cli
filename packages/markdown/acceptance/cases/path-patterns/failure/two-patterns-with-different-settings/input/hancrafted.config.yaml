@@ -1,0 +1,10 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/reports/]
+        intent: Every document is listed
+  indexes:
+    folders:
+      docs/*/: {}
+      '*/reports/': { entryFields: [date] }

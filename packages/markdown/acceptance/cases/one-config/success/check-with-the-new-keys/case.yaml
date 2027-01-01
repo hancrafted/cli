@@ -1,0 +1,3 @@
+title: checks files with the keys of the new config
+run: hancrafted markdown check
+exit: 0

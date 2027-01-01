@@ -1,0 +1,7 @@
+slots:
+  profile: night
+  profiles:
+    night:
+      cpuPercent: 100
+      pushReserveSlots: 0
+      maxTestSlots: 8

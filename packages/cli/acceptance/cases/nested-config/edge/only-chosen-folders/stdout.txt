@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "skills/a/SKILL.md",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "skills/a/SKILL.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "page",
+          "intent": "The rule page."
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "title",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

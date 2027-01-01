@@ -1,0 +1,3 @@
+{{usage}}
+
+hancrafted markdown: {{any}}gone.md{{any}}

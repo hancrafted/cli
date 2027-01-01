@@ -1,0 +1,10 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: Every page has a title.
+        folders: [docs/]
+        exclude: [{ fileNames: [b.md] }]
+        unknownFields: forbidden
+        fields:
+          title: { presence: required }

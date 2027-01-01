@@ -1,0 +1,5 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+init:
+  integrations: [archgate, oxlint]

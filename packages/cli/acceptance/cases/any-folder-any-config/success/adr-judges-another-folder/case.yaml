@@ -1,0 +1,3 @@
+title: judges the ADRs of the folder after --root
+run: hancrafted adr check --root other
+exit: 0

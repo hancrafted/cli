@@ -1,0 +1,6 @@
+title: a config that git ignores is never read
+run: hancrafted markdown check
+exit: 0
+input:
+  copies:
+    .gitignore: packages/cli/acceptance/support/ignored-build.txt

@@ -1,0 +1,7 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: skill
+        intent: The rule skill.
+        fileNames: [SKILL.md]
+        fields: { name: { presence: required } }

@@ -1,0 +1,3 @@
+replaced .archgate/adrs/HADR-001-adr-content.md (its text differed from the shipped one)
+wrote .archgate/adrs/HTEST-001-test-determinism.rules.ts
+adr sync: 2 change(s) (core)

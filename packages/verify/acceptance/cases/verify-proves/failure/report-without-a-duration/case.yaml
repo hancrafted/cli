@@ -1,0 +1,11 @@
+# Today a missing duration counts as 0 s.
+title: fails a CI plan and names the test when the report gives no duration for it
+run: hancrafted verify unit
+exit: 1
+setup: branch topic
+env:
+  CI: 'true'
+input:
+  projects: [project]
+  copies:
+    node_modules/.bin/vitest: packages/verify/acceptance/support/tools/vitest-with-a-given-report.sh

@@ -1,0 +1,8 @@
+extends: ../../hancrafted.config.yaml
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: shop-page
+        intent: The rule shop-page.
+        folders: [docs/]
+        fields: { owner: { presence: required } }

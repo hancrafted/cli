@@ -1,0 +1,3 @@
+title: names a folder that does not exist
+run: hancrafted adr check --root nowhere
+exit: 2

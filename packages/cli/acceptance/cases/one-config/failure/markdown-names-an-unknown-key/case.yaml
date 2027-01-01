@@ -1,0 +1,4 @@
+# The JSON answer stays as it is today. The line on stderr is the same one that every other command prints.
+title: refuses a config with an unknown key and names file, line and key
+run: hancrafted markdown check
+exit: 2

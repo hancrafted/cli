@@ -1,0 +1,6 @@
+{
+  "name": "project",
+  "scripts": {
+    "check:docs": "docs-check"
+  }
+}

@@ -1,0 +1,2 @@
+hancrafted markdown check: {{any}}START.md{{any}}
+hancrafted markdown check: {{any}}hancrafted markdown index{{any}}

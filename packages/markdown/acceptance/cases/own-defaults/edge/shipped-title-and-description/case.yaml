@@ -1,0 +1,4 @@
+# Without a title field, an entry shows the file name, as today.
+title: gives the shipped names no part once the config names others
+run: hancrafted markdown index
+exit: 0

@@ -1,0 +1,3 @@
+title: a config outside nested.folders is ignored
+run: hancrafted markdown query skills/a/SKILL.md
+exit: 0

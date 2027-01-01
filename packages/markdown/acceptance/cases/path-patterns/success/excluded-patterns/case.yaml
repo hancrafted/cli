@@ -1,0 +1,3 @@
+title: leaves out the files and folders that a pattern under exclude matches
+run: hancrafted markdown query --batch docs/plan.md docs/draft-plan.md docs/api/old/plan.md
+exit: 0

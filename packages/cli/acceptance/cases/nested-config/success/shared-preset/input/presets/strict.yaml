@@ -1,0 +1,7 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: strict
+        intent: The rule strict.
+        fileNames: [a.md]
+        fields: { title: { presence: required } }

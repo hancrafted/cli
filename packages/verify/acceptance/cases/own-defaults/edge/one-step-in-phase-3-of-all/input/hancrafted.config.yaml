@@ -1,0 +1,11 @@
+project:
+  baseBranch: main
+verify:
+  steps:
+    smoke:
+      command: sh
+      args: [smoke.sh]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: push, phase: 5 }

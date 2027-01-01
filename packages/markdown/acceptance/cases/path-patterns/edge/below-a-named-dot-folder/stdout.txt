@@ -1,0 +1,64 @@
+{
+  "command": "query",
+  "batch": true,
+  "modules": [
+    "frontmatter",
+    "{{any}}"
+  ],
+  "paths": [
+    ".github/a.md",
+    ".github/notes/a.md",
+    ".github/.cache/a.md"
+  ],
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "results": [
+      {
+        "governance": "governed",
+        "path": ".github/a.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rule": {
+              "ruleId": "notes",
+              "intent": "Every note says what it is"
+            },
+            "requirements": {
+              "fields": [
+                {
+                  "field": "type",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "governance": "governed",
+        "path": ".github/notes/a.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rule": {
+              "ruleId": "notes",
+              "intent": "Every note says what it is"
+            },
+            "requirements": {
+              "fields": [
+                {
+                  "field": "type",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "governance": "invisible",
+        "path": ".github/.cache/a.md"
+      }
+    ]
+  }
+}

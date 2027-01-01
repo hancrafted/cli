@@ -1,0 +1,6 @@
+{
+  "name": "mine",
+  "scripts": {
+    "check:docs": "hancrafted markdown check"
+  }
+}

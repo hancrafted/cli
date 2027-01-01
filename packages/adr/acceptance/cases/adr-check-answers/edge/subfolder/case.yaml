@@ -1,0 +1,9 @@
+# The same answer as "adr sync" gives in a subfolder. Today the command says that archgate is not installed.
+title: names the project when it runs in a subfolder
+run: hancrafted adr check
+exit: 2
+in: packages/part
+setup: committed on main
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

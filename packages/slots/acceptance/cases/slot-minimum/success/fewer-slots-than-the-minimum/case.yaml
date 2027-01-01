@@ -1,0 +1,13 @@
+# The test step asks for at least 3 slots, the testMinimum of the shared profile. Today it runs with 2 and does not say so.
+# The line names first the slots that the step asks for and then the slots that exist.
+title: runs a test step with the slots that exist and names both numbers
+run: hancrafted verify unit
+exit: 0
+setup: 16 cores
+lines: in any order
+env:
+  HANCRAFTED_SLOTS: 'on'
+  HANCRAFTED_CPU_SLOTS: '2'
+input:
+  projects:
+    - recorded-test-step

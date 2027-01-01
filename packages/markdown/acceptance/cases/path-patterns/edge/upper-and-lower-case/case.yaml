@@ -1,0 +1,4 @@
+# The matcher of Node ignores case beside a wildcard on macOS and Windows (decision record 0007).
+title: compares upper and lower case beside a wildcard on every system
+run: hancrafted markdown query --batch docs/Api/Readme.md docs/api/Readme.md docs/Api/readme.md
+exit: 0

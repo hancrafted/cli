@@ -1,0 +1,3 @@
+title: refuses --root without a folder
+run: hancrafted adr check --root
+exit: 2

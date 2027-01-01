@@ -1,0 +1,3 @@
+title: a run at the root checks each file once and by its own config
+run: hancrafted markdown check
+exit: 0

@@ -1,0 +1,9 @@
+# Only the exit code differs from today.
+title: ends with 3 when an index cannot be written
+run: hancrafted markdown index
+exit: 3
+setup: the indexes and their folders are read-only
+input:
+  projects:
+    - indexed
+  removes: [markdown-harness.config.yaml]

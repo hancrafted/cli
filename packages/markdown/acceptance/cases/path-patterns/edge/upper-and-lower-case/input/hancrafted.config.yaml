@@ -1,0 +1,9 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        folders: ['docs/A*/']
+        fileNames: ['R*.md']
+        intent: Every note says what it is
+        fields:
+          type: { presence: required }

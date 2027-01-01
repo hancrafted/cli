@@ -1,0 +1,30 @@
+{
+  "command": "query",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "path": "packages/shop/docs/pay.md",
+  "config": "packages/shop/hancrafted.config.yaml",
+  "result": {
+    "governance": "governed",
+    "path": "packages/shop/docs/pay.md",
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rule": {
+          "ruleId": "shop-page",
+          "intent": "The rule shop-page."
+        },
+        "requirements": {
+          "fields": [
+            {
+              "field": "owner",
+              "presence": "required"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

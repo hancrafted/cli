@@ -1,0 +1,22 @@
+{
+  "command": "assess",
+  "modules": [
+    "frontmatter"
+  ],
+  "path": "docs/plan.md",
+  "now": "2000-01-02T00:00:00Z",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "agentAction": "FIX_FILE",
+        "state": "unassessable",
+        "rule": {
+          "ruleId": "docs",
+          "intent": "Every document is listed"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+exitCodes:
+  answeredNo: 4
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        fileNames: [a.md]
+        fields: { title: { presence: required } }

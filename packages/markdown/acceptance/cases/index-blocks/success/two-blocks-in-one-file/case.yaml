@@ -1,0 +1,3 @@
+title: writes two blocks in one file, each from its own sources
+run: hancrafted markdown index
+exit: 0

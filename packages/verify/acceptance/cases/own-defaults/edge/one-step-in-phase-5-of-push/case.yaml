@@ -1,0 +1,7 @@
+title: puts the same step into another phase of the plan push
+run: hancrafted verify push --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

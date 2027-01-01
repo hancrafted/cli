@@ -1,0 +1,3 @@
+note: {{any}}cd .. && node setup.js{{any}}
+kept json:package.json#/scripts/prepare
+update: already at {{any}}

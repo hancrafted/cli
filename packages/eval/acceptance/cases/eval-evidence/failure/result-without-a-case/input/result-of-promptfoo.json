@@ -1,0 +1,7 @@
+{
+  "results": {
+    "results": [
+      {"provider": {"id": "agent:fake", "label": "fake"}, "prompt": {"raw": ""}, "vars": {}, "testCase": {"vars": {}, "metadata": {}}, "response": {"output": "hello", "metadata": {}}, "success": true}
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: notes
+        documentTypes: [note]
+        intent: Notes stay flat
+        maxLevel: 2

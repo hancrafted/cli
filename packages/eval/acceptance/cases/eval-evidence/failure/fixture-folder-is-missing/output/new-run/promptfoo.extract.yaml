@@ -1,0 +1,4 @@
+- case: GRT01
+  agent: claude
+  passed: false
+  error: {{any}}fixtures/note-present{{any}}

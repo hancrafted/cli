@@ -1,0 +1,6 @@
+title: refuses to assess a missing file also when no rule covers it
+run: hancrafted markdown assess gone.md
+exit: 2
+input:
+  projects:
+    - runbooks

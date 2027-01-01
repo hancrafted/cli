@@ -1,0 +1,8 @@
+# Today the hook sees only docs/sum.md, takes the commit for documents, and leaves out the type check and the tests.
+title: runs the checks for code when a commit moves a code file into a documents folder
+run: [git, commit, --message, move]
+exit: 0
+setup: branch topic with the pre-commit hook, src/sum.ts is staged as docs/sum.md
+lines: in any order
+input:
+  projects: [project]

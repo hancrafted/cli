@@ -1,0 +1,12 @@
+markdown:
+  fieldRoles:
+    title: [heading, label]
+    description: [summary]
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/]
+        intent: Every document is listed
+  indexes:
+    folders:
+      docs/: {}

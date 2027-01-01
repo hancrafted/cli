@@ -1,0 +1,8 @@
+# The commit, the config of the project and the dependencies stay the same. Today no check runs here.
+title: checks again when only a parent config outside the repository changed after the run by hand
+run: [git, push, origin, topic]
+exit: 0
+setup: verify push passed by hand, then a parent config outside the repository changed
+input:
+  projects: [project]
+  removes: [harness.config.json]

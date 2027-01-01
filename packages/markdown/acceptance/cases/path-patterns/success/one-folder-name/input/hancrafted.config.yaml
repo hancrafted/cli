@@ -1,0 +1,8 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        folders: ['packages/*/docs/']
+        intent: Every note says what it is
+        fields:
+          type: { presence: required }

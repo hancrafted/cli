@@ -1,0 +1,5 @@
+# Today the help names a conflict as the only reason for 1.
+title: says that --check exits with 1 when changes are due
+run: hancrafted init --help
+exit: 0
+setup: no commit
