@@ -1,0 +1,5 @@
+# Every kind folder holds a document, and the config covers each folder. docs/vision/ needs no index entry.
+# The case closes with the new config file. From then on it guards the Story document-folders.
+title: accepts a docs folder of project.documentFolders in which nothing is missing
+run: hancrafted markdown check
+exit: 0

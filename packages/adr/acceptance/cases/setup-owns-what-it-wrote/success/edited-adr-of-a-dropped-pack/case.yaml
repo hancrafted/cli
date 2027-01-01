@@ -1,7 +1,8 @@
-# Only the edited file gets another line. Its words are open, except for its path and the word git.
+# The edit is committed. Only the edited file gets another line. Its words are open, except for its path and the word git.
 title: deletes an edited ADR of a pack that the config no longer lists, and says that git has its text
 run: hancrafted adr sync
 exit: 0
+setup: committed on main
 input:
   projects:
     - synced
