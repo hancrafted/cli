@@ -12,8 +12,6 @@ const KEPT: Recorded = { policy: 'kept' };
 
 const LEAVE: Decision = { do: 'leave' };
 
-const REPLACE: Decision = { do: 'replace' };
-
 const RESHAPED: Decision = { do: 'conflict', why: 'reshaped' };
 
 const WRITES_BELOW: ReadonlySet<Decision['do']> = new Set(['create', 'replace', 'conflict']);
@@ -35,12 +33,11 @@ function decided(part: Part, inputs: Reconciling): Entry {
   const current = currents.get(part.key);
   const base = baseOf(part, inputs);
   if (!isShipped(part) && isDevDependency(part)) return { part, decision: LEAVE, current, recorded: undefined };
-  const asked = decide(part, { current, base, force: forceOf(force, part), digest });
+  const decision = decide(part, { current, base, force: forceOf(force, part), digest });
   const reshaped = inputs.reshaped.get(part.key);
-  if (reshaped !== undefined && WRITES_BELOW.has(asked.do)) {
+  if (reshaped !== undefined && WRITES_BELOW.has(decision.do)) {
     return { part, decision: RESHAPED, current, recorded: base, reshaped };
   }
-  const decision = asked.do === 'leave' && inputs.rewrite.includes(part.key) ? REPLACE : asked;
   return { part, decision, current, recorded: record(part, decision, { base, digest }) };
 }
 

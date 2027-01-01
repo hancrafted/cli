@@ -2,12 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
 const PACKS_ROOT = 'packages/adr/packs';
-export const ASSET_ROOTS = [
-  PACKS_ROOT,
-  'packages/evals/assets',
-  'packages/host/assets',
-  'packages/init/assets',
-] as const;
+const ASSET_ROOTS = [PACKS_ROOT, 'packages/evals/assets', 'packages/host/assets', 'packages/init/assets'] as const;
 export const GENERATED_FILE = 'packages/cli/src/embedded.generated.ts';
 
 const GENERATED_FOLDER = posix.dirname(GENERATED_FILE);

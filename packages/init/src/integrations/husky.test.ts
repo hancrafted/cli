@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Answers, HuskyHook } from '../plan/plan.types.ts';
 import { recordingPorts, runHarness } from '../testing.ts';
 import { hookOptions } from './husky.pure.ts';
+import { HUSKY_RUNNER_FILES } from './testing/husky-runner.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 const NODE_FOLDER = dirname(process.execPath);
@@ -34,10 +35,6 @@ const SETUP_IDIOMS = [
   'export NVM_DIR="$HOME/.nvm"\n[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"\n',
 ];
 const CHECK_EXIT_CODE = 7;
-const FROZEN_INIT = join(sourceTreeRoot(), 'packages/init/fixtures/inits/current-06820cd6.json');
-const HUSKY_RUNNER_FILES = Object.entries(
-  (JSON.parse(readFileSync(FROZEN_INIT, 'utf8')) as { files: Record<string, string> }).files,
-).filter(([path]) => path.startsWith('.husky/_/'));
 
 type Runner = 'git with /bin/sh' | "husky's runner with sh -e";
 const RUNNERS: Runner[] = ['git with /bin/sh', "husky's runner with sh -e"];

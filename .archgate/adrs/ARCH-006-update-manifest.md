@@ -82,8 +82,6 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 
 **Not built yet:** a manifest without the parts that were skipped. The Story `setup-owns-what-it-wrote` builds it. Until then, `init` records a file of the project that it left alone as if it had written it.
 
-**Not built yet:** the answer of §2.5. The Story `no-old-releases` builds it. Until then, an unknown schema is refused without a way out, and ARCH-007 update-manifest-compatibility-promise and ARCH-011 update-on-older-repos still hold.
-
 1. **Rule** `manifest-schema-matches-adr` (archgate, error): the schema number, the top-level fields, the part record fields, the recorded policies and the key kinds, against `manifest.pure.ts`, `manifest.types.ts` and `part.types.ts`.
 2. **Tests:** `manifest.test.ts`, `record.test.ts`, `init-records.test.ts`.
 3. **Review:** §2. The rule reads names only; what a record means is held by the tests, not the rule.

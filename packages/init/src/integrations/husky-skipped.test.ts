@@ -17,16 +17,13 @@ import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Answers, HuskyHook } from '../plan/plan.types.ts';
 import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
+import { HUSKY_RUNNER_FILES } from './testing/husky-runner.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 const NODE_FOLDER = dirname(process.execPath);
 const IDENTITY = ['-c', 'user.name=husky-test', '-c', 'user.email=husky-test@example.com'];
 const WITH_VERIFY: Answers = { integrations: ['husky', 'verify'], husky: { hooks: ['pre-commit', 'pre-push'] } };
 const LINT_STAGED_ONLY: Answers = { integrations: ['husky', 'oxlint'], husky: { hooks: ['pre-commit'] } };
-const FROZEN_INIT = join(sourceTreeRoot(), 'packages/init/fixtures/inits/current-06820cd6.json');
-const HUSKY_RUNNER_FILES = Object.entries(
-  (JSON.parse(readFileSync(FROZEN_INIT, 'utf8')) as { files: Record<string, string> }).files,
-).filter(([path]) => path.startsWith('.husky/_/'));
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 type Runner = 'git with /bin/sh' | "husky's runner with sh -e";

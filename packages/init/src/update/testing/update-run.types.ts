@@ -17,7 +17,6 @@ export interface Behaviour {
   npmrc?: { saveExact?: boolean };
   assets?: Assets;
   version?: string;
-  variables?: Readonly<Record<string, string | undefined>>;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
   failRemove?: (path: string) => boolean;

@@ -9,7 +9,7 @@ const WRITES: ReadonlySet<Decision['do']> = new Set(['create', 'replace']);
 const recordRetired = (decision: Decision, base: Recorded | undefined): Recorded | undefined =>
   decision.do === 'conflict' ? base : undefined;
 
-export function written(locator: Locator, policy: Policy, digest: Digest): Recorded {
+function written(locator: Locator, policy: Policy, digest: Digest): Recorded {
   return locator.kind === 'block' ? { policy, digest, comment: locator.comment } : { policy, digest };
 }
 

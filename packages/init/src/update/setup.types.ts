@@ -5,7 +5,6 @@ import type { Part, PartKey } from './part.types.ts';
 export interface Setup {
   readonly answers: Answers;
   readonly lines: readonly string[];
-  readonly rewrite: readonly PartKey[];
 }
 
 export interface ShippedPlan {
