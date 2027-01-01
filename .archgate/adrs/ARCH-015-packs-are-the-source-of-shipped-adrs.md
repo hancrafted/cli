@@ -76,13 +76,11 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. Its rules are in ARCH-025 accepted-shortcuts, and the rest of the ADR can ship. Approved Acceptance tests list the ADRs and files of each pack, so the ADR joins its pack when the Maintainer approves the change of these tests. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
-
 **Not built yet:** Decision 4. The Story `adr-sync-safety` builds it. Until then, `adr sync` goes on when it cannot read a config, and replaces an edited copy without saying that its text differed.
 
 1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
-3. **vitest:** the catalog refuses an unreleased ADR in `history` and, until the Maintainer approves it, never ships HCODE-006.
+3. **vitest:** the catalog refuses an unreleased ADR in `history`.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

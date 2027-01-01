@@ -3,7 +3,6 @@
 // decision: ARCH-015 §2
 const MANIFEST = 'packages/adr/packs/packs.json';
 const ADR_FILES = '.archgate/adrs/*.md';
-const REPOSITORY_ADRS_IN_A_PACK_DOMAIN = new Set(['HCODE-006']);
 const ID_RE = /\/(([A-Z]+)-\d{3})-[^/]+\.md$/;
 const ENTRY_RE = /^([A-Z]+)-\d{3}/;
 const RETIRED_HISTORY = new Set(['GEN-001-adr', 'GEN-002-adr-symlink-claude-rules']);
@@ -29,15 +28,14 @@ async function adrsOf(ctx: RuleContext): Promise<Adr[]> {
   });
 }
 
-const borrowsPackDomain = ({ id, prefix }: Adr, { domains }: Manifest): boolean =>
-  Object.values(domains).includes(prefix) && !REPOSITORY_ADRS_IN_A_PACK_DOMAIN.has(id);
+const borrowsPackDomain = ({ prefix }: Adr, { domains }: Manifest): boolean => Object.values(domains).includes(prefix);
 
 function foreignEntries({ domains, packs, history }: Manifest): string[] {
   const prefixes = new Set(Object.values(domains));
   const current = history.filter((entry) => !RETIRED_HISTORY.has(entry));
   return [...packs.flatMap(({ adrs }) => adrs), ...current].filter((entry) => {
-    const [id = entry, prefix = ''] = ENTRY_RE.exec(entry) ?? [];
-    return !prefixes.has(prefix) || REPOSITORY_ADRS_IN_A_PACK_DOMAIN.has(id);
+    const [, prefix = ''] = ENTRY_RE.exec(entry) ?? [];
+    return !prefixes.has(prefix);
   });
 }
 

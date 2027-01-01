@@ -83,8 +83,6 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** this ADR in a pack. Until approved Acceptance tests list it, no pack holds it, and only this repository follows it.
-
 1. **Review:** acceptance of each shortcut (§1), the content of each record (§2), the reason and the link of each override (§3) and the open ticket of each override (§4).
 
 **Exceptions:** raise a separate ADR; human approval required.
