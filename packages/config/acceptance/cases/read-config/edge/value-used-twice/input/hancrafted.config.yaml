@@ -1,0 +1,3 @@
+project:
+  documentFiles: &files [docs/a.md, 7]
+  documentFolders: *files

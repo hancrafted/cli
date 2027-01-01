@@ -1,0 +1,5 @@
+refused:
+  - 'hancrafted.config.yaml:1: nested is no key; known here: adr, exitCodes, hancraftedVersion, markdown, project, slots'
+  - 'hancrafted.config.yaml:3: safety is no key; known here: adr, exitCodes, hancraftedVersion, markdown, project, slots'
+  - 'hancrafted.config.yaml:4: runs is no key; known here: adr, exitCodes, hancraftedVersion, markdown, project, slots'
+  - 'hancrafted.config.yaml:5: extends is no key; known here: adr, exitCodes, hancraftedVersion, markdown, project, slots'

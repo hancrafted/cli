@@ -1,0 +1,5 @@
+nested:
+  folders: [docs/]
+safety: {}
+runs: {}
+extends: ../hancrafted.config.yaml

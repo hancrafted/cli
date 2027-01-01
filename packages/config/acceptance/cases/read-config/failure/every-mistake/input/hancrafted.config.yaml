@@ -1,0 +1,10 @@
+adr:
+  packs: [hmod, zebra]
+slots: 3
+project:
+  baseBranch: 7
+  documentFiles: docs
+  zones:
+    shop:
+      files: [shop/**]
+      allow: []

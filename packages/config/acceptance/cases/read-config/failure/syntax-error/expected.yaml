@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:3: Missing closing ''quote; repair the YAML'

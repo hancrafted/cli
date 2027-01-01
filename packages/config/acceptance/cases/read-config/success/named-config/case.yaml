@@ -1,0 +1,3 @@
+title: reads the config that the user names, and not the one in the folder
+folder: other
+named: rules/strict.yaml

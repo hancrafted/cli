@@ -5,7 +5,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { shardFrom } from './scripts/ci-shard.ts';
 import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
-const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'init', 'cli'];
+const workspaces = ['kernel', 'host', 'config', 'slots', 'verify', 'markdown', 'adr', 'init', 'cli'];
 const timeoutScale = timeoutScaleFrom(process.env.HANCRAFTED_TIMEOUT_SCALE);
 for (const name of ['EVALS_LIVE', 'HANCRAFTED_LIVE']) delete process.env[name];
 const shard = shardFrom(process.env);

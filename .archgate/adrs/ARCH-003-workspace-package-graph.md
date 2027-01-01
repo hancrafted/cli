@@ -68,7 +68,7 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 
 ## Compliance and Enforcement
 
-**Not built yet:** the package `config` and the key `project.zones`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the zones, with `allow` for `mayImport`, and the rule reads it there.
+**Not built yet:** the key `project.zones`. The Story `one-config` builds it. Until then, `zoneGlobs` in `harness.config.json` holds the zones, with `allow` for `mayImport`, and the rule reads it there.
 
 **Not built yet:** the package `eject`. The Story `eject` builds it. Until then, there is no such package.
 

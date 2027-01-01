@@ -1,0 +1,4 @@
+refused:
+  - 'hancrafted.config.yaml:4: project.documentFolders[1] "notes" must end with a slash: notes/'
+  - 'hancrafted.config.yaml:8: markdown.indexes.folders "docs" must end with a slash: docs/'
+  - 'hancrafted.config.yaml:9: markdown.indexes.folders.guide/ must be a map of keys'

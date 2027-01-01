@@ -1,0 +1,7 @@
+kind: read
+value: { profile: shared, profiles: { shared: 75, night: 50 } }
+ignored:
+  - 'hancrafted.config.yaml:1: project is no key; known here: slots'
+  - 'hancrafted.config.yaml:4: slots.profile must be text'
+  - 'hancrafted.config.yaml:6: slots.profiles.night.cpuPercnt is no key; known here: cpuPercent'
+  - 'hancrafted.config.yaml:7: slots.profiles.day.cpuPercent must be a whole number from 1 to 100'

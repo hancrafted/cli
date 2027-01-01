@@ -39,6 +39,7 @@
       "packageFolders": [
         "packages/adr/src",
         "packages/cli/src",
+        "packages/config/src",
         "packages/evals/src",
         "packages/host/src",
         "packages/init/src",

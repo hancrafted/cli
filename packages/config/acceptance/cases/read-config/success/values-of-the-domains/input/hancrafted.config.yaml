@@ -1,0 +1,7 @@
+adr: { packs: [hmod, evl] }
+slots:
+  enabled: false
+markdown:
+  indexes:
+    folders:
+      docs/: {}

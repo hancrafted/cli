@@ -1,0 +1,3 @@
+refused:
+  - 'hancrafted.config.yaml:1: adr must be a map of keys'
+  - 'hancrafted.config.yaml:4: slots.enabled must be true or false'

@@ -1,0 +1,14 @@
+file: hancrafted.config.yaml
+value:
+  project: { documentFiles: [], documentFolders: [], zones: {} }
+  exitCodes:
+    succeeded: 0
+    helpShown: 0
+    answeredNo: 1
+    invalidCall: 2
+    environmentFailed: 3
+    interrupted: 130
+    terminated: 143
+  adr: { packs: [] }
+  markdown: { folders: [] }
+  slots: { enabled: true }

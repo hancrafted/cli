@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:2: slots.enabled must be true or false'

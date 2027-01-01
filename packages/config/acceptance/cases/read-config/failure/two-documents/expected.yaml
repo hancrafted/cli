@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:3: Source contains multiple documents; please use YAML.parseAllDocuments(); repair the YAML'

@@ -1,0 +1,7 @@
+project:
+  baseBranch: main
+slots:
+  profile: 3
+  profiles:
+    night: { cpuPercent: 50, cpuPercnt: 60 }
+    day: {}

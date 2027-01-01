@@ -3,6 +3,7 @@
   "packageGlob": [
     "packages/adr/src",
     "packages/cli/src",
+    "packages/config/src",
     "packages/evals/src",
     "packages/host/src",
     "packages/init/src",
@@ -50,6 +51,7 @@
       "allow": [
         "kernel",
         "host",
+        "config",
         "slots",
         "verify",
         "verify:contract",
@@ -68,6 +70,10 @@
       "globs": ["packages/host/src/**"],
       "allow": ["kernel"],
       "gate": true
+    },
+    "config": {
+      "globs": ["packages/config/src/**"],
+      "allow": ["kernel"]
     },
     "slots:test": {
       "globs": ["packages/slots/src/**/*.test.ts"],

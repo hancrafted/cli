@@ -7,13 +7,14 @@ const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'opti
 const SKETCH_EDGES: Readonly<Record<string, readonly string[]>> = {
   kernel: [],
   host: ['kernel'],
+  config: ['kernel'],
   slots: ['kernel'],
   markdown: ['kernel'],
   adr: ['kernel'],
   verify: ['kernel'],
   evals: ['kernel'],
   init: ['kernel', 'adr', 'verify'],
-  cli: ['kernel', 'host', 'slots', 'markdown', 'adr', 'init', 'verify', 'evals'],
+  cli: ['kernel', 'host', 'config', 'slots', 'markdown', 'adr', 'init', 'verify', 'evals'],
 };
 
 const SUFFIX = '(ARCH-003 [workspace-edges])';

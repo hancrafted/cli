@@ -51,7 +51,7 @@ async function providedScales(config: string, scale: string): Promise<unknown[]>
 
 const FIXED_TIMEOUT = /^\s*\}, \d[\d_]*\);$|^\s*\d[\d_]*,?\n\s*\);$/m;
 
-const WORKSPACES = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'cli'];
+const WORKSPACES = ['kernel', 'host', 'config', 'slots', 'verify', 'markdown', 'adr', 'cli'];
 
 function testFilesWithFixedTimeouts(): string[] {
   return WORKSPACES.flatMap((name) => {

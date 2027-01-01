@@ -28,6 +28,9 @@
     "packages/host": {
       "project": ["src/**/*.ts"]
     },
+    "packages/config": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/slots": {
       "project": ["src/**/*.ts"]
     },

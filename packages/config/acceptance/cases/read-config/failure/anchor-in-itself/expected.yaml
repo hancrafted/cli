@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:3: An anchor must not contain itself; repair the YAML'
