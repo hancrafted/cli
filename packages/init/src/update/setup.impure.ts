@@ -37,16 +37,16 @@ export function recordedManifest({ ports, cwd, version }: Session): Manifest | u
   try {
     return parseManifest(text, version);
   } catch (error) {
-    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+    throw new UpdateStop(`update: ${messageOf(error)}`);
   }
 }
 
 export async function setupOf(session: Session, recorded: Manifest | undefined): Promise<Setup> {
   const { ports, cwd } = session;
   const config = readText(ports.fs, at(cwd, 'harness.config.json'));
-  if (config === undefined) throw new UpdateStop(2, NOT_INITIALISED);
+  if (config === undefined) throw new UpdateStop(NOT_INITIALISED);
   const choices = choicesOf(config);
-  if ('problem' in choices) throw new UpdateStop(2, `update: ${choices.problem}`);
+  if ('problem' in choices) throw new UpdateStop(`update: ${choices.problem}`);
   const migration = migrateChoices(choices.declared, { nightlyWritten: nightlyWritten(session, recorded) });
   const { settled, lines } = await inferChoices(migration.declared, session);
   const rewrite = migration.lines.length > 0 ? [CHOICE_KEY] : [];
@@ -111,6 +111,6 @@ export function retiredOf(manifest: Manifest, shipped: readonly Part[]): Part[] 
   try {
     return retiredParts(manifest, shipped);
   } catch (error) {
-    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+    throw new UpdateStop(`update: ${messageOf(error)}`);
   }
 }

@@ -1,6 +1,7 @@
-import type { AbsolutePath, AgentHarness, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, InterruptSignal, Io, Outcome, Ports } from '@hancrafted/kernel';
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
+import { InvalidCall } from '../invalid-call.pure.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
 import { resultsFolder, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
@@ -12,7 +13,8 @@ import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
-import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
+import { CONFIG_FILE } from './suite-folder.pure.ts';
+import { suiteFolderIn } from './suite-folder.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & {
   readonly agentHarness: AgentHarness;
@@ -25,7 +27,7 @@ const SHIM_ASSETS = {
 } as const;
 
 const RUN_FILE = 'run.json';
-const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
+const OUTCOME_ON_SIGNAL: Readonly<Record<InterruptSignal, Outcome>> = { SIGINT: 'interrupted', SIGTERM: 'terminated' };
 
 export interface Surroundings {
   readonly ports: RunPorts;
@@ -44,9 +46,11 @@ function targetOf(ports: RunPorts, cwd: AbsolutePath, args: Args): Target {
   const repo = inside(cwd, args.repo ?? '.');
   const skillFolder = suiteFolderIn(ports.fs, repo, args.skill);
   const config = under(skillFolder, CONFIG_FILE);
-  if (ports.fs.kindOf(config, true) !== 'file') throw new Error(`no ${relativeTo(repo, config)} in ${repo}`);
+  if (ports.fs.kindOf(config, true) !== 'file') throw new InvalidCall(`no ${relativeTo(repo, config)} in ${repo}`);
   return { repo, skillFolder, config };
 }
+
+class GitRefused extends Error {}
 
 async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[]): Promise<string> {
   const result = await ports.proc.run({
@@ -56,15 +60,17 @@ async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[])
     environment: ports.machine.baseEnvironment({}, isGitVariable),
     output: 'capture',
   });
-  if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
+  if (result.code !== 0)
+    throw new GitRefused(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
   return result.stdout.trim();
 }
 
 async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promise<string> {
   try {
     return await git(ports, repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-  } catch {
-    throw new Error(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
+  } catch (error) {
+    if (!(error instanceof GitRefused)) throw error;
+    throw new InvalidCall(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
   }
 }
 
@@ -124,7 +130,7 @@ interface Prepared {
 
 function configTextOf(ports: RunPorts, { config }: Target): string {
   const read = ports.fs.read(config);
-  if (read.kind !== 'text') throw new Error(`cannot read ${config}`);
+  if (read.kind !== 'text') throw new InvalidCall(`cannot read ${config}`);
   return read.text;
 }
 
@@ -189,7 +195,15 @@ function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): n
   return record.rows.length;
 }
 
-async function execute(surroundings: Surroundings, args: Args, prepared: Prepared) {
+interface Ending {
+  readonly outcome: Outcome;
+  readonly problem: string;
+}
+
+const noResult = (code: number | null): string =>
+  `promptfoo ${code === null ? 'was killed' : `ended with the exit code ${code}`} and wrote no result, so no case was judged; fix what its output names and run again\n`;
+
+async function execute(surroundings: Surroundings, args: Args, prepared: Prepared): Promise<Ending> {
   const { ports, io } = surroundings;
   const { target, run, regradeFrom, transient } = prepared;
   const promptfoo = await ports.proc.run({
@@ -204,16 +218,16 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
     environment: runEnvironment(ports, target.repo),
     output: 'inherit',
   });
-  if (storeRun(surroundings, args, prepared) === 0) {
-    io.err(NO_ROWS);
-    return 1;
-  }
-  return promptfoo.code ?? 1;
+  const passed = promptfoo.code === 0;
+  const rows = storeRun(surroundings, args, prepared);
+  if (rows === 0) return { outcome: 'answeredNo', problem: NO_ROWS };
+  if (rows === undefined && !passed) return { outcome: 'environmentFailed', problem: noResult(promptfoo.code) };
+  return { outcome: passed ? 'succeeded' : 'answeredNo', problem: '' };
 }
 
 const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
 
-export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
+export async function runEval(surroundings: Surroundings, args: Args): Promise<Outcome> {
   const { fs, machine } = surroundings.ports;
   const prepared = await prepare(surroundings, args);
   if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
@@ -225,9 +239,10 @@ export async function runEval(surroundings: Surroundings, args: Args): Promise<E
     stop();
   });
   try {
-    const code = await execute(surroundings, args, prepared);
-    if (interruptedBy !== undefined) return EXIT_ON_SIGNAL[interruptedBy];
-    return code === 0 ? 0 : 1;
+    const { outcome, problem } = await execute(surroundings, args, prepared);
+    if (interruptedBy !== undefined) return OUTCOME_ON_SIGNAL[interruptedBy];
+    if (problem !== '') surroundings.io.err(problem);
+    return outcome;
   } finally {
     stop();
     fs.remove(prepared.transient);

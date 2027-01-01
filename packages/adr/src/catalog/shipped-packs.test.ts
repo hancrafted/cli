@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, Assets, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAdrCommand } from '../index.ts';
 import { PACK_IDS } from '../contract.ts';
@@ -32,7 +32,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: ExitCode; err: string }> {
+async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: Outcome; err: string }> {
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const code = await createAdrCommand(nodePorts(assets)).run(argv, io, target);
@@ -118,7 +118,7 @@ describe('success cases', () => {
       const synced = await syncInto(['sync', ...packs], target);
       const checked = await syncInto(['sync', '--check', ...packs], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       for (const adr of catalog.adrs) {
         const link = join(target, '.claude', 'rules', adr.doc.toLowerCase());
         for (const file of adr.files) {
@@ -156,7 +156,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect(actual.code).toBe(1);
+      expect(actual.code).toBe('answeredNo');
       expect(actual.err).toContain('.archgate/adrs/HCODE-003-comments.md differs from the pack');
     });
   });
@@ -178,7 +178,7 @@ describe('failure cases', () => {
       const synced = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([1, 1]);
+      expect([synced.code, checked.code]).toEqual(['answeredNo', 'answeredNo']);
       for (const err of [synced.err, checked.err]) {
         expect(err).toContain('.claude/rules/hadr-001-adr-content.md');
         expect(err).toContain('.claude/rules/hadr-002-adr-layout-and-frontmatter.md');
@@ -206,7 +206,7 @@ describe('edge cases', () => {
       const missing = await syncInto(['sync', '--check'], target);
       await syncInto(['sync'], target);
       // ASSERT
-      expect([checked.code, missing.code]).toEqual([0, 1]);
+      expect([checked.code, missing.code]).toEqual(['succeeded', 'answeredNo']);
       expect(kept).toBe(`${seeded}declare type Newer = 1;\n`);
       expect(readFileSync(types, 'utf8')).toBe(seeded);
     });
@@ -222,7 +222,7 @@ describe('edge cases', () => {
       const dropped = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([dropped.code, checked.code]).toEqual([0, 0]);
+      expect([dropped.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);
       expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
       expect(readFileSync(join(target, '.archgate', 'config.json'), 'utf8')).not.toContain('harness-module');
@@ -252,7 +252,7 @@ describe('edge cases', () => {
       const synced = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect(readdirSync(adrs).filter((name) => name.startsWith('HCODE-007-'))).toEqual(own.toSorted());
       expect(readlinkSync(join(target, '.claude', 'rules', 'hcode-007-ours.md'))).toBe(
         '../../.archgate/adrs/HCODE-007-ours.md',
@@ -273,7 +273,7 @@ describe('edge cases', () => {
       const synced = await syncInto(['sync'], target);
       const checked = await syncInto(['sync', '--check'], target);
       // ASSERT
-      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect(readdirSync(adrs).filter((name) => name.startsWith(`${REPO_ONLY_ADR}-`))).toEqual(owned.toSorted());
       expect(readlinkSync(join(target, '.claude', 'rules', `${stem.toLowerCase()}.md`))).toBe(
         `../../.archgate/adrs/${stem}.md`,

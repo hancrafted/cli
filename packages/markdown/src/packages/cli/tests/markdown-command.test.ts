@@ -71,7 +71,10 @@ describe('failure cases', () => {
     // ACT
     const code = await createMarkdownCommand().run(['check'], io, bare as AbsolutePath);
     // ASSERT
-    expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({ code: 2, notFound: true });
+    expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({
+      code: 'invalidCall',
+      notFound: true,
+    });
   });
 });
 

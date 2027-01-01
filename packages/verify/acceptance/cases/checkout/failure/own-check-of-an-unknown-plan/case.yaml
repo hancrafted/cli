@@ -1,6 +1,6 @@
 title: runs no check when the config gives a check to a plan that does not exist
 run: hancrafted verify all
-exit: 1
+exit: 2
 setup: branch topic
 input:
   projects: [project]

@@ -2,6 +2,7 @@ import type { AbsolutePath, AgentName } from '@hancrafted/kernel';
 import { ancestors, under } from '../absolute.pure.ts';
 import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
+import { InvalidCall } from '../invalid-call.pure.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { judgeAgentFrom, type JudgeAgentName } from './judge-config.pure.ts';
@@ -86,7 +87,7 @@ export async function checkTooling(
   const chosen = providersToRun(run.providers, run.args.passthrough);
   for (const { agent } of chosen) {
     const { refusal } = ports.agentHarness.traits(agent);
-    if (refusal !== undefined) throw new Error(refusal);
+    if (refusal !== undefined) throw new InvalidCall(refusal);
   }
   const promptfoo = findPromptfoo(ports, run.repo);
   const versionNotice = await installedVersionWarning(ports, promptfoo, run.repo);

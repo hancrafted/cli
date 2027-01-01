@@ -1,4 +1,4 @@
-import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
+import type { InterruptSignal, Outcome } from '@hancrafted/kernel';
 import { Stopped } from '../apply/stopped.pure.ts';
 import type { Stopping } from './failure.types.ts';
 
@@ -18,7 +18,10 @@ async function restoreFailure(restore: () => Promise<void>, command: string): Pr
   }
 }
 
-export const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
+export const OUTCOME_ON_SIGNAL: Readonly<Record<InterruptSignal, Outcome>> = {
+  SIGINT: 'interrupted',
+  SIGTERM: 'terminated',
+};
 
 export class Interrupted extends Error {
   readonly signal: InterruptSignal;

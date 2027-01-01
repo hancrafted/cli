@@ -1,3 +1,5 @@
+import type { Outcome } from '@hancrafted/kernel';
+
 export type MutationMode = 'advisory' | 'gate';
 
 export interface MutationFacts {
@@ -10,7 +12,7 @@ export interface Invocation {
   notes: string[];
 }
 
-export interface Outcome {
-  code: number;
+export interface MutationVerdict {
+  outcome: Outcome;
   line: string;
 }

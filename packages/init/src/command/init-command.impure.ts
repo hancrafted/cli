@@ -1,4 +1,4 @@
-import type { AbsolutePath, ExitCode, InterruptSignal } from '@hancrafted/kernel';
+import type { AbsolutePath, InterruptSignal, Outcome } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
 import { keepNotes, lockedInstalls } from '../apply/locked-specs.pure.ts';
 import { lockedState } from '../apply/locked-state.impure.ts';
@@ -24,7 +24,7 @@ import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import type { Proposal } from '../update/proposal.types.ts';
 import type { InitArgs } from './args.types.ts';
-import { EXIT_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.ts';
+import { OUTCOME_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.ts';
 import { closingNotes } from './closing.pure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
@@ -128,18 +128,18 @@ async function writeKept(chosen: Chosen, planned: Planned, session: Session): Pr
 
 const confirmed = async (args: InitRun): Promise<boolean> => isHeadless(args) || (await askToApply()) === true;
 
-function previewKept(planned: Planned, session: Session): ExitCode {
+function previewKept(planned: Planned, session: Session): Outcome {
   show(session, planned.proposal, { check: true, command: 'init' });
   showSkipped(planned, session);
   session.io.out('Preview — nothing was changed.\n');
-  return 0;
+  return 'succeeded';
 }
 
-function previewPlan(args: InitRun, actions: readonly Action[], session: Session): ExitCode {
+function previewPlan(args: InitRun, actions: readonly Action[], session: Session): Outcome {
   const word = args.check ? 'Preview' : 'Dry run';
   session.io.out(`Planned changes (${word.toLowerCase()}):\n${summarize(actions).join('\n')}\n`);
   session.io.out(`${word} — nothing was changed.\n`);
-  return 0;
+  return 'succeeded';
 }
 
 interface Planned {
@@ -148,16 +148,16 @@ interface Planned {
   readonly proposal: Proposal;
 }
 
-async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, session: Session): Promise<ExitCode> {
+async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, session: Session): Promise<Outcome> {
   const { chosen } = planned;
   const kept = args.keep.length > 0;
   if (!kept) session.io.out(`Planned changes:\n${summarize(planned.actions).join('\n')}\n`);
-  if (!(await confirmed(args))) return 0;
+  if (!(await confirmed(args))) return 'succeeded';
   await (kept ? writeKept(chosen, planned, session) : applyPlan(chosen, planned, session));
-  return 0;
+  return 'succeeded';
 }
 
-async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
+async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<Outcome> {
   const { ports, cwd, io, version } = session;
   const { answers, facts } = chosen;
   const plan = planHarness(ports, cwd, { answers, facts, version });
@@ -189,25 +189,25 @@ async function ready(args: InitRun, session: Session): Promise<{ facts: Facts; t
   return { facts, tree };
 }
 
-function exitCodeOf(error: unknown, session: Session): ExitCode {
+function outcomeOf(error: unknown, session: Session): Outcome {
   if (error instanceof UpdateStop || error instanceof HarnessStop) {
     session.io.err(`${error.message}\n`);
-    return error instanceof UpdateStop ? error.code : 1;
+    return error instanceof UpdateStop ? 'invalidCall' : 'answeredNo';
   }
   session.io.err(`init: ${messageOf(error)}\n`);
-  return error instanceof Interrupted ? EXIT_ON_SIGNAL[error.signal] : 3;
+  return error instanceof Interrupted ? OUTCOME_ON_SIGNAL[error.signal] : 'environmentFailed';
 }
 
-export async function runInit(args: InitRun, session: Session): Promise<ExitCode> {
+export async function runInit(args: InitRun, session: Session): Promise<Outcome> {
   if (!isHeadless(args) && !session.ports.machine.interactive) {
     session.io.err(NO_TERMINAL);
-    return 2;
+    return 'invalidCall';
   }
   try {
     const { facts, tree } = await ready(args, session);
     const answers = await gatherAnswers(args, session);
-    return answers === undefined ? 0 : await proceed(args, { answers, facts, tree }, session);
+    return answers === undefined ? 'succeeded' : await proceed(args, { answers, facts, tree }, session);
   } catch (error) {
-    return exitCodeOf(error, session);
+    return outcomeOf(error, session);
   }
 }

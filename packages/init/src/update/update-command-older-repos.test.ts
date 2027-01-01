@@ -54,7 +54,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
       expect(readdirSync(join(cwd, 'skills/example'))).toEqual(['SKILL.md']);
     });
@@ -99,7 +99,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       for (const line of lines) expect(outcome.out).toContain(line);
       expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
       const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
@@ -143,7 +143,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(kept);
       expect(read(cwd, '.gitignore').split('\n')).not.toContain(line);
     });
@@ -156,7 +156,7 @@ describe('success cases', () => {
       // ACT
       const second = await runUpdate(cwd);
       // ASSERT
-      expect(second.code).toBe(0);
+      expect(second.code).toBe('succeeded');
       expect(second.out).toMatch(/already at 9\.9\.9/);
       expect(second.writes).toEqual([]);
     });
@@ -170,7 +170,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict edited file:${OXLINT}`);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -184,7 +184,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict edited file:${GRADER_FILE}`);
     });
 
@@ -198,7 +198,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -211,7 +211,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
       expect(outcome.out).not.toContain(GRADER_REPLACE);
     });
@@ -233,7 +233,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('migrated integrations: added nightly');
       expect(outcome.out).not.toContain('delete file:.github/workflows/nightly.yml');
       expect(read(cwd, '.github/workflows/nightly.yml')).toBe(read(current, '.github/workflows/nightly.yml'));
@@ -252,7 +252,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain('migrated');
       expect(readdirSync(join(cwd, '.github/workflows'))).not.toContain('nightly.yml');
       const saved = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
@@ -287,7 +287,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(pointer);
     });
 
@@ -299,7 +299,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
     });
   });
@@ -313,7 +313,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { firstOnPath });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain(named);
       expect(outcome.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
@@ -339,7 +339,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
     });
 
@@ -351,7 +351,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
     });
   });
@@ -367,7 +367,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await drive({ command: 'init', cwd, argv: ['--yes'] }, { firstOnPath });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain(named);
       expect(snapshot(cwd)).toEqual({});
     });

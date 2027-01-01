@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner } from '../testing/git-repository.impure.ts';
@@ -23,7 +23,7 @@ const testPorts = () => {
 const git = (...args: string[]): Promise<string> => gitRunner(testPorts())(main, ...args);
 const write = (file: string, text: string): void => writeFileSync(path.join(main, file), text);
 
-async function verifyCommit(argv: string[]): Promise<{ code: number; out: string }> {
+async function verifyCommit(argv: string[]): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
   const code = await createVerifyCommand({ ...testPorts(), slots: grantingPool() }).run(argv, io, main);
@@ -55,7 +55,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verifyCommit(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(hook.out).toContain('✔ verify:commit before the snapshot: PASS');
       expect(hook.out).toContain('runs in a temporary worktree of the staged tree');
       expect(hook.out.split('✔ preflight').length - 1).toBe(1);
@@ -76,7 +76,7 @@ describe('failure cases', () => {
       // ACT
       const hook = await verifyCommit(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(1);
+      expect(hook.code).toBe('answeredNo');
       expect(hook.out).toContain('the staged package-lock.json differs from the one in this checkout');
       expect(hook.out).not.toContain('✔ preflight');
     });
@@ -96,7 +96,7 @@ describe('edge cases', () => {
       const hook = await verifyCommit(['commit', '--from-hook']);
       // ASSERT
       expect(hook.out).not.toContain('node-modules-stale');
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
     });
 
     it('verifies the first commit of a repository that has no HEAD yet', async () => {
@@ -105,7 +105,7 @@ describe('edge cases', () => {
       // ACT
       const hook = await verifyCommit(['commit', '--from-hook']);
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(hook.out).toContain('runs in a temporary worktree of the staged tree');
     });
   });

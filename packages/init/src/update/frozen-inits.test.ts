@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createUpdateCommand } from '../index.ts';
 import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
@@ -77,7 +77,7 @@ function materialize(name: string, { files, links }: Frozen): string {
   return cwd;
 }
 
-async function check(cwd: string): Promise<{ code: number; out: string; foreign: ProcessRequest[] }> {
+async function check(cwd: string): Promise<{ code: Outcome; out: string; foreign: ProcessRequest[] }> {
   const real = nodePorts(treeAssets(sourceTreeRoot()));
   const foreign: ProcessRequest[] = [];
   const run = async (request: ProcessRequest) => {
@@ -97,7 +97,7 @@ describe('success cases', () => {
     it.each(frozenInits)('%s is checked by the current binary with no conflict', async (name, frozen) => {
       // ARRANGE
       const cwd = materialize(name, frozen);
-      const drift = [0, 1];
+      const drift = ['succeeded', 'answeredNo'];
       // ACT
       const outcome = await check(cwd);
       // ASSERT

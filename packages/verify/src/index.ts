@@ -15,15 +15,15 @@ export function createVerifyCommand(ports: VerifyPorts, settings: VerifySettings
       const args = parseArgs(argv);
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
-        return 2;
+        return 'invalidCall';
       }
       if (args.kind === 'help') {
         io.out(`${USAGE}\n`);
-        return 0;
+        return 'succeeded';
       }
       if (args.kind === 'status') {
         io.out(`${status().join('\n')}\n`);
-        return 0;
+        return 'succeeded';
       }
       if (args.kind === 'mutation') return runMutation(args.gate, { ports, pool: ports.slots, cwd, io, stepSizes });
       if (args.kind === 'skippable') return runSkippable(args.name, { ports, cwd, io });

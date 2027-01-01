@@ -63,7 +63,7 @@ function checkKept(keep: readonly string[], parts: readonly Part[], command: str
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
-    throw new UpdateStop(2, `${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
+    throw new UpdateStop(`${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
   }
 }
 
@@ -135,7 +135,7 @@ async function recordedBase(
   session: Session,
 ): Promise<Base> {
   if (!args.adopt) return baseOf(shipped, recorded, session);
-  if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
+  if (recorded !== undefined) throw new UpdateStop(ALREADY_ADOPTED);
   return adoptedBase(session, command);
 }
 

@@ -1,14 +1,17 @@
 import type { MutationContext } from './mutation.types.ts';
 import { join } from 'node:path';
-import type { AbsolutePath, ExitCode, LeaseOwner } from '@hancrafted/kernel';
+import type { AbsolutePath, LeaseOwner, Outcome } from '@hancrafted/kernel';
 import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
 import { errorText } from '../lib/error-text.pure.ts';
+import { InvalidCall } from '../lib/invalid-call.pure.ts';
 import { cpuRequest } from '../schedule/cpu-request.pure.ts';
 import { loweredMinimumNote } from '../schedule/step-report.pure.ts';
-import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
+import { cacheDirectory, invocation, RUNNER_CONFIG, verdictOf } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
+
+class ToolMissing extends Error {}
 
 async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Promise<string | null> {
   const { ports, cwd } = context;
@@ -18,7 +21,7 @@ async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Prom
 async function runFallow(args: string[], context: MutationContext): Promise<number> {
   const { ports, pool, cwd, io, stepSizes } = context;
   const launcher = ports.proc.which('fallow', cwd);
-  if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
+  if (launcher === undefined) throw new ToolMissing('fallow is not installed: run npm install');
   const commonDir = await gitCommonDir(ports, cwd);
   const cache = cacheDirectory(commonDir, ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
@@ -39,7 +42,7 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
   }
 }
 
-async function execute(mode: MutationMode, context: MutationContext): Promise<ExitCode> {
+async function execute(mode: MutationMode, context: MutationContext): Promise<Outcome> {
   const { ports, cwd, io } = context;
   const config = await readConfig(ports, cwd);
   const run = invocation(mode, config.mutation, {
@@ -47,17 +50,22 @@ async function execute(mode: MutationMode, context: MutationContext): Promise<Ex
     hasRunnerConfig: ports.fs.kindOf(join(cwd, RUNNER_CONFIG) as AbsolutePath, true) === 'file',
   });
   for (const note of run.notes) io.out(`${note}\n`);
-  const result = outcome(mode, config.mutation, await runFallow(run.args, context));
-  io.out(`${result.line}\n`);
-  return result.code === 0 ? 0 : 1;
+  const { outcome, line } = verdictOf(mode, config.mutation, await runFallow(run.args, context));
+  io.out(`${line}\n`);
+  return outcome;
 }
 
-export async function runMutation(gate: boolean, context: MutationContext): Promise<ExitCode> {
+function outcomeOfFailure(error: unknown): Outcome {
+  if (error instanceof InvalidCall) return 'invalidCall';
+  return error instanceof ToolMissing ? 'answeredNo' : 'environmentFailed';
+}
+
+export async function runMutation(gate: boolean, context: MutationContext): Promise<Outcome> {
   const mode: MutationMode = gate ? 'gate' : 'advisory';
   try {
     return await execute(mode, context);
   } catch (error) {
     context.io.err(`✖ mutation${mode === 'advisory' ? ' (advisory): not run' : ' gate'}: ${errorText(error)}\n`);
-    return mode === 'advisory' ? 0 : 1;
+    return mode === 'advisory' ? 'succeeded' : outcomeOfFailure(error);
   }
 }

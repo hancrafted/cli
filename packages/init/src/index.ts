@@ -19,11 +19,11 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
       const session = { ports, cwd, io, version };
       if (args.kind === 'help') {
         io.out(HELP);
-        return 0;
+        return 'succeeded';
       }
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
-        return 2;
+        return 'invalidCall';
       }
       return args.kind === 'render' ? renderCommand(args.rest, session) : runInit(args, session);
     },
@@ -38,11 +38,11 @@ export function createUpdateCommand(ports: InitPorts, { version }: InitSetup): C
       const args = parseUpdateArgs(argv);
       if (args.kind === 'help') {
         io.out(UPDATE_HELP);
-        return 0;
+        return 'succeeded';
       }
       if (args.kind === 'usage') {
         io.err(`update: ${args.message}\n${UPDATE_USAGE}\n`);
-        return 2;
+        return 'invalidCall';
       }
       return runUpdate(args, { ports, cwd, io, version });
     },

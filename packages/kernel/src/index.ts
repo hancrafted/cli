@@ -1,5 +1,5 @@
-export type { AbsolutePath, AssetId, EpochMilliseconds, ExitCode } from './lib/brand.types.ts';
-export type { Command, CommandName, Io } from './lib/command.types.ts';
+export type { AbsolutePath, AssetId, EpochMilliseconds } from './lib/brand.types.ts';
+export type { Command, CommandName, Io, Outcome } from './lib/command.types.ts';
 export type {
   Assets,
   Clock,

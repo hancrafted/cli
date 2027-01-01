@@ -1,4 +1,4 @@
-import type { Assets, ExitCode, InterruptSignal, ProcessRequest } from '@hancrafted/kernel';
+import type { Assets, InterruptSignal, Outcome, ProcessRequest } from '@hancrafted/kernel';
 
 export interface Sinks {
   writes: string[];
@@ -6,8 +6,8 @@ export interface Sinks {
   order: string[];
 }
 
-export interface Outcome extends Sinks {
-  code: ExitCode;
+export interface Answer extends Sinks {
+  code: Outcome;
   out: string;
   err: string;
 }

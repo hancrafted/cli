@@ -1,7 +1,7 @@
-import type { ExitCode } from '@hancrafted/kernel';
+import type { Outcome } from '@hancrafted/kernel';
 
-export interface Outcome {
-  code: ExitCode;
+export interface Answer {
+  code: Outcome;
   out: string;
   err: string;
   ran: string[];

@@ -67,7 +67,7 @@ async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Recor
     initDefaultBranch: await git(ports, cwd, ['config', 'init.defaultBranch']),
   });
   // decision: ARCH-012 §2
-  if (found.kind === 'malformed') throw new UpdateStop(2, MALFORMED_BASE_BRANCH[found.reason](found.value));
+  if (found.kind === 'malformed') throw new UpdateStop(MALFORMED_BASE_BRANCH[found.reason](found.value));
   return found.branch;
 }
 

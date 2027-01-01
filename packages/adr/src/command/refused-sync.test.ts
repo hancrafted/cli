@@ -1,5 +1,5 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, ExitCode, Fs, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Fs, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createAdrCommand } from '../index.ts';
 
@@ -29,8 +29,8 @@ const PACKS: Readonly<Record<string, string>> = {
   [`${ROOT}/adrs/HEVAL-001-suite.md`]: "---\nid: HEVAL-001\ntitle: 'Suite'\npaths: ['c/**']\n---\n",
 };
 
-interface Outcome {
-  readonly code: ExitCode;
+interface Answer {
+  readonly code: Outcome;
   readonly out: string;
   readonly err: string;
   readonly textAt: (path: string) => string | undefined;
@@ -60,7 +60,7 @@ function refusesLink(path: string): Disk {
   });
 }
 
-async function run(argv: readonly string[], seed: MemorySeed, disk: Disk = healthy): Promise<Outcome> {
+async function run(argv: readonly string[], seed: MemorySeed, disk: Disk = healthy): Promise<Answer> {
   const files = { '/project/.git': 'gitdir: elsewhere', ...seed.files };
   const ports = memoryPorts({ ...seed, assets: PACKS, files });
   let out = '';
@@ -84,7 +84,7 @@ describe('success cases', () => {
       // ACT
       const actual = await run(['sync', '--pack', 'hmod'], seed);
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect(actual.textAt('harness.config.json')).toBe('{\n  "adrPacks": ["hmod"]\n}\n');
     });
   });
@@ -113,7 +113,7 @@ describe('failure cases', () => {
       const actual = await Promise.all(argvs.map((argv) => run(argv, seed)));
       // ASSERT
       for (const { code, err, textAt } of actual) {
-        expect(code).toBe(2);
+        expect(code).toBe('invalidCall');
         expect(err).toMatch(line);
         expect(textAt('.archgate/rules.d.ts')).toBeUndefined();
       }
@@ -130,7 +130,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync'], seed, notSearchable(folder));
       // ASSERT
-      expect([actual.code, actual.out]).toEqual([2, '']);
+      expect([actual.code, actual.out]).toEqual(['invalidCall', '']);
       expect(actual.err).toMatch(line);
       expect(actual.textAt('.archgate/rules.d.ts')).toBeUndefined();
     });
@@ -143,7 +143,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync'], seed, refusesLink(CORE_LINK));
       // ASSERT
-      expect(actual.code).toBe(3);
+      expect(actual.code).toBe('environmentFailed');
       expect(actual.err).toContain(`EACCES: ${CORE_LINK}`);
       expect(actual.out).toBe(
         [
@@ -163,7 +163,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync', '--pack', 'hmod'], { files });
       // ASSERT
-      expect(actual.code).toBe(2);
+      expect(actual.code).toBe('invalidCall');
       expect(actual.err).toContain('this project holds ADRs of evl.');
       expect(actual.err).toContain(
         'Add "adrPacks": ["hmod", "evl"] to keep them, or "adrPacks": ["hmod"] to remove them.',
@@ -176,7 +176,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await run(['sync'], { files });
       // ASSERT
-      expect(actual.code).toBe(2);
+      expect(actual.code).toBe('invalidCall');
       expect(actual.err).toContain('Add "adrPacks": ["hmod"] to keep them');
       expect(actual.textAt(MODULE_ADR)).toBe('installed');
     });
@@ -191,7 +191,7 @@ describe('edge cases', () => {
       // ACT
       const actual = await run(['sync'], { files: { [`/project/${own}`]: 'ours' } });
       // ASSERT
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
       expect(actual.textAt(own)).toBe('ours');
     });
   });

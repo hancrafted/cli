@@ -2,7 +2,8 @@ import type { AbsolutePath, Assets } from '@hancrafted/kernel';
 import { releasedAssets } from '@hancrafted/adr';
 import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets, workingDirectory } from '@hancrafted/host';
 import { compose } from './lib/compose.impure.ts';
-import { execute } from './lib/execute.impure.ts';
+import { endingEveryError, execute } from './lib/execute.impure.ts';
+import { DEFAULT_EXIT_CODES } from './lib/exit-codes.pure.ts';
 
 function assetsOfTree(root: AbsolutePath): Assets {
   const assets = treeAssets(root);
@@ -15,6 +16,10 @@ async function assetsOfThisRuntime(): Promise<Assets> {
   return embeddedAssets(EMBEDDED);
 }
 
-const surroundings = { io: nodeIo(), cwd: workingDirectory() };
-const ports = nodePorts(await assetsOfThisRuntime());
-process.exitCode = await execute(process.argv.slice(2), compose(ports, surroundings.cwd), surroundings);
+const io = nodeIo();
+const outcome = await endingEveryError(io, async () => {
+  const cwd = workingDirectory();
+  const ports = nodePorts(await assetsOfThisRuntime());
+  return execute(process.argv.slice(2), compose(ports, cwd), { io, cwd });
+});
+process.exitCode = DEFAULT_EXIT_CODES[outcome];

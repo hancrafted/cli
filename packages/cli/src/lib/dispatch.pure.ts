@@ -22,7 +22,8 @@ function columns(rows: readonly Row[]): string[] {
 
 export function route(argv: readonly string[]): Route {
   const [name, ...rest] = argv;
-  if (name === undefined || name === '--help' || name === '-h') return { kind: 'usage' };
+  if (name === undefined) return { kind: 'usage', asked: false };
+  if (name === '--help' || name === '-h') return { kind: 'usage', asked: true };
   if (VERSION_TOKENS.includes(name)) return { kind: 'version' };
   return { kind: 'run', name, argv: rest };
 }
@@ -43,4 +44,12 @@ export function usageText(commands: readonly Listed[]): string {
 
 export function unknownCommandText(name: string, commands: readonly Listed[]): string {
   return `hancrafted: unknown command '${name}'\n\n${usageText(commands)}`;
+}
+
+const ISSUES = 'https://github.com/hancrafted/cli/issues';
+
+export function unexpectedErrorText(error: unknown): string {
+  const { message, stack } = error instanceof Error ? error : { message: String(error), stack: undefined };
+  const advice = `Fix the cause and run the command again. If hancrafted is the cause, report it at ${ISSUES} with these lines.`;
+  return `hancrafted: unexpected error: ${message}\n${advice}\n${stack === undefined ? '' : `${stack}\n`}`;
 }

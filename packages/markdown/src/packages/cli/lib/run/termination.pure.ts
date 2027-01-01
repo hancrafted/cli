@@ -1,4 +1,4 @@
-import type { ExitCode } from '@hancrafted/kernel';
+import type { ExitCode } from './exit-codes.types.ts';
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import {
   assessResponse,

@@ -1,6 +1,8 @@
 import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
 import type { AgentName, AgentHarness } from '@hancrafted/kernel';
+import { InvalidCall } from '../invalid-call.pure.ts';
 import { parseProviderConfig } from './agent-choice.ts';
+import { CONFIG_FILE } from './suite-folder.pure.ts';
 
 const FILE_PREFIX = 'file://';
 const PROVIDER_ID = 'hancrafted:provider';
@@ -42,6 +44,11 @@ function configOf(document: Document, map: YAMLMap): unknown {
 
 export function prepareConfig(configText: string, { shims, receiverPort, traitsOf }: ConfigInputs): PreparedConfig {
   const document = parseDocument(configText);
+  const [broken] = document.errors;
+  if (broken !== undefined) {
+    const [reason] = broken.message.split(':\n');
+    throw new InvalidCall(`${CONFIG_FILE} is not valid YAML: ${reason}`);
+  }
   if (document.hasIn(RECEIVER_PATH)) document.setIn([...RECEIVER_PATH, 'port'], receiverPort);
   const providers: ConfiguredProvider[] = [];
   visit(document, {

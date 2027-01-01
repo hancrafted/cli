@@ -66,7 +66,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(['build', '--skippable']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out.join('')).toBe(`${verdict}\n`);
       expect(steps(ports)).toEqual([]);
     });
@@ -79,7 +79,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(['all', '--dry-run']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out.join('')).toContain('verify:all (with preflight)\n  phase 1: archgate, docs, format\n');
       expect(steps(ports)).toEqual([]);
     });
@@ -96,7 +96,7 @@ describe('success cases', () => {
       );
       // ASSERT
       for (const { code, out, err, ran } of actual) {
-        expect(code).toBe(0);
+        expect(code).toBe('succeeded');
         expect(out).toContain(
           'usage: hancrafted verify [quick|commit|all|push|static|unit|slow|nightly|build|acceptance|mutation]',
         );
@@ -114,7 +114,7 @@ describe('success cases', () => {
       // ACT
       const code = await command.run(['--status'], io, '/project' as AbsolutePath);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(printed.join('')).toBe('one\ntwo\n');
       expect(ports.ran()).toEqual([]);
     });
@@ -125,7 +125,7 @@ describe('success cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(steps(ports)).toEqual(['archgate']);
       expect(out.join('')).toContain('✔ preflight: node_modules, hooks and links are healthy');
       expect(out.at(-1)).toBe('✔ verify:all: PASS\n');
@@ -135,7 +135,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('verify --skippable', () => {
-    it('exits 1 and prints no verdict when git cannot compare the change with the base', async () => {
+    it('ends as environmentFailed and prints no verdict when git cannot compare the change with the base', async () => {
       // ARRANGE
       const respond: MemorySeed['respond'] = ({ args }) => ({
         code: args[0] === 'diff' ? 128 : 0,
@@ -147,7 +147,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['unit', '--skippable']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('environmentFailed');
       expect(out).toEqual([]);
       expect(err.join('')).toContain('fatal: bad object');
     });
@@ -160,7 +160,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['deploy']);
       // ASSERT
-      expect(code).toBe(2);
+      expect(code).toBe('invalidCall');
       expect(err.join('')).toContain(
         'usage: hancrafted verify [quick|commit|all|push|static|unit|slow|nightly|build|acceptance|mutation]',
       );
@@ -173,7 +173,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err.join('')).toContain('preflight [not-a-repository]');
       expect(err.join('')).not.toContain('node-modules-missing');
       expect(steps(ports)).toEqual([]);
@@ -185,7 +185,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err.join('')).toContain('preflight [node-modules-missing]');
       expect(steps(ports)).toEqual([]);
     });
@@ -202,7 +202,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
     });
 
     it('prints the failing archgate rule and file from the readable report, not a JSON line', async () => {
@@ -221,7 +221,7 @@ describe('failure cases', () => {
       // ASSERT
       const shown = [...out, ...err].join('');
       expect([code, shown.includes('HTEST-002/test-body-aaa'), shown.includes('src/clamp.test.ts:5')]).toEqual([
-        1,
+        'answeredNo',
         true,
         true,
       ]);
@@ -235,7 +235,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('invalidCall');
       expect(err.join('')).toContain('✖ verify all: harness.config.json: extraVerifySteps must be a list');
     });
 
@@ -246,7 +246,7 @@ describe('failure cases', () => {
       // ACT
       const code = await run(['all']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('invalidCall');
       expect(err.join('')).toMatch(/✖ verify all: harness\.config\.json: not valid JSON \(.+\)/);
       expect(steps(ports)).toEqual([]);
     });

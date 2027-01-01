@@ -16,7 +16,7 @@ export function makeTemplate(root: string, name: string, behaviour: Behaviour = 
   mkdirSync(cwd, { recursive: true });
   git(cwd, 'init', '--quiet', '-b', 'main');
   return drive({ command: 'init', cwd, argv: ['--yes'] }, behaviour).then(({ code, err }) => {
-    if (code !== 0) throw new Error(`init exited ${code}: ${err}`);
+    if (code !== 'succeeded') throw new Error(`init exited ${code}: ${err}`);
     commitAll(cwd, 'init');
     return cwd;
   });

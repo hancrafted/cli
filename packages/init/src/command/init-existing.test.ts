@@ -63,7 +63,7 @@ describe('success cases', () => {
       // ACT
       const { code, out, ran } = await init(['--check', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('Planned changes');
       expect(out).toContain('knip.json');
       expect(out).not.toContain('oxlintrc');
@@ -78,7 +78,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--check']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('Preview — nothing was changed.');
     });
 
@@ -88,7 +88,7 @@ describe('success cases', () => {
       // ACT
       const { code, out, ran } = await init(['--check', '--integrations=knip', '--keep=knip.json']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('kept file:knip.json');
       expect(out).toContain('init: ');
       expect(out).toContain('Preview — nothing was changed.');
@@ -103,7 +103,7 @@ describe('success cases', () => {
       // ACT
       const { code } = await init(['--check', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
     });
   });
 
@@ -114,7 +114,7 @@ describe('success cases', () => {
       // ACT
       const { code, ran } = await init(['--integrations=knip', '--keep=knip.json']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(read('knip.json')).toBe(MINE);
       const manifest = JSON.parse(read('.hancrafted/manifest.json')) as { parts: Record<string, { policy: string }> };
       expect(manifest.parts['file:knip.json']?.policy).toBe('kept');
@@ -145,7 +145,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--yes', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('note: ESLint config at eslint.config.mjs stays as it is');
       expect(read('eslint.config.mjs')).toBe('export default [];\n');
     });
@@ -156,7 +156,7 @@ describe('success cases', () => {
       // ACT
       const { code } = await init(['--integrations=github-ci,nightly', '--keep=.github/workflows/ci.yml']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(read('.github/workflows/ci.yml')).toBe(WORKFLOW);
       expect(read('.github/workflows/nightly.yml')).toContain('nightly');
     });
@@ -170,7 +170,7 @@ describe('success cases', () => {
       // ACT
       const { code } = await init(['--yes', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(read('package.json').startsWith(`${BYTE_ORDER_MARK}{\r\n`)).toBe(true);
       expect(read('package.json')).toContain('"knip": "knip"');
       expect(read('package.json')).not.toMatch(/[^\r]\n/);
@@ -186,7 +186,7 @@ describe('success cases', () => {
       // ACT
       const { code, ran } = await init(['--yes', '--integrations=knip'], { npmSaves: true });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(devDependencies().typescript).toBe(kept);
       expect(ran.join('\n')).toContain('knip');
       expect(ran.join('\n')).not.toContain('typescript');
@@ -204,7 +204,7 @@ describe('success cases', () => {
       // ACT
       const { code } = await init(['--integrations=knip', '--keep=knip.json'], { npmSaves: true });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(devDependencies()).toEqual(plain);
     });
 
@@ -217,7 +217,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await update(['--check']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('update: already at 9.9.9');
     });
   });
@@ -229,7 +229,7 @@ describe('success cases', () => {
       // ACT
       const { code, ran } = await init(['--yes', '--integrations=vitest,mutation']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(ran.join('\n')).toContain('vite@8.0.0');
       expect(ran.join('\n')).not.toContain('vite@^');
     });
@@ -267,7 +267,7 @@ describe('success cases', () => {
       // ACT
       const { code, out, ran } = await init(['--integrations=husky,skills,archgate,knip', '--keep=knip.json']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('skipped: ');
       expect(out).toContain('\n  npx husky\n');
       expect(out).toContain("\n  git config core.commentChar ';'\n");
@@ -284,7 +284,7 @@ describe('success cases', () => {
         npmSaves: true,
       });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(ran).toContain('npm run prepare');
       expect(out).not.toContain('\n  npm run prepare\n');
     });
@@ -298,7 +298,7 @@ describe('success cases', () => {
         npmSaves: true,
       });
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).not.toContain('\n  npm run prepare\n');
       expect(out).toContain('note: package.json has no prepare script');
     });
@@ -309,7 +309,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--integrations=archgate,knip', '--keep=package.json']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toMatch(/\n {2}npm install --save-dev archgate@\S+\n/);
     });
 
@@ -319,7 +319,7 @@ describe('success cases', () => {
       // ACT
       const { code, out } = await init(['--check', '--integrations=husky,knip', '--keep=knip.json']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain('\n  npx husky\n');
       expect(out).not.toContain('adopt: ');
       expect(out).toContain('init: no tool has written this project yet');
@@ -335,7 +335,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown file:knip.json');
       expect(err).toContain('--keep=<path>');
       expect(git('status', '--porcelain')).toBe('');
@@ -348,7 +348,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err, ran } = await init(['--check', '--integrations=eval']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(conflict);
       expect(ran).toEqual([]);
     });
@@ -361,7 +361,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=github-ci']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown file:.github/workflows/ci.yml');
       expect(read('.github/workflows/ci.yml')).toBe(WORKFLOW);
       expect(git('status', '--porcelain')).toBe('');
@@ -373,7 +373,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=skills']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown skill:commit');
     });
 
@@ -386,7 +386,7 @@ describe('failure cases', () => {
       // ACT
       const { code, out, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('package.json');
       expect(out).not.toContain('Planned changes');
       expect(read('package.json')).toBe(body);
@@ -400,7 +400,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('package.json is a symbolic link');
       expect(read('real-package.json')).toBe(PACKAGE_JSON);
     });
@@ -412,7 +412,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=claude-settings']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err.match(/not a list/g)).toHaveLength(1);
       expect(err).toContain('init adds items only to a list');
     });
@@ -423,7 +423,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=knip']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('knip.json exists and is not a file');
     });
 
@@ -433,7 +433,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=skills']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('docs/drive/binding.yml exists and `node` would rewrite it');
     });
 
@@ -443,7 +443,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('hancrafted update');
     });
 
@@ -453,7 +453,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=knip', '--keep=nothing.json']);
       // ASSERT
-      expect(code).toBe(2);
+      expect(code).toBe('invalidCall');
       expect(err).toContain('init: --keep names nothing.json');
     });
   });
@@ -468,7 +468,7 @@ describe('failure cases', () => {
       // ACT
       const { code, out, ran } = await init(['--yes', '--integrations=vitest,mutation']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(out).toContain(VITE_KEPT);
       expect(ran.join('\n')).not.toContain('vite@');
       expect(devDependencies().vite).toBe('^5.4.0');
@@ -496,7 +496,7 @@ describe('failure cases', () => {
       // ACT
       const { code, out, ran } = await init(['--yes', '--integrations=vitest,mutation']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(ran.join('\n')).not.toContain('vite@');
       expect(out).not.toContain('keep   vite');
     });
@@ -512,7 +512,7 @@ describe('failure cases', () => {
       // ACT
       const { code, ran } = await init(['--yes', '--integrations=vitest']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(ran.join('\n')).toContain('@vitest/coverage-v8@5.1.1');
       expect(ran.join('\n')).not.toContain('vitest@>=');
     });
@@ -526,7 +526,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--check', '--integrations=vitest']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown json:package.json#/scripts/test');
       expect(err).not.toContain('conflict edited');
     });
@@ -539,7 +539,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes', '--integrations=knip', '--keep=package.json']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('replace the link with the file it points to');
       expect(err).toContain('--keep takes no symbolic link');
     });
@@ -556,7 +556,7 @@ describe('edge cases', () => {
       const { code, err } = await init(['--yes', '--integrations=knip']);
       // ASSERT
       expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(read('package.json')).toContain('"knip": "knip"');
       expect(spawnSync('test', ['-L', join(root, 'tsconfig.json')]).status).toBe(0);
     });
