@@ -1,4 +1,6 @@
-import type { EditedKey, EditedValue, Source, Splice } from './edit.types.ts';
+import type { EditedKey, EditedValue } from '@hancrafted/kernel';
+
+import type { Source, Splice } from './edit.types.ts';
 import { insertedAfter, insertedIntoEmpty } from './flow-splices.pure.ts';
 import { blockEntry, flowEntry } from './rendered.pure.ts';
 import { insertion, lineEnd } from './source.pure.ts';

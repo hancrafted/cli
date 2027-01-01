@@ -11,7 +11,6 @@ export interface UsableLintConfig {
   readonly file: string;
   readonly pluginName: string | undefined;
   readonly ignoresHarness: boolean;
-  readonly namesPackageFolders: boolean;
   readonly switchesOn: (rule: string) => boolean;
 }
 

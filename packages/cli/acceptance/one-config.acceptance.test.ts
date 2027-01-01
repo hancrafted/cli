@@ -5,9 +5,7 @@ import { support } from './support/words.ts';
 const cases = (block: Block) => casesOf('packages/cli/acceptance', block, 'one-config');
 
 const OPEN = [
-  'packs-come-from-the-config',
   'new-config-beside-the-old-ones',
-  'misspelt-packs',
   'ignored-by-git',
   'only-the-old-config',
   'only-the-old-markdown-config',

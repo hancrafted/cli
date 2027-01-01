@@ -3,6 +3,7 @@ import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createAdrCommand } from '../index.ts';
+import { settingsWith } from './settings.testing.ts';
 
 const OWN_ADR = { '/project/.archgate/adrs/ARCH-001-ours.md': 'our decision' };
 
@@ -26,7 +27,11 @@ async function check(
   const ports = memoryPorts({ ...seed, files, tools: { archgate: '/bin/archgate' }, respond });
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(ports).run(['check', ...argv], io, placeAt('/project' as AbsolutePath));
+  const code = await createAdrCommand(ports, settingsWith()).run(
+    ['check', ...argv],
+    io,
+    placeAt('/project' as AbsolutePath),
+  );
   return { code, err, ran: ports.ran().length };
 }
 

@@ -1,6 +1,5 @@
-import type { HandedConfig } from './project-config.types.ts';
+import type { CallConfig } from './project-config.types.ts';
 
-export interface CallSettings {
-  readonly markdown?: HandedConfig | undefined;
+export interface CallSettings extends Partial<Omit<CallConfig, 'exitCodes' | 'refusal'>> {
   readonly mayStamp?: boolean;
 }

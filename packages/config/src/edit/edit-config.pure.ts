@@ -1,9 +1,10 @@
+import type { EditConfig, EditedKey, EditedValue } from '@hancrafted/kernel';
 import { isMap, Lexer } from 'yaml';
 
 import { parseConfig } from '../document/config-document.pure.ts';
 import type { ConfigValues } from '../document/config-document.types.ts';
 import { merged, ownValue } from '../reading/merge.pure.ts';
-import type { EditConfig, EditedKey, EditedValue, Source, Splice } from './edit.types.ts';
+import type { Source, Splice } from './edit.types.ts';
 import { addedToEmptyPair, addedToMap, appendedToFile } from './missing-key.pure.ts';
 import { valueSplices } from './present-key.pure.ts';
 import { sourceOf, spliced } from './source.pure.ts';

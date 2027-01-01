@@ -1,6 +1,5 @@
+import type { EditedKey, EditedValue } from '@hancrafted/kernel';
 import { parse } from 'yaml';
-
-import type { EditedKey, EditedValue } from './edit.types.ts';
 
 const PLAIN = /^[A-Za-z][\w./-]*$/;
 const SINGLE_QUOTED = /^[^'\p{C}\p{Zl}\p{Zp}]*$/u;

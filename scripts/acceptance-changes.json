@@ -815,11 +815,6 @@
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
-    "path": "packages/adr/acceptance/cases/failure/sync-broken-config/case.yaml",
-    "sha256": "b3d0f1207352aed7a38e85ec2a749b4e2c8e21bdcdd4d035fcc630874a3d328e",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
-  },
-  {
     "path": "packages/adr/acceptance/cases/failure/sync-choice-is-no-list/case.yaml",
     "sha256": "7fb085842d41878608390a6cc3df9b12c6d431f960100ac5b6da918ead1c9402",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
@@ -920,11 +915,6 @@
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
   },
   {
-    "path": "packages/adr/acceptance/cases/edge/sync-check-does-not-record-pack/stderr.txt",
-    "sha256": "542e8f32cd44b0c711c1c9b465d4333fba228f64a193c1ac30fb820d4cdedd2a",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
     "path": "packages/adr/acceptance/cases/edge/sync-drops-pack-keeps-own-rules/case.yaml",
     "sha256": "0f215976671e1ecfc1dd5ef499e898680b2dfe6c08ee669b03af00bc2ea14b73",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
@@ -960,33 +950,8 @@
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
   },
   {
-    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/stdout.txt",
-    "sha256": "57319af3406a6d186bfc8f5a3bf83adf594763d45b31f8e54465411717052363",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
     "path": "packages/adr/acceptance/cases/edge/sync-pack-already-recorded/stdout.txt",
     "sha256": "fc7d0d6ba0000ddcf768a30efad48700b8fbbf2b1fbb54bb5ef36662b3b17cf3",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
-    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/stdout.txt",
-    "sha256": "0ea63b7f46e0b0037d487e3602ab027e588c0fe308836328799b4d2715a46f35",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
-    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/stdout.txt",
-    "sha256": "0ea63b7f46e0b0037d487e3602ab027e588c0fe308836328799b4d2715a46f35",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
-    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/stdout.txt",
-    "sha256": "0ea63b7f46e0b0037d487e3602ab027e588c0fe308836328799b4d2715a46f35",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
-    "path": "packages/adr/acceptance/cases/edge/sync-same-pack-twice/stdout.txt",
-    "sha256": "0ea63b7f46e0b0037d487e3602ab027e588c0fe308836328799b4d2715a46f35",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
   },
   {
@@ -1040,11 +1005,6 @@
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
   },
   {
-    "path": "packages/adr/acceptance/cases/success/sync-pack/stdout.txt",
-    "sha256": "0ea63b7f46e0b0037d487e3602ab027e588c0fe308836328799b4d2715a46f35",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
     "path": "packages/adr/acceptance/cases/success/sync-restores/case.yaml",
     "sha256": "087ad3787c58d5245b46390a7a995787ff4ad3e2e7c469a4bbc58e07c009d85d",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
@@ -1052,11 +1012,6 @@
   {
     "path": "packages/adr/acceptance/cases/success/sync-restores/stdout.txt",
     "sha256": "a069a5dc7c724aebbdc3fe67d859442c16a26fd8ec38875946b6037e5aace878",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
-  },
-  {
-    "path": "packages/adr/acceptance/cases/success/sync-two-packs/stdout.txt",
-    "sha256": "822510fbbbd38a185ef507221c9095dc8a0ee1b215827caee9fe88ab7a4e07e0",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8284811906"
   },
   {
@@ -1270,8 +1225,353 @@
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
-    "path": "packages/cli/acceptance/one-config.acceptance.test.ts",
-    "sha256": "f8cc2166dc161629df1dd804f43fc397b772b531357bb8f89f887bec71366500",
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/edge/edited-rule-of-a-dropped-pack/input/harness.config.json",
+    "sha256": "removed",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/failure/edit-that-is-not-committed/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/success/edited-adr-of-a-dropped-pack/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/cli/acceptance/one-config.acceptance.test.ts",
+    "sha256": "7d6f574d0bdb3d3b8e69b5b0ab738ee3a00a135ea887d7c004fd3753fd2c3630",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/edge/edited-rule-of-a-dropped-pack/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/failure/edit-that-is-not-committed/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/setup-owns-what-it-wrote/success/edited-adr-of-a-dropped-pack/input/hancrafted.config.yaml",
+    "sha256": "6cfa354db07044aef93f11d046c03a3a17e882ca88df3aaa663f510fce648001",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-check-does-not-record-pack/stderr.txt",
+    "sha256": "c2c2d335b9c25c3103d0dd2faa0f2e5bdedca9973a7cc81515547fc432643d08",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-drops-pack-keeps-own-rules/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-drops-pack-with-own-adr/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/stdout.txt",
+    "sha256": "e813f4186a5c9da80dec19a8138af35c8f9414d5d21f4bb955b727a5cb0c225b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-already-recorded/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/stdout.txt",
+    "sha256": "f453679e2f724a0043d0217daec96eadb48068fb743339481f0b9e3fb8cb3651",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/stdout.txt",
+    "sha256": "f453679e2f724a0043d0217daec96eadb48068fb743339481f0b9e3fb8cb3651",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/stdout.txt",
+    "sha256": "f453679e2f724a0043d0217daec96eadb48068fb743339481f0b9e3fb8cb3651",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-same-pack-twice/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-same-pack-twice/stdout.txt",
+    "sha256": "f453679e2f724a0043d0217daec96eadb48068fb743339481f0b9e3fb8cb3651",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-broken-config/case.yaml",
+    "sha256": "0cc20fc19dd39f146fd3db030ced0fdd264a4fe7e4c177d471882c6613f0d89c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-broken-config/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-broken-config/stderr.txt",
+    "sha256": "d33a49c8033cdec082b8d6684c51eddc52007e655e65bfc100a8a8103f7ed289",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-check-dropped-pack-with-rules/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-check-dropped-pack/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-choice-is-no-list/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-choice-is-no-list/stderr.txt",
+    "sha256": "5cdacf23e0dd2887e3542ff7f43f54dd13f3c1374229c41aa6e751845628122c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-config-no-object/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-config-no-object/stderr.txt",
+    "sha256": "4639b2116e23b8aa7f9e47f7fc49863173baf4781c4b49eedd1c857ed58928f6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-no-project/stderr.txt",
+    "sha256": "c3794ad8445bcbb29a78ab69087f20f850b31aadca698d82d18c911d34ea126f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-unknown-pack-in-config/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/help-of-sync/stdout.txt",
+    "sha256": "04fcafada8c384e921b69c69b409b909b5f73d97b0bff4004df7a1ec8d592a75",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/help/stdout.txt",
+    "sha256": "04fcafada8c384e921b69c69b409b909b5f73d97b0bff4004df7a1ec8d592a75",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-check-in-sync/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-drops-pack-with-rules/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-drops-pack/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-keeps-recorded-pack/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-pack/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-pack/stdout.txt",
+    "sha256": "f453679e2f724a0043d0217daec96eadb48068fb743339481f0b9e3fb8cb3651",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-two-packs/output/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-two-packs/stdout.txt",
+    "sha256": "bf57c4c0e09937e284fdcafefeb6da4d2a18a47f2e30200b7cb7a1e6a6200b2e",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-drops-pack-keeps-own-rules/input/hancrafted.config.yaml",
+    "sha256": "411f51aa3bc9868ba7a8ec3f18add587429412d0c4177d93d3392fe78887d58a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-drops-pack-with-own-adr/input/hancrafted.config.yaml",
+    "sha256": "411f51aa3bc9868ba7a8ec3f18add587429412d0c4177d93d3392fe78887d58a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/input/hancrafted.config.yaml",
+    "sha256": "146d116a4f59836a9a9fc1cd4e6ce006a9a93ebb3af123aff969ded124e606da",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-adds-to-recorded/output/hancrafted.config.yaml",
+    "sha256": "405f1c08c70ab955178f3270b6880b57c27e6d90f78b425d53875903ad8d52a5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-already-recorded/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/input/hancrafted.config.yaml",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-config/output/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/input/hancrafted.config.yaml",
+    "sha256": "c9b8365f2123d36fc5d1344a209bbfc3e3fa7bd8f31483d9c94992d281db0977",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-into-empty-list/output/hancrafted.config.yaml",
+    "sha256": "be6ed7783dd6a2064fd9663895e15530c1877eea8ea9be3db9d26c9624273f13",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/input/hancrafted.config.yaml",
+    "sha256": "367aa9c9913089e0b716e0aaf317c149844a05c073758c7c54f36bcca69aaae0",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-pack-keeps-settings/output/hancrafted.config.yaml",
+    "sha256": "be6ed7783dd6a2064fd9663895e15530c1877eea8ea9be3db9d26c9624273f13",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/edge/sync-same-pack-twice/output/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-broken-config/input/hancrafted.config.yaml",
+    "sha256": "574cd7dd498361a1c1e340c30489b63abaebeb5df393a8a41113e4491d3bd40c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-check-dropped-pack-with-rules/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-check-dropped-pack/input/hancrafted.config.yaml",
+    "sha256": "411f51aa3bc9868ba7a8ec3f18add587429412d0c4177d93d3392fe78887d58a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-choice-is-no-list/input/hancrafted.config.yaml",
+    "sha256": "7adce8a57c640ae847fb127bfab534f62a0c8f70eb2d20c47f74456331fff9a5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-config-no-object/input/hancrafted.config.yaml",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/failure/sync-unknown-pack-in-config/input/hancrafted.config.yaml",
+    "sha256": "0bd536ee993c4ad128f2263a4e96108b0274ae918ecba577f67e800d7b65bb44",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-check-in-sync/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-drops-pack-with-rules/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-drops-pack/input/hancrafted.config.yaml",
+    "sha256": "6cfa354db07044aef93f11d046c03a3a17e882ca88df3aaa663f510fce648001",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-keeps-recorded-pack/input/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-pack/output/hancrafted.config.yaml",
+    "sha256": "92b0790d83a18cfeede9589f5bae8f68ffb4b0b32f1e696640d62b7c6f94d04f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/adr/acceptance/cases/success/sync-two-packs/output/hancrafted.config.yaml",
+    "sha256": "33f4760687514aa55ada1ad18e6f7856c446c24adb9c766d9dcaef070d16d52f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]

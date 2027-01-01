@@ -1,9 +1,3 @@
-export type EditedKey = readonly [string, ...string[]];
-
-export type EditedValue = string | readonly string[];
-
-export type EditConfig = (text: string, key: EditedKey, value: EditedValue) => string;
-
 export interface Splice {
   readonly from: number;
   readonly to: number;

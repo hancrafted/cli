@@ -1,1 +1,1 @@
-adr: harness.config.json is not a JSON object
+hancrafted.config.yaml:1: must be a map of keys

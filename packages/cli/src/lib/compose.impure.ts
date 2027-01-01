@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-import { createAdrCommand } from '@hancrafted/adr';
+import { type ConfigText, createAdrCommand } from '@hancrafted/adr';
+import { editConfig } from '@hancrafted/config';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/evals';
 import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
@@ -13,12 +14,12 @@ import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
-import { readOldFile } from './project-config.impure.ts';
+import { configTextAt, readOldFile } from './project-config.impure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 interface Context {
-  readonly settings: CallSettings;
+  readonly settings: CallSettings & { readonly configText: ConfigText };
   readonly ports: Ports;
   readonly slots: SlotPool;
   readonly verifySettings: VerifySettings;
@@ -40,7 +41,10 @@ const FACTORIES: Factories = {
     ...evalCommand(ports, slots, evalSettingsOf(ports.machine.variables)),
     name: 'evals',
   }),
-  adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
+  adr: ({ ports, settings: { adr, configText } }) => ({
+    ...createAdrCommand(ports, { packs: adr?.packs, config: configText, editConfig }),
+    name: 'adr',
+  }),
   verify: ({ ports, slots, verifySettings, settings }) => ({
     ...createVerifyCommand({ ...ports, slots }, { ...verifySettings, mayStamp: settings.mayStamp }),
     name: 'verify',
@@ -84,6 +88,7 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'set
 }
 
 export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
-  const context = { ports, settings, ...slotsFor(ports, cwd) };
+  const configText = settings.configText ?? configTextAt(ports.fs, cwd);
+  const context = { ports, settings: { ...settings, configText }, ...slotsFor(ports, cwd) };
   return Object.values(FACTORIES).map((create) => create(context));
 }

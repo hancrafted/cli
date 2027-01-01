@@ -5,7 +5,7 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { absolute } from './read-input.impure.ts';
 import type { Change } from './sync.types.ts';
 
-function put(fs: Fs, path: AbsolutePath, text: string): void {
+export function writeText(fs: Fs, path: AbsolutePath, text: string): void {
   fs.makeDirectory(posix.dirname(path) as AbsolutePath, false);
   fs.write(path, text);
 }
@@ -21,7 +21,7 @@ export function applyChange(fs: Fs, cwd: AbsolutePath, change: Change): void {
   switch (change.kind) {
     case 'write':
     case 'config':
-      return put(fs, path, change.text);
+      return writeText(fs, path, change.text);
     case 'delete':
     case 'unlink':
       return fs.remove(path);

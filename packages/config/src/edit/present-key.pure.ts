@@ -1,6 +1,7 @@
+import type { EditedValue } from '@hancrafted/kernel';
 import { isCollection, isSeq, type ParsedNode, type YAMLSeq } from 'yaml';
 
-import type { EditedValue, Source, Splice } from './edit.types.ts';
+import type { Source, Splice } from './edit.types.ts';
 import { insertedAfter, insertedIntoEmpty } from './flow-splices.pure.ts';
 import { valueInserted } from './missing-key.pure.ts';
 import { renderedText, renderedValue } from './rendered.pure.ts';
