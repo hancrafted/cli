@@ -8,7 +8,7 @@ const { docsGlobs } = JSON.parse(readFileSync(new URL('../../../../harness.confi
 
 describe('success cases', () => {
   describe('the docsGlobs of this repository', () => {
-    it.each(['markdown', 'slots', 'adr', 'init', 'verify', 'eval'])(
+    it.each(['markdown', 'slots', 'adr', 'init', 'verify', 'evals'])(
       'lets a change to the %s documents alone skip the tests',
       (domain) => {
         // ARRANGE

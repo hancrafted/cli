@@ -9,4 +9,4 @@ input:
   projects:
     - grader-kit
   removes:
-    - packages/eval/evals/harness/verdict.ts
+    - packages/evals/evals/harness/verdict.ts

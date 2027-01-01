@@ -1,0 +1,9 @@
+title: accepts a moved suite that still names its old folder
+run: npm run -s check:acceptance-lock
+exit: 0
+setup: the branch is committed
+input:
+  projects:
+    - own-path
+  removes:
+    - packages/pool/acceptance

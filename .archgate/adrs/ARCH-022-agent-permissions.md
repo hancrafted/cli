@@ -4,8 +4,8 @@ id: ARCH-022
 title: 'Agent Permissions'
 domain: architecture
 rules: false
-files: ['packages/host/src/lib/agent-harness/**', 'packages/host/src/lib/isolation/**', 'packages/eval/**', 'packages/evals/**']
-paths: ['packages/host/src/lib/agent-harness/**', 'packages/host/src/lib/isolation/**', 'packages/eval/evals/harness/**', 'packages/evals/src/**']
+files: ['packages/host/src/lib/agent-harness/**', 'packages/host/src/lib/isolation/**', 'packages/evals/**']
+paths: ['packages/host/src/lib/agent-harness/**', 'packages/host/src/lib/isolation/**', 'packages/evals/evals/harness/**', 'packages/evals/src/**']
 description: 'An agent or a judge gets only the variables and the shell commands that its run names, a run without a limit for the shell is refused, and no agent can change a key of safety.'
 ---
 

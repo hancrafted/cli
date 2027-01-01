@@ -4,7 +4,7 @@ import { posix } from 'node:path';
 const PACKS_ROOT = 'packages/adr/packs';
 export const ASSET_ROOTS = [
   PACKS_ROOT,
-  'packages/eval/assets',
+  'packages/evals/assets',
   'packages/host/assets',
   'packages/init/assets',
 ] as const;

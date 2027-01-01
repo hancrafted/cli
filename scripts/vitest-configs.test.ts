@@ -28,7 +28,7 @@ async function evalTimeoutsOf(config: string, scale: string | undefined): Promis
   else process.env[SCALE_VARIABLE] = scale;
   const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
   try {
-    const project = vitest.projects.find((candidate) => candidate.name === 'eval');
+    const project = vitest.projects.find((candidate) => candidate.name === 'evals');
     if (project === undefined) throw new Error(`${config} has no eval project`);
     return [project.config.testTimeout, project.config.hookTimeout];
   } finally {
@@ -75,9 +75,9 @@ async function optInsAfterLoading(config: string): Promise<(string | undefined)[
 async function evalProjectTakes(config: string, files: readonly string[]): Promise<boolean[]> {
   const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
   try {
-    const project = vitest.projects.find((candidate) => candidate.name === 'eval');
+    const project = vitest.projects.find((candidate) => candidate.name === 'evals');
     if (project === undefined) throw new Error(`${config} has no eval project`);
-    return files.map((file) => project.matchesTestGlob(join(repository, 'packages/eval', file)));
+    return files.map((file) => project.matchesTestGlob(join(repository, 'packages/evals', file)));
   } finally {
     await vitest.close();
   }

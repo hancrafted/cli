@@ -8,5 +8,5 @@ packages/pool/docs/product/index.md: dead link gone.md
 GLOSSARY.md: dead link gone.md
 packages/pool/GLOSSARY.md: dead link gone.md
 packages/pool/README.md: dead link gone.md
-packages/eval/evals/README.md: dead link gone.md
+packages/evals/evals/README.md: dead link gone.md
 evals/README.md: dead link gone.md
