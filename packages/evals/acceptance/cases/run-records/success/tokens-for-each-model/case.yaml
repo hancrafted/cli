@@ -1,0 +1,9 @@
+# Each model answers two cases.
+title: records the tokens of all cases together, for each model, with input and output apart
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter]

@@ -1,0 +1,14 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+# It takes out docs/product/ first, because docs/ is a part of that name too.
+title: refuses a document whose folder above is not in markdown.indexes
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | sed 's|docs/product/||g' | grep -o -F -e 'docs/' -e 'markdown.frontmatter' -e 'markdown.indexes' | sort -u
+    exit $code
+exit: 1
+input:
+  projects: [documents]

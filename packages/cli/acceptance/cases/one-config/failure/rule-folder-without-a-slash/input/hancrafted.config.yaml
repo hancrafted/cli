@@ -1,0 +1,6 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: Every page has a title.
+        folders: [docs]

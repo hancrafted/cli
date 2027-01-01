@@ -1,0 +1,7 @@
+# The step makes the records read-only and then fails.
+title: keeps the answer no when the end of the record cannot be written, and names both problems
+run: hancrafted verify slow
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

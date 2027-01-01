@@ -1,0 +1,5 @@
+title: writes one record for markdown check, in a folder that git ignores
+run: hancrafted markdown check
+exit: 0
+input:
+  projects: [notes-rule]

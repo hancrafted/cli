@@ -1,0 +1,7 @@
+# The step kills hancrafted, as the system does when memory runs out. The shell prints the line on stderr.
+title: leaves a record without an end when the run is killed
+run: [sh, -c, '{{hancrafted}} verify slow; exit $?']
+exit: 137
+setup: branch topic
+input:
+  projects: [project]

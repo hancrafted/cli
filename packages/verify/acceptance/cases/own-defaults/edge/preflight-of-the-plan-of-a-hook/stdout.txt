@@ -1,0 +1,1 @@
+✖ preflight [hook-missing] git hooks the repository requires are missing: pre-commit.

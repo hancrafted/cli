@@ -1,0 +1,10 @@
+# Today both get every variable of the shell.
+title: gives the agent and the judge no variable that the suite does not name
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+  SHOP_TOKEN: token-of-kim
+input:
+  projects: [greeter, judged]

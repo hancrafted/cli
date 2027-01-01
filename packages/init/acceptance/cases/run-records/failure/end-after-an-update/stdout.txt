@@ -1,0 +1,7 @@
+create file:knip.json
+create json:package.json#/scripts/knip
+create json:package.json#/devDependencies/knip
+effect npm install --save-dev knip@latest
+record .hancrafted/manifest.json
+update: 4 change(s), 1 effect(s), 0 conflict(s)
+  install npm i -D knip@latest

@@ -1,0 +1,4 @@
+# The config names another folder for the records, but nobody can read that.
+title: writes the record into .hancrafted/runs/ when the config is broken
+run: hancrafted adr sync
+exit: 2

@@ -1,0 +1,1 @@
+init: stopped by SIGINT; npm install --save-dev --save-exact=false --save-prefix=~ typescript@7 oxfmt exited with code 130. The project is back as it was before init.

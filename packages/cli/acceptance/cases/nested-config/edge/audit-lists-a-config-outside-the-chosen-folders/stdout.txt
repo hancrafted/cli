@@ -1,0 +1,73 @@
+{
+  "command": "audit",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "hancrafted.config.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rules": [
+          {
+            "rule": {
+              "ruleId": "page",
+              "selector": {
+                "fileNames": [
+                  "README.md"
+                ]
+              },
+              "intent": "The rule page."
+            },
+            "won": 0,
+            "shadowed": 0,
+            "shadowedBy": [],
+            "excluded": 0
+          }
+        ]
+      },
+      {
+        "module": "body-structure",
+        "rules": []
+      }
+    ],
+    "nestedConfigs": [
+      {
+        "config": "packages/shop/hancrafted.config.yaml",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "rules": [
+              {
+                "rule": {
+                  "ruleId": "page",
+                  "selector": {
+                    "fileNames": [
+                      "README.md"
+                    ]
+                  },
+                  "intent": "The rule page."
+                },
+                "won": 0,
+                "shadowed": 0,
+                "shadowedBy": [],
+                "excluded": 0
+              }
+            ]
+          },
+          {
+            "module": "body-structure",
+            "rules": []
+          }
+        ]
+      }
+    ],
+    "excludedConfigs": [],
+    "outsideConfigs": [
+      "skills/hancrafted.config.yaml"
+    ],
+    "withoutExtends": []
+  }
+}

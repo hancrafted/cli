@@ -1,0 +1,4 @@
+# The rule page comes from the root and counts once for each config: README.md belongs to the root, packages/shop/README.md to the shop.
+title: audit counts the own and the inherited rules of a nested config by its own files
+run: hancrafted markdown audit
+exit: 0

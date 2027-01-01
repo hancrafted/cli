@@ -1,0 +1,9 @@
+title: records that the tokens of a model are not available when its agent reports none
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+  EVALS_COPILOT_BIN: '{{project}}/stand-ins/copilot'
+input:
+  projects: [greeter]

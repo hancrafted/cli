@@ -1,0 +1,12 @@
+project:
+  documentFolders: ['packages/*/docs/']
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: all
+        folders: ['packages/*/docs/', 'packages/*/docs/product/']
+        intent: Every document is checked
+  indexes:
+    folders:
+      packages/*/docs/: {}
+      packages/*/docs/product/: {}

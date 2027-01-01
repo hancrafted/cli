@@ -1,0 +1,17 @@
+# The hook pre-push is installed, and pre-commit is not. The hook writes its output to a file, and the case prints
+# the line of the preflight from it.
+title: refuses a push when the plan of the pre-push hook has preflight and another hook of the config is missing
+run:
+  - sh
+  - -c
+  - |
+    git config core.hooksPath .git/hooks
+    git push origin topic 2> /dev/null
+    code=$?
+    grep preflight .git/output-of-the-pre-push-hook.txt
+    exit $code
+exit: 1
+setup: branch topic with a pre-push hook that writes its output to a file
+input:
+  projects: [project]
+  removes: [harness.config.json]

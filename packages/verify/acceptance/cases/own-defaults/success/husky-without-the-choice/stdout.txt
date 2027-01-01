@@ -1,0 +1,3 @@
+✔ preflight: node_modules, hooks and links are healthy
+✔ check-links ({{any}}s)
+✔ verify:links: PASS

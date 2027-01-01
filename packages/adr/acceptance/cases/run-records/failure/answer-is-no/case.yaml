@@ -1,0 +1,7 @@
+title: records that the answer of adr check was no
+run: hancrafted adr check
+exit: 1
+setup: committed on main
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

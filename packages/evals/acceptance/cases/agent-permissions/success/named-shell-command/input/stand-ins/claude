@@ -1,0 +1,4 @@
+#!/bin/bash
+while [ "$1" != --allowedTools ]; do shift; done
+echo "$2" | tr , '\n' | grep -e npm -e 'Bash(bash:' -e '^Bash$' > "$0.shell"
+echo '{"type":"result","is_error":false,"result":"good morning"}'

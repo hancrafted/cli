@@ -1,0 +1,7 @@
+title: runs no step of a plan with preflight when the installed packages are not those of the lockfile
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

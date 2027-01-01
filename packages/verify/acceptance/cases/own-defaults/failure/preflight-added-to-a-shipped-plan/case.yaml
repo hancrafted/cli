@@ -1,0 +1,8 @@
+# The plan quick is shipped without preflight.
+title: checks the checkout before the plan quick when the project gives it preflight
+run: hancrafted verify quick
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

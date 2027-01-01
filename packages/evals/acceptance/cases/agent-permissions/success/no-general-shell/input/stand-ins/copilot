@@ -1,0 +1,10 @@
+#!/bin/bash
+right='only named commands'
+for argument in "$@"; do
+  case "$argument" in
+    --allow-all* | --yolo | *'shell(bash:*)'* | *'shell(bash)'* | *'shell(sh:*)'* | *'shell(*)'* | --allow-tool=shell) right='a general right to a shell' ;;
+  esac
+done
+echo "$right" > "$0.shell"
+echo '{"type":"assistant.message","data":{"content":"good morning"}}'
+echo '{"type":"result","exitCode":0}'

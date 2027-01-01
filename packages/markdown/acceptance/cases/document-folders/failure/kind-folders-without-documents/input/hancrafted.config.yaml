@@ -1,0 +1,9 @@
+project:
+  documentFolders: [docs/]
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: index
+        folders: [docs/product/, docs/decision-records/, docs/reports/, docs/references/]
+        fileNames: [index.md]
+        intent: An index leads to the documents

@@ -1,0 +1,6 @@
+#!/bin/bash
+case "$*" in
+  *claude-model-1*) model=claude-model-1 input=1200 output=34 ;;
+  *) model=claude-model-2 input=900 output=21 ;;
+esac
+echo '{"type":"result","is_error":false,"result":"good morning","usage":{"input_tokens":'$input',"output_tokens":'$output'},"modelUsage":{"'$model'":{"inputTokens":'$input',"outputTokens":'$output'}}}'

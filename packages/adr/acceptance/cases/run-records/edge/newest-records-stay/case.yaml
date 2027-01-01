@@ -1,0 +1,9 @@
+# The config keeps two records. This run writes the third, so the record of adr check, the oldest, goes.
+title: keeps only as many of the newest records as runs.keep says
+run: hancrafted adr sync
+exit: 0
+setup: adr check ran, then adr sync --check
+input:
+  projects: [synced]
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

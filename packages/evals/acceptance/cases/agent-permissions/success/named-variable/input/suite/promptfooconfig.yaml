@@ -1,0 +1,21 @@
+description: greeter
+providers:
+  - id: hancrafted:provider
+    label: claude
+    config:
+      agent: claude
+      variables: [SHOP_TOKEN]
+prompts:
+  - '{{message}}'
+defaultTest:
+  options:
+    provider:
+      id: hancrafted:judge
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+tests: file://cases/*/*.json

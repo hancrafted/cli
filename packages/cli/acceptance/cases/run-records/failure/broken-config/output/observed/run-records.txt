@@ -1,0 +1,2 @@
+.hancrafted/runs/.gitignore: *
+version: this release, startedAt: now, command: adr sync, outcome: invalidCall, durationMilliseconds: a number

@@ -1,0 +1,5 @@
+title: writes its record into the folder that runs.folder names
+run: hancrafted adr sync --check
+exit: 0
+input:
+  projects: [synced]

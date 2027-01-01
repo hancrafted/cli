@@ -1,0 +1,8 @@
+# build/ is ignored, and its config is broken. The answer is the same as without it.
+title: audit neither reads nor lists a config that git ignores
+run: hancrafted markdown audit
+exit: 0
+input:
+  projects: [nested-configs]
+  copies:
+    .gitignore: packages/cli/acceptance/support/ignored-build.txt

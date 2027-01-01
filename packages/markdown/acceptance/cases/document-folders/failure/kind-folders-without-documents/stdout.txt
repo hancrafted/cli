@@ -1,0 +1,4 @@
+docs/decision-records/
+docs/product/
+docs/references/
+docs/reports/

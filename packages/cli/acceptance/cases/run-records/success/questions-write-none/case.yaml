@@ -1,0 +1,5 @@
+# The setup starts those commands first. Then only markdown check, which judges, leaves a record.
+title: writes no record for a question
+run: hancrafted markdown check
+exit: 0
+setup: every question was asked

@@ -1,0 +1,1 @@
+{{any}}hancrafted.config.yaml:2: {{any}}nested.excludeFolders{{any}}packages/shop/fixtures/{{any}}

@@ -1,0 +1,5 @@
+# No rule covers docs/product/, and docs/reports/ has an index and no document.
+# The case closes with the new config file. From then on it guards the Story document-folders.
+title: demands nothing of the docs folders when the config does not set project.documentFolders
+run: hancrafted markdown check
+exit: 0

@@ -1,0 +1,3 @@
+{"version":"0.4.0","startedAt":"2026-01-01T08:00:00.000Z","command":"markdown check","outcome":"answeredNo","durationMilliseconds":812,"safetyLayersOff":[]}
+{"version":"0.4.0","startedAt":"2026-01-02T08:00:00.000Z","command":"evals","outcome":"succeeded","durationMilliseconds":61034,"safetyLayersOff":["sandbox"],"tokens":{"claude-model-1":{"input":1200,"output":34},"copilot-model-1":"not available"}}
+{"version":"0.4.1","startedAt":"2026-01-03T08:00:00.000Z","command":"verify","safetyLayersOff":[]}
