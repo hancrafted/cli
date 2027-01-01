@@ -91,7 +91,7 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 
 **Not built yet:** the factory of `markdown` in `src/index.ts`. The Story `package-structure` builds it. Until then, the factory is in `packages/markdown/src/packages/cli/index.ts`, and the `.` export of its `package.json` names that file.
 
-**Not built yet:** the file access of `markdown` through a kernel port. The Story `adapters-agree` builds it. Until then, `packages/markdown/src/packages/foundation/lib/platform/` reads the file system with Node directly.
+**Not built yet:** the file access of `markdown` through a kernel port. The Story `adapters-agree` builds it. Until then, `packages/markdown/src/packages/foundation/lib/platform/` reads the file system with Node directly. It resolves each path against the given `cwd` and never changes the folder of the process.
 
 **Not built yet:** the named outcomes, the map `exitCodes` and all of Decision 4. The Story `exit-codes` builds them. Until then, a command returns its exit code as a number.
 

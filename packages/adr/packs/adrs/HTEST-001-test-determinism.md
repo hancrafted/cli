@@ -69,7 +69,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 1. **Rule** `test-determinism` (plugin for oxlint, error): every governed test file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** network access, tautological assertions, and stand-ins that grow framework behaviour.
 
-**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 
 ## References
 

@@ -27,7 +27,7 @@ Options:
 
 ### 1. Places and kinds
 
-1. A document about one domain MUST be in `packages/<domain>/docs/`. A document about several domains MUST be in the root `docs/`. A domain is a capability that users know by name. A technical package has no documents of its own.
+1. A document about one domain MUST be in `packages/<domain>/docs/`. A document about several domains MUST be in the root `docs/`. A domain is a capability that users know by name. A technical package has no documents of its own. A tooling folder MAY have a `docs/` with the documents about itself.
 2. In both places, the folder MUST name the kind of document:
    - `product/`: what it does, for whom, why and how to use it.
    - `decision-records/`: why it was decided.

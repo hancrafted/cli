@@ -82,7 +82,7 @@ Options:
 
 **Not built yet:** `embedded-table.ts`, `gen-embedded.ts` and `binary-smoke.ts` in `tooling/`. The Story `package-structure` moves them. Until then, they are in `scripts/`, and the rule covers both folders.
 
-**Not built yet:** a source tree adapter that lists nothing for a prefix outside an asset root. The Story `adapters-agree` builds it. Until then, `treeAssets` refuses to read such an id, but lists files for some of these prefixes.
+**Not built yet:** a source tree adapter that lists nothing for a prefix outside an asset root. The Story `adapters-agree` builds it. Until then, `treeAssets` refuses an id that leaves the source tree, but it reads and lists files anywhere inside that tree.
 
 1. **Rule** `no-self-relative-reads` (archgate, error): every `.ts` file of a workspace package and of `tooling/`, except `packages/host`, test files and the pack assets.
 2. **gen-embedded `--check`** (verify): the table equals the tree without the files of an unreleased pack.

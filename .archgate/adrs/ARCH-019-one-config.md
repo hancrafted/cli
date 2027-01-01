@@ -101,7 +101,7 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 ## Compliance and Enforcement
 
-**Not built yet:** `hancrafted.config.yaml`, the package `config`, and `--root` and `--config` on every command. The Story `one-config` builds them. Until then, `harness.config.json` and `markdown-harness.config.yaml` hold the settings of a project, and `config.json` in the config folder of the user holds the slot profile. The Story `own-defaults` builds §6 to §8. Until then, the hooks run the plans `commit` and `push`. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent.
+**Not built yet:** `hancrafted.config.yaml`, the package `config`, and `--root` and `--config` on every command. The Story `one-config` builds them. Until then, `harness.config.json` and `markdown-harness.config.yaml` hold the settings of a project, and `config.json` in the config folder of the user holds the slot profile. It also builds `verify.gitHooks` and §8 for the shipped plans. The Story `own-defaults` builds §6 and §7, so that a plan of the project counts too. Until then, the hooks run the plans `commit` and `push`. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent.
 
 1. **Acceptance suites:** the groups `one-config`, `own-defaults`, `nested-config` and `any-folder-any-config` state the wanted answers as gap tests.
 2. **Review:** no command reads the config by itself, no code names a shipped default, and no key comes before the code that reads it.

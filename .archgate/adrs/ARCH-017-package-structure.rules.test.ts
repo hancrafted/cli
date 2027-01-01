@@ -106,6 +106,9 @@ describe('failure cases', () => {
     ['packages/pool/src/inner/package.json', 'packages/pool/src/inner'],
     ['packages/pool/acceptance/setups.ts', 'packages/pool/acceptance'],
     ['packages/pool/acceptance/helpers/setups.ts', 'packages/pool/acceptance/helpers'],
+    ['packages/pool/acceptance/fixtures/records.json', 'packages/pool/acceptance/fixtures'],
+    ['packages/pool/acceptance/testing/clock.sh', 'packages/pool/acceptance/testing'],
+    ['packages/pool/docs/fixtures/records.json', 'packages/pool/docs/fixtures'],
     ['tooling/links/check-links.ts', 'tooling/links'],
   ])('fails %s', (path, folder) => {
     // ARRANGE

@@ -75,7 +75,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
+**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Its number is not used again. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
 
 1. **Tests:** the "a repo made before the manifest", nightly, `check:docs`, "a dev dependency an older init wrote without a record" and "a hand-installed promptfoo" cases in `update-command-*.test.ts`; the promptfoo case of `init --check` in `init-existing.test.ts`; `migrate.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
 2. **Review:** no rule reads this ADR.

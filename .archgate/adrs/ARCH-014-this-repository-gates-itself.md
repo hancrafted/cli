@@ -71,11 +71,13 @@ The release workflow is outside this decision.
 
 **Not built yet:** the keys `verify.steps` and `init.ciBinary`. The Story `one-config` builds them. Until then, they are `extraVerifySteps`, with `plans` for `runsIn`, and `ciBinary` in `harness.config.json`, and the rules read them there.
 
-**Not built yet:** the key `verify.gitHooks`. The Story `own-defaults` builds it. Until then, the hooks run the plans `commit` and `push`.
+**Not built yet:** the key `verify.gitHooks`. The Story `one-config` builds it for the shipped plans, and the Story `own-defaults` for a plan of the project. Until then, the hooks run the plans `commit` and `push`.
+
+**Not built yet:** a plan for `smoke:install` (§2.3). Until the Maintainer has decided where it belongs, the workflows `windows.yml` and `install.yml` run it although it is in no plan.
 
 1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `init.ciBinary`, and the plans and their shares in `ci.yml`.
 2. **Rule** `checks-enter-a-plan` (archgate, error): each one-line `run:` of `ci.yml` installs, builds the binary or runs a plan.
-3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow, which runs no check that is in no plan.
+3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow (§2.3).
 
 **Exceptions:** raise a separate ADR; human approval required.
 

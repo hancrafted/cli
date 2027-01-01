@@ -66,7 +66,7 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 1. **Rules** (plugin for oxlint, error): `suite-three-blocks` and `test-body-aaa` on every governed `*.test.*` file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** nesting depth, magic values in `// ASSERT`, rich matchers.
 
-**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 
 ## References
 

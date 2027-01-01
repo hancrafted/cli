@@ -62,7 +62,7 @@ A dependency graph degrades one import at a time, and each import looks harmless
 
 ## Compliance and Enforcement
 
-**Not built yet:** the key `project.zones` and the failure of each file without a zone. The Story `one-config` builds the first and the Story `adapters-agree` the second. Until then, the zones are `zoneGlobs` in `harness.config.json`.
+**Not built yet:** the key `project.zones` and the failure of each file without a zone in every project. The Story `one-config` builds the first and the Story `adapters-agree` the second. Until then, the zones are `zoneGlobs` in `harness.config.json`, and the config that `hancrafted init` writes lets some files pass through `allowUnmatched`.
 
 1. **Graph tool** (HCODE-001): fallow with `circular-dependencies`, `unused-files`, `unresolved-imports`, `unlisted-dependencies`, `dev-dependencies-in-production` and `boundary-violation` at `error`, a `tests` zone that no zone may import, and `coverage.requireAllFiles: true`. `verify` runs it.
 2. **Review:** changes of `mayImport` in `project.zones`.

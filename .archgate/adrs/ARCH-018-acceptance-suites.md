@@ -89,7 +89,7 @@ Pattern: executable specification from the outside. Price: a changed answer need
 
 ## Compliance and Enforcement
 
-**Not built yet:** one form for all cases and the reason of some gap tests. The Story `package-structure` moves the conformance cases of `markdown` out of `packages/markdown/fixtures/`. Until then, MD-001 conformance-fixtures governs them. The Story `evals-rename` gives the command `evals` its name. Until then, the gap tests of `evals` stop at the unknown command, and that counts as an open gap.
+**Not built yet:** one form for all cases and the reason of some gap tests. The Story `package-structure` moves the conformance cases of `markdown` out of `packages/markdown/fixtures/`. Until then, MD-001 conformance-fixtures governs them. The Story `evals-rename` gives the command `evals` its name. Until then, the gap tests of `evals` stop at the unknown command, and that counts as an open gap. The Story `one-config` may change the input of a gap case that still names an old config file.
 
 1. **`verify` step** `acceptance-lock`: every change to an approved case against the approval list (§4).
 2. **Vitest:** a setup file fails a gap test that crashes (§5), and a test in `tooling/acceptance/` fails for a case that no test file runs.

@@ -60,7 +60,7 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 1. **DON'T** put content, a timestamp or an absolute path in the manifest. (Decision 1)
 2. **DON'T** record the digest of a refused conflict or of a seed the user changed. (Decision 2)
 3. **DON'T** record a skill folder's tree. (Decision 2)
-4. **DON'T** record a part that init or update skipped. (Decision 2)
+4. **DON'T** record a `tool` or `seed` part that was planned and then skipped. (Decision 2)
 
 ## Consequences
 

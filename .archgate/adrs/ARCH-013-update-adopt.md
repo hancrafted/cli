@@ -33,11 +33,11 @@ Options:
 
 ### 2. Only without a manifest
 
-1. `--adopt` MUST refuse a repo with `.hancrafted/manifest.json`, exit 2.
+1. `--adopt` MUST refuse a repo with `.hancrafted/manifest.json`, as `invalidCall`.
 
 ### 3. The two runs
 
-1. A bare `--adopt` MUST write and run nothing, on any tree. Per part it prints fit, key and what a run with no `--keep` or `--force` does: `answer with ...` for a refusal, a skill folder included; a seed left; `created`. It ends `adopt: N match, M differs, K missing; A to answer` and exits 1.
+1. A bare `--adopt` MUST write and run nothing, on any tree. Per part it prints fit, key and what a run with no `--keep` or `--force` does: `answer with ...` for a refusal, a skill folder included; a seed left; `created`. It ends `adopt: N match, M differs, K missing; A to answer` and is `answeredNo`.
 2. `--adopt` with `--keep` or any `--force` MUST be an ordinary write run (ARCH-009, ARCH-012). A missing part is created, except a tool part on a kept path, which is recorded `kept`. A differing seed is left and not recorded.
 3. `--adopt` with `--check` MUST be a usage error; no run records the manifest without `--keep` or `--force`.
 

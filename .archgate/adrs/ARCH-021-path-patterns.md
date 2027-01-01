@@ -23,7 +23,7 @@ Pattern: one matcher for one syntax. Price: hancrafted does not use the matcher 
 
 ### 1. Syntax
 
-1. Paths in the config MUST use `*` inside one name and `**` for any number of folders, in every key.
+1. Paths in the config MUST use `*` inside one name and `**` for any number of folders, in every key that can name more than one path.
 2. Case MUST count.
 3. A wildcard MUST NOT match a dot folder.
 4. One matcher in `config` MUST serve every command.
@@ -68,7 +68,7 @@ Pattern: one matcher for one syntax. Price: hancrafted does not use the matcher 
 
 ## Compliance and Enforcement
 
-**Not built yet:** the one matcher, and wildcards in every key. The Story `path-patterns` builds them. Until then, only the keys of `harness.config.json` whose names end in `Globs` or `Glob` take patterns, and the folders and file names in `markdown-harness.config.yaml` are literal, as the decision record 0007-selector-is-two-literal-axes says.
+**Not built yet:** the one matcher, and wildcards in every key. The Story `path-patterns` builds them. Until then, only some keys of `harness.config.json` take patterns (those whose names end in `Globs` or `Glob`, `docsFolders`, `adrExemptions` and the zones), and the folders and file names in `markdown-harness.config.yaml` are literal, as the decision record 0007-selector-is-two-literal-axes says. The Story replaces that record: a selector keeps the two axes `folders` and `fileNames`, and both accept wildcards. Without them, a new package needs an entry in several lists.
 
 1. **Acceptance suite** of `markdown`, group `path-patterns`: the wanted answers as gap tests.
 2. **Review:** no second matcher in another package.

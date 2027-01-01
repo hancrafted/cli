@@ -100,7 +100,7 @@ Options:
 
 **Not built yet:** `slots.enabled` and the refusal of a project config that names a profile. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`.
 
-**Not built yet:** profiles and settings in `slots`, the user's `hancrafted.config.yaml` and the lowered minimum. The Story `slot-minimum` builds them. Until then, `cli` holds them, the user file is `config.json` and `slot-seam` allows two exports.
+**Not built yet:** profiles and settings in `slots`, the user's `hancrafted.config.yaml` (Story `one-config`) and the lowered minimum (Story `slot-minimum`). Until then, `cli` holds them, the user file is `config.json` and `slot-seam` allows two exports.
 
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every other value export of its `index.ts`.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.

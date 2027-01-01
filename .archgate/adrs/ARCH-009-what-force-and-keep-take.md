@@ -29,7 +29,7 @@ Options:
 
 1. A bare `--force` MUST take only tool conflicts. It MUST NOT re-add a removed union entry, re-attach a kept part or take a skill folder.
 2. `--force=<path>[,<path>...]` MUST take every refusal on the named paths that a flag can take, including a union entry, a kept part and a skill folder. This includes a kept part that already matches the shipped text.
-3. `--keep=<path>[,<path>...]` MUST turn every tool part of the named paths into a `kept` record, per path, until `--force=<path>` takes it back. A path that holds no tool part is exit 2. A path both kept and forced, a bare `--force` beside `--force=<path>`, or a flag with `--check`, is a usage error.
+3. `--keep=<path>[,<path>...]` MUST turn every tool part of the named paths into a `kept` record, per path, until `--force=<path>` takes it back. A path that holds no tool part is an `invalidCall`. A path both kept and forced, a bare `--force` beside `--force=<path>`, or a flag with `--check`, is a usage error.
 4. `--force` naming a path update does not ship prints a warning and goes on.
 
 ### 2. Refusals no flag takes
@@ -56,7 +56,7 @@ Options:
 **Positive:**
 
 1. **Removals stay removed:** a deleted list entry or skill needs the path named to come back.
-2. **No crash on reshaped JSON:** a root of `null`, a list, a string or a number, or a file that is not valid JSON, shows the user's value and a way out with exit 1, not exit 3.
+2. **No crash on reshaped JSON:** a root of `null`, a list, a string or a number, or a file that is not valid JSON, shows the user's value and a way out as `answeredNo`, not as `environmentFailed`.
 
 **Negative:**
 

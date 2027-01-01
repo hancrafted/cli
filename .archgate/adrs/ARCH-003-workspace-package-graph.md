@@ -22,7 +22,7 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 ### 1. The edge list
 
 1. `kernel` MUST depend on no workspace package, and no package MUST depend on `cli`.
-2. `host`, `config`, `slots`, `markdown`, `adr`, `verify`, `evals` and `eject` MUST depend only on `kernel`. A domain MUST NOT import `config`: `cli` hands it the resolved values.
+2. `host`, `config`, `slots`, `markdown`, `adr`, `verify`, `evals` and `eject` MUST depend only on `kernel`. A domain MUST NOT import `config`: `cli` hands it the resolved values. The package and the command `eval` are called `evals`, and the command has no alias.
 3. `init` MUST depend only on `kernel` and on the `contract.ts` files of `adr` and `verify`.
 4. `cli` MAY depend on every other package; it is the only package that names `host` and a domain together.
 5. A test MAY import its own package and the testing export of `host`. A package that does so MUST declare `host` in `devDependencies` and MUST carry a `<package>:test` zone that allows `host` for its `*.test.ts` files; no other zone of that package MAY allow `host`. A test helper in `src/` MAY import only the testing export of `host`. ARCH-018 acceptance-suites says what a suite may import.
@@ -70,11 +70,13 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 
 **Not built yet:** the package `config` and the key `project.zones`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the zones, with `allow` for `mayImport`, and the rule reads it there.
 
-**Not built yet:** the package `evals`. The Story `evals-rename` builds it. Until then, the package is called `eval`.
+**Not built yet:** the name `evals`. The Story `evals-rename` changes it. Until then, the package and the command are called `eval`.
 
 **Not built yet:** the package `eject`. The Story `eject` builds it. Until then, there is no such package.
 
 **Not built yet:** the zones of the tooling folders, the checks of §1.6 and §1.7, and the comparison of entry points. The Story `adapters-agree` builds them. Until then, the rule compares package names, and review checks the imports of a tooling folder.
+
+**Deviation from SA-03 use-domain-driven-design:** that tenet names three kinds of shared packages, the contracts, the adapters and the entry point. `config` is a fourth one, because every domain needs its settings and none of them owns the file. The Maintainer approved it.
 
 1. **Rule** `workspace-edges` (archgate, error): every workspace `package.json` against `project.zones`.
 2. **fallow** zones, `unlisted-dependencies` and `circular-dependencies`: imports.

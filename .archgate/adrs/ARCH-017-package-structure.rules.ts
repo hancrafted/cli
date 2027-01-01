@@ -36,6 +36,9 @@ const ENTRY_POINT_RE = /^(?:index|contract|testing|main)\.ts$|\.generated\.ts$/;
 // decision: ARCH-017 §6
 const SUITE_FOLDERS = ['cases', 'projects', 'support'];
 
+const GOVERNED_FOLDERS = ['src', 'acceptance', 'docs'];
+const CASE_FOLDER_RE = /^acceptance\/(?:cases|projects)\//;
+
 const FILE_MANAGER_FILE = '.DS_Store';
 
 const RULES_FILE = '.archgate/adrs/ARCH-017-package-structure.rules.ts';
@@ -96,7 +99,7 @@ function innerPackageBreach({ root }: Area, file: string): Breach[] {
 
 function supportBreaches({ root }: Area, file: string): Breach[] {
   const folders = file.split('/').slice(0, -1);
-  if (folders[0] !== 'src') return [];
+  if (!GOVERNED_FOLDERS.includes(folders[0]) || CASE_FOLDER_RE.test(file)) return [];
   return folders.flatMap((folder, index) =>
     folder === 'testing' || folder === 'fixtures'
       ? [

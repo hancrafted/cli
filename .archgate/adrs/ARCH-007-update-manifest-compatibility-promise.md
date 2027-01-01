@@ -73,7 +73,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
+**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Its number is not used again. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
 
 1. **Rule** `manifest-shape-pinned` (archgate, error): every version in `MANIFEST_SHAPES` has a frozen init whose manifest `writer` is that version, and a frozen init exists whose manifest has no block comment style.
 2. **Tests:** `manifest-shape.test.ts` (signature, version order, no pin above `HANCRAFTED_VERSION`), `frozen-inits.test.ts` (no conflict, no process run), `manifest-compat.test.ts`.

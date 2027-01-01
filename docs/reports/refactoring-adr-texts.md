@@ -392,6 +392,7 @@ The Story changes these locked cases. The approval of this file covers them.
   - a record that cannot be ended after an update that worked;
   - an agent harness without limits for the shell, refused before it starts, as a stand-in program;
   - with `safety.protectConfig: false`, an agent may edit the config, but not a key of `safety`.
+- **`document-folders`, a plan with `preflight`, and the lists of configs in `markdown audit`:** their Stories `document-folders`, `own-defaults` and `nested-config` write the cases first and ask for their approval.
 - **`version` and `--help` with a broken config, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
 - **A chosen `mutation` whose tool is missing by hand, and a left-out default for each key:** the same Story adds one case for each default that a command shows.
 - **Speed:** the Story of ARCH-020 nested-config measures the time to find and resolve the configs. The Story of `verify-proves` measures the time of a push with mutation tests. Each writes a report.
@@ -400,14 +401,16 @@ The Story changes these locked cases. The approval of this file covers them.
 
 ## 10. Order that the cases need
 
-All ADRs come first, in one pull request. Then:
+All ADRs come first, in one pull request. Then the Stories of section 12, each in its own pull request. These rules fix their order:
 
-1. The rename of the command `eval` to `evals` before every other group of that package. Until then its gap cases stop at the unknown command and show nothing about their own reason. They were run with the old name before, and each failed for its own reason.
-2. `own-defaults` in `verify` before `verify-proves`.
-3. `exit-codes` in `slots` and `eval` before `own-defaults` in `slots` and `eval-evidence`.
-4. `one-config` in all suites before every other group whose input is `hancrafted.config.yaml`. Gap cases that build on a locked project or on a run of `init` still name the old files. The Story of `one-config` moves them with the locked cases of section 8.
-5. `path-patterns` before `nested-config` and `index-blocks`.
-6. `nested-config` before `verify-proves`, because one case there needs `extends`.
+1. `evals-rename` before every other Story with cases of that package. Until then, its gap cases stop at the unknown command and show nothing about their own reason. They were run with the old name before, and each failed for its own reason.
+2. `lint-plugin` before `one-config` and before `package-structure`. Most shipped archgate rules read `sourceGlobs`, `packageGlob`, `jsdocGlobs` and `adrExemptions`, which the new config does not have. Without these keys they check nothing and stay green. `package-structure` needs the file name `<name>.testing.ts`, which HMOD-002 file-classifiers-and-names refuses until then.
+3. `exit-codes` before `own-defaults` and `eval-evidence`. In `markdown`, the outcomes belong to `markdown-answers`, because one of its cases differs from today only by the exit code.
+4. `one-config` before every other Story whose cases have `hancrafted.config.yaml` as input. It also moves the gap cases that build on a locked project or on a run of `init`, with the locked cases of section 8. It changes the archgate rules of ARCH-003 workspace-package-graph, ARCH-014 this-repository-gates-itself and HDOC-001 document-folders to the new file. It brings `verify.gitHooks` for the shipped plans and the config of the user.
+5. `path-patterns` before `nested-config`, `markdown-answers` and `document-folders`.
+6. `own-defaults` and `nested-config` before `verify-proves`, because one case there needs `extends`.
+7. `setup-says-what-it-does` after `one-config` and `own-defaults`, because its texts name both.
+8. `run-records` before `agent-permissions`, which adds its own fields to the record.
 
 ## 11. Own checks that exist already
 
@@ -439,16 +442,17 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | --- | --- |
 | `evals-rename` | the command and the package `evals` |
 | `exit-codes` | named outcomes and the map `exitCodes` |
-| `one-config` | `hancrafted.config.yaml`, the package `config`, `--root` and `--config` everywhere |
+| `one-config` | `hancrafted.config.yaml`, the package `config`, `--root` and `--config` everywhere, `verify.gitHooks` for the shipped plans, the config of the user |
 | `path-patterns` | one matcher, wildcards in every key |
 | `nested-config` | discover, then resolve |
-| `own-defaults` | shipped plans, steps and profiles as plain values; own plans; `verify.gitHooks`; `preflight` |
+| `own-defaults` | shipped plans, steps and profiles as plain values; own plans, also behind a hook; `preflight` |
 | `verify-proves` | required checks, the stamp, the integration `typecheck` |
-| `setup-owns-what-it-wrote` | manifest, recovery, kept parts |
+| `setup-owns-what-it-wrote` | manifest, recovery, kept parts, and the answer to a run that was interrupted |
+| `setup-says-what-it-does` | the help of `init`, its questions and the exit code of `init --check` |
 | `no-old-releases` | removes ARCH-007, ARCH-011 and the code for old releases |
 | `one-integration` | `init` with a few integrations |
 | `adr-sync-safety` | `adr sync` and `adr check` |
-| `slot-minimum` | the pool and its user config |
+| `slot-minimum` | a minimum above the capacity, profiles and settings in `slots` |
 | `adapters-agree` | ports, `host`, the package graph, tooling zones |
 | `markdown-answers` | answers of `markdown`, `index-blocks` included |
 | `document-folders` | HDOC-001 inside `hancrafted markdown check` |

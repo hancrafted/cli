@@ -72,7 +72,7 @@ Options:
 1. **Rule** `unit-suffix-in-full` (plugin for oxlint, error): declarations in governed files, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** glossary terms and present units (§1).
 
-**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 
 ## References
 

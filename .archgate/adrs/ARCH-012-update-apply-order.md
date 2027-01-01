@@ -88,7 +88,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the outcomes of Decision 2. The Story `exit-codes` builds them. Until then, update returns the numbers 0, 1, 2, 3, 130 and 143 in the order of the table, and `init --check` exits 0 when changes are due.
+**Not built yet:** the outcomes of Decision 2. The Story `exit-codes` builds them for `update`, and the Story `setup-says-what-it-does` for `init --check`. Until then, update returns the numbers 0, 1, 2, 3, 130 and 143 in the order of the table, and `init --check` exits 0 when changes are due.
 
 **Not built yet:** the exact comparison of `prepare` in §1.6, and §1.10 and §1.11. The Story `setup-owns-what-it-wrote` builds them. Until then, a script that starts with `cd ..` runs, and recovery also overwrites or deletes what another program wrote.
 

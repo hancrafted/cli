@@ -65,7 +65,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 ### Do's
 
-1. **DO** write the start of the record before a command touches a file, a tool or the network. (Decision 3)
+1. **DO** write the start of the record before a command changes a file, starts a tool or uses the network. (Decision 3)
 2. **DO** write `not available` when an agent harness reports no tokens. (Decision 2)
 3. **DO** set `runs.folder` to another place when the default folder cannot be written. (Decision 5)
 
@@ -93,7 +93,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the records, the section `runs` and the command that exports them. The Story `run-records` builds them and proposes the name of that command together with its cases. Until then, no command writes a run record. An eval keeps its own results in the folder `results/` of its suite.
+**Not built yet:** the records, the section `runs` and the command that exports them. The Story `run-records` builds them and proposes the name of that command together with its cases. Until then, no command writes a run record. The Story `agent-permissions` comes later and adds the safety layers that were off. An eval keeps its own results in the folder `results/` of its suite.
 
 1. **Review:** what a new field of the record could reveal, and whether a new command checks, changes or evaluates.
 
