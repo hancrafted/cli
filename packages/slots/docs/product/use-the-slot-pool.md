@@ -61,7 +61,7 @@ In a script, name the profile:
 hancrafted slot init --profile=agents
 ```
 
-Add `--check` to see the change without writing it. The command changes only `slotProfile` and keeps your other settings. It writes the file again as formatted JSON. It does not turn the pool on.
+Add `--check` to see the change without writing it. The command then ends with exit code 1 when a change is due. The command changes only `slotProfile` and keeps your other settings. It writes the file again as formatted JSON. It does not turn the pool on.
 
 To override the files for one command, use the environment:
 

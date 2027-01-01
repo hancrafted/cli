@@ -2,6 +2,7 @@ import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'n
 
 import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
 
+import { messageOf } from '../command/failure.impure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
 import type { DetectPorts } from './detect.types.ts';
 import {
@@ -23,26 +24,30 @@ import {
   zoneGlobsOf,
 } from './facts.pure.ts';
 import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
+import { readHarnessConfig } from './harness-config.impure.ts';
+
+async function gitResult(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<ProcessResult> {
+  const environment = ports.machine.baseEnvironment();
+  try {
+    return await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
+  } catch (error) {
+    throw new Error(`git could not be started (${messageOf(error)}). Install git, put it on PATH and run again.`);
+  }
+}
 
 async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<string | undefined> {
-  const environment = ports.machine.baseEnvironment();
-  const result = await ports.proc
-    .run({ command: 'git', args, cwd, environment, output: 'capture' })
-    .catch(() => undefined);
-  const out = result?.stdout.trim() ?? '';
-  return result?.code === 0 && out !== '' ? out : undefined;
+  const { code, stdout } = await gitResult(ports, cwd, args);
+  const out = stdout.trim();
+  return code === 0 && out !== '' ? out : undefined;
 }
 
 const listingFailure = ({ code, stderr }: ProcessResult): string =>
   `git ls-files exited ${code} in a git working tree${stderr.trim() === '' ? '' : `: ${stderr.trim()}`}`;
 
 async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<string[]> {
-  const environment = ports.machine.baseEnvironment();
-  const listed = await ports.proc
-    .run({ command: 'git', args: ['ls-files', '-z'], cwd, environment, output: 'capture' })
-    .catch(() => undefined);
-  if (listed?.code === 0) return listed.stdout.split('\0').filter((path) => path !== '');
-  if (listed === undefined || (await git(ports, cwd, ['rev-parse', '--is-inside-work-tree'])) !== 'true') return [];
+  const listed = await gitResult(ports, cwd, ['ls-files', '-z']);
+  if (listed.code === 0) return listed.stdout.split('\0').filter((path) => path !== '');
+  if ((await git(ports, cwd, ['rev-parse', '--is-inside-work-tree'])) !== 'true') return [];
   throw new Error(listingFailure(listed));
 }
 
@@ -69,7 +74,7 @@ async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Recor
     initDefaultBranch: await git(ports, cwd, ['config', 'init.defaultBranch']),
   });
   // decision: ARCH-012 §2
-  if (found.kind === 'malformed') throw new UpdateStop(2, MALFORMED_BASE_BRANCH[found.reason](found.value));
+  if (found.kind === 'malformed') throw new UpdateStop(MALFORMED_BASE_BRANCH[found.reason](found.value));
   return found.branch;
 }
 
@@ -173,7 +178,7 @@ async function harnessConfigFacts(
   ports: DetectPorts,
   cwd: AbsolutePath,
 ): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs' | 'packageGlob'>> {
-  const config = readJson(ports, join(cwd, 'harness.config.json'));
+  const config = parseJsonObject(readHarnessConfig(ports.fs, cwd));
   const defaultBranch = await baseBranchAt(ports, cwd, config);
   return { defaultBranch, zoneGlobs: zoneGlobsOf(config), packageGlob: config.packageGlob };
 }

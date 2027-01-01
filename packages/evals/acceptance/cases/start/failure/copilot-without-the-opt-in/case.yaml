@@ -1,6 +1,6 @@
 title: starts no real copilot without the opt-in, and names the opt-in
 run: hancrafted evals greeter
-exit: 1
+exit: 2
 setup: the suite is evals/skills/greeter, all is committed
 input:
   projects:

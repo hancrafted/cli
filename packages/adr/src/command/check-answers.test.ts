@@ -1,5 +1,5 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createAdrCommand } from '../index.ts';
@@ -10,8 +10,8 @@ const KILLED_BEHIND_THE_SHIM = { code: 2, stdout: '', stderr: 'Command failed: a
 const CRASH_ON_THE_CONSOLE = { code: 2, stdout: '  x ARCH-001/r d\n    Rule error: boom\n', stderr: '' };
 const CRASH_AS_JSON = { code: 2, stdout: '{\n  "pass": false,\n  "ruleErrors": 1\n}\n', stderr: '' };
 
-interface Outcome {
-  readonly code: ExitCode;
+interface Answer {
+  readonly code: Outcome;
   readonly err: string;
   readonly ran: number;
 }
@@ -20,7 +20,7 @@ async function check(
   argv: readonly string[],
   seed: MemorySeed,
   answer = { code: 0, stdout: '', stderr: '' },
-): Promise<Outcome> {
+): Promise<Answer> {
   const respond = () => ({ ...answer, milliseconds: 0 });
   const files = { '/project/.git': 'gitdir: elsewhere', ...seed.files };
   const ports = memoryPorts({ ...seed, files, tools: { archgate: '/bin/archgate' }, respond });
@@ -38,7 +38,7 @@ describe('success cases', () => {
       // ACT
       const actual = await check([], { files: OWN_ADR }, answer);
       // ASSERT
-      expect(actual).toEqual({ code: 0, err: '', ran: 1 });
+      expect(actual).toEqual({ code: 'succeeded', err: '', ran: 1 });
     });
   });
 });
@@ -51,7 +51,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await check([], { files: OWN_ADR }, answer);
       // ASSERT
-      expect(actual.code).toBe(3);
+      expect(actual.code).toBe('environmentFailed');
       expect(actual.err).toBe(
         "adr check: a rule crashed, so the ADRs are not fully checked; archgate marks the rule with 'Rule error', repair it in .archgate/adrs/ and run adr check again\n",
       );
@@ -65,7 +65,7 @@ describe('failure cases', () => {
         // ACT
         const actual = await check(argv, { files: OWN_ADR }, answer);
         // ASSERT
-        expect(actual.code).toBe(3);
+        expect(actual.code).toBe('environmentFailed');
         expect(actual.err).toContain('adr check: archgate gave no answer');
         expect(actual.err).not.toContain('a rule crashed');
       },
@@ -77,7 +77,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await check(['--output', 'json'], { files: OWN_ADR }, answer);
       // ASSERT
-      expect(actual).toEqual({ code: 3, err: '', ran: 1 });
+      expect(actual).toEqual({ code: 'environmentFailed', err: '', ran: 1 });
     });
   });
 
@@ -88,7 +88,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await check([], { files });
       // ASSERT
-      expect([actual.code, actual.ran]).toEqual([3, 0]);
+      expect([actual.code, actual.ran]).toEqual(['environmentFailed', 0]);
       expect(actual.err).toContain('adr: no .archgate/adrs folder in /project');
       expect(actual.err).toContain("'hancrafted adr sync'");
     });
@@ -105,7 +105,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await check([], seed);
       // ASSERT
-      expect([actual.code, actual.ran]).toEqual([2, 0]);
+      expect([actual.code, actual.ran]).toEqual(['invalidCall', 0]);
       expect(actual.err).toMatch(line);
     });
   });
@@ -119,7 +119,7 @@ describe('edge cases', () => {
       // ACT
       const actual = await check([], { files: OWN_ADR }, answer);
       // ASSERT
-      expect(actual.code).toBe(1);
+      expect(actual.code).toBe('answeredNo');
       expect(actual.err).not.toContain('does not know --output');
     });
   });

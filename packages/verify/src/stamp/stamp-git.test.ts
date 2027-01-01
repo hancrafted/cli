@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createVerifyCommand } from '../index.ts';
@@ -29,7 +29,7 @@ function seedCheckout(directory: string): void {
   writeFileSync(path.join(directory, 'harness.config.json'), '{}\n');
 }
 
-async function verifyPush(cwd: string, argv: string[], stdin = ''): Promise<{ code: number; out: string }> {
+async function verifyPush(cwd: string, argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
   const code = await createVerifyCommand({ ...ports, slots: pool }).run(argv, io, cwd as AbsolutePath);
@@ -63,10 +63,10 @@ describe('success cases', () => {
       // ACT
       const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
-      expect(manual.code).toBe(0);
+      expect(manual.code).toBe('succeeded');
       expect(manual.out).toContain(`pass stamp written for ${commit.slice(0, 12)}`);
       expect(hook).toEqual({
-        code: 0,
+        code: 'succeeded',
         out: `✔ verify:push: skipped, ${commit.slice(0, 12)} already passed with this config and lockfile\n`,
       });
     });
@@ -112,7 +112,7 @@ describe('failure cases', () => {
       // ACT
       const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
-      expect(hook.code).toBe(0);
+      expect(hook.code).toBe('succeeded');
       expect(hook.out).toContain(`skipped, ${commit.slice(0, 12)}`);
     });
   });
@@ -156,7 +156,7 @@ describe('edge cases', () => {
       const manual = await verifyPush(main, ['push']);
       const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
-      expect(manual.code).toBe(0);
+      expect(manual.code).toBe('succeeded');
       expect(manual.out).toContain('no pass stamp written: package-lock.json differs between');
       expect(hook.out).not.toContain('skipped, ');
     });

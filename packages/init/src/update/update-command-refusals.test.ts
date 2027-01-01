@@ -53,7 +53,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
       expect(readdirSync(join(cwd, 'skills/example'))).toEqual(['SKILL.md']);
     });
@@ -81,7 +81,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(pointer);
     });
 
@@ -93,7 +93,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
     });
   });
@@ -110,7 +110,7 @@ describe('failure cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, argv);
         // ASSERT
-        expect(outcome.code).toBe(2);
+        expect(outcome.code).toBe('invalidCall');
         expect(outcome.err).toMatch(pointer);
         expect(outcome.foreign).toEqual([]);
         expect(snapshot(cwd)).toEqual(before);
@@ -127,7 +127,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { firstOnPath });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain(named);
       expect(outcome.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
@@ -153,7 +153,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
     });
 
@@ -165,8 +165,44 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(2);
+      expect(outcome.code).toBe('invalidCall');
       expect(outcome.err).toMatch(message);
+    });
+  });
+
+  describe('no git on PATH', () => {
+    it.each<['init' | 'update', string[]]>([
+      ['update', []],
+      ['update', ['--check']],
+      ['init', ['--check']],
+    ])('ends %s %j as environmentFailed and names git, not baseBranch', async (command, argv) => {
+      // ARRANGE
+      const behaviour = { gitMissing: true } as const;
+      // ACT
+      const outcome = await drive({ command, cwd, argv }, behaviour);
+      // ASSERT
+      expect(outcome.code).toBe('environmentFailed');
+      expect(outcome.err).toMatch(/git could not be started \(.*ENOENT.*\)\. Install git/);
+      expect(outcome.err).not.toContain('baseBranch');
+    });
+  });
+
+  describe('a file of hancrafted that cannot be read', () => {
+    it.each<['init' | 'update', string, string[]]>([
+      ['update', 'harness.config.json', []],
+      ['update', 'harness.config.json', ['--check']],
+      ['init', 'harness.config.json', ['--check']],
+      ['update', '.hancrafted/manifest.json', ['--check']],
+    ])('ends %s with a folder at %s as invalidCall under %j', async (command, path, argv) => {
+      // ARRANGE
+      rmSync(join(cwd, path));
+      mkdirSync(join(cwd, path));
+      // ACT
+      const outcome = await drive({ command, cwd, argv }, {});
+      // ASSERT
+      expect(outcome.code).toBe('invalidCall');
+      expect(outcome.err).toMatch(new RegExp(`${path}.*EISDIR`));
+      expect(outcome.writes).toEqual([]);
     });
   });
 });
@@ -181,7 +217,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await drive({ command: 'init', cwd, argv: ['--yes'] }, { firstOnPath });
       // ASSERT
-      expect(outcome.code).toBe(3);
+      expect(outcome.code).toBe('environmentFailed');
       expect(outcome.err).toContain(named);
       expect(snapshot(cwd)).toEqual({});
     });

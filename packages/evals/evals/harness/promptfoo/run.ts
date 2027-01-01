@@ -1,18 +1,21 @@
-import type { AbsolutePath, AgentHarness, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, Io, Ports, Outcome } from '@hancrafted/kernel';
 
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
+import { InvalidCall } from '../invalid-call.pure.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
 import { resultsFolder, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
+import { endingWith, type Ending } from './interruptible.ts';
 import { readRun } from './results-reader.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
-import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
+import { CONFIG_FILE } from './suite-folder.pure.ts';
+import { suiteFolderIn } from './suite-folder.ts';
 import { checkTooling, runEnvironment } from './tooling-check.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & {
@@ -26,7 +29,6 @@ const SHIM_ASSETS = {
 } as const;
 
 const RUN_FILE = 'run.json';
-const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
 
 export interface Surroundings {
   readonly ports: RunPorts;
@@ -45,9 +47,11 @@ function targetOf(ports: RunPorts, cwd: AbsolutePath, args: Args): Target {
   const repo = inside(cwd, args.repo ?? '.');
   const skillFolder = suiteFolderIn(ports.fs, repo, args.skill);
   const config = under(skillFolder, CONFIG_FILE);
-  if (ports.fs.kindOf(config, true) !== 'file') throw new Error(`no ${relativeTo(repo, config)} in ${repo}`);
+  if (ports.fs.kindOf(config, true) !== 'file') throw new InvalidCall(`no ${relativeTo(repo, config)} in ${repo}`);
   return { repo, skillFolder, config };
 }
+
+class GitRefused extends Error {}
 
 async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[]): Promise<string> {
   const result = await ports.proc.run({
@@ -57,15 +61,17 @@ async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[])
     environment: ports.machine.baseEnvironment({}, isGitVariable),
     output: 'capture',
   });
-  if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
+  if (result.code !== 0)
+    throw new GitRefused(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
   return result.stdout.trim();
 }
 
 async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promise<string> {
   try {
     return await git(ports, repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-  } catch {
-    throw new Error(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
+  } catch (error) {
+    if (!(error instanceof GitRefused)) throw error;
+    throw new InvalidCall(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
   }
 }
 
@@ -125,7 +131,7 @@ interface Prepared {
 
 function configTextOf(ports: RunPorts, { config }: Target): string {
   const read = ports.fs.read(config);
-  if (read.kind !== 'text') throw new Error(`cannot read ${config}`);
+  if (read.kind !== 'text') throw new InvalidCall(`cannot read ${config}; make it a file that you may read`);
   return read.text;
 }
 
@@ -190,7 +196,10 @@ function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): n
   return record.rows.length;
 }
 
-async function execute(surroundings: Surroundings, args: Args, prepared: Prepared) {
+const noResult = (code: number | null): string =>
+  `promptfoo ${code === null ? 'was killed' : `ended with the exit code ${code}`} and wrote no result, so no case was judged; fix what its output names and run again\n`;
+
+async function execute(surroundings: Surroundings, args: Args, prepared: Prepared): Promise<Ending> {
   const { ports, io } = surroundings;
   const { target, run, regradeFrom, transient } = prepared;
   const promptfoo = await ports.proc.run({
@@ -205,32 +214,21 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
     environment: runEnvironment(ports, target.repo),
     output: 'inherit',
   });
-  if (storeRun(surroundings, args, prepared) === 0) {
-    io.err(NO_ROWS);
-    return 1;
-  }
-  return promptfoo.code ?? 1;
+  const passed = promptfoo.code === 0;
+  const rows = storeRun(surroundings, args, prepared);
+  if (rows === 0) return { outcome: 'answeredNo', problem: NO_ROWS };
+  if (rows === undefined && !passed) return { outcome: 'environmentFailed', problem: noResult(promptfoo.code) };
+  return { outcome: passed ? 'succeeded' : 'answeredNo', problem: '' };
 }
 
 const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
 
-export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
-  const { fs, machine } = surroundings.ports;
+export async function runEval(surroundings: Surroundings, args: Args): Promise<Outcome> {
+  const { io, ports } = surroundings;
+  const { fs, machine } = ports;
   const prepared = await prepare(surroundings, args);
-  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
-  for (const warning of prepared.warnings) surroundings.io.err(warning);
-  let interruptedBy: InterruptSignal | undefined;
-  const stop = machine.onInterrupt((signal) => {
-    interruptedBy = signal;
-    fs.remove(prepared.transient);
-    stop();
-  });
-  try {
-    const code = await execute(surroundings, args, prepared);
-    if (interruptedBy !== undefined) return EXIT_ON_SIGNAL[interruptedBy];
-    return code === 0 ? 0 : 1;
-  } finally {
-    stop();
-    fs.remove(prepared.transient);
-  }
+  if (args.traceContent) io.err(TRACE_CONTENT_NOTICE);
+  for (const warning of prepared.warnings) io.err(warning);
+  const cleanUp = (): void => fs.remove(prepared.transient);
+  return endingWith({ machine, io, cleanUp }, () => execute(surroundings, args, prepared));
 }

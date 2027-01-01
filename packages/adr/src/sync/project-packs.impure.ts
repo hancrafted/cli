@@ -1,6 +1,7 @@
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import { isStringList } from '../catalog/guards.pure.ts';
+import { InvalidCall } from './invalid-call.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
 import { PROJECT_CONFIG } from './pack-choice.pure.ts';
 import { readInput } from './read-input.impure.ts';
@@ -12,7 +13,7 @@ export function readProjectConfig(fs: Fs, cwd: AbsolutePath): ProjectConfigRead 
   if (read.kind === 'missing') return { kind: 'config', text: undefined, packs: undefined };
   const { adrPacks: packs } = parseJsonObject(read.text, PROJECT_CONFIG);
   if (packs !== undefined && !isStringList(packs)) {
-    throw new Error(`${PROJECT_CONFIG}: adrPacks must be a list of pack ids`);
+    throw new InvalidCall(`${PROJECT_CONFIG}: adrPacks must be a list of pack ids`);
   }
   return { kind: 'config', text: read.text, packs };
 }

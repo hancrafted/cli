@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, InterruptSignal, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createInitCommand } from '../index.ts';
@@ -34,8 +34,8 @@ function committedRepository(files: Readonly<Record<string, string>>): void {
   git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '-m', 'start');
 }
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
   err: string;
 }
@@ -56,7 +56,7 @@ function sideEffectOf(request: ProcessRequest): void {
   if (request.command === 'npm') createdByNpm();
 }
 
-async function init(argv: string[], scenario: Scenario = {}): Promise<Outcome> {
+async function init(argv: string[], scenario: Scenario = {}): Promise<Answer> {
   const { failing, restoreFails = false, interruptOn, signal = 'SIGINT' } = scenario;
   const real = nodePorts(assets);
   const handlers: ((signal: InterruptSignal) => void)[] = [];
@@ -126,7 +126,7 @@ describe('success cases', () => {
       // ACT
       const { code } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
       expect(scripts).toMatchObject({ build: 'tsc', test: 'vitest run' });
     });
@@ -139,7 +139,7 @@ describe('success cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect({ code, err }).toEqual({ code: 'succeeded', err: '' });
       const manifest = JSON.parse(read('package.json')) as Record<string, unknown>;
       expect(manifest).toMatchObject({ type: 'module', scripts: { test: 'vitest run' } });
       expect(manifest).not.toHaveProperty('main');
@@ -167,7 +167,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('uncommitted changes');
       expect(listing()).toEqual(before);
     });
@@ -179,7 +179,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('not a git repository');
       expect(listing()).toEqual(before);
     });
@@ -191,7 +191,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('not empty');
       expect(listing()).toEqual(['notes.txt']);
     });
@@ -203,7 +203,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown json:package.json#/scripts/test');
       expect(read('package.json')).toBe(manifest);
       expect(git('status', '--porcelain')).toBe('');
@@ -218,7 +218,7 @@ describe('failure cases', () => {
         // ACT
         const { code, err, out } = await init(['--yes']);
         // ASSERT
-        expect(code).toBe(1);
+        expect(code).toBe('answeredNo');
         expect(err).toContain(named);
         expect(out).not.toContain('Planned changes');
         expect(read('package.json')).toBe(manifest);
@@ -233,7 +233,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('knip.json');
       expect(read('knip.json')).toBe(knip);
       expect(git('status', '--porcelain')).toBe('');
@@ -268,7 +268,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain(line);
       expect(read(path)).toBe(contents);
       expect(git('status', '--porcelain')).toBe('');
@@ -281,7 +281,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('conflict unknown block:.npmrc#');
       expect(read('.npmrc')).toBe(npmrc);
     });
@@ -295,7 +295,7 @@ describe('failure cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(1);
+      expect(code).toBe('answeredNo');
       expect(err).toContain('.claude/rules/hadr-001-adr-content.md');
       expect(read('.claude/rules/hadr-001-adr-content.md')).toBe(notes);
       expect(git('status', '--porcelain')).toBe('');
@@ -310,10 +310,10 @@ describe('failure cases', () => {
       const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
       const rerun = await init(['--yes']);
       // ASSERT
-      expect(failed.code).toBe(3);
+      expect(failed.code).toBe('environmentFailed');
       expect(failed.err).toContain('back as it was');
       expect(tree).toEqual({ status: '', files: expected });
-      expect(rerun.code).toBe(0);
+      expect(rerun.code).toBe('succeeded');
     });
 
     it('puts the project back as it was when it is interrupted during an install, so a re-run works', async () => {
@@ -325,10 +325,10 @@ describe('failure cases', () => {
       const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
       const rerun = await init(['--yes']);
       // ASSERT
-      expect(interrupted.code).toBe(130);
+      expect(interrupted.code).toBe('interrupted');
       expect(interrupted.err).toBe('init: stopped by SIGINT. The project is back as it was before init.\n');
       expect(tree).toEqual({ status: '', files: expected });
-      expect(rerun.code).toBe(0);
+      expect(rerun.code).toBe('succeeded');
     });
 
     it('logs no command after the interrupt, since none of them runs', async () => {
@@ -348,7 +348,7 @@ describe('failure cases', () => {
       const { code, err } = await init(['--yes'], { interruptOn: 'npm', signal: 'SIGTERM' });
       // ASSERT
       expect({ code, err }).toEqual({
-        code: 143,
+        code: 'terminated',
         err: 'init: stopped by SIGTERM. The project is back as it was before init.\n',
       });
     });
@@ -364,7 +364,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--yes']);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(JSON.parse(read('package.json'))).toMatchObject({ main: 'index.js', type: 'module' });
     });
   });
@@ -377,7 +377,7 @@ describe('edge cases', () => {
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
-      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect({ code, err }).toEqual({ code: 'succeeded', err: '' });
       expect(read('harness.config.json')).toBe(config);
     });
   });
@@ -396,10 +396,10 @@ describe('edge cases', () => {
       const after = { paths: everyPath(), claude: listing('.claude'), secrets: listing('secrets') };
       const rerun = await init(['--yes', '--dry-run']);
       // ASSERT
-      expect(failed.code).toBe(3);
+      expect(failed.code).toBe('environmentFailed');
       expect(after).toEqual({ paths: before, claude: ['settings.local.json'], secrets: ['token'] });
       expect(read('.claude/settings.local.json')).toBe('{ "model": "mine" }\n');
-      expect(rerun.code).toBe(0);
+      expect(rerun.code).toBe('succeeded');
     });
 
     it('empties a folder it started from empty when a command fails', async () => {
@@ -407,7 +407,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--yes'], { failing: 'npx' });
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(listing()).toEqual([]);
     });
 
@@ -418,7 +418,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--yes'], { failing: 'node' });
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(listing()).toEqual([]);
       expect({ paths: everyPath(), config: git('config', '--local', '--list') }).toEqual(parent);
     });
@@ -429,7 +429,7 @@ describe('edge cases', () => {
       // ACT
       const { code, err } = await init(['--yes'], { interruptOn: 'npm', restoreFails: true });
       // ASSERT
-      expect(code).toBe(130);
+      expect(code).toBe('interrupted');
       expect(err).toMatch(/^init: stopped by SIGINT\.\nPutting the project back failed too: /);
       expect(err).not.toContain('back as it was');
     });
@@ -440,7 +440,7 @@ describe('edge cases', () => {
       // ACT
       const { code, err } = await init(['--yes'], { failing: 'npm', restoreFails: true });
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(err).toContain('npm install --save-dev');
       expect(err).toContain('git diff --name-only --relative -z exited with code 128');
       expect(err).not.toContain('back as it was');
@@ -453,7 +453,7 @@ describe('edge cases', () => {
       // ACT
       const { code } = await init(['--yes'], { failing: 'node' });
       // ASSERT
-      expect(code).toBe(3);
+      expect(code).toBe('environmentFailed');
       expect(git('status', '--porcelain', '--ignored')).toBe('');
       expect(git('config', '--local', '--list')).toBe(config);
       expect(read('package.json')).toBe(PACKAGE_JSON);

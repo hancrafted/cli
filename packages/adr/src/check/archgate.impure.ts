@@ -1,4 +1,4 @@
-import type { AbsolutePath, ExitCode, Fs } from '@hancrafted/kernel';
+import type { AbsolutePath, Fs, Outcome } from '@hancrafted/kernel';
 
 import type { AdrArgs } from '../command/args.types.ts';
 import type { Session } from '../command/session.types.ts';
@@ -25,7 +25,7 @@ interface ArchgateAnswer {
 
 interface Closing {
   readonly note: string;
-  readonly exit: ExitCode;
+  readonly outcome: Outcome;
 }
 
 const hasReport = ({ stdout }: ArchgateAnswer): boolean => stdout.trim() !== '';
@@ -58,36 +58,36 @@ function ruleErrorNote(answer: ArchgateAnswer, output: CheckArgs['output']): str
 
 const closingOf = (tool: string, answer: ArchgateAnswer, output: CheckArgs['output']): Closing => {
   const { code } = answer;
-  if (code === 0) return { note: '', exit: 0 };
-  if (outputFlagUnsupported(answer)) return { note: unsupportedOutputNote(tool), exit: 3 };
-  if (code === ARCHGATE_VIOLATIONS) return { note: output === 'console' ? REFUSED_HINT : '', exit: 1 };
-  if (code === ARCHGATE_RULE_ERROR) return { note: ruleErrorNote(answer, output), exit: 3 };
-  return { note: noAnswerNote(code), exit: 3 };
+  if (code === 0) return { note: '', outcome: 'succeeded' };
+  if (outputFlagUnsupported(answer)) return { note: unsupportedOutputNote(tool), outcome: 'environmentFailed' };
+  if (code === ARCHGATE_VIOLATIONS) return { note: output === 'console' ? REFUSED_HINT : '', outcome: 'answeredNo' };
+  if (code === ARCHGATE_RULE_ERROR) return { note: ruleErrorNote(answer, output), outcome: 'environmentFailed' };
+  return { note: noAnswerNote(code), outcome: 'environmentFailed' };
 };
 
 function withoutAdrs(fs: Fs, cwd: AbsolutePath): Closing | undefined {
   const unreadable = unreadableFolders(fs, cwd, ADRS_TARGET);
   if (unreadable.length > 0) {
-    return { note: unreadable.map((input) => `adr: ${describeUnreadable(input)}\n`).join(''), exit: 2 };
+    return { note: unreadable.map((input) => `adr: ${describeUnreadable(input)}\n`).join(''), outcome: 'invalidCall' };
   }
   const missing = [ARCHGATE_FOLDER, ADRS_TARGET].find((path) => fs.kindOf(absolute(cwd, path), false) === undefined);
   if (missing === undefined) return undefined;
   return {
     note: `adr: no ${missing} folder in ${cwd}; run 'hancrafted init' to set up a project, or 'hancrafted adr sync' to add the shipped ADRs to this one\n`,
-    exit: 3,
+    outcome: 'environmentFailed',
   };
 }
 
-export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io }: Session): Promise<ExitCode> {
+export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io }: Session): Promise<Outcome> {
   const tool = ports.proc.which(ARCHGATE, cwd);
   if (tool === undefined) {
     io.err(`adr: ${ARCHGATE} is not installed (looked in node_modules/.bin and on PATH)\n`);
-    return 3;
+    return 'environmentFailed';
   }
   const stop = withoutAdrs(ports.fs, cwd);
   if (stop !== undefined) {
     io.err(stop.note);
-    return stop.exit;
+    return stop.outcome;
   }
   const args = ['check', '--base', base ?? BASE_THAT_NEVER_RESOLVES, '--output', output];
   const result = await ports.proc.run({
@@ -101,5 +101,5 @@ export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io 
   io.err(result.stderr);
   const closing = closingOf(tool, result, output);
   if (closing.note !== '') io.err(closing.note);
-  return closing.exit;
+  return closing.outcome;
 }

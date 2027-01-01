@@ -82,7 +82,7 @@ describe('failure cases', () => {
       const [off, on] = [await run(argv, unbounded), await run(argv, pooled)];
       // ASSERT
       expect(on).toEqual(off);
-      expect(on.code).toBe(1);
+      expect(on.code).toBe('answeredNo');
     });
   });
 });

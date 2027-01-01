@@ -1,6 +1,6 @@
 title: names a commit that it cannot find and starts no run
 run: hancrafted evals greeter --ref no-such-branch
-exit: 1
+exit: 2
 setup: the suite is evals/skills/greeter, all is committed
 input:
   projects:

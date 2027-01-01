@@ -31,7 +31,7 @@ import { commitAll, read, snapshot, write } from './testing/project-files.impure
 import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { HASH } from './testing/shipped-assets.impure.ts';
 import { runUpdate } from './testing/update-run.impure.ts';
-import type { Outcome } from './testing/update-run.types.ts';
+import type { Answer } from './testing/update-run.types.ts';
 
 startEachTestFromCurrent();
 
@@ -48,14 +48,14 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('replace skill:ask-matt');
       expect(outcome.out).toContain('effect skills experimental_install\n');
       expect(skillsInstalls(outcome)).toBe(1);
       expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).not.toContain('--force');
       expect(lockOf().skills['ask-matt']).toEqual(shipped);
       expect(read(cwd, '.agents/skills/ask-matt/SKILL.md')).toBe(fakeSkillText('ask-matt', shipped));
-      expect(again.code).toBe(0);
+      expect(again.code).toBe('succeeded');
       expect(again.foreign).toEqual([]);
     });
 
@@ -67,7 +67,7 @@ describe('success cases', () => {
       // ASSERT
       const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { parts: Record<string, object> };
       const skills = Object.entries(manifest.parts).filter(([key]) => key.startsWith('skill:'));
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(skills.length).toBeGreaterThan(1);
       for (const [, recorded] of skills) expect(Object.keys(recorded).sort()).toEqual(['digest', 'policy']);
     });
@@ -78,7 +78,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('already at 9.9.9');
       expect(outcome.foreign).toEqual([]);
     });
@@ -89,7 +89,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain('update: 0 change(s), 1 effect(s), 0 conflict(s)');
       expect(outcome.foreign).toEqual([]);
     });
@@ -103,7 +103,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(skillsInstalls(outcome)).toBe(1);
       expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).not.toContain('--force');
       expect(read(cwd, '.agents/skills/ask-matt/SKILL.md')).toBe(
@@ -120,7 +120,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force=.agents/skills/cleanup']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(skillsInstalls(outcome)).toBe(1);
       expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(fakeSkillText('cleanup', lockOf().skills.cleanup));
     });
@@ -147,7 +147,7 @@ describe('success cases', () => {
       commitAll(cwd);
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('delete skill:gone');
       expect(outcome.out).toContain('effect remove .agents/skills/gone');
       expect(Object.keys(lockOf().skills)).not.toContain('gone');
@@ -176,17 +176,17 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(skillsInstalls(outcome)).toBe(1);
       expect(read(cwd, '.agents/skills/mine/run.sh')).toBe(script);
       expect(lstatSync(join(cwd, '.agents/skills/mine/run.sh')).mode & 0o777).toBe(0o755);
     });
 
     describe('a skill folder the user edited, when an install is due', () => {
-      const refusedKeeping = async (name: string, argv: string[] = []): Promise<Outcome> => {
+      const refusedKeeping = async (name: string, argv: string[] = []): Promise<Answer> => {
         const before = snapshot(cwd);
         const outcome = await runUpdate(cwd, argv);
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain(`conflict edited folder:.agents/skills/${name}`);
         expect(read(cwd, `.agents/skills/${name}/SKILL.md`)).toBe(MY_EDIT);
         expect(snapshot(cwd)).toEqual(before);
@@ -235,7 +235,7 @@ describe('success cases', () => {
           // ACT
           const outcome = await runUpdate(cwd, [`--force=${FOLDER}`]);
           // ASSERT
-          expect(outcome.code).toBe(0);
+          expect(outcome.code).toBe('succeeded');
           expect(outcome.err).not.toContain('which update does not ship');
           expect(read(cwd, `${FOLDER}/SKILL.md`)).toBe(fakeSkillText(KEY, lockOf().skills[KEY]));
           expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain(KEY);
@@ -313,7 +313,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, ['--check']);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
       });
 
@@ -329,7 +329,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
         expect(snapshot(cwd)).toEqual(before);
       });
@@ -345,7 +345,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
         expect(read(cwd, '.agents/skills/cleanup/NOTES.md')).toBe(MY_EDIT);
       });
@@ -368,7 +368,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
         expect(outcome.out).toContain(`--force=${MY_COPY}`);
         expect(snapshot(cwd)).toEqual(before);
@@ -382,7 +382,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
         expect(read(cwd, `${MY_COPY}/SKILL.md`)).toBe(MY_EDIT);
       });
@@ -394,7 +394,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd, [`--force=${MY_COPY}`]);
         // ASSERT
-        expect(outcome.code).toBe(0);
+        expect(outcome.code).toBe('succeeded');
         expect(outcome.err).not.toContain('which update does not ship');
         expect(lstatSync(join(cwd, MY_COPY)).isSymbolicLink()).toBe(true);
       });
@@ -417,7 +417,7 @@ describe('success cases', () => {
           // ACT
           const outcome = await runUpdate(cwd);
           // ASSERT
-          expect(outcome.code).toBe(1);
+          expect(outcome.code).toBe('answeredNo');
           expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
           expect(outcome.out).toContain(`--force=${MY_COPY}`);
           expect(snapshot(cwd)).toEqual(before);
@@ -430,7 +430,7 @@ describe('success cases', () => {
           // ACT
           const outcome = await runUpdate(cwd, [`--force=${MY_COPY}`]);
           // ASSERT
-          expect(outcome.code).toBe(0);
+          expect(outcome.code).toBe('succeeded');
           expect(readlinkSync(join(cwd, MY_COPY))).toBe('../../.agents/skills/ask-matt');
           expect(readFileSync(join(own, 'SKILL.md'), 'utf8')).toBe(MY_EDIT);
         });
@@ -445,7 +445,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(0);
+        expect(outcome.code).toBe('succeeded');
         expect(skillsInstalls(outcome)).toBe(1);
         expect(read(cwd, '.claude/skills/cleanup/SKILL.md')).toBe(MY_EDIT);
       });
@@ -470,10 +470,10 @@ describe('success cases', () => {
         const check = await runUpdate(cwd, ['--check']);
         const again = await runUpdate(cwd);
         // ASSERT
-        expect(kept.code).toBe(0);
+        expect(kept.code).toBe('succeeded');
         expect(kept.out).not.toContain('effect skills');
-        expect(check.code).toBe(0);
-        expect(again.code).toBe(0);
+        expect(check.code).toBe('succeeded');
+        expect(again.code).toBe('succeeded');
         expect(again.foreign).toEqual([]);
         expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('cleanup');
       });
@@ -496,7 +496,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
+        expect(outcome.code).toBe('answeredNo');
         expect(outcome.out).toContain('conflict edited folder:.agents/skills/vendored');
         expect(read(cwd, '.agents/skills/vendored/SKILL.md')).toBe(MY_EDIT);
       });
@@ -509,7 +509,7 @@ describe('success cases', () => {
         // ACT
         const outcome = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(0);
+        expect(outcome.code).toBe('succeeded');
         expect(skillsInstalls(outcome)).toBe(1);
         expect(read(cwd, '.agents/skills/vendored/SKILL.md')).toBe('vendored\n');
       });
@@ -529,7 +529,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(conflict);
       expect(read(cwd, link)).toBe('a real file\n');
     });
@@ -544,7 +544,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [`--force=${link}`]);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(snapshot(cwd)[link]).toBe(target);
     });
   });
@@ -561,7 +561,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain(link);
     });
   });
@@ -578,7 +578,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).not.toContain(`link:${link}`);
     });
   });
@@ -594,7 +594,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(readFileSync(join(cwd, 'README-elsewhere.md'), 'utf8')).toBe('x\n');
     });
   });

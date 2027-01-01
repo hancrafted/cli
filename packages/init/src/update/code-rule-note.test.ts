@@ -56,7 +56,7 @@ describe('failure cases', () => {
       // ACT
       const { code, out } = await init(argv);
       // ASSERT
-      expect(code).toBe(0);
+      expect(code).toBe('succeeded');
       expect(notesIn(out)).toEqual([expect.stringContaining(NOTE)]);
     },
   );
@@ -89,7 +89,7 @@ describe('edge cases', () => {
     // ACT
     const { code, out } = await init(['--integrations=archgate,knip', '--keep=knip.json']);
     // ASSERT
-    expect(code).toBe(0);
+    expect(code).toBe('succeeded');
     expect(notesIn(out)).toEqual([]);
   });
 
@@ -116,7 +116,7 @@ describe('edge cases', () => {
     // ACT
     const { code, out } = await update([]);
     // ASSERT
-    expect(code).toBe(1);
+    expect(code).toBe('answeredNo');
     expect(out).toContain('conflict edited file:.oxlintrc.json');
     expect(notesIn(out)).toEqual([]);
   });

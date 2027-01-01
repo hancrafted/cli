@@ -145,7 +145,7 @@ describe('failure cases', () => {
       const outcome = await run(bare, 'two-agents', { variables });
 
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe(2);
       expect(outcome.stderr).toContain('real copilot CLI');
       expect(existsSync(resultsOf(bare, 'two-agents'))).toBe(false);
     });
@@ -160,7 +160,7 @@ describe('failure cases', () => {
       const outcome = await run(bare, suite);
 
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe(3);
       expect(outcome.stderr).toContain(PROMPTFOO_INSTALL);
       expect(outcome.stderr).toContain(PROMPTFOO_BUILT_AGAINST);
       expect(existsSync(resultsOf(bare, suite))).toBe(false);

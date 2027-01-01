@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
 import type { MutationSettings } from '../plan/plan.types.ts';
-import type { MutationMode, MutationFacts, Invocation, Outcome } from './invocation.types.ts';
+import type { MutationMode, MutationFacts, Invocation, MutationVerdict } from './invocation.types.ts';
 
 export const RUNNER_CONFIG = 'vitest.mutation.config.ts';
 
@@ -27,18 +27,20 @@ export function invocation(mode: MutationMode, settings: MutationSettings, facts
   };
 }
 
-export function outcome(mode: MutationMode, settings: MutationSettings, fallowCode: number): Outcome {
+export function verdictOf(mode: MutationMode, settings: MutationSettings, fallowCode: number): MutationVerdict {
   if (mode === 'advisory') {
     const failed = fallowCode > 1;
     const state = failed ? `fallow failed with exit code ${fallowCode}` : 'done';
     return {
-      code: 0,
+      outcome: 'succeeded',
       line: `${failed ? '✖' : '✔'} mutation (advisory): ${state}. It stops starting mutants after ${settings.timeBudgetSeconds} s and never blocks the push.`,
     };
   }
-  if (fallowCode === 0) return { code: 0, line: `✔ mutation gate: the score is at or above ${settings.minScore}%` };
-  if (fallowCode === 1) return { code: 1, line: `✖ mutation gate: the score is below ${settings.minScore}%` };
-  return { code: 1, line: `✖ mutation gate: fallow failed with exit code ${fallowCode}` };
+  if (fallowCode === 0)
+    return { outcome: 'succeeded', line: `✔ mutation gate: the score is at or above ${settings.minScore}%` };
+  if (fallowCode === 1)
+    return { outcome: 'answeredNo', line: `✖ mutation gate: the score is below ${settings.minScore}%` };
+  return { outcome: 'answeredNo', line: `✖ mutation gate: fallow failed with exit code ${fallowCode}` };
 }
 
 export function cacheDirectory(gitCommonDir: string | null, ci: boolean): string | null {

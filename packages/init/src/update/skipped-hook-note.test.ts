@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createUpdateCommand } from '../index.ts';
@@ -21,8 +21,8 @@ const PACKAGE_JSON = {
 const VERIFY_SETUP = { integrations: ['husky', 'verify'], huskyHooks: ['pre-commit', 'pre-push'] };
 const LINT_STAGED_SETUP = { integrations: ['husky', 'oxlint'], huskyHooks: ['pre-commit'] };
 
-interface Outcome {
-  code: ExitCode;
+interface Answer {
+  code: Outcome;
   out: string;
 }
 
@@ -38,7 +38,7 @@ function git(cwd: string, ...args: string[]): void {
   if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
 }
 
-async function update(cwd: string, argv: string[]): Promise<Outcome> {
+async function update(cwd: string, argv: string[]): Promise<Answer> {
   const run = async (request: ProcessRequest) =>
     request.command === 'git' ? REAL.proc.run(request) : { ...SILENT, code: 0 };
   let out = '';
@@ -55,7 +55,7 @@ async function adopter(setup: object): Promise<string> {
   git(repo, 'add', '-A');
   git(repo, 'commit', '--quiet', '-m', 'base');
   const adopted = await update(repo, ['--adopt', '--force']);
-  if (adopted.code !== 0) throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
+  if (adopted.code !== 'succeeded') throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
   rmSync(join(repo, '.husky', '_'), { recursive: true, force: true });
   git(repo, 'add', '-A');
   git(repo, 'commit', '--quiet', '-m', 'adopt');
@@ -92,8 +92,8 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(clean.code).toBe(0);
-      expect(outcome.code).toBe(0);
+      expect(clean.code).toBe('succeeded');
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(
         `note: the pre-commit hook skipped hancrafted verify commit --from-hook on 2026-12-18T09:00:00Z because hancrafted was not installed, so commits since abc123 went unchecked; the next commit with hancrafted installed clears it, or delete ${markerFile('pre-commit')}`,
       );
@@ -119,7 +119,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, []);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('note: the pre-commit hook skipped');
       expect(existsSync(markerFile('pre-commit'))).toBe(true);
     });
@@ -133,7 +133,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('because lint-staged was not installed');
     });
   });
@@ -150,7 +150,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(without.code).toBe(1);
+      expect(without.code).toBe('answeredNo');
       expect(outcome.code).toBe(without.code);
       expect(outcome.out).toContain('note: the pre-commit hook skipped');
     });
@@ -166,7 +166,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(cwd, command === 'update' ? [] : ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(
         `note: the pre-push hook left a marker at ${markerFile('pre-push')} that could not be read (EISDIR); delete it`,
       );
@@ -198,7 +198,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await update(repo, ['--adopt', '--force']);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain('note: the pre-commit hook skipped');
     });
   });

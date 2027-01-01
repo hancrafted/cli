@@ -6,6 +6,7 @@ import { readText } from '../apply/file-access.impure.ts';
 import { messageOf } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
+import { readHarnessConfig } from '../detect/harness-config.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import { answersOf, choicesOf } from './choices.pure.ts';
 import { inferChoices } from './infer.impure.ts';
@@ -21,24 +22,20 @@ import { UpdateStop } from './update-stop.pure.ts';
 const NOT_INITIALISED =
   'update: harness.config.json is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.';
 
-const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as AbsolutePath;
-
 export function recordedManifest({ ports, cwd, version }: Session): Manifest | undefined {
-  const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
-  if (text === undefined) return undefined;
   try {
-    return parseManifest(text, version);
+    const text = readText(ports.fs, join(cwd, MANIFEST_PATH) as AbsolutePath);
+    return text === undefined ? undefined : parseManifest(text, version);
   } catch (error) {
-    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+    throw new UpdateStop(`update: ${messageOf(error)}`);
   }
 }
 
 export async function setupOf(session: Session): Promise<Setup> {
-  const { ports, cwd } = session;
-  const config = readText(ports.fs, at(cwd, 'harness.config.json'));
-  if (config === undefined) throw new UpdateStop(2, NOT_INITIALISED);
+  const config = readHarnessConfig(session.ports.fs, session.cwd);
+  if (config === undefined) throw new UpdateStop(NOT_INITIALISED);
   const choices = choicesOf(config);
-  if ('problem' in choices) throw new UpdateStop(2, `update: ${choices.problem}`);
+  if ('problem' in choices) throw new UpdateStop(`update: ${choices.problem}`);
   const { settled, lines } = await inferChoices(choices.declared, session);
   return { answers: answersOf(settled), lines };
 }
@@ -58,7 +55,7 @@ export function shippedOf({ answers }: Setup, facts: Facts, { ports, cwd, versio
 const NOT_RECORDED = `update: ${MANIFEST_PATH} is missing, so update cannot tell its own text from yours. Run \`hancrafted update --adopt\` first: it compares each part and writes nothing.`;
 
 export function recordedBase(recorded: Manifest | undefined): Base {
-  if (recorded === undefined) throw new UpdateStop(2, NOT_RECORDED);
+  if (recorded === undefined) throw new UpdateStop(NOT_RECORDED);
   return { manifest: recorded, lines: [] };
 }
 
@@ -77,6 +74,6 @@ export function retiredOf(manifest: Manifest, shipped: readonly Part[]): Part[] 
   try {
     return retiredParts(manifest, shipped);
   } catch (error) {
-    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+    throw new UpdateStop(`update: ${messageOf(error)}`);
   }
 }

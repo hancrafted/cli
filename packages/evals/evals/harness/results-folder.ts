@@ -2,6 +2,7 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import { under } from './absolute.pure.ts';
 import { isRecord } from './guards.pure.ts';
+import { InvalidCall } from './invalid-call.pure.ts';
 import { folderName, runIdOf } from './results-folder.pure.ts';
 import type { Span } from './run-rows.types.ts';
 
@@ -44,7 +45,7 @@ function runFolder(fs: Fs, root: AbsolutePath, name: string): RunFolder {
     readTraces() {
       const read = fs.read(traces);
       if (read.kind !== 'text') {
-        throw new Error(`run ${runId} has no ${TRACES_FILE} (${traces}); was tracing on for that run?`);
+        throw new InvalidCall(`run ${runId} has no ${TRACES_FILE} (${traces}); was tracing on for that run?`);
       }
       const saved: unknown = JSON.parse(read.text);
       if (!isRecord(saved) || !Array.isArray(saved.spans)) throw new Error(`${traces} holds no spans list`);
@@ -73,13 +74,13 @@ export function resultsFolder(fs: Fs, skillFolder: AbsolutePath): ResultsFolder 
       );
       const latest = finished.at(-1);
       if (latest === undefined) {
-        throw new Error(`no runs in ${root} that hold ${PROMPTFOO_FILE}; run \`hancrafted evals <skill>\` first`);
+        throw new InvalidCall(`no runs in ${root} that hold ${PROMPTFOO_FILE}; run \`hancrafted evals <skill>\` first`);
       }
       return runFolder(fs, root, latest);
     },
     run(runId) {
       const name = runNames(fs, root).find((candidate) => runIdOf(candidate) === runId);
-      if (name === undefined) throw new Error(`no results folder for run ${runId} in ${root}`);
+      if (name === undefined) throw new InvalidCall(`no results folder for run ${runId} in ${root}`);
       return runFolder(fs, root, name);
     },
   };

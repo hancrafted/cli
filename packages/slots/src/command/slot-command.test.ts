@@ -46,7 +46,7 @@ describe('success cases', () => {
       // ASSERT
       expect(actual.asked).toEqual([[profiles, 'agents']]);
       expect(actual.file).toEqual({ kind: 'text', text: '{\n  "slotProfile": "shared"\n}\n' });
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
   });
 });
@@ -60,16 +60,16 @@ describe('failure cases', () => {
       const actual = await init(cancelled);
       // ASSERT
       expect(actual.file).toEqual({ kind: 'text', text: AGENTS_CHOSEN });
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
 
-    it('asks nothing and exits 1 when the settings file is broken', async () => {
+    it('asks nothing and refuses when the settings file is broken', async () => {
       // ARRANGE
       const before = '{"slotProfile":';
       // ACT
       const actual = await init('shared', { before });
       // ASSERT
-      expect(actual).toEqual({ code: 1, asked: [], file: { kind: 'text', text: before } });
+      expect(actual).toEqual({ code: 'invalidCall', asked: [], file: { kind: 'text', text: before } });
     });
   });
 });
@@ -83,7 +83,7 @@ describe('edge cases', () => {
       const actual = await init(undefined, { argv });
       // ASSERT
       expect(actual.asked).toEqual([]);
-      expect(actual.code).toBe(0);
+      expect(actual.code).toBe('succeeded');
     });
 
     it('refuses an empty --profile without asking', async () => {
@@ -92,7 +92,7 @@ describe('edge cases', () => {
       // ACT
       const actual = await init('shared', { argv });
       // ASSERT
-      expect(actual).toEqual({ code: 2, asked: [], file: { kind: 'text', text: AGENTS_CHOSEN } });
+      expect(actual).toEqual({ code: 'invalidCall', asked: [], file: { kind: 'text', text: AGENTS_CHOSEN } });
     });
 
     it('writes nothing after the question when --check or --dry-run asked for a preview', async () => {
@@ -102,8 +102,8 @@ describe('edge cases', () => {
       const actual = await Promise.all(flags.map((flag) => init('shared', { argv: [flag] })));
       // ASSERT
       expect(actual.map(({ code, file }) => [code, file])).toEqual([
-        [0, { kind: 'text', text: AGENTS_CHOSEN }],
-        [0, { kind: 'text', text: AGENTS_CHOSEN }],
+        ['answeredNo', { kind: 'text', text: AGENTS_CHOSEN }],
+        ['succeeded', { kind: 'text', text: AGENTS_CHOSEN }],
       ]);
     });
 

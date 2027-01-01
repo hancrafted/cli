@@ -100,7 +100,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(reportWritten, result.stdout + result.stderr).toBe(true);
-    expect(result.code).toBe(1);
+    expect(result.code).toBe(3);
     expect(result.stderr).toContain('traceId or spans');
   });
 });

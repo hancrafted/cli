@@ -15,11 +15,11 @@ export function createAdrCommand(ports: AdrPorts): Command {
       const args = parseArgs(argv);
       if (args.kind === 'help') {
         io.out(HELP);
-        return 0;
+        return 'succeeded';
       }
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
-        return 2;
+        return 'invalidCall';
       }
       return runAdr(args, { ports, cwd, io });
     },

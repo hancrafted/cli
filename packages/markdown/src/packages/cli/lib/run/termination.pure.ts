@@ -1,5 +1,3 @@
-import type { ExitCode } from '@hancrafted/kernel';
-
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import {
   assessResponse,
@@ -17,6 +15,7 @@ import { parseArgv } from '../argv/parse-argv.pure.ts';
 import { HELP, USAGE, usageRefusal } from '../argv/usage.pure.ts';
 import type { DeclaredResponse } from './declared-module.types.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
+import type { ExitCode } from './exit-codes.types.ts';
 import { findingSentences, refusalSentences } from './refusal-sentence.pure.ts';
 import type {
   AssessGathered,

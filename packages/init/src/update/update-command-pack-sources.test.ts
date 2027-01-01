@@ -94,7 +94,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toContain(`replace file:${PACK_ADR_FILE}`);
       expect(read(cwd, PACK_ADR_FILE)).toBe(shipped);
     });
@@ -110,8 +110,8 @@ describe('success cases', () => {
       const checked = await runUpdate(cwd, ['--check']);
       const updated = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(checked.code).toBe(0);
-      expect(updated.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
+      expect(updated.code).toBe('succeeded');
       expect(updated.writes).not.toContain(join(cwd, PACK_ADR_FILE));
       expect(read(cwd, PACK_ADR_FILE)).toBe(synced);
     });
@@ -124,7 +124,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.writes).toEqual([join(cwd, manifestPath)]);
       expect(handedOffKeys(cwd)).toEqual([]);
       expect({ ...snapshot(cwd), [manifestPath]: '' }).toEqual({ ...before, [manifestPath]: '' });
@@ -144,7 +144,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toMatch(noConflict);
       expect(handedOffKeys(cwd)).toEqual([]);
       expect(snapshot(cwd)[PACK_ADR_FILE]).toBe(before[PACK_ADR_FILE]);
@@ -164,8 +164,8 @@ describe('success cases', () => {
       const checked = await runUpdate(cwd, ['--check']);
       const updated = await runUpdate(cwd);
       // ASSERT
-      expect(checked.code).toBe(0);
-      expect(updated.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
+      expect(updated.code).toBe('succeeded');
       expect(snapshot(cwd)).toEqual(before);
     });
 
@@ -178,7 +178,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(outcome.out).toMatch(noConflict);
       expect(handedOffKeys(cwd)).toEqual([]);
       expect(snapshot(cwd)[EVL_ADR_FILE]).toBe(before[EVL_ADR_FILE]);
@@ -193,7 +193,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(Object.keys(snapshot(cwd)).filter((path) => path.toLowerCase().includes('hdoc'))).toEqual([]);
     });
 
@@ -211,7 +211,7 @@ describe('success cases', () => {
       const updated = await runUpdate(cwd);
       // ASSERT
       expect(checked.out).not.toContain(`json:${CONFIG_JSON}#/domains/harness-eval`);
-      expect(updated.code).toBe(0);
+      expect(updated.code).toBe('succeeded');
       expect(domainsIn(cwd)).toMatchObject(carried);
       expect(handedOffKeys(cwd)).toEqual([]);
     });
@@ -230,7 +230,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(recordIn(cwd, `file:${RETIRED_ADR_FILE}`)).toBeUndefined();
       expect(recordIn(cwd, `link:${RETIRED_LINK}`)).toBeUndefined();
       expect(snapshot(cwd)[RETIRED_ADR_FILE]).toBe(before[RETIRED_ADR_FILE]);
@@ -247,8 +247,8 @@ describe('success cases', () => {
       const checked = await runUpdate(cwd, ['--check']);
       const updated = await runUpdate(cwd);
       // ASSERT
-      expect(checked.code).toBe(0);
-      expect(updated.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
+      expect(updated.code).toBe('succeeded');
       expect(snapshot(cwd)).toEqual(before);
     });
 
@@ -269,13 +269,13 @@ describe('success cases', () => {
       commitIfChanged(cwd, 'update without archgate');
       const checked = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(updated.code).toBe(0);
+      expect(updated.code).toBe('succeeded');
       expect(updated.out).toMatch(noConflict);
       expect(handedOffKeys(cwd)).toEqual([]);
       expect(packPaths).not.toEqual([]);
       for (const [path, text] of packPaths) expect(snapshot(cwd)[path]).toBe(text);
       expect(domainsIn(cwd)).toEqual(domains);
-      expect(checked.code).toBe(0);
+      expect(checked.code).toBe('succeeded');
     });
   });
 });
@@ -290,7 +290,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { version: NEXT });
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(`conflict edited file:${PACK_ADR_FILE}`);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -306,7 +306,7 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(conflict);
       expect(snapshot(cwd)).toEqual(before);
     });
@@ -326,7 +326,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, [], { assets: { ...CURRENT_ASSETS, list } });
       // ASSERT
-      expect(outcome.code).not.toBe(0);
+      expect(outcome.code).not.toBe('succeeded');
       expect(outcome.err).toContain('unknown optional ADR pack "hdoc"');
       expect(outcome.writes).toEqual([]);
     });
@@ -341,7 +341,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
+      expect(outcome.code).toBe('answeredNo');
       expect(outcome.out).toContain(conflict);
     });
   });
@@ -354,7 +354,7 @@ describe('edge cases', () => {
       // ACT
       const outcome = await drive({ command: 'init', cwd, argv: ['--yes'] }, {});
       // ASSERT
-      expect(outcome.code).toBe(0);
+      expect(outcome.code).toBe('succeeded');
       expect(snapshot(cwd)[PACK_ADR_FILE]).toBeUndefined();
       expect(firstRulesLink(cwd)).toBe('');
     });
