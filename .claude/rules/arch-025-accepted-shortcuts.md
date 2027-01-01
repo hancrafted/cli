@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-025-accepted-shortcuts.md

@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 import { describe, expect, it } from 'vitest';
-import ruleSet from './HCODE-006-escalated-tech-debt.rules';
+import ruleSet from './ARCH-025-accepted-shortcuts.rules';
 import { fakeRuleContext } from '../rule-context.testing';
 
 function makeCtx(files: Record<string, unknown>) {
@@ -11,14 +11,30 @@ function makeCtx(files: Record<string, unknown>) {
 
 const CONFIG = 'harness.config.json';
 const TODO = '.audit/hancrafted-monorepo.todo.md';
-const SUFFIX = '(HCODE-006 [exemption-names-removing-unit])';
+const SUFFIX = '(ARCH-025 [exemption-names-removing-unit])';
 const GLOBS = ['packages/markdown/src/*.ts'];
 const OPEN_TODO = ['- [x] U3e done', '  - [ ] U3f move the files', '- [ ] U4 adr'].join('\n');
 
 const rule = ruleSet.rules['exemption-names-removing-unit'];
 const debtRule = ruleSet.rules['debt-record-names-open-unit'];
 const DEBT = '.audit/hancrafted-monorepo.debt.md';
-const DEBT_SUFFIX = '(HCODE-006 [debt-record-names-open-unit])';
+const DEBT_SUFFIX = '(ARCH-025 [debt-record-names-open-unit])';
+
+const overrideRule = ruleSet.rules['override-names-its-ticket'];
+const TICKET = 'https://github.com/hancrafted/cli/issues/98';
+const oxlintRepo = (comment: string, severity = '"off"') =>
+  makeCtx({
+    '.oxlintrc.json': [
+      '{',
+      '  "rules": { "hancrafted/no-comments": "error" }, // "overrides": [',
+      '  "overrides": [',
+      '    { "files": ["a/**"], "rules": { "max-lines": "off" } },',
+      `    { ${comment}`,
+      `      "files": ["b/**"], "rules": { "hancrafted/no-comments": ${severity} } }`,
+      '  ]',
+      '}',
+    ].join('\n'),
+  });
 
 const record = (id: string, unit: string): string =>
   [`## ${id} A shortcut`, '', '- Where: a file', '- Removing unit: ' + unit, ''].join('\n');
@@ -32,6 +48,21 @@ function repo(config: Record<string, unknown>, todo: string | null = OPEN_TODO) 
 }
 
 describe('success cases', () => {
+  describe('override-names-its-ticket', () => {
+    it.each([
+      [`// The parser writes its own comments: ${TICKET}`, '"off"'],
+      [`/* The parser writes its own comments.\n ${TICKET} */`, '"off"'],
+      ['', '["error"]'],
+    ])('passes the comment "%s" with %s', async (comment, severity) => {
+      // ARRANGE
+      const { ctx, violations } = oxlintRepo(comment, severity);
+      // ACT
+      await overrideRule.check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+  });
+
   describe('exemption-names-removing-unit', () => {
     it('passes a config that exempts nothing, without reading the todo', async () => {
       // ARRANGE
@@ -82,6 +113,23 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('override-names-its-ticket', () => {
+    it.each([
+      ['', '"off"', 'without its reason and a link to the ticket'],
+      [`// ${TICKET}`, '"allow"', 'without its reason;'],
+      ['// The parser writes its own comments.', '["warn"]', 'without a link to the ticket'],
+    ])('fails the comment "%s" with %s', async (comment, severity, expected) => {
+      // ARRANGE
+      const { ctx, violations } = oxlintRepo(comment, severity);
+      // ACT
+      await overrideRule.check(ctx);
+      // ASSERT
+      expect(violations).toHaveLength(1);
+      expect(violations[0]).toMatchObject({ file: '.oxlintrc.json', line: 5 });
+      expect(violations[0].message).toContain(expected);
+    });
+  });
+
   describe('exemption-names-removing-unit', () => {
     it('fails an exemption that has no unit entry', async () => {
       // ARRANGE

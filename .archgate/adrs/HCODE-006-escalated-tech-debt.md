@@ -3,9 +3,9 @@ type: adr
 id: HCODE-006
 title: 'Escalated Tech Debt'
 domain: harness-code
-rules: true
-files: ['.oxlintrc.json', 'harness.config.json', '.audit/hancrafted-monorepo.todo.md', '.audit/hancrafted-monorepo.debt.md']
-paths: ['.oxlintrc.json', 'harness.config.json', '.audit/**']
+rules: false
+files: ['.oxlintrc.json']
+paths: ['.oxlintrc.json']
 description: 'A shortcut is escalated before it is built and recorded in a repo file that names the unit removing it; an override that switches a rule of the oxlint plugin off is such a shortcut, and it carries its reason and a link to an open ticket.'
 ---
 
@@ -37,11 +37,11 @@ Options:
 1. An accepted shortcut MUST have a record in a repo file: its cost, how to undo it, and the unit that removes it. A `debt:` pointer (HCODE-004) at the fence names that file.
 2. A record without a removing unit MUST NOT stand; a shortcut with no end is a design decision and goes in an ADR.
 
-### 3. Overrides name their ticket (📜 Rule: `exemption-names-removing-unit`)
+### 3. Overrides name their ticket
 
 1. An override in `.oxlintrc.json` that switches a rule of the plugin off for some files MUST carry its reason and a link to the ticket that removes it.
 
-### 4. The ticket is open (📜 Rule: `debt-record-names-open-unit`)
+### 4. The ticket is open
 
 1. Review checks that the ticket is open.
 
@@ -52,9 +52,9 @@ Options:
 1. **DO** stop and name the cost before a change that trades architecture or agent legibility. (Decision 1)
 2. **DO** proceed without asking when a change trades neither. (Decision 1)
 3. **DO** fence the shortcut and write its record in the same change. (Decision 2)
-4. **DO** write the reason and the link to the ticket in the change that adds an override. (Decision 3, 📜 Rule: `exemption-names-removing-unit`)
+4. **DO** write the reason and the link to the ticket in the change that adds an override. (Decision 3)
 5. **DO** delete the override in the change that removes its cause. (Decision 3)
-6. **DO** open the linked ticket in review and check that it is still open. (Decision 4, 📜 Rule: `debt-record-names-open-unit`)
+6. **DO** open the linked ticket in review and check that it is still open. (Decision 4)
 
 ### Don'ts
 
@@ -83,10 +83,9 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint and the check of its overrides. The Story `lint-plugin` builds them, and it moves the rule of this ADR to an ADR of the domain `ARCH`. The rest of this ADR then ships in a pack. Until then, the two archgate rules of today stay: `exemption-names-removing-unit` checks that each ADR in `adrExemptions` of `harness.config.json` names an open unit in `adrExemptionUnits`, and `debt-record-names-open-unit` checks that each debt record in `.audit/` names an open unit.
+**Not built yet:** this ADR in a pack. Until approved Acceptance tests list it, no pack holds it, and only this repository follows it.
 
-1. **Rule** (archgate, error): the reason and the link of each override in `.oxlintrc.json` (§3).
-2. **Review:** acceptance of each shortcut (§1), the content of each record (§2) and the open ticket of each override (§4).
+1. **Review:** acceptance of each shortcut (§1), the content of each record (§2), the reason and the link of each override (§3) and the open ticket of each override (§4).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -94,5 +93,4 @@ Options:
 
 - [HCODE-004 Pointer Markers](./HCODE-004-pointer-markers.md) — the `debt:` pointer.
 - [HCODE-003 Comments](./HCODE-003-comments.md) — why a `TODO` comment is not a record.
-- [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
 - [Technical debt, Martin Fowler](https://martinfowler.com/bliki/TechnicalDebt.html) — debt as a deliberate, priced choice.
