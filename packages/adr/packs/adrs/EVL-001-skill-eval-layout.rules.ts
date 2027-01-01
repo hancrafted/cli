@@ -1,43 +1,36 @@
 /// <reference path="../rules.d.ts" />
 
-const EVAL_ROOT = /^((?:.*?\/)??evals\/)(skills|harness\/smoke)\/(.+)$/;
-const EVAL_GLOBS = ['**/evals/skills/**', '**/evals/harness/smoke/**'];
+const SUITE_IN_A_DEFAULT_PLACE = /^(?:.*?\/)??evals\/(?:skills\/[^/]+|harness\/smoke)\//;
+const SUITE_WITH_A_CONFIG = /^.+\/(?=promptfooconfig\.yaml$)/;
+const NO_SUITE = /(?:^|\/)(?:acceptance\/.|evals\/skills\/$)/;
+const SUITE_DATA = /^(?:cases|fixtures|graders)\//;
+const LOOSE_FILE = /(?:^|\/)evals\/skills\/[^/]+$/;
 const CONFIG = 'promptfooconfig.yaml';
 const PARTS = ['cases', 'fixtures', 'graders'];
 const CASES = 'cases/';
 const PROOF = 'proof';
 
-interface EvalTree {
-  readonly folder: string;
-  readonly files: string[];
+type Suite = { folder: string; files: string[] };
+
+function suitesIn(files: readonly string[]): Suite[] {
+  const found = files.flatMap(
+    (file) => (SUITE_IN_A_DEFAULT_PLACE.exec(file) ?? SUITE_WITH_A_CONFIG.exec(file))?.[0] ?? [],
+  );
+  const folders = [...new Set(found)].filter((folder) => !NO_SUITE.test(folder));
+  const isData = (folder: string): boolean =>
+    folders.some((suite) => folder.startsWith(suite) && SUITE_DATA.test(folder.slice(suite.length)));
+  const inside = (folder: string): string[] =>
+    files.filter((file) => file.startsWith(folder)).map((file) => file.slice(folder.length));
+  return folders.filter((folder) => !isData(folder)).map((folder) => ({ folder, files: inside(folder) }));
 }
 
-interface Located {
-  readonly folder?: string;
-  readonly relative?: string;
-  readonly loose?: string;
-}
+const filesOf = async (ctx: RuleContext): Promise<string[]> => (await ctx.glob('**/*')).sort();
 
-function locateEvalEntry(file: string): Located | undefined {
-  const match = EVAL_ROOT.exec(file);
-  if (match === null) return undefined;
-  const [, base = '', place = '', rest = ''] = match;
-  if (place !== 'skills') return { folder: `${base}${place}/`, relative: rest };
-  const slash = rest.indexOf('/');
-  if (slash < 0) return { loose: file };
-  return { folder: `${base}skills/${rest.slice(0, slash)}/`, relative: rest.slice(slash + 1) };
-}
-
-async function discoverEvalTrees(ctx: RuleContext): Promise<{ loose: string[]; trees: EvalTree[] }> {
-  const found = new Set((await Promise.all(EVAL_GLOBS.map((glob) => ctx.glob(glob)))).flat());
-  const loose: string[] = [];
-  const trees = new Map<string, string[]>();
-  for (const located of [...found].sort().flatMap((file) => locateEvalEntry(file) ?? [])) {
-    if (located.loose !== undefined) loose.push(located.loose);
-    if (located.folder !== undefined)
-      trees.set(located.folder, [...(trees.get(located.folder) ?? []), located.relative ?? '']);
-  }
-  return { loose, trees: [...trees].map(([folder, files]) => ({ folder, files })) };
+function looseFiles(files: readonly string[]): string[] {
+  const suites = suitesIn(files);
+  return files.filter(
+    (file) => LOOSE_FILE.test(file) && !NO_SUITE.test(file) && !suites.some(({ folder }) => file.startsWith(folder)),
+  );
 }
 
 function directEntries(files: readonly string[]): string[] {
@@ -50,7 +43,7 @@ function directEntries(files: readonly string[]): string[] {
 
 const isPart = (entry: string): boolean => entry === CONFIG || PARTS.some((part) => entry === `${part}/`);
 
-function partProblems({ folder, files }: EvalTree): { message: string; file: string }[] {
+function partProblems({ folder, files }: Suite): { message: string; file: string }[] {
   const missing = files.includes(CONFIG) ? [] : [{ message: `${folder} has no ${CONFIG}`, file: folder }];
   const extras = directEntries(files)
     .filter((entry) => !isPart(entry))
@@ -71,7 +64,7 @@ function suiteProblems(folder: string, suite: string, files: readonly string[]):
   return [...missing, ...extras];
 }
 
-function casesProblems({ folder, files }: EvalTree): { message: string; file: string }[] {
+function casesProblems({ folder, files }: Suite): { message: string; file: string }[] {
   const cases = files.filter((file) => file.startsWith(CASES)).map((file) => file.slice(CASES.length));
   const loose = cases
     .filter((file) => !file.includes('/'))
@@ -88,28 +81,27 @@ export default {
   rules: {
     'eval-parts': {
       description:
-        'evals/skills/ holds only skill folders, and each skill folder and evals/harness/smoke/ holds promptfooconfig.yaml with nothing beside it but cases/, fixtures/ and graders/. A test, a committed run result or a hidden file beside them fails; ignored run results never reach the check.',
+        'evals/skills/ holds only skill folders. Each skill folder in it, evals/harness/smoke/ and each other folder with a promptfooconfig.yaml outside acceptance/ holds that file with nothing beside it but cases/, fixtures/ and graders/. A test, a committed run result or a hidden file beside them fails; ignored run results never reach the check.',
       severity: 'error',
       async check(ctx) {
-        const { loose, trees } = await discoverEvalTrees(ctx);
-        for (const file of loose) {
+        const files = await filesOf(ctx);
+        for (const file of looseFiles(files)) {
           ctx.report.violation({
             message: `${file} sits directly in evals/skills/, which holds only skill folders (EVL-001 [eval-parts]).`,
             file,
           });
         }
-        for (const { message, file } of trees.flatMap(partProblems)) {
+        for (const { message, file } of suitesIn(files).flatMap(partProblems)) {
           ctx.report.violation({ message: `${message} (EVL-001 [eval-parts]).`, file });
         }
       },
     },
     'suite-files': {
       description:
-        'Each direct entry of cases/ in a skill eval or the smoke suite is a suite folder that holds <suite>.json and may hold proof/, and nothing else, so the case glob cases/*/*.json finds every suite and no proof round.',
+        'Each direct entry of cases/ in a suite is a suite folder that holds <suite>.json and may hold proof/, and nothing else, so the case glob cases/*/*.json finds every suite and no proof round.',
       severity: 'error',
       async check(ctx) {
-        const { trees } = await discoverEvalTrees(ctx);
-        for (const { message, file } of trees.flatMap(casesProblems)) {
+        for (const { message, file } of suitesIn(await filesOf(ctx)).flatMap(casesProblems)) {
           ctx.report.violation({ message: `${message} (EVL-001 [suite-files]).`, file });
         }
       },

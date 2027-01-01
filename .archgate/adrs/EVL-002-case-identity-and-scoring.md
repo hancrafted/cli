@@ -82,7 +82,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 
 ## Compliance and Enforcement
 
-**Not built yet:** the failure of a row without a grader, of a run without a result and of a selection without a case (§2.3). The Story `eval-evidence` builds it. Until then, such a run can look green, and review checks that each case has a grader that can fail it. The Story `one-config` builds the search for suites (§1.5). Until then, the rules read only `evals/skills/` and `evals/harness/smoke/`.
+**Not built yet:** the failure of a row without a grader, of a run without a result and of a selection without a case (§2.3). The Story `eval-evidence` builds it. Until then, such a run can look green, and review checks that each case has a grader that can fail it.
 
 1. **Archgate:** `case-identity` and `case-scoring` report errors before a run.
 2. **Eval command:** a row without a grader, a run without a result and a selection without a case fail the run.

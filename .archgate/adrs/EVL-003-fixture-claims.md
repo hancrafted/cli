@@ -76,7 +76,7 @@ A list of files catches deletions but says nothing about content. A test that di
 
 ## Compliance and Enforcement
 
-**Not built yet:** the declaration of a `derived` check by its suite (§2.2). The Story `eval-evidence` builds it. Until then, the supported checks are a fixed list in the pack and in the offline runner. The Story `one-config` builds the search for suites (§1.5). Until then, the rules read only `evals/skills/` and `evals/harness/smoke/`.
+**Not built yet:** the declaration of a `derived` check by its suite (§2.2). The Story `eval-evidence` builds it. Until then, the supported checks are a fixed list in the pack and in the offline runner.
 
 1. **Archgate:** `case-fixture` and `fixture-coverage` report selection and coverage errors. They do not execute skill code.
 2. **Offline test:** evaluate the claims against the files. Review the expected observations independently of the inputs.

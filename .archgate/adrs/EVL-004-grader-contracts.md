@@ -100,7 +100,7 @@ Keeping all examples in one folder loses their owner. Relying on a live judge ma
 
 ## Compliance and Enforcement
 
-**Not built yet:** the key `evals.sharedFolder`, the shared folder and the answer `not graded` (§5). The Story `one-config` builds the key and the search of §1.4, and the Story `eval-evidence` the rest. Until then, the shared graders are in `evals/harness/graders/`, and review checks what a grader answers without its input.
+**Not built yet:** the shared folder and the answer `not graded` (§5). The Story `eval-evidence` builds both. Until then, the shared graders are in `evals/harness/graders/`, which the rules read beside the default folder, and review checks what a grader answers without its input.
 
 1. **Archgate:** `grader-folders`, `grader-examples` and `grader-references` report structural errors. A quoted name proves a reference, not execution.
 2. **Tests:** run the examples and target checks offline. Reserve judge calls for the opt-in live lane under HTEST-003.
