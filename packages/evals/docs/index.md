@@ -1,6 +1,6 @@
 ---
 title: Eval domain
-description: The `hancrafted eval` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
+description: The `hancrafted evals` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
 type: index
 ---
 

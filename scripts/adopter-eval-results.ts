@@ -20,7 +20,7 @@ interface Span {
 
 export function resultsFolder(project: string, stdout: string): string {
   const relative = /results in (\S+)/.exec(stdout)?.[1];
-  if (relative === undefined) throw new Error(`eval printed no results folder: ${excerpt(stdout)}`);
+  if (relative === undefined) throw new Error(`evals printed no results folder: ${excerpt(stdout)}`);
   return join(project, relative);
 }
 

@@ -1,7 +1,7 @@
 title: needs no opt-in for a real agent that a filter drops
 run:
   - hancrafted
-  - eval
+  - evals
   - greeter
   - --
   - --filter-providers

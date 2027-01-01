@@ -1,5 +1,5 @@
 title: warns, also in the report, that the Copilot settings of the user put content into the traces
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

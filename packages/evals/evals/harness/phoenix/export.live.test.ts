@@ -43,14 +43,14 @@ afterAll(async () => {
 });
 
 const exportRun = (...args: string[]) =>
-  hancrafted(['eval', 'export', ...args], { cwd: repoRoot, variables: childEnvironment });
+  hancrafted(['evals', 'export', ...args], { cwd: repoRoot, variables: childEnvironment });
 
 describe('success cases', () => {
   it('shows the stored run traces in a Phoenix project named for the skill, the CLI span under its provider span', async () => {
     // ARRANGE
     expect(await projectExists(), `${PROJECT} is already a Phoenix project; remove it first`).toBe(false);
     const before = new Set(readdirSync(results));
-    const run = await hancrafted(['eval', PROJECT], { cwd: repoRoot, variables: childEnvironment });
+    const run = await hancrafted(['evals', PROJECT], { cwd: repoRoot, variables: childEnvironment });
     expect(run.code, run.stdout + run.stderr).toBe(0);
     createdRun = readdirSync(results).find((name) => !before.has(name)) ?? '';
     const traceIds = readRun(fs, path.join(results, createdRun, 'promptfoo.json') as AbsolutePath).rows.flatMap(

@@ -9,7 +9,7 @@ export type Invocation =
   | { readonly kind: 'run'; readonly args: Args };
 
 export const HELP = `${USAGE}
-       hancrafted eval export <skill> [<run id or results folder>] [--repo <dir>]
+       hancrafted evals export <skill> [<run id or results folder>] [--repo <dir>]
 
 <skill> is the folder name under evals/skills/ of the repo; the skill itself is installed from skills/<skill> at --ref.
 For fake-cli, a private suite takes precedence over evals/harness/smoke/.

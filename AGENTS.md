@@ -50,7 +50,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 <!-- domains:start -->
 
 - [ADR domain](packages/adr/docs/index.md) - The `hancrafted adr` command and the ADR packs that it installs and checks. Open it before you change a pack, the sync or the check.
-- [Eval domain](packages/evals/docs/index.md) - The `hancrafted eval` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
+- [Eval domain](packages/evals/docs/index.md) - The `hancrafted evals` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
 - [Init domain](packages/init/docs/index.md) - The `hancrafted init` and `hancrafted update` commands, which set up a project and keep it current. Open it before you change what they write, or when one of them reports a conflict.
 - [Markdown domain](packages/markdown/docs/index.md) - The `hancrafted markdown` command, which checks markdown files against one config and writes their indexes. Open it before you change what the command does, its config language or its answers.
 - [Slot pool domain](packages/slots/docs/index.md) - The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.

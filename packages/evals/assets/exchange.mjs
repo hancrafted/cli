@@ -6,18 +6,18 @@ export const run = JSON.parse(readFileSync(new URL('./run.json', import.meta.url
 const failure = (message) => ({ error: message });
 
 function answerOf(code, stdout, stderr) {
-  if (code !== 0) return failure(`eval ${stderr.trim() || `exited with ${code}`}`);
+  if (code !== 0) return failure(`evals ${stderr.trim() || `exited with ${code}`}`);
   try {
     return JSON.parse(stdout);
   } catch {
-    return failure(`eval answered with text that is not JSON: ${stdout.slice(0, 200)}`);
+    return failure(`evals answered with text that is not JSON: ${stdout.slice(0, 200)}`);
   }
 }
 
 export function exchange(subcommand, payload) {
   return new Promise((resolve) => {
     const [command, ...args] = run.self;
-    const child = spawn(command, [...args, 'eval', subcommand], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(command, [...args, 'evals', subcommand], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));

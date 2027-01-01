@@ -1,1 +1,1 @@
---ref needs a value. usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]
+--ref needs a value. usage: hancrafted evals <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]

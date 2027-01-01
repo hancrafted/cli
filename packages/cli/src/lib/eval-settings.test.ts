@@ -38,7 +38,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('carries an unknown judge agent as written, for eval alone to refuse', () => {
+  it('carries an unknown judge agent as written, for evals alone to refuse', () => {
     // ARRANGE
     const variables = { EVALS_JUDGE_AGENT: 'gemini' };
 

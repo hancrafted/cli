@@ -89,7 +89,7 @@ interface Options {
 }
 
 const run = (project: string, suite: string, { args = [], variables = {} }: Options = {}) =>
-  hancrafted(['eval', suite, '--repo', project, ...args], {
+  hancrafted(['evals', suite, '--repo', project, ...args], {
     cwd: repoRoot,
     variables: { ...environment, ...variables },
   });

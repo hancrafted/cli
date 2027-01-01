@@ -1,5 +1,5 @@
 title: exports the run that a folder name names
-run: hancrafted eval export greeter 2026-01-01T08-00-00Z-aaaaaaaa
+run: hancrafted evals export greeter 2026-01-01T08-00-00Z-aaaaaaaa
 exit: 0
 setup: the suite is evals/skills/greeter, Phoenix does not run
 input:

@@ -1,5 +1,5 @@
 title: fails the case when the commit does not hold the skill, and names the skill
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 input:

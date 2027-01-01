@@ -1,5 +1,5 @@
 title: lets Copilot judge when the run chooses it, and asks no other judge
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

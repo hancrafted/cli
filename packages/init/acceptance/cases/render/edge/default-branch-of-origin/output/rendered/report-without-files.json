@@ -28,7 +28,7 @@
     "verify:commit": "hancrafted verify commit",
     "verify:push": "hancrafted verify push",
     "prepare": "husky",
-    "eval": "hancrafted eval"
+    "eval": "hancrafted evals"
   },
   "devDependencies": [
     "typescript@7",
@@ -108,6 +108,6 @@
     }
   ],
   "notices": [
-    "promptfoo is pinned to ~0.128.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only."
+    "promptfoo is pinned to ~0.128.0, the version `hancrafted evals` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only."
   ]
 }

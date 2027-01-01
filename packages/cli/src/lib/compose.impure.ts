@@ -34,7 +34,10 @@ const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
-  eval: ({ ports, slots }) => ({ ...evalCommand(ports, slots, evalSettingsOf(ports.machine.variables)), name: 'eval' }),
+  evals: ({ ports, slots }) => ({
+    ...evalCommand(ports, slots, evalSettingsOf(ports.machine.variables)),
+    name: 'evals',
+  }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots, verifySettings }) => ({
     ...createVerifyCommand({ ...ports, slots }, verifySettings),

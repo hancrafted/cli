@@ -58,7 +58,7 @@ async function perform({ ports, settings, io, cwd }: Performance, invocation: In
 
 export function createEvalCommand(ports: EvalPorts, settings: EvalSettings): Command {
   return {
-    name: 'eval',
+    name: 'evals',
     summary: 'Run a skill eval suite on promptfoo',
     async run(argv, io, cwd) {
       let invocation: Invocation;

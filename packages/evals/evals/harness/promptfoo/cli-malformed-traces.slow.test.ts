@@ -59,7 +59,7 @@ async function probe(name: string, promptfoo: string): Promise<Probe> {
   writeFileSync(binary, promptfoo);
   chmodSync(binary, 0o755);
   const variables = { PATH: `${path.dirname(process.execPath)}:/bin:/usr/bin` };
-  const result = await hancrafted(['eval', SKILL], { cwd: repo, variables });
+  const result = await hancrafted(['evals', SKILL], { cwd: repo, variables });
   const results = path.join(repo, 'evals/skills', SKILL, 'results');
   const [name1 = ''] = existsSync(results) ? readdirSync(results) : [];
   return { result, folder: path.join(results, name1) };

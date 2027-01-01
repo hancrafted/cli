@@ -96,7 +96,7 @@ describe('success cases', () => {
   it('scores the replies and files of a real run again with a changed grader and calls no agent', () => {
     // ARRANGE
     const { project, env } = projectWithNumberedReplies();
-    const evaluate = (...args: string[]) => runHancrafted(['eval', 'greeter', ...args], { cwd: project, env });
+    const evaluate = (...args: string[]) => runHancrafted(['evals', 'greeter', ...args], { cwd: project, env });
     const scored = evaluate(...RUNS);
     writeFiles(join(project, SUITE), { [GRADER]: graderThatSays(false) });
 
@@ -123,7 +123,7 @@ describe('failure cases', () => {
     const { project, env } = projectInterruptedBy('SIGTERM');
 
     // ACT
-    const interrupted = runHancrafted(['eval', 'greeter'], { cwd: project, env });
+    const interrupted = runHancrafted(['evals', 'greeter'], { cwd: project, env });
 
     // ASSERT
     expect(interrupted.status, interrupted.stderr).toBe(143);
@@ -137,7 +137,7 @@ describe('edge cases', () => {
     const { project, env } = projectInterruptedBy('SIGINT');
 
     // ACT
-    const interrupted = runHancrafted(['eval', 'greeter'], { cwd: project, env });
+    const interrupted = runHancrafted(['evals', 'greeter'], { cwd: project, env });
 
     // ASSERT
     expect(interrupted.status, interrupted.stderr).toBe(130);

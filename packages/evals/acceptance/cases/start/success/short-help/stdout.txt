@@ -1,5 +1,5 @@
-usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]
-       hancrafted eval export <skill> [<run id or results folder>] [--repo <dir>]
+usage: hancrafted evals <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]
+       hancrafted evals export <skill> [<run id or results folder>] [--repo <dir>]
 
 <skill> is the folder name under evals/skills/ of the repo; the skill itself is installed from skills/<skill> at --ref.
 For fake-cli, a private suite takes precedence over evals/harness/smoke/.

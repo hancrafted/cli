@@ -1,5 +1,5 @@
 title: fails a case that asks for an unknown kind of checkout, and starts no agent
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:
