@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  commitAll,
+  committedRepository,
+  init,
+  PACKAGE_JSON,
+  read,
+  startEachTestInEmptyFolder,
+  update,
+  write,
+} from '../command/testing/existing-project.impure.ts';
+
+const OWN_LINT = '{ "rules": { "no-console": "error" } }\n';
+const NOTE = 'note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets';
+const KEPT = ['--integrations=archgate,oxlint', '--keep=.oxlintrc.json'];
+
+const notesIn = (out: string): string[] => out.split('\n').filter((line) => line.startsWith('note: nothing checks'));
+
+startEachTestInEmptyFolder();
+
+describe('success cases', () => {
+  it('says nothing when init and update write the config of oxlint', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON });
+    // ACT
+    const first = await init(['--yes', '--integrations=archgate,oxlint']);
+    commitAll();
+    const second = await update(['--check']);
+    // ASSERT
+    expect(read('.oxlintrc.json')).toContain('hancrafted/no-comments');
+    expect(notesIn(first.out + second.out)).toEqual([]);
+  });
+
+  it('gives advice that switches the rules on in the config that init kept', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON, '.oxlintrc.json': OWN_LINT });
+    const first = await init(KEPT);
+    const [, lines = ''] = / Add (.*) to \.oxlintrc\.json\.$/.exec(notesIn(first.out)[0] ?? '') ?? [];
+    write('.oxlintrc.json', `{ ${lines.replace(' and ', ', ')} }\n`);
+    commitAll();
+    // ACT
+    const second = await update(['--check']);
+    // ASSERT
+    expect(JSON.parse(read('.oxlintrc.json'))).toHaveProperty('jsPlugins');
+    expect(notesIn(second.out)).toEqual([]);
+  });
+});
+
+describe('failure cases', () => {
+  it.each([[KEPT], [['--check', ...KEPT]]])(
+    'names the code rules that a kept config leaves off, with %j',
+    async (argv) => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.oxlintrc.json': OWN_LINT });
+      // ACT
+      const { code, out } = await init(argv);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(notesIn(out)).toEqual([expect.stringContaining(NOTE)]);
+    },
+  );
+
+  it('names them in an update of a project that chose archgate without oxlint', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON });
+    await init(['--yes', '--integrations=archgate']);
+    commitAll();
+    // ACT
+    const { out } = await update([]);
+    // ASSERT
+    expect(notesIn(out)).toEqual([expect.stringContaining('there is no .oxlintrc.json')]);
+  });
+});
+
+describe('edge cases', () => {
+  it('says nothing in a project without archgate', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON, '.oxlintrc.json': OWN_LINT });
+    // ACT
+    const { out } = await init(['--integrations=oxlint', '--keep=.oxlintrc.json']);
+    // ASSERT
+    expect(notesIn(out)).toEqual([]);
+  });
+
+  it('leaves the config alone that an update refuses to replace', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON });
+    await init(['--yes', '--integrations=archgate,oxlint']);
+    write('.oxlintrc.json', OWN_LINT);
+    commitAll();
+    // ACT
+    const { code, out } = await update([]);
+    // ASSERT
+    expect(code).toBe(1);
+    expect(out).toContain('conflict edited file:.oxlintrc.json');
+    expect(notesIn(out)).toEqual([]);
+  });
+});

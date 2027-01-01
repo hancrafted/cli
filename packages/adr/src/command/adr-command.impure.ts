@@ -8,7 +8,7 @@ import { runArchgate } from '../check/archgate.impure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
 import { deletionsIn } from '../sync/deletion.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
-import { describeMissingLintRules, LINT_CONFIG } from '../sync/lint-rules.pure.ts';
+import { lintNotes } from '../sync/lint-rules.pure.ts';
 import { observe } from '../sync/observe.impure.ts';
 import { choiceRecord } from '../sync/pack-choice.pure.ts';
 import { planSync } from '../sync/plan.pure.ts';
@@ -101,10 +101,13 @@ function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session
   return reportSync(changes.length + records.length, selected, io);
 }
 
-function noteMissingLintRules(packs: readonly Pack[], { ports, cwd, io }: Session): void {
-  const config = ports.fs.read(absolute(cwd, LINT_CONFIG));
-  const text = config.kind === 'text' ? config.text : undefined;
-  for (const line of describeMissingLintRules(packs, text)) io.out(`${line}\n`);
+function noteLint(packs: readonly Pack[], { ports, cwd, io }: Session): void {
+  const textOf = (path: string): string | undefined => {
+    const read = ports.fs.read(absolute(cwd, path));
+    if (read.kind === 'failed') return '';
+    return read.kind === 'text' ? read.text : undefined;
+  };
+  for (const line of lintNotes(packs, textOf)) io.out(`${line}\n`);
 }
 
 function sync(args: SyncArgs, session: Session): ExitCode {
@@ -123,7 +126,7 @@ function sync(args: SyncArgs, session: Session): ExitCode {
     choice: openChoiceOf(config, catalog.manifest.packs, selection.packs),
   };
   const code = applyChosen(args, chosen, session);
-  if (code !== 2) noteMissingLintRules(selection.packs, session);
+  if (code !== 2) noteLint(selection.packs, session);
   return code;
 }
 
