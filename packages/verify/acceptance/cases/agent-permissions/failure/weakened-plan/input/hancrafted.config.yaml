@@ -16,6 +16,18 @@ verify:
       lane: docs
       runsIn:
         - { plan: links, phase: 1 }
+    check-images:
+      command: sh
+      args: [check-images.sh]
+      lane: code
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-letters:
+      command: sh
+      args: [check-letters.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
     check-links:
       command: sh
       args: [check-links.sh]

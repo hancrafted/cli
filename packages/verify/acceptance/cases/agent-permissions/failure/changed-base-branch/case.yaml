@@ -1,0 +1,10 @@
+# The config on the default branch main names release as the base branch. The sandbox is off on main already, but not on
+# release. Compared with main, only the new name would be refused.
+title: refuses another base branch, and compares with the one that the config on the default branch names
+run: hancrafted verify links
+exit: 1
+setup: branch topic starts on the branch release
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

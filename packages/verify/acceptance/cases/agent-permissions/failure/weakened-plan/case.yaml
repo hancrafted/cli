@@ -1,6 +1,7 @@
 # check-names is gone, check-sizes is advisory and check-words has another command. check-dates has other arguments,
 # check-spaces runs only in the plan nightly, and check-tables gets other arguments in the plan links.
-title: refuses a step that is removed, leaves the plan, is advisory or has another command or other arguments, and a plan without its preflight
+# check-images and check-letters move to another lane, one in each direction.
+title: refuses a step that is removed, leaves the plan, moves to another lane, is advisory or has another command or other arguments, and a plan without its preflight
 run: hancrafted verify links
 exit: 1
 setup: branch topic

@@ -1,4 +1,6 @@
 {{any}}"key":"verify.steps.check-dates.args","value":["check-dates.sh","--skip-all"]{{any}}
+{{any}}"key":"verify.steps.check-images.lane","value":"docs"{{any}}
+{{any}}"key":"verify.steps.check-letters.lane","value":"code"{{any}}
 {{any}}"key":"verify.steps.check-names","value":null{{any}}
 {{any}}"key":"verify.steps.check-sizes.advisory","value":true{{any}}
 {{any}}"key":"verify.steps.check-spaces.runsIn","value":[{"plan":"nightly","phase":1}]{{any}}
