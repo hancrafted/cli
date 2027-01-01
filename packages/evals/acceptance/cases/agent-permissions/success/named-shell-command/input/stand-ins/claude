@@ -1,4 +1,14 @@
 #!/bin/bash
-while [ "$1" != --allowedTools ]; do shift; done
-echo "$2" | tr , '\n' | grep -e npm -e 'Bash(bash:' -e '^Bash$' > "$0.shell"
+# Writes down every permission that it gets, and not only those for a shell.
+export LC_ALL=C
+option=
+for argument in "$@"; do
+  case "$argument" in
+    --*=*) option=${argument%%=*} value=${argument#*=} ;;
+    -*) option=$argument value= ;;
+    *) value=$argument ;;
+  esac
+  case "$option" in --allow* | --permission* | --dangerous* | --yolo) ;; *) continue ;; esac
+  if [ -z "$value" ]; then echo "$option"; else echo "$value" | tr , '\n' | sed "s|^|$option |"; fi
+done | sort -u > "$0.rights"
 echo '{"type":"result","is_error":false,"result":"good morning"}'

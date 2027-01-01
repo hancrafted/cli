@@ -1,11 +1,12 @@
-# The name stands beside the agent, so the judge does not get the variable.
-title: gives the agent the variable that the suite names beside it, and no other one
+# SHOP_CITY is no secret, and nobody names it, so it stays out too.
+title: gives the agent and the judge each the variable that the suite names beside it, and no other one
 run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:
   EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
   SHOP_TOKEN: token-of-kim
+  SHOP_CITY: Ulm
   BANK_TOKEN: token-of-lee
 input:
   projects: [greeter, judged]

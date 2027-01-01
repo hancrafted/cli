@@ -11,6 +11,8 @@ defaultTest:
   options:
     provider:
       id: hancrafted:judge
+      config:
+        variables: [BANK_TOKEN]
 tracing:
   enabled: true
   failOnReceiverStartFailure: true

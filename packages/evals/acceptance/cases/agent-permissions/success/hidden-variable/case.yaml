@@ -6,5 +6,6 @@ setup: the suite is evals/skills/greeter, all is committed
 env:
   EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
   SHOP_TOKEN: token-of-kim
+  SHOP_CITY: Ulm
 input:
   projects: [greeter, judged]

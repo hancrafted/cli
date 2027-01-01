@@ -1,2 +1,2 @@
-the agent sees SHOP_TOKEN: token-of-kim, BANK_TOKEN: no
-the judge sees SHOP_TOKEN: no, BANK_TOKEN: no
+the agent sees SHOP_TOKEN: token-of-kim, BANK_TOKEN: no, SHOP_CITY: no
+the judge sees SHOP_TOKEN: no, BANK_TOKEN: token-of-lee, SHOP_CITY: no

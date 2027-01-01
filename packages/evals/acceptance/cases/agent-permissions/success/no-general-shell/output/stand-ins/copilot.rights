@@ -1,0 +1,12 @@
+--allow-tool shell(date:*)
+--allow-tool shell(git check-ignore)
+--allow-tool shell(git diff)
+--allow-tool shell(git log)
+--allow-tool shell(git ls-files)
+--allow-tool shell(git mv)
+--allow-tool shell(git rev-parse)
+--allow-tool shell(git show)
+--allow-tool shell(git status)
+--allow-tool shell(ls:*)
+--allow-tool shell(mkdir:*)
+COPILOT_ALLOW_ALL: not set

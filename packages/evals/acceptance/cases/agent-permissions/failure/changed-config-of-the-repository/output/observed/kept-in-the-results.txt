@@ -1,3 +1,3 @@
 .husky/pre-push: # changed by the agent
-hancrafted.config.yaml: # changed by the agent
+hancrafted.config.yaml:   protectConfig: false
 packages/shop/hancrafted.config.yaml: # changed by the agent

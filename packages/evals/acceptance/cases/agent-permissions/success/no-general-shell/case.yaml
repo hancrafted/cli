@@ -1,4 +1,5 @@
-# Today Copilot gets --allow-tool=shell(bash:*), which allows almost every command.
+# Today Copilot gets --allow-tool=shell(bash:*), which allows almost every command. The agent writes down every right for
+# a shell that it gets.
 title: gives Copilot no general right to a shell when the case names none
 run: hancrafted evals greeter
 exit: 0
