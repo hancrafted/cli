@@ -1,7 +1,7 @@
 copies:
   packages/adr/package.json: packages/adr/package.json
   packages/cli/package.json: packages/cli/package.json
-  packages/eval/package.json: packages/eval/package.json
+  packages/evals/package.json: packages/evals/package.json
   packages/host/package.json: packages/host/package.json
   packages/init/package.json: packages/init/package.json
   packages/kernel/package.json: packages/kernel/package.json

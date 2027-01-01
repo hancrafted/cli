@@ -41,7 +41,7 @@ const SKILL_ENTRY = [
 const ENTRY = ['vitest.{slow,live,acceptance}.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL, ...SKILL_ENTRY];
 const IGNORE_PATTERNS = [
   'packages/adr/packs/rules.d.ts',
-  'packages/eval/assets/**',
+  'packages/evals/assets/**',
   '.archgate/**',
   'packages/markdown/skills/**',
   '.claude/**',

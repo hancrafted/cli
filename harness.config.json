@@ -9,14 +9,13 @@
     "packages/adr/src/**/*.ts",
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
-    "packages/eval/src/**/*.ts",
-    "packages/eval/evals/**/*.ts",
+    "packages/evals/src/**/*.ts",
+    "packages/evals/evals/**/*.ts",
     "packages/*/acceptance/*.ts",
     "packages/*/acceptance/support/**/*.ts",
     "tooling/*/*.ts",
     "tooling/*/acceptance/*.ts",
     "tooling/*/acceptance/support/**/*.ts",
-    "packages/eval/skills/**/*.ts",
     "skills/*/scripts/**/*.ts",
     "evals/**/*.ts",
     "packages/adr/packs/adrs/*.ts",
@@ -30,7 +29,7 @@
   "packageGlob": [
     "packages/adr/src",
     "packages/cli/src",
-    "packages/eval/src",
+    "packages/evals/src",
     "packages/host/src",
     "packages/init/src",
     "packages/kernel/src",
@@ -61,7 +60,7 @@
     "packages/init/docs/*.md",
     "packages/init/docs/decision-records/**/*.md",
     "packages/verify/docs/**/*.md",
-    "packages/eval/docs/**/*.md",
+    "packages/evals/docs/**/*.md",
     ".audit/hancrafted-monorepo.*.md",
     "skills/principles/**/*.md",
     "skills/principles/markdown-harness.config.yaml",
@@ -84,7 +83,7 @@
         "adr",
         "adr:contract",
         "init",
-        "eval",
+        "evals",
         "markdown"
       ]
     },
@@ -192,36 +191,36 @@
         "markdown:indexes"
       ]
     },
-    "eval:src:test": {
-      "globs": ["packages/eval/src/**/*.test.ts"],
-      "allow": ["kernel", "host", "eval"]
+    "evals:src:test": {
+      "globs": ["packages/evals/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "evals"]
     },
-    "eval:smoke": {
-      "globs": ["packages/eval/evals/harness/smoke/**"],
-      "allow": ["eval:core", "eval:edge"]
-    },
-    "eval:test": {
-      "globs": ["packages/eval/evals/harness/**/*.test.ts", "packages/eval/evals/harness/testing/**"],
-      "allow": ["kernel", "host", "eval:core", "eval:edge"]
-    },
-    "eval": {
-      "globs": ["packages/eval/src/**"],
-      "allow": ["kernel", "eval:core", "eval:edge"]
-    },
-    "eval:edge": {
-      "globs": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"],
-      "allow": ["kernel", "eval:core"]
-    },
-    "eval:core": {
-      "globs": ["packages/eval/evals/harness/**"],
-      "allow": ["kernel"]
-    },
-    "eval:input-skills": {
-      "globs": ["packages/eval/skills/**"],
+    "evals:input-skills": {
+      "globs": ["packages/evals/evals/harness/testing/skills/**"],
       "allow": []
     },
-    "eval:assets": {
-      "globs": ["packages/eval/assets/**"],
+    "evals:smoke": {
+      "globs": ["packages/evals/evals/harness/smoke/**"],
+      "allow": ["evals:core", "evals:edge"]
+    },
+    "evals:test": {
+      "globs": ["packages/evals/evals/harness/**/*.test.ts", "packages/evals/evals/harness/testing/**"],
+      "allow": ["kernel", "host", "evals:core", "evals:edge"]
+    },
+    "evals": {
+      "globs": ["packages/evals/src/**"],
+      "allow": ["kernel", "evals:core", "evals:edge"]
+    },
+    "evals:edge": {
+      "globs": ["packages/evals/evals/harness/promptfoo/**", "packages/evals/evals/harness/phoenix/**"],
+      "allow": ["kernel", "evals:core"]
+    },
+    "evals:core": {
+      "globs": ["packages/evals/evals/harness/**"],
+      "allow": ["kernel"]
+    },
+    "evals:assets": {
+      "globs": ["packages/evals/assets/**"],
       "allow": []
     },
     "skill:claude-project-context": {
@@ -267,9 +266,9 @@
         "slots",
         "verify",
         "adr:packs",
-        "eval",
-        "eval:core",
-        "eval:assets"
+        "evals",
+        "evals:core",
+        "evals:assets"
       ]
     },
     "tooling": {

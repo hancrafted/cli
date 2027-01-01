@@ -56,7 +56,16 @@ function checkDocs(): number {
   return 0;
 }
 
-const SAMPLE_SKILL = join(sourceTreeRoot(), 'packages', 'eval', 'skills', 'sample-skill');
+const SAMPLE_SKILL = join(
+  sourceTreeRoot(),
+  'packages',
+  'evals',
+  'evals',
+  'harness',
+  'testing',
+  'skills',
+  'sample-skill',
+);
 
 const SKILL_CONFIG = 'markdown-harness.config.yaml';
 

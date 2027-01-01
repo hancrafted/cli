@@ -11,9 +11,9 @@ const filesOf = (violations: Reported[]): string[] => violations.map((violation)
 const FOLDERS_TAG = '(EVL-004 [grader-folders])';
 const EXAMPLES_TAG = '(EVL-004 [grader-examples])';
 const REFERENCES_TAG = '(EVL-004 [grader-references])';
-const SKILL = 'packages/eval/evals/skills/echo/';
-const SHARED = 'packages/eval/evals/harness/graders/';
-const SMOKE = 'packages/eval/evals/harness/smoke/';
+const SKILL = 'packages/evals/evals/skills/echo/';
+const SHARED = 'packages/evals/evals/harness/graders/';
+const SMOKE = 'packages/evals/evals/harness/smoke/';
 const CODE = `${SKILL}graders/code/saw-note/`;
 
 const codeTest = (name: string, body = "'examples/saw.md', 'missed.md', `edge.md`"): string =>
@@ -177,7 +177,7 @@ describe('failure cases', () => {
     const file = `${SKILL}cases/echo/echo.json`;
     const { ctx, violations } = fakeRuleContext({
       ...wellFormed(),
-      'packages/eval/evals/skills/other/graders/code/x/grade.ts': 'x',
+      'packages/evals/evals/skills/other/graders/code/x/grade.ts': 'x',
       [file]: suite(assert, { rubric: 'graders/llm-judge/flags-scope/rubric.md' }),
     });
     const expected = [file, file, file, file];

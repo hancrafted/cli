@@ -8,7 +8,7 @@
     "!.archgate/adrs/HCODE-006*",
     "packages/adr/packs/rules.d.ts",
     "**/*.generated.ts",
-    "packages/eval/assets/**",
+    "packages/evals/assets/**",
     "dist/**",
     ".cache/**",
     "node_modules/**",
@@ -127,7 +127,7 @@
         "tooling/*/acceptance/**",
         "tooling/acceptance/**",
         "scripts/**",
-        "packages/eval/skills/*/scripts/**",
+        "packages/evals/evals/harness/testing/skills/*/scripts/**",
         "skills/**",
         "evals/**",
         "packages/init/src/**/testing/**",
@@ -173,7 +173,7 @@
       "files": [
         "packages/host/**",
         "packages/cli/src/main.ts",
-        "packages/eval/skills/*/scripts/**",
+        "packages/evals/evals/harness/testing/skills/*/scripts/**",
         "skills/**",
         "evals/**",
         "packages/init/src/**/testing/**",
@@ -189,7 +189,7 @@
         "vitest.acceptance.config.ts",
         "vitest.live.config.ts",
         "vitest.live.setup.ts",
-        "packages/eval/evals/harness/strip-git-env.setup.ts"
+        "packages/evals/evals/harness/strip-git-env.setup.ts"
       ],
       "rules": {
         "no-restricted-globals": "off",
@@ -288,10 +288,11 @@
       }
     },
     {
-      "files": ["packages/eval/evals/harness/**"],
+      "files": ["packages/evals/evals/harness/**"],
       "excludeFiles": [
-        "packages/eval/evals/harness/promptfoo/**",
-        "packages/eval/evals/harness/phoenix/**",
+        "packages/evals/evals/harness/promptfoo/**",
+        "packages/evals/evals/harness/phoenix/**",
+        "packages/evals/evals/harness/testing/skills/**",
         "**/*.test.ts"
       ],
       "rules": {
@@ -335,8 +336,8 @@
       }
     },
     {
-      "files": ["packages/eval/evals/harness/**/*.test.ts"],
-      "excludeFiles": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"],
+      "files": ["packages/evals/evals/harness/**/*.test.ts"],
+      "excludeFiles": ["packages/evals/evals/harness/promptfoo/**", "packages/evals/evals/harness/phoenix/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -375,7 +376,7 @@
       }
     },
     {
-      "files": ["packages/eval/evals/harness/graders/verdict.pure.ts", "evals/harness/graders/verdict.pure.ts"],
+      "files": ["packages/evals/evals/harness/graders/verdict.pure.ts", "evals/harness/graders/verdict.pure.ts"],
       "rules": {
         "hancrafted/no-verdict-assertion": "off"
       }

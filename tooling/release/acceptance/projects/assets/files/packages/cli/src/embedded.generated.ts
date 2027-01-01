@@ -3,7 +3,7 @@
 import asset0 from '../../adr/packs/adrs/BASE-001-start.md' with { type: 'file' };
 import asset1 from '../../adr/packs/adrs/EXTRA-001-more.md' with { type: 'file' };
 import asset2 from '../../adr/packs/packs.json' with { type: 'file' };
-import asset3 from '../../eval/assets/suite.yaml' with { type: 'file' };
+import asset3 from '../../evals/assets/suite.yaml' with { type: 'file' };
 import asset4 from '../../host/assets/schema.json' with { type: 'file' };
 import asset5 from '../../init/assets/hooks/pre-commit' with { type: 'file' };
 
@@ -11,7 +11,7 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/BASE-001-start.md': asset0,
   'packages/adr/packs/adrs/EXTRA-001-more.md': asset1,
   'packages/adr/packs/packs.json': asset2,
-  'packages/eval/assets/suite.yaml': asset3,
+  'packages/evals/assets/suite.yaml': asset3,
   'packages/host/assets/schema.json': asset4,
   'packages/init/assets/hooks/pre-commit': asset5,
 };

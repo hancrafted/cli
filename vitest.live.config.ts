@@ -11,7 +11,7 @@ export default defineConfig({
           name: 'acceptance',
           include: ['packages/*/acceptance/**/*.live.test.ts', 'tooling/*/acceptance/**/*.live.test.ts'],
           testTimeout: 300_000,
-          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/evals/evals/harness/strip-git-env.setup.ts')],
         },
       },
       {
@@ -26,20 +26,20 @@ export default defineConfig({
       },
       {
         test: {
-          name: 'eval',
-          root: './packages/eval',
+          name: 'evals',
+          root: './packages/evals',
           include: ['evals/**/*.live.test.ts', 'skills/**/*.live.test.ts'],
           testTimeout: 300_000,
-          env: { PACKAGE_ROOT: resolve('packages', 'eval') },
-          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+          env: { PACKAGE_ROOT: resolve('packages', 'evals') },
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/evals/evals/harness/strip-git-env.setup.ts')],
         },
       },
       {
         test: {
           name: 'skills',
-          include: ['evals/**/*.live.test.ts'],
+          include: ['evals/**/*.live.test.ts', 'skills/**/*.live.test.ts'],
           testTimeout: 300_000,
-          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/evals/evals/harness/strip-git-env.setup.ts')],
         },
       },
     ],

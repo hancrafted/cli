@@ -4,8 +4,8 @@ import asset0 from '../../adr/packs/adrs/BASE-001-start.md' with { type: 'file' 
 import asset1 from '../../adr/packs/adrs/EXTRA-001-more.md' with { type: 'file' };
 import asset2 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset3 from '../../adr/packs/zebra.txt' with { type: 'file' };
-import asset4 from '../../eval/assets/suite.yaml' with { type: 'file' };
-import asset5 from '../../eval/assets/zebra.txt' with { type: 'file' };
+import asset4 from '../../evals/assets/suite.yaml' with { type: 'file' };
+import asset5 from '../../evals/assets/zebra.txt' with { type: 'file' };
 import asset6 from '../../host/assets/schema.json' with { type: 'file' };
 import asset7 from '../../host/assets/zebra.txt' with { type: 'file' };
 import asset8 from '../../init/assets/hooks/pre-commit' with { type: 'file' };
@@ -16,8 +16,8 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EXTRA-001-more.md': asset1,
   'packages/adr/packs/packs.json': asset2,
   'packages/adr/packs/zebra.txt': asset3,
-  'packages/eval/assets/suite.yaml': asset4,
-  'packages/eval/assets/zebra.txt': asset5,
+  'packages/evals/assets/suite.yaml': asset4,
+  'packages/evals/assets/zebra.txt': asset5,
   'packages/host/assets/schema.json': asset6,
   'packages/host/assets/zebra.txt': asset7,
   'packages/init/assets/hooks/pre-commit': asset8,

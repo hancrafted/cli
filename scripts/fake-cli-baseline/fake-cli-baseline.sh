@@ -37,6 +37,17 @@ skills_run() {
   skills_folder=$(ls -d "$work"/skills/evals/skills/fake-cli/results/*/ | tail -1)
 }
 
+make_probe() {
+  harness="$root/packages/evals/evals/harness"
+  mkdir -p "$1/evals" "$1/skills"
+  ln -s "$harness" "$1/evals/harness"
+  ln -s "$root/node_modules" "$1/node_modules"
+  cp -R "$harness/testing/skills/sample-skill" "$1/skills/"
+  git -C "$1" init -q
+  git -C "$1" add skills
+  git -C "$1" -c user.name=probe -c user.email=probe@localhost commit -q -m probe
+}
+
 case $mode in
   skills)
     skills_run "${2:?$usage}" "${3:-}" "${4:-whole}"
@@ -49,14 +60,15 @@ case $mode in
     echo "baseline rewritten from skills $(git -C "$work/skills" rev-parse --short HEAD)"
     ;;
   cli)
-    eval_folder="$root/packages/eval"
+    probe="$work/probe"
+    make_probe "$probe"
     if [ -n "${2:-}" ]; then run_command="$2"; else run_command="node $root/packages/cli/src/main.ts"; fi
     runs=${U5D_RUNS:-2}
     n=1
     while [ "$n" -le "$runs" ]; do
       (
         code=0
-        cd "$root" && $run_command eval fake-cli --repo packages/eval >"$work/run-$n.log" 2>&1 || code=$?
+        cd "$root" && $run_command eval fake-cli --repo "$probe" >"$work/run-$n.log" 2>&1 || code=$?
         echo "$code" >"$work/run-$n.code"
       ) &
       n=$((n + 1))
@@ -73,8 +85,8 @@ case $mode in
       else
         grep ' spans in ' "$work/run-$n.log"
         created=$(sed -n 's/^fake-cli at .*results in \(.*\)$/\1/p' "$work/run-$n.log" | head -1)
-        compare "$eval_folder/$created" "run $n of $runs, ${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || failures=$((failures + 1))
-        rm -rf "${eval_folder:?}/$created"
+        compare "$probe/$created" "run $n of $runs, ${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || failures=$((failures + 1))
+        rm -rf "${probe:?}/$created"
       fi
       n=$((n + 1))
     done

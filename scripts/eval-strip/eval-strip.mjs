@@ -16,8 +16,8 @@ const removedFile = path.join(import.meta.dirname, 'removed.tsv');
 const allowFile = path.join(import.meta.dirname, 'remove-allow.txt');
 const directory = path.resolve(
   mode === 'check' || mode === 'strip'
-    ? (directoryArgument ?? path.join(import.meta.dirname, '../../packages/eval'))
-    : path.join(import.meta.dirname, '../../packages/eval'),
+    ? (directoryArgument ?? path.join(import.meta.dirname, '../../packages/evals'))
+    : path.join(import.meta.dirname, '../../packages/evals'),
 );
 
 const entries = readFileSync(keepListFile, 'utf8')
