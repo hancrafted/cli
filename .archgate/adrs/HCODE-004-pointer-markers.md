@@ -68,7 +68,7 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, records in every governed folder `decision-records/`, and the check of a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `pointer-targets` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It accepts only records in `docs/decision-records/`.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `pointer-targets` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It accepts only records in `docs/decision-records/`, and it misses a marker behind code. The repository that maintains the packs runs both.
 
 1. **Rule** `pointer-targets` (plugin for oxlint, error): every pointer in a governed file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **HCODE-003** admits the pointer as a marker; this ADR judges its target.

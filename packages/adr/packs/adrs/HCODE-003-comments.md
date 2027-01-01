@@ -82,7 +82,7 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint with its settings, test data as the only exempt fixtures, and the check of text after a marker behind code. The Story `lint-plugin` builds them. Until then, the archgate rule `no-comments` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It leaves out every file under `fixtures/`, and it allows JSDoc in the files that `jsdocGlobs` lists.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `no-comments` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It leaves out every file under `fixtures/`, it misses text after a marker behind code, and it allows JSDoc in the files that `jsdocGlobs` lists. The repository that maintains the packs runs both. oxlint reads no CSS, so only the archgate rule checks CSS. The Maintainer decides what checks CSS before that rule goes.
 
 1. **Rule** `no-comments` (plugin for oxlint, error): every governed file. It finds comments with its own lexer and checks the registry table against its own list.
 2. **Review:** names, and reasons moved down the ladder.

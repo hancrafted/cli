@@ -67,7 +67,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, and the units in every casing (§2.2). The Story `lint-plugin` builds them. Until then, the archgate rule `unit-suffix-in-full` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It misses some casings, such as `URLMs`.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `unit-suffix-in-full` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It misses some casings, such as `URLMs`. The repository that maintains the packs runs both.
 
 1. **Rule** `unit-suffix-in-full` (plugin for oxlint, error): declarations in governed files, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** glossary terms and present units (§1).

@@ -94,7 +94,7 @@ Pattern: one uniform module layout. Price: a small package has the same folders 
 
 ## Compliance and Enforcement
 
-**Not built yet:** the structure in the folders that the rules file lists, `src/command/` in the package of the evals command and in `markdown`, and the file name `<name>.testing.ts`. The Story `package-structure` moves the folders and the commands, and the Story `lint-plugin` allows the file name. Until then, the listed folders stay as they are, and the rule of HMOD-002 file-classifiers-and-names still refuses that file name below a package root.
+**Not built yet:** the structure in the folders that the rules file lists, and `src/command/` in the package of the evals command and in `markdown`. The Story `package-structure` moves the folders and the commands. Until then, the listed folders stay as they are.
 
 1. **Rule** `package-structure` (archgate, error): what file paths show of §1, §2, §3, §5 and §6, for every folder in `packages/` and `tooling/`. It checks the names of the entries, that `src/` and `acceptance/` are there, that a package has a `package.json`, the files directly in `src/`, and folders with the name `fixtures/` or `testing/`, except inside a case or a shared project. A folder for test support with another name is left to review. The rule finds an inner package by `src/packages/` or by a `package.json` below `src/`. It also fails for an entry in its list that breaks nothing any more.
 2. **Review:** the conditions in the table that a path does not show, such as whether the binary carries a file. Also §4, because a path does not show whether a package has a command, and test support in a file with an ordinary name.

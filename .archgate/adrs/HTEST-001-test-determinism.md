@@ -64,7 +64,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, and the check of `it.fails`. The Story `lint-plugin` builds them. Until then, the archgate rule `test-determinism` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. Review checks `it.fails`.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `test-determinism` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. It misses `it.fails`, so review checks it. The repository that maintains the packs runs both.
 
 1. **Rule** `test-determinism` (plugin for oxlint, error): every governed test file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** network access, tautological assertions, and stand-ins that grow framework behaviour.

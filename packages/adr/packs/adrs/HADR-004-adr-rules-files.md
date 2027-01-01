@@ -112,7 +112,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint and the archgate rules without settings (§4.2, §7). The Story `lint-plugin` builds them, and it moves the rule of HCODE-006 escalated-tech-debt to a domain of the repository that maintains the packs. The Story `document-folders` moves HDOC-001 document-folders into `hancrafted markdown check`. Until then, every check in the table is an archgate rule, and some of these rules read `harness.config.json`. Two limits are not tried yet: the rule of HTEST-002 test-shape needs a second file, because it compares a test with its slow sibling, and HCODE-003 comments covers CSS, which oxlint does not read. When the Story cannot keep one of them, it MUST stop and ask.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up, and the end of the archgate rules that it replaces (§4.2, §7). The repository that maintains the packs already runs the plugin. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, these archgate rules stay and read `harness.config.json`. The Story `document-folders` moves HDOC-001 document-folders into `hancrafted markdown check`. One limit is open: HCODE-003 comments covers CSS, which oxlint does not read, so its archgate rule MUST NOT go before the Maintainer decides what checks CSS.
 
 1. **Rules** (archgate, error): `adr-rules-test-sibling`, `adr-message-provenance`, `adr-error-tier`.
 2. **archgate security scan:** rejects an import in a rules file (§4).

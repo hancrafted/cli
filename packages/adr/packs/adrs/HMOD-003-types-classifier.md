@@ -60,7 +60,7 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, and the check of a type that a file exports by default or in a list. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-types-placement` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. An export in a list, such as `export type { Local }`, passes the rule, and review checks it.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `hmod-types-placement` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. An export in a list, such as `export type { Local }`, passes the rule, and review checks it. The repository that maintains the packs runs both.
 
 1. **Rule** `hmod-types-placement` (plugin for oxlint, error): governed non-test files inside the Package folders that the options of the hancrafted plugin in `.oxlintrc.json` name.
 2. **Graph tool:** a `.types` file has no runtime import edge (HMOD-006 zones).

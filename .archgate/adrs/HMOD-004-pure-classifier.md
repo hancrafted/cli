@@ -65,7 +65,9 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, and the part for `*.pure.ts` files in every zone. The Story `lint-plugin` builds the first and the Story `adapters-agree` the second. Until then, the archgate rule `pure-no-ambient-reads` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The graph check can miss an import of an `.impure` file within one zone, so review checks it.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `pure-no-ambient-reads` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The repository that maintains the packs runs both.
+
+**Not built yet:** the part for `*.pure.ts` files in every zone. The Story `adapters-agree` builds it. Until then, the graph check can miss an import of an `.impure` file within one zone, so review checks it.
 
 1. **Rule** `pure-no-ambient-reads` (plugin for oxlint, error): governed `*.pure.*` files, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Graph tool:** a rule pack bans Node builtins other than `node:path` (bare and `node:` forms) in `*.pure.*`, and the part of each zone for its `*.pure.ts` files bans `.pure` to `.impure` edges (§3.1).

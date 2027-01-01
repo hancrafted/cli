@@ -77,7 +77,7 @@ src/packages/
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint with its options, and scripts as entry points. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-source-layout` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `hmod-source-layout` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. The repository that maintains the packs runs both.
 
 1. **Rule** `hmod-source-layout` (plugin for oxlint, error): governed files under a `src/` folder, with the Package folders from the options of the plugin.
 2. **Graph tool:** the Package zones of HMOD-006 hold the import side.

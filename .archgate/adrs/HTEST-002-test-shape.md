@@ -61,7 +61,7 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint. The Story `lint-plugin` builds it. Until then, the archgate rules `suite-three-blocks` and `test-body-aaa` check the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. Whether a rule of the plugin can compare a file with its sibling (§1.2) is not tried yet. When the Story cannot keep this, it MUST stop and ask.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rules `suite-three-blocks` and `test-body-aaa` check the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The repository that maintains the packs runs both.
 
 1. **Rules** (plugin for oxlint, error): `suite-three-blocks` and `test-body-aaa` on every governed `*.test.*` file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** nesting depth, magic values in `// ASSERT`, rich matchers.

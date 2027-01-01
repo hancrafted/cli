@@ -61,7 +61,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint, the lane `.acceptance.test` and the classifier `.testing`. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-file-names` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. The rule refuses both new suffixes below a Package root.
+**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `hmod-file-names` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. The repository that maintains the packs runs both.
 
 1. **Rule** `hmod-file-names` (plugin for oxlint, error): governed files inside the Package folders that the options of the plugin name, `*.generated.*` files excluded.
 2. **Review:** a name states its subject.
