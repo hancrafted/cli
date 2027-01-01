@@ -11,6 +11,7 @@ export interface RunContext {
   readonly regradeFrom?: string;
   readonly traceContent?: boolean;
   readonly judgeAgent?: string;
+  readonly namedConfig?: string;
   readonly self: readonly string[];
 }
 
@@ -56,7 +57,7 @@ const hasTextFields = (value: Record<string, unknown>): boolean =>
   ['repo', 'skillFolder', 'ref', 'runId'].every((name) => typeof value[name] === 'string');
 
 const hasOptionalTextFields = (value: Record<string, unknown>): boolean =>
-  ['regradeFrom', 'judgeAgent'].every((name) => isOptionalText(value[name]));
+  ['regradeFrom', 'judgeAgent', 'namedConfig'].every((name) => isOptionalText(value[name]));
 
 function isRunContext(value: unknown): value is RunContext {
   return (

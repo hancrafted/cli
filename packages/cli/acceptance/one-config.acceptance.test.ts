@@ -13,8 +13,6 @@ const OPEN = [
   'only-the-old-markdown-config',
   'rule-folder-without-a-slash',
   'index-folder-without-a-slash',
-  'shared-folder-without-a-slash',
-  'suite-folder-without-a-slash',
   'wrong-type',
 ];
 const isOpen = ({ title }: { readonly title: string }): boolean => OPEN.includes(title.split(':')[0]);

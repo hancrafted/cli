@@ -62,7 +62,8 @@ async function evaluate(seed: MemorySeed, denied?: string): Promise<{ outcome: O
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const agentHarness = hostAgentHarness(ports, { binaries: {} });
   const settings = { live: false };
-  const command = createEvalCommand({ ...ports, fs: { ...ports.fs, read }, slots: NO_SLOTS, agentHarness }, settings);
+  const evalPorts = { ...ports, fs: { ...ports.fs, read }, slots: NO_SLOTS, agentHarness };
+  const command = createEvalCommand(evalPorts, settings, { suiteFolders: ['evals/skills/'] });
   return { outcome: await command.run(['greeter'], io, placeAt(cwd)), err };
 }
 

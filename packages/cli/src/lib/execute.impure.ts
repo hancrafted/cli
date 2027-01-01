@@ -36,7 +36,11 @@ const problemOf = ({ name, named, problem }: Call, { fs }: Surroundings, { root 
 async function runCommand(call: Call, config: CallConfig | undefined, surroundings: Surroundings): Promise<Outcome> {
   const { io, cwd, commandsWith } = surroundings;
   const { name, argv, named } = call;
-  const commands = commandsWith({ markdown: config?.markdown, mayStamp: named.config === undefined });
+  const commands = commandsWith({
+    evals: config?.evals,
+    markdown: config?.markdown,
+    mayStamp: named.config === undefined,
+  });
   const command = commands.find((candidate) => candidate.name === name);
   if (command === undefined) {
     io.err(unknownCommandText(name, commands));

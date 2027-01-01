@@ -1,0 +1,2 @@
+evals:
+  suiteFolders: [suites/, packages/shop/suites/]

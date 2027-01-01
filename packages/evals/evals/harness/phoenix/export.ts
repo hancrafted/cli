@@ -17,13 +17,19 @@ function spansWithContent(fs: Ports['fs'], stored: RunFolder): Span[] {
 }
 
 export async function exportRun(
-  surroundings: { readonly fs: Ports['fs']; readonly io: Io; readonly cwd: AbsolutePath },
+  surroundings: {
+    readonly fs: Ports['fs'];
+    readonly io: Io;
+    readonly cwd: AbsolutePath;
+    readonly suiteFolders: readonly string[];
+  },
   args: ExportArgs,
 ): Promise<void> {
-  const repo = inside(surroundings.cwd, args.repo ?? '.');
-  const results = resultsFolder(surroundings.fs, suiteFolderIn(surroundings.fs, repo, args.skill));
+  const { fs, cwd, suiteFolders } = surroundings;
+  const repo = inside(cwd, args.repo ?? '.');
+  const results = resultsFolder(fs, suiteFolderIn(fs, { repo, suiteFolders }, args.skill));
   const stored = args.run === undefined ? results.latestRun() : results.run(args.run);
-  const sent = await replayToPhoenix({ spans: spansWithContent(surroundings.fs, stored), project: args.skill });
+  const sent = await replayToPhoenix({ spans: spansWithContent(fs, stored), project: args.skill });
   surroundings.io.out(
     `${sent} spans of run ${stored.runId} sent to Phoenix project "${args.skill}" (${PHOENIX_URL})\n`,
   );

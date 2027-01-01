@@ -1,0 +1,7 @@
+title: looks for the stored runs in the folder that evals.suiteFolders names
+run: hancrafted evals export greeter
+exit: 2
+setup: the suite is suites/greeter, all is committed
+input:
+  projects:
+    - greeter

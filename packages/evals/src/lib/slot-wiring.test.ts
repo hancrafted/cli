@@ -53,7 +53,8 @@ const judgeCall = JSON.stringify({ options: { config: { model: 'sonnet' } }, pro
 
 function commandOn(pool: SlotPool, ports = memoryPorts()) {
   const agentHarness = hostAgentHarness(ports, { binaries: { claude: 'claude-stand-in' } });
-  return createEvalCommand({ ...ports, slots: pool, agentHarness }, { live: false, claudeBinary: 'claude-stand-in' });
+  const settings = { live: false, claudeBinary: 'claude-stand-in' };
+  return createEvalCommand({ ...ports, slots: pool, agentHarness }, settings, { suiteFolders: [] });
 }
 
 const SILENT_RESULT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };

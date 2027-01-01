@@ -1,0 +1,7 @@
+title: uses only the config that --config names, also for the agents of the run
+run: hancrafted evals greeter --config suites.yaml
+exit: 0
+setup: the suite is suites/greeter, all is committed
+input:
+  projects:
+    - greeter

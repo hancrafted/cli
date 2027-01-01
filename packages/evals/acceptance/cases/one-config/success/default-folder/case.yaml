@@ -1,0 +1,7 @@
+title: runs the suite from evals/skills/ when the config does not name a folder for suites
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+input:
+  projects:
+    - greeter

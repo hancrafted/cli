@@ -1271,7 +1271,7 @@
   },
   {
     "path": "packages/cli/acceptance/one-config.acceptance.test.ts",
-    "sha256": "f8cc2166dc161629df1dd804f43fc397b772b531357bb8f89f887bec71366500",
+    "sha256": "aee1be85dfcc4a68bffcfb62f7c12b2532054d8546239d8444ea4bcf679b4a4a",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   }
 ]
