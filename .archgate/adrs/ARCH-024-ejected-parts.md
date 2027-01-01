@@ -6,7 +6,7 @@ domain: architecture
 rules: false
 files: ['packages/eject/**']
 paths: ['packages/eject/**']
-description: 'hancrafted eject copies one part into a repository so that it runs there without the CLI, and touches nothing outside the one folder that it writes.'
+description: 'hancrafted eject copies one part into a repository so that it runs there without the CLI, and changes no project file outside that one folder.'
 ---
 
 # Ejected Parts
@@ -33,7 +33,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 ### 3. Recorded origin
 
-1. The config in the folder MUST name the part and its version in `ejected`. To check for uncommitted edits before replacement, `eject` MUST compare the files with the hashes in Git, not just the index. It MUST NOT store a second set of hashes or a separate manifest.
+1. The config in the folder MUST name the part and its version in `ejected`. There MUST be no other record and no hash of its own, because git has a hash of each file and shows every edit that is not committed (§4).
 
 ### 4. A second run
 
@@ -87,6 +87,6 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md) — what `eject` may import.
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md) — how `update` records what it wrote.
-- [ARCH-023 Run Records](./ARCH-023-run-records.md)
+- [ARCH-023 Run Records](./ARCH-023-run-records.md) — why the record of `eject` is no change of the project.
 - [EVL-004 Grader Contracts](./EVL-004-grader-contracts.md)
 - [Product Vision](../../docs/vision/product.md) — PV-06 consume-individually.

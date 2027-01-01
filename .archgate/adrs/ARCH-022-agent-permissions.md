@@ -43,10 +43,10 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 ### 4. Safety layers
 
 1. The layers in `safety` MUST be on in a new project.
-2. An agent MAY propose a config change. Only a person MAY authorise a change to `safety`. `hancrafted verify` MUST compare the config with the one at the merge base with the target branch, and MUST refuse a weakening that has no approval.
+2. An agent MAY change the config, but only a person MAY approve a weakening. `hancrafted verify` MUST compare the config with the one at the merge base with the target branch, and MUST refuse a weakening that has no approval.
    - It compares before the first step of each plan with `changes: since-base`. A plan or a hook that compared at the merge base MUST still compare.
    - It MUST resolve each side on its own, with `extends` and the shipped defaults. A missing config or merge base counts as those defaults.
-   - When `protectConfig` is `false` at the merge base, the comparison MUST still cover `safety` and no other section.
+   - When `protectConfig` is `false` at the merge base, it MUST still compare `safety`, and nothing else.
 3. These changes are a weakening:
    - `hancraftedVersion`: an older release
    - `safety`: a looser value, also `protectConfig: false`
@@ -106,7 +106,7 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 **Risks:**
 
 1. **An allowed command starts another one.** A script that a case allows can do what its author wrote into it. **Mitigation:** the sandbox stays on where the agent harness has one.
-2. **An agent writes the approval itself.** **Mitigation:** `verify` checks the entry, not who made the decision. Before merge, an independent reviewer MUST follow `approvedIn` and confirm that a person approved that key and value. An entry alone is not consent.
+2. **An agent writes the approval itself.** **Mitigation:** the approval stands in the diff, and a review follows its link before the merge. Where agents have accounts of their own, the code host can also demand a review of `.hancrafted/approvals.json` (`CODEOWNERS`).
 3. **A check gets weaker outside the config:** in a script that a step starts, in the config of another tool such as oxlint, or in a new step that changes files for the next one. Nothing compares these. **Mitigation:** the diff shows them.
 4. **The comparison itself is avoided:** by a workflow that names another target in `GITHUB_BASE_REF`, another plan or `--config`, or by a release from before the comparison in `hancraftedVersion`. **Mitigation:** the diff shows it. On a developer machine, an agent can skip every check, so CI compares too.
 5. **A parent config outside the repository** has no older text, so its changes stay unseen. **Mitigation:** CI refuses a parent that it does not find.
@@ -117,6 +117,7 @@ Pattern: least privilege. Price: an agent that needs one more variable stops unt
 
 1. **Acceptance suites:** the group `agent-permissions` of `evals` and of `verify` (§1 to §4), and the cases of `evals` about a regrade (§5), state the wanted answers as gap tests.
 2. **Review:** the variables and commands that a suite names, and each name in `safety.allowUnlimitedShell`.
+3. **Review:** each new entry in `.hancrafted/approvals.json`. `verify` checks the entry, not who decided. So a reviewer who did not write the entry follows `approvedIn` before the merge, and confirms that a person approved this key and this value.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

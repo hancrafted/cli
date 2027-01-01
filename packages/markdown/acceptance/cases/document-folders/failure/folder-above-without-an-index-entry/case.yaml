@@ -1,3 +1,5 @@
+# The refused folders stand in result, where the answer of markdown check has all its findings. In missing stands one key,
+# or a list of keys.
 title: refuses a document whose folder above is not in markdown.indexes
 run:
   - sh
@@ -6,7 +8,7 @@ run:
     answer=$({{hancrafted}} markdown check)
     code=$?
     printf '%s\n' "$answer" | "{{node}}/node" -e '
-      const { documentFolders } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+      const { documentFolders } = JSON.parse(require("node:fs").readFileSync(0, "utf8")).result;
       for (const { folder, missing } of documentFolders) console.log(folder, ...[missing].flat().sort());
     '
     exit $code

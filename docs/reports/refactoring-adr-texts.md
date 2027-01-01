@@ -463,7 +463,7 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | `own-defaults` | shipped plans, steps and profiles as plain values; own plans, also behind a hook; `preflight` |
 | `verify-proves` | required checks, the stamp, the integration `typecheck` |
 | `setup-owns-what-it-wrote` | manifest, recovery, kept parts, the answer to a run that was interrupted, an edited ADR of a dropped pack, and `adr sync --check` for a code rule that nothing checks |
-| `setup-says-what-it-does` | the help of `init`, its questions, the exit code of `init --check` and the note for `archgate` without `oxlint` |
+| `setup-says-what-it-does` | the help of `init`, its questions, the exit code of `init --check` and the note for `archgate` without `oxlint`, whose cases are the group `note-about-code-rules` |
 | `no-old-releases` | removes ARCH-007, ARCH-011 and the code for old releases |
 | `one-integration` | `init` with a few integrations |
 | `adr-sync-safety` | `adr sync` and `adr check` |

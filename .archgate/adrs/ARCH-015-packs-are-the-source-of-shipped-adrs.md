@@ -93,7 +93,7 @@ Options:
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
 3. **vitest:** the catalog refuses an unreleased ADR in `history`.
 4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4). The group `setup-owns-what-it-wrote` states the answers for an edited ADR of a dropped pack and for a code rule that nothing checks (§5.1) as gap tests.
-5. **Acceptance suite** of `init`: the group `setup-says-what-it-does` states the note for `archgate` without `oxlint` (§5.2) as gap tests.
+5. **Acceptance suite** of `init`: the group `note-about-code-rules` states the note for `archgate` without `oxlint` (§5.2) as gap tests.
 
 **Exceptions:** raise a separate ADR; human approval required.
 
