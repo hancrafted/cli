@@ -1,0 +1,6 @@
+title: assesses the file below the folder after --root
+run: 'hancrafted markdown assess stale.md --root docs --config rules.yaml --now 2000-01-02T00:00:00Z'
+exit: 0
+input:
+  projects:
+    - runbooks

@@ -1,3 +1,4 @@
+import type { HandedConfig } from '../../../foundation/lib/config/handed-config.types.ts';
 import type { REPORTING_COMMANDS } from './reporting-commands.pure.ts';
 
 export type ReportingCommand = (typeof REPORTING_COMMANDS)[number];
@@ -20,6 +21,7 @@ export interface Invocation {
   now: string;
   root: string;
   config: string;
+  handed?: HandedConfig | undefined;
 }
 
 export type ParsedArgv =

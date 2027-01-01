@@ -186,7 +186,7 @@ describe('failure cases', () => {
 
     it.each([
       ['a file for the folder', ['check', '--each', 'skills/README.md']],
-      ['--root', ['check', '--each', 'skills', '--root', 'skills']],
+      ['--root', ['check', '--each', 'skills', '--root', 'skills', '--config', config]],
       ['--config', ['check', '--each', 'skills', '--config', config]],
       ['no folder', ['check', '--each']],
     ])('exits 2 with usage for %s', (_label, args) => {

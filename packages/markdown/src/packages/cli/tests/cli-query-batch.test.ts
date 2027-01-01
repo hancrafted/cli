@@ -271,10 +271,9 @@ describe('failure cases', () => {
       { args: ['audit', '--batch'] },
       { args: ['assess', '--batch', 'one.md'] },
       { args: ['--help', '--batch'] },
-      { args: ['query', '--batch', 'one.md', '--root', '.'] },
+      { args: ['query', '--batch', 'one.md', '--root', '.', '--config', 'markdown-harness.config.yaml'] },
       { args: ['query', '--batch', 'one.md', '--now', '2026-01-01T00:00:00Z'] },
       { args: ['query', '--batch', 'one.md', '--unknown'] },
-      { args: ['query', '--batch', '--config', '--batch', 'one.md'] },
       { args: ['--batch'] },
     ])('refuses an invalid batch invocation without a partial answer: $args', ({ args }) => {
       // ARRANGE
@@ -293,7 +292,7 @@ describe('failure cases', () => {
       { args: ['--help', '--intents'] },
       { args: ['query', '--intents', '--intents', 'one.md'] },
       { args: ['query', '--intents'] },
-      { args: ['query', '--intents', 'one.md', '--root', '.'] },
+      { args: ['query', '--intents', 'one.md', '--root', '.', '--config', 'markdown-harness.config.yaml'] },
     ])('refuses --intents outside query, repeated or misused: $args', ({ args }) => {
       // ARRANGE
       const expected = { code: 2, stdout: '', lead: USAGE_LEAD };

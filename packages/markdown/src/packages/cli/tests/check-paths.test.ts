@@ -283,7 +283,7 @@ describe('failure cases', () => {
     });
     it.each(['notes/free.md', 'docs-extra/bad.md'])('rejects outside-root path %s', (path) => {
       // ARRANGE
-      const args = ['check', path, '--root', 'docs'];
+      const args = ['check', path, '--root', 'docs', '--config', 'markdown-harness.config.yaml'];
       const diagnostic = `hancrafted markdown: check path "${path}" is outside --root`;
       // ACT
       const answer = mh(args);
@@ -299,7 +299,7 @@ describe('failure cases', () => {
       const diagnostic = `check path "${path}" is outside --root`;
       symlinkSync(join(tree, 'docs', 'clean.md'), join(tree, path));
       // ACT
-      const answer = mh(['check', path, '--root', 'docs']);
+      const answer = mh(['check', path, '--root', 'docs', '--config', 'markdown-harness.config.yaml']);
       // ASSERT
       expect(answer.code).toBe(usageCode);
       expect(answer.stdout).toBe('');

@@ -1,5 +1,5 @@
 title: refuses --root beside --each
-run: hancrafted markdown check --each parts --root parts
+run: hancrafted markdown check --each parts --root parts --config markdown-harness.config.yaml
 exit: 2
 input:
   projects:

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import type { ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
+import type { HandedConfig } from '../lib/config/handed-config.types.ts';
 import { loadConfig } from '../load-config.ts';
 
 const VALID = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
@@ -117,6 +118,34 @@ describe('success cases', () => {
       // ASSERT
       expect(load.config?.sectionFor(alphaModule)).toBeUndefined();
       expect(load.config?.sectionFor(betaModule)).toEqual(expectedBeta);
+    });
+  });
+
+  describe('a handed config', () => {
+    const file = 'hancrafted.config.yaml';
+    const load = (handed: Partial<HandedConfig>, location = file) =>
+      loadConfig(location, MODULES, { file, section: {}, faults: [], ...handed }).faults;
+
+    it('judges the handed section in place of the file', () => {
+      // ARRANGE
+      const fault = { code: 'CONFIG_INVALID_VALUE', location: 'markdown.frontmatter' };
+      // ACT
+      const actual = [load({}), load({ section: 3 }), load({ section: undefined, faults: [fault] })];
+      // ASSERT
+      expect(actual).toEqual([
+        [{ code: 'CONFIG_NO_MODULE_SECTION', location: file }],
+        [{ code: 'CONFIG_INVALID_VALUE', location: file }],
+        [fault],
+      ]);
+    });
+
+    it('reads another file itself', () => {
+      // ARRANGE
+      const handed = { section: 3 };
+      // ACT
+      const actual = load(handed, MISSING);
+      // ASSERT
+      expect(actual).toEqual(loadConfig(MISSING, MODULES).faults);
     });
   });
 });

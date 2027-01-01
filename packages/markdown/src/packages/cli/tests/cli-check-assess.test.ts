@@ -447,18 +447,6 @@ describe('edge cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('refuses a root beside an assessment, which answers about one path', () => {
-      // ARRANGE
-      const empty = '';
-      const cannotReport = 2;
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--root', '.', '--config', LOCAL_CONFIG);
-      // ASSERT
-      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-      expect(run.stdout).toBe(empty);
-      expect(run.code).toBe(cannotReport);
-    });
-
     it('reports a config it could not trust in the same envelope, on stdout, and exits 2', () => {
       // ARRANGE
       const expected = { error: REJECTED, command: 'assess', stderr: '', code: 2 };

@@ -120,7 +120,7 @@ function conflicts(flags: Map<string, string>, resolution: Resolved): boolean {
   const { command } = resolution;
   if (invalidOperandCount(flags, resolution)) return true;
 
-  if (PATH_COMMANDS.includes(command) && flags.has('--root')) return true;
+  if (command === 'query' && flags.has('--root')) return true;
 
   return (flags.has('--now') && command !== 'assess') || invalidBatch(flags, command);
 }

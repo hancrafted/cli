@@ -41,9 +41,13 @@ export function refusalSentences({ written, refused }: IndexResult): string {
 
 const SHELL_SAFE = /^[\w./-]+$/;
 
-function flag(name: string, value: string, standard: string): string {
-  if (value === standard) return '';
-  return ` ${name} ${SHELL_SAFE.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`}`;
+const quoted = (value: string): string => (SHELL_SAFE.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`);
+
+// decision: ARCH-019 §5
+function placesOf(root: string, config: string): string {
+  const named = ` --config ${quoted(config)}`;
+  if (root !== DEFAULT_ROOT) return ` --root ${quoted(root)}${named}`;
+  return config === DEFAULT_CONFIG ? '' : named;
 }
 
 function findingLines(finding: IndexFinding): readonly string[] {
@@ -65,6 +69,6 @@ export function findingSentences(
     findingLines(finding).map((line) => `${says} ${finding.folder}: ${line}`),
   );
   const first = findings.some(({ state }) => state === 'refused') ? 'fix what cannot be built, then ' : '';
-  const command = `${PROGRAM} index${flag('--root', root, DEFAULT_ROOT)}${flag('--config', config, DEFAULT_CONFIG)}`;
+  const command = `${PROGRAM} index${placesOf(root, config)}`;
   return [...lines, `${says} to update the lists, ${first}run: ${command}`, ''].join('\n');
 }

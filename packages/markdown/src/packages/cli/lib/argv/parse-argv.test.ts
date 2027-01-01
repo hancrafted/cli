@@ -237,15 +237,6 @@ describe('failure cases', () => {
       expect(actual).toEqual(REFUSED);
     });
 
-    it('refuses a root beside an assessment, which answers about one path', () => {
-      // ARRANGE
-      const argv = [ASSESS, 'docs/a.md', '--root', 'fixtures'];
-      // ACT
-      const actual = parseArgv(argv, MODULES);
-      // ASSERT
-      expect(actual).toEqual(REFUSED);
-    });
-
     it('refuses an instant beside a command that reads no clock', () => {
       // ARRANGE
       const argv = [CHECK, '--now', '2026-12-01T00:00:00Z'];

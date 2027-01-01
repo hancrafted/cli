@@ -5,4 +5,6 @@ run:
   - check
   - '--root'
   - my docs
+  - '--config'
+  - markdown-harness.config.yaml
 exit: 1

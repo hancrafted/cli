@@ -1,3 +1,4 @@
+import type { HandedConfig } from '../../../foundation/lib/config/handed-config.types.ts';
 import { useHostBase } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { readCheckPaths } from '../../../foundation/lib/tree/check-paths.impure.ts';
 import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
@@ -32,6 +33,8 @@ import type {
 
 type LoadedConfiguration = NonNullable<ReturnType<typeof loadConfig>['config']>;
 
+type ConfigChoice = Pick<Invocation, 'config' | 'handed'>;
+
 type NoRoot = { readonly kind: 'no-root' };
 
 const NO_INDEXES_SECTION: ConfigFault = { code: 'CONFIG_NO_MODULE_SECTION', location: indexesModule.key };
@@ -44,8 +47,8 @@ function keysOf(modules: readonly { readonly key: string }[]): string[] {
   return modules.map((module) => module.key);
 }
 
-function gatherConfig(config: string): ConfigOutcome<LoadedConfiguration> {
-  const load = loadConfig(config, CONFIG_MODULES);
+function gatherConfig({ config, handed }: ConfigChoice): ConfigOutcome<LoadedConfiguration> {
+  const load = loadConfig(config, CONFIG_MODULES, handed);
   if (load.config === undefined) {
     return { kind: 'rejected', faults: load.faults };
   }
@@ -54,7 +57,7 @@ function gatherConfig(config: string): ConfigOutcome<LoadedConfiguration> {
 
 function gatherQuery(invocation: Invocation): QueryGathered {
   const querying = asked(invocation, 'query');
-  const cfg = gatherConfig(invocation.config);
+  const cfg = gatherConfig(invocation);
   return queryGathered(invocation, querying, cfg);
 }
 
@@ -62,7 +65,7 @@ function gatherAudit(invocation: Invocation): AuditGathered {
   const { root, config } = invocation;
   const auditing = asked(invocation, 'audit');
   const outcome = withCorpusGuard(listMarkdownFiles(root), (files) => {
-    const cfg = gatherConfig(config);
+    const cfg = gatherConfig(invocation);
     if (cfg.kind === 'rejected') return cfg;
     const verdict = auditVerdict(gatherAnswers(auditing, (module) => module.audit(root, files, cfg.result)));
     if (verdict.kind === 'unreadable') return verdict;
@@ -76,7 +79,7 @@ function gatherAssess(invocation: Invocation): AssessGathered {
   const instant = resolvedInstant(now, hostInstant());
   const assessing = asked(invocation, 'assess');
   const modules = keysOf(assessing);
-  const cfg = gatherConfig(config);
+  const cfg = gatherConfig(invocation);
   if (cfg.kind === 'rejected') return { kind: 'assess', modules, path, now: instant, config, outcome: cfg };
 
   const answers = assessing.map((module) => ({
@@ -104,7 +107,7 @@ function gatherCheck(invocation: Invocation): CheckGathered {
   const { root, config, paths } = invocation;
   const checking = asked(invocation, 'check');
   const outcome = withCorpusGuard(listMarkdownFiles(root), (files) => {
-    const cfg = gatherConfig(config);
+    const cfg = gatherConfig(invocation);
     if (cfg.kind === 'rejected') return cfg;
     const selection = readCheckPaths(root, paths ?? []);
     if (selection.kind === 'path-refused') return selection;
@@ -122,10 +125,10 @@ function gatherCheck(invocation: Invocation): CheckGathered {
   return { kind: 'check', modules: keysOf(checking), root, config, paths, outcome };
 }
 
-function withoutCorpus(root: string, config: string): IndexGathered['outcome'] {
-  const cfg = gatherConfig(config);
+function withoutCorpus(invocation: Invocation): IndexGathered['outcome'] {
+  const cfg = gatherConfig(invocation);
   const section = cfg.kind === 'rejected' ? undefined : cfg.result.sectionFor(indexesModule);
-  const refused = section === undefined ? [] : linkedTargets(root, section);
+  const refused = section === undefined ? [] : linkedTargets(invocation.root, section);
   if (refused.length === 0) return { kind: 'no-root' };
   return { kind: 'answered', result: { written: [], unchanged: [], refused } };
 }
@@ -133,7 +136,7 @@ function withoutCorpus(root: string, config: string): IndexGathered['outcome'] {
 function gatherIndex(invocation: Invocation): IndexGathered {
   const { root, config, modules } = invocation;
   const walked = withCorpusGuard(listMarkdownFiles(root), (files): Exclude<IndexGathered['outcome'], NoRoot> => {
-    const cfg = gatherConfig(config);
+    const cfg = gatherConfig(invocation);
     if (cfg.kind === 'rejected') return cfg;
     const section = cfg.result.sectionFor(indexesModule);
     if (section === undefined) return { kind: 'rejected', faults: [NO_INDEXES_SECTION] };
@@ -151,7 +154,7 @@ function gatherIndex(invocation: Invocation): IndexGathered {
     );
     return { kind: 'answered', result: { written, unchanged, refused } };
   });
-  const outcome = walked.kind === 'no-root' ? withoutCorpus(root, config) : walked;
+  const outcome = walked.kind === 'no-root' ? withoutCorpus(invocation) : walked;
   return { kind: 'index', modules, root, config, outcome };
 }
 
@@ -178,10 +181,10 @@ function gatherCommand(invocation: Invocation): Gathered {
   }
 }
 
-export function run(argv: readonly string[], base: string) {
+export function run(argv: readonly string[], base: string, handed?: HandedConfig) {
   useHostBase(base);
   const routed = route(argv, moduleCommands(MODULE_SET));
   if (routed.kind !== 'routed') return terminationFor(routed);
 
-  return terminationFor(gatherCommand(routed.invocation));
+  return terminationFor(gatherCommand({ ...routed.invocation, handed }));
 }

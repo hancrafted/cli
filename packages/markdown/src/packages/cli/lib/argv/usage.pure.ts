@@ -11,7 +11,7 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
        ${PROGRAM} [<module>]  query  --intents <path> [--config <file>]
        ${PROGRAM} [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
        ${PROGRAM} [<module>]  audit  [--root <dir>]  [--config <file>]
-       ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--config <file>]
+       ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--root <dir>] [--config <file>]
        ${PROGRAM} index  [--root <dir>]  [--config <file>]
        ${PROGRAM} --help
 
@@ -42,6 +42,7 @@ export function usageRefusal(reason: string): string {
 
 export const HELP = `${USAGE}
   --root <dir>     the directory whose markdown files form the corpus. Default \`.\`.
+                   It needs --config. query takes no --root.
   --config <file>  the config file, resolved from the current directory and never
                    from --root. Default \`${DEFAULT_CONFIG}\`.
   --each <dir>     check or audit only, with no path. Runs the command once for

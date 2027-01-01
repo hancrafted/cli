@@ -5,7 +5,7 @@ usage: hancrafted markdown [[<module>] check [<path> ...]] [--root <dir>] [--con
        hancrafted markdown [<module>]  query  --intents <path> [--config <file>]
        hancrafted markdown [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
        hancrafted markdown [<module>]  audit  [--root <dir>]  [--config <file>]
-       hancrafted markdown [<module>]  assess <path> [--now <iso>] [--config <file>]
+       hancrafted markdown [<module>]  assess <path> [--now <iso>] [--root <dir>] [--config <file>]
        hancrafted markdown index  [--root <dir>]  [--config <file>]
        hancrafted markdown --help
 
@@ -30,6 +30,7 @@ usage: hancrafted markdown [[<module>] check [<path> ...]] [--root <dir>] [--con
   --help    this text, plus the flag defaults and the exit-code contract. Exits 0.
 
   --root <dir>     the directory whose markdown files form the corpus. Default `.`.
+                   It needs --config. query takes no --root.
   --config <file>  the config file, resolved from the current directory and never
                    from --root. Default `markdown-harness.config.yaml`.
   --each <dir>     check or audit only, with no path. Runs the command once for
