@@ -17,7 +17,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 - `typecheck` is a new integration.
 - `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
 - `project.documentFolders` stays for `hancrafted markdown check`. Its default is now empty, so that no project fails before it names a folder.
-- Later answers changed rules 1, 7 and 10, added rule 12 and changed the comments of `--root`, `nested`, `project.baseBranch`, `project.documentFolders`, `safety`, `runs`, `evals` and the `lane` of a step. No key changed.
+- Later answers changed rules 1, 7 and 10, added rules 12 and 13 and changed the comments of `--root`, `nested`, `project.baseBranch`, `project.documentFolders`, `safety`, `runs`, `evals` and the `lane` of a step. No key changed.
 
 ## Rules that a type cannot state
 
@@ -33,6 +33,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 10. An agent may change the config, also `safety`. `hancrafted verify` compares the resolved config with the one at the merge base with the target branch, and refuses a weakening without an approval in `.hancrafted/approvals.json`. ARCH-022 agent-permissions §4 lists the weakenings and says which branch and which approval count.
 11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
 12. Every folder ends with a slash. One without it is a wrong config, and the message names the right spelling.
+13. A project that has only `harness.config.json` or `markdown-harness.config.yaml` is refused. The message names the file and `hancrafted init`. With both an old file and the new one, only the new one counts. ARCH-019 one-config §4 says when this check goes.
 
 ## Where each key of today goes
 

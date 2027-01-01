@@ -39,10 +39,13 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 1. An unknown key, a wrong type and broken YAML MUST stop the run before its first effect, as an invalid call, with one line `<file>:<line>:` and the key. The default exit codes apply then. A folder without a slash at its end is such an error, in every key that names folders, and the line MUST name the right spelling.
 2. A key MUST enter the schema in the change that makes it work.
 
-### 4. Answers without the config
+### 4. A missing or broken config
 
 1. Three answers MUST NOT depend on the project config: `version`, `--help`, and a hook of an agent harness, which stays silent and ends with 0.
 2. A broken user config MUST be named and ignored.
+3. When `hancrafted.config.yaml` is missing, no `--config` is given and `harness.config.json` or `markdown-harness.config.yaml` is in the folder, each command that reads the config MUST end as `invalidCall` and MUST name the old file and the way out: `hancrafted init`. With both an old file and the new one, only the new one counts.
+4. `init` MUST NOT be refused for an old file. It MUST write the new config then, also when `.hancrafted/manifest.json` exists.
+5. Points 3 and 4 are temporary. Release 1.0.0 MUST remove them, and hancrafted does not know the old names any more.
 
 ### 5. `--root` and `--config`
 
@@ -100,11 +103,12 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 **Risks:**
 
-1. **A lax config on the command line approves a push.** **Mitigation:** a run with `--config` writes no pass stamp (§5).
+1. **The settings of an old file are forgotten.** `init` writes the new file with defaults and does not copy them. **Mitigation:** the refusal says to move them (§4).
+2. **A lax config on the command line approves a push.** **Mitigation:** a run with `--config` writes no pass stamp (§5).
 
 ## Compliance and Enforcement
 
-**Not built yet:** `hancrafted.config.yaml`, the package `config`, and `--root` and `--config` on every command, with the refusal of `--root` alone. The Story `one-config` builds them. Until then, `harness.config.json` and `markdown-harness.config.yaml` hold the settings of a project, and `config.json` in the config folder of the user holds the slot profile. It also builds `verify.gitHooks` and §8 for the shipped plans. The Story `own-defaults` builds §6 and §7, so that a plan of the project counts too. Until then, the hooks run the plans `commit` and `push`. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent. Of the two functions of §2.5, the Story `path-patterns` builds the one for paths and the Story `nested-config` the one for the config of a file. Until then, a command gets one resolved section for all files.
+**Not built yet:** `hancrafted.config.yaml`, the package `config`, and `--root` and `--config` on every command, with the refusal of `--root` alone and of a project that has only an old file. The Story `one-config` builds them. Until then, `harness.config.json` and `markdown-harness.config.yaml` hold the settings of a project, and `config.json` in the config folder of the user holds the slot profile. It also builds `verify.gitHooks` and §8 for the shipped plans. The Story `own-defaults` builds §6 and §7, so that a plan of the project counts too. Until then, the hooks run the plans `commit` and `push`. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent. Of the two functions of §2.5, the Story `path-patterns` builds the one for paths and the Story `nested-config` the one for the config of a file. Until then, a command gets one resolved section for all files.
 
 1. **Acceptance suites:** the groups `one-config`, `own-defaults`, `nested-config` and `any-folder-any-config` state the wanted answers as gap tests.
 2. **Review:** no command reads the config by itself, no code names a shipped default, and no key comes before the code that reads it.

@@ -406,7 +406,7 @@ The cases in `isolated-start/` of host keep `bash` for Copilot and Claude: ARCH-
 ## 9. What has no gap test
 
 - **`eject`:** ticket [131, eject](https://github.com/hancrafted/cli/issues/131) writes its cases first and asks for their approval. Run records, permissions, `document-folders`, `preflight` and the lists of `markdown audit` have gap tests now.
-- **`version` and `--help` with a broken config, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
+- **`version`, `--help` and `assess --hook` with a broken config or with only an old config file, and no pass stamp after `--config`:** the first works today, the second cannot be seen yet. The Story of ARCH-019 one-config adds both.
 - **A chosen `mutation` whose tool is missing by hand, and a left-out default for each key:** the same Story adds one case for each default that a command shows.
 - **Speed:** the Story of ARCH-020 nested-config measures the time to find and resolve the configs. The Story of `verify-proves` measures the time of a push with mutation tests. Each writes a report.
 - **Imports, folders, names and lint:** the ADR rules and their tests check these, not a suite.
@@ -419,7 +419,7 @@ All ADRs come first, in one pull request. Then the Stories of section 12, each i
 1. `evals-rename` before every other Story with cases of that package. Until then, its gap cases stop at the unknown command and show nothing about their own reason. They were run with the old name before, and each failed for its own reason.
 2. `lint-plugin` before `one-config` and before `package-structure`. Most shipped archgate rules read `sourceGlobs`, `packageGlob`, `jsdocGlobs` and `adrExemptions`, which the new config does not have. Without these keys they check nothing and stay green. `package-structure` needs the file name `<name>.testing.ts`, which HMOD-002 file-classifiers-and-names refuses until then.
 3. `exit-codes` before `own-defaults` and `eval-evidence`. In `markdown`, the outcomes belong to `markdown-answers`, because one of its cases differs from today only by the exit code.
-4. `one-config` before every other Story whose cases have `hancrafted.config.yaml` as input. It also moves the gap cases that build on a locked project or on a run of `init`, with the locked cases of section 8. It changes the archgate rules of ARCH-003 workspace-package-graph, ARCH-014 this-repository-gates-itself and HDOC-001 document-folders to the new file. It brings `verify.gitHooks` for the shipped plans and the config of the user.
+4. `one-config` before every other Story whose cases have `hancrafted.config.yaml` as input. It also moves the gap cases that build on a locked project or on a run of `init`, with the locked cases of section 8. Thirteen later gap cases have only an old config file too: three of `setup-owns-what-it-wrote` in `adr`, and ten of `run-records`. `one-config` refuses such a project, so it moves those that are there, and a Story that comes later moves its own. It changes the archgate rules of ARCH-003 workspace-package-graph, ARCH-014 this-repository-gates-itself and HDOC-001 document-folders to the new file. It brings `verify.gitHooks` for the shipped plans and the config of the user.
 5. `path-patterns` before `nested-config`, `markdown-answers` and `document-folders`.
 6. `own-defaults` and `nested-config` before `verify-proves`, because one case there needs `extends`.
 7. `setup-says-what-it-does` after `one-config` and `own-defaults`, because its texts name both.

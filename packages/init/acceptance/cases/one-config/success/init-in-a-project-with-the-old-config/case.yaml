@@ -1,0 +1,5 @@
+# The refusal of an old config sends a person to init. So init must work there, also when hancrafted set the project up before.
+title: plans the new config in a project that is set up with the old one
+run: hancrafted init --integrations=knip --dry-run
+exit: 0
+setup: committed
