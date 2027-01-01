@@ -13,6 +13,8 @@ export async function readConfig(
   cwd: AbsolutePath,
 ): Promise<VerifyConfig> {
   const file = ports.fs.read(join(cwd, CONFIG_FILE) as AbsolutePath);
+  if (file.kind === 'failed')
+    throw new InvalidCall(`${CONFIG_FILE}: cannot be read (${file.code}); repair it and run again`);
   return configFrom(file.kind === 'text' ? file.text : undefined, await detectBaseBranch(ports, cwd));
 }
 

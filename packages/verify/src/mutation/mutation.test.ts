@@ -177,6 +177,17 @@ describe('failure cases', () => {
       expect(err[0]).toBe('✖ mutation (advisory): not run: fallow is not installed: run npm install\n');
       expect(ports.ran().some((request) => request.command !== 'git')).toBe(false);
     });
+
+    it('ends the gate as environmentFailed for an error that it does not expect', async () => {
+      // ARRANGE
+      const broken: SlotPool = { ...pool, acquire: () => Promise.reject(new Error('ENOSPC: no space left')) };
+      const { err, run } = setup({}, 0, broken);
+      // ACT
+      const outcome = await run(true);
+      // ASSERT
+      expect(outcome).toBe('environmentFailed');
+      expect(err).toEqual(['✖ mutation gate: ENOSPC: no space left\n']);
+    });
   });
 });
 

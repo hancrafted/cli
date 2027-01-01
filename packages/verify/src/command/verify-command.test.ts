@@ -154,6 +154,19 @@ describe('failure cases', () => {
   });
 
   describe('verify command', () => {
+    it.each([[['all', '--dry-run']], [['build', '--skippable']]])(
+      'ends %j as invalidCall when the config cannot be read, and does not run on the defaults',
+      async (argv) => {
+        // ARRANGE
+        const { err, run } = setup({ directories: ['/project/harness.config.json'] });
+        // ACT
+        const outcome = await run(argv);
+        // ASSERT
+        expect(outcome).toBe('invalidCall');
+        expect(err.join('')).toContain('harness.config.json: cannot be read (EISDIR)');
+      },
+    );
+
     it('exits 2 with the usage for an unknown plan', async () => {
       // ARRANGE
       const { err, run } = setup();

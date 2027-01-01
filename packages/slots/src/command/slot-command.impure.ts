@@ -67,11 +67,9 @@ function report({ settings, io }: Run, numbers: string, { name, preview }: Chose
 
 function usableChoices(run: Run): Usable | Outcome {
   const { file } = run.settings;
-  const read = run.fs.read(file);
-  const choices = slotChoicesOf(userSettingsOf(file, read));
+  const choices = slotChoicesOf(userSettingsOf(file, run.fs.read(file)));
   if (choices.kind === 'usable') return choices;
-  const outcome = read.kind === 'failed' ? 'environmentFailed' : 'invalidCall';
-  return fail(run, `${file} is left unchanged: ${choices.reason}`, outcome);
+  return fail(run, `${file} is left unchanged: ${choices.reason}`, 'invalidCall');
 }
 
 function apply(run: Run, chosen: Chosen): Outcome {

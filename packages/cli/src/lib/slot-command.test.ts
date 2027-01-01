@@ -196,7 +196,7 @@ describe('failure cases', () => {
         ].map(([reason, text]) => ['invalidCall', `slot init: ${USER_FILE} is left unchanged: ${reason}\n`, text]),
       );
       expect(folder.err).toBe(`slot init: ${USER_FILE} is left unchanged: it cannot be read (EISDIR)\n`);
-      expect(folder.code).toBe('environmentFailed');
+      expect(folder.code).toBe('invalidCall');
     });
 
     it('names the file when it cannot be written', async () => {
