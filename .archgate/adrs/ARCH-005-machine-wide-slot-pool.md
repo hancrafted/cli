@@ -5,7 +5,7 @@ title: 'The Machine-Wide Slot Pool'
 domain: architecture
 rules: true
 files: ['packages/**/*.ts']
-paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts', 'packages/cli/src/lib/slots-setting*.ts', 'packages/cli/src/lib/slot-profile*.ts']
+paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts']
 description: 'The CPU pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run asks for the same step sizes as before.'
 ---
 
@@ -48,7 +48,7 @@ Options:
 
 ### 5. Removal
 
-1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool` and `slot` command lines, the `slot` command name, `init`'s `askChoice`, profiles and tests; equivalence MUST hold until then.
+1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool`, `slotSettings` and `slot` command lines, the `slot` command name, `init`'s `askChoice` and tests; equivalence MUST hold until then.
 
 ## Do's and Don'ts
 
@@ -64,7 +64,7 @@ Options:
 
 ### Don'ts
 
-1. **DON'T** import `@hancrafted/slots` from `verify`, `eval` or `kernel`. (Decision 1)
+1. **DON'T** import `@hancrafted/slots` from `verify`, `evals` or `kernel`. (Decision 1)
 2. **DON'T** read `HANCRAFTED_LEASE`, `HANCRAFTED_SLOTS` or `HANCRAFTED_SLOT_PROFILE` outside `cli`. (Decision 2, 3)
 3. **DON'T** add a daemon or a second state location for the pool. (Decision 4)
 4. **DON'T** grant a lease smaller than its request's minimum, except when that minimum is above the capacity. (Decision 4)
@@ -98,11 +98,9 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** `slots.enabled` and the refusal of a project config that names a profile. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off.
+**Not built yet:** `slots.enabled`, the refusal of a project config that names a profile, and the user's `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off, and the user file is `config.json`.
 
-**Not built yet:** profiles and settings in `slots`, the user's `hancrafted.config.yaml` (Story `one-config`) and the lowered minimum (Story `slot-minimum`). Until then, `cli` holds them, the user file is `config.json` and `slot-seam` allows two exports.
-
-1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every other value export of its `index.ts`.
+1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every value export of its `index.ts` but the two of §1.1 and `slotSettings`, which applies the schema and defaults of the section to the values that `cli` read.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.
 4. **vitest:** the pool-off and pool-on equivalence test, the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading, the real-directory tests of a passed head, a reclaimed live lease and crash leftovers, and the multi-process mutex race test.

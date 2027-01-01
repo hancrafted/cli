@@ -3,7 +3,7 @@ set -eu
 
 usage='usage: sync-skills.sh <skills-clone> <from> <to> [--no-merge]
   <from> is the skills commit already imported, <to> the skills commit to import.
-  Rewrites <from>..<to> into packages/eval, checks every rewritten commit against its source,
+  Rewrites <from>..<to> into packages/eval, the folder of the imported history, checks every rewritten commit against its source,
   merges them (no commit) and applies the strip policy. A clean merge is committed; otherwise the
   conflicting files are listed and the merge is left for conforming. A new upstream file the strip
   would remove must be on scripts/eval-strip/remove-allow.txt, else the script stops before merging.
@@ -13,7 +13,8 @@ skills=${1:?$usage}
 from=${2:?$usage}
 to=${3:?$usage}
 mode=${4:-merge}
-subdir=packages/eval
+subdir=packages/evals
+imported=packages/eval
 root=$(git rev-parse --show-toplevel)
 lists="$root/scripts/eval-strip"
 work=$(mktemp -d)
@@ -39,7 +40,7 @@ export MAP="$map"
 (
   cd "$work/rewrite"
   FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f \
-    --index-filter 'git ls-files -s | sed "s-\t\"*-&'"$subdir"'/-" | GIT_INDEX_FILE=$GIT_INDEX_FILE.new git update-index --index-info && mv "$GIT_INDEX_FILE.new" "$GIT_INDEX_FILE"' \
+    --index-filter 'git ls-files -s | sed "s-\t\"*-&'"$imported"'/-" | GIT_INDEX_FILE=$GIT_INDEX_FILE.new git update-index --index-info && mv "$GIT_INDEX_FILE.new" "$GIT_INDEX_FILE"' \
     --commit-filter 'new=$(git commit-tree "$@") && echo "$GIT_COMMIT $new" >>"$MAP" && echo "$new"' \
     -- rewrite >/dev/null 2>&1
 )
@@ -63,13 +64,13 @@ for old in $(git -C "$skills" rev-list --reverse "$from_sha..$to_sha"); do
   new=$(mapped "$old")
   [ -n "$new" ] || fail "no rewritten commit for $old"
   [ "$(fingerprint "$skills" "$old")" = "$(fingerprint "$root" "$new")" ] || fail "author, committer, dates or message differ: $old $new"
-  [ "$(git -C "$skills" rev-parse "$old^{tree}")" = "$(git -C "$root" rev-parse "$new:$subdir")" ] || fail "tree differs under $subdir: $old $new"
+  [ "$(git -C "$skills" rev-parse "$old^{tree}")" = "$(git -C "$root" rev-parse "$new:$imported")" ] || fail "tree differs under $imported: $old $new"
   old_parents=$(git -C "$skills" rev-list --parents -n1 "$old" | cut -d' ' -f2- | tr ' ' '\n' | while read -r parent; do [ -n "$parent" ] && mapped "$parent"; done | tr '\n' ' ')
   new_parents=$(git -C "$root" rev-list --parents -n1 "$new" | cut -d' ' -f2- | tr '\n' ' ')
   [ "$old_parents" = "$new_parents" ] || fail "parents differ: $old $new"
   checked=$((checked + 1))
 done
-echo "per-commit: $checked rewritten commits match authorship, dates, messages, parents and the tree under $subdir"
+echo "per-commit: $checked rewritten commits match authorship, dates, messages, parents and the tree under $imported"
 
 git -C "$root" update-ref "refs/sync/skills-$(echo "$to_sha" | cut -c1-7)" "$new_to"
 [ "$mode" = "--no-merge" ] && exit 0
@@ -80,9 +81,9 @@ if git -C "$root" merge-base --is-ancestor "$new_to" HEAD; then
 fi
 
 [ -z "$(git -C "$root" status --porcelain)" ] || fail "the working tree is not clean"
-git -C "$root" diff --name-only --no-renames "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/touched"
-git -C "$root" diff --name-only --no-renames --diff-filter=D "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/deleted-upstream"
-git -C "$root" diff --name-only --no-renames --diff-filter=A "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/added-upstream"
+git -C "$root" diff --name-only --no-renames "$new_from" "$new_to" | sed "s#^$imported/##" >"$work/touched"
+git -C "$root" diff --name-only --no-renames --diff-filter=D "$new_from" "$new_to" | sed "s#^$imported/##" >"$work/deleted-upstream"
+git -C "$root" diff --name-only --no-renames --diff-filter=A "$new_from" "$new_to" | sed "s#^$imported/##" >"$work/added-upstream"
 
 node "$lists/eval-strip.mjs" unclassified "$work/added-upstream" || exit 5
 grep -Fxf "$work/deleted-upstream" "$lists/kept-files.txt" >"$work/dropped" || true
@@ -111,10 +112,10 @@ fi
 node "$lists/eval-strip.mjs" sync "$work/deleted-upstream" "$work/added-upstream"
 git -C "$root" add scripts/eval-strip/kept-files.txt scripts/eval-strip/removed.tsv
 
-message="chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-7) with history
+message="chore: sync packages/evals to skills main at $(echo "$to_sha" | cut -c1-7) with history
 
 Imports the commits hancrafted/skills main gained since $(echo "$from_sha" | cut -c1-7), rewritten into
-packages/eval by the same filter-branch subdirectory rewrite as before (scripts/eval-strip/sync-skills.sh).
+packages/eval, the former name of the folder, by the same filter-branch subdirectory rewrite as before (scripts/eval-strip/sync-skills.sh).
 Files the strip removes stay removed; files upstream added or deleted are classified in
 scripts/eval-strip/kept-files.txt."
 [ -z "${SYNC_TRAILER:-}" ] || message="$message

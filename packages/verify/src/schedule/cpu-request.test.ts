@@ -75,15 +75,17 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('cpuRequestFor', () => {
-    it('keeps given step sizes within all cores but one', () => {
+    it('keeps the given maximum within all cores but one and never below the given minimum, which only the pool may lower', () => {
       // ARRANGE
-      const basis = { cores: 3, stepSizes: sizes };
+      const machines = [4, 2].map((cores) => ({ cores, stepSizes: sizes }));
       // ACT
-      const actual = [cpuRequestFor(vitest, ALL, basis), cpuRequestFor(tool, ALL, basis)];
+      const actual = machines.flatMap((basis) => [cpuRequestFor(vitest, ALL, basis), cpuRequestFor(tool, ALL, basis)]);
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'cpu', minimum: 2, maximum: 2, priority: 'other' },
+        { kind: 'cpu', minimum: 3, maximum: 3, priority: 'other' },
         { kind: 'cpu', minimum: 1, maximum: 2, priority: 'other' },
+        { kind: 'cpu', minimum: 3, maximum: 3, priority: 'other' },
+        { kind: 'cpu', minimum: 1, maximum: 1, priority: 'other' },
       ]);
     });
 

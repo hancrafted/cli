@@ -1,5 +1,5 @@
 packages/adr/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
-packages/eval/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
+packages/evals/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
 packages/init/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
 packages/markdown/src/packages/frontmatter-harness/lib/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]
 packages/slots/src/lib/deep/zebra.ts:1:1: 'node:fs' import is restricted from being used by a pattern. [Error/eslint(no-restricted-imports)]

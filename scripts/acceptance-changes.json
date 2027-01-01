@@ -15,6 +15,341 @@
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8269974265"
   },
   {
+    "path": "tooling/boundaries/acceptance/cases/failure/builtin-in-domain/input/packages/eval/src/lib/deep/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/builtin-in-domain/stdout.txt",
+    "sha256": "fe89a0fd66e12c015d02a9c64c642ee3d051f9af2f8a1bc12824186e3af7ea0b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-adapters/input/packages/eval/src/lib/deep/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-adapters/stdout.txt",
+    "sha256": "ca9893f7739700a39940eb5752c3c773001dba550aa4b3633d90b8deeed356be",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/eval/src/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/init/src/zebra.ts",
+    "sha256": "15db25e29f36b91180cb75994e4024c6f36fcf70cba96ef0f80affe159408fcb",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/markdown/src/zebra.ts",
+    "sha256": "ff246d6a001e76589034d1eaea55d4599870f629bc4ff60330a8be3e93735653",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/slots/src/zebra.ts",
+    "sha256": "be2e496c4d84605e828b9d2387c421c46c582f9aa06875e856923c756b89175c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/verify/src/zebra.ts",
+    "sha256": "df8c8cfb2dd39b86808ac8784340adb8e176261ac3f3c8d3be5222fe6e1c1b97",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/stdout.txt",
+    "sha256": "2a2bd534920e6fec1707f8da3996b16e98c881c08eb3d6a994a4058422b1d178",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-later-domain/input/packages/adr/src/zebra.ts",
+    "sha256": "2fdef195e50c5d880c411e7bb4e7e39ebc442b09c378fb552607586e7d0f7f48",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-later-domain/input/packages/eval/src/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-later-domain/stdout.txt",
+    "sha256": "091f56e822812f09d1f8d687b9a6c03e429b9009d47422b6cd2a983663b5a338",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/process-in-domain/input/packages/eval/src/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/process-in-domain/stdout.txt",
+    "sha256": "9ea767c8ccc13691360b2b62189e8fe849d6f2248867452de880b9d51137c2d8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/pure-file-reads-clock/input/packages/eval/src/lib/deep/zebra.pure.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/pure-file-reads-clock/stdout.txt",
+    "sha256": "54b527644cb3835138c92c92288f624b39297c87b100506e89ebaf9cc5f9c50b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/skill-imports-skill-in-eval/input/packages/eval/skills/yard/scripts/yard.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/skill-imports-skill-in-eval/input/packages/eval/skills/zebra/scripts/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/skill-imports-skill-in-eval/stdout.txt",
+    "sha256": "4e13d42903c6172f0c532aa541d18bec24db39f4bbaf72c59e690fbd89d6a062",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/success/contracts-in-every-domain/input/packages/eval/src/lib/deep/zebra.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/success/every-domain-in-entry-point/input/packages/cli/src/zebra-eval.ts",
+    "sha256": "24a56ce3daf4cad2398942675f27b29caaa1de61abb7d3ddc24f999101d2feff",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/projects/packages/files/packages/eval/src/index.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/projects/packages/project.yaml",
+    "sha256": "2de3dc6f7e8a39091e2561f1dcb5385e9b236c52c52c1ef0a763c0f864192ff6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/gate/acceptance/cases/success/commands-of-gate/output/commands.txt",
+    "sha256": "a5dd909f268bb645c3c28462b159d600d5a5b6a5c8a3028e451b291ad0c8d0c4",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/dead-link-in-every-place/input/packages/eval/evals/README.md",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/dead-link-in-every-place/stderr.txt",
+    "sha256": "23cfcdfb6f94bafa0cf4b629142c10fdd071e8a9da3fac52668c705926666be3",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/principle-without-invariants/stdout.txt",
+    "sha256": "51f95c3335a7d5e7f7422b129f69f858add6a2ae4cd47151f1bcb72cd67e853c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/skill-without-description/stdout.txt",
+    "sha256": "48e1c02aa537708946ad2d1380d9f44103ada67cae723e71aab49c41d32cd185",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/skill-without-overview/stdout.txt",
+    "sha256": "0e4ad78b7fa4923e444e34dbda2288ae5a199389222c699ef5a02ba4169fa067",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/success/skills/output/checked.txt",
+    "sha256": "164c41137178a597b8ef5fc1554eb3396cfacaaaaba07af47b5a7d17049d5dbc",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/projects/documents/files/packages/eval/evals/README.md",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/projects/skills/files/packages/eval/skills/sample/SKILL.md",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/projects/skills/project.yaml",
+    "sha256": "59ac84c83dcc2c41a276c1362e2faed234bc73a605657b1d6145069555cdc057",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/edge/embedded-write-unreleased-pack/output/packages/cli/src/embedded.generated.ts",
+    "sha256": "167a0055757c86a76a5263226d841b61c485208ce73965ec58511f29caa93536",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/failure/embedded-new-asset/input/packages/eval/assets/zebra.txt",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/failure/embedded-new-asset/stderr.txt",
+    "sha256": "1216486db74fd925c6ff31715d8b2b7ebbc4d6a270ac1d8196e0fe31ae508549",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/failure/grader-kit-source-is-gone/case.yaml",
+    "sha256": "2800cb5ad3249c56c30e204eefab419ba3274d142bc51dd90055a67dcbbcb6b2",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/failure/grader-kit-source-is-gone/stderr.txt",
+    "sha256": "3f5a81bc1020bd31d34bc3b4cd211b3ccb8e1eeadc5c19275e523f82d0c77ebb",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/success/embedded-write/input/packages/eval/assets/zebra.txt",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/success/embedded-write/output/packages/cli/src/embedded.generated.ts",
+    "sha256": "efc89add886afcdf664c26775ec697d6e0fa6eed972d1beea04f5f8003802575",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/assets/files/packages/cli/src/embedded.generated.ts",
+    "sha256": "9127163901fc16c3fa214143a595f1bcc82fd1d03b7d96806f1110faba180ef6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/assets/files/packages/eval/assets/suite.yaml",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/eval/evals/harness/grade.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/eval/evals/harness/grader-kit.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/eval/evals/harness/testing/reply.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/eval/evals/harness/verdict.ts",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/builtin-in-domain/input/packages/evals/src/lib/deep/zebra.ts",
+    "sha256": "12fb07642f7a1627a39ddd1adf194df6a7e6ca61cda9e6fd062150299f074242",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-adapters/input/packages/evals/src/lib/deep/zebra.ts",
+    "sha256": "416ecb88b2609fc18152bf3a0bd4b4cfba5fe58b7dbc9555141ecf66bb873a82",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-earlier-domain/input/packages/evals/src/zebra.ts",
+    "sha256": "4b905e165d4e20b65b8774c3df829248e7c4dc15abef96e5c9f4ab3acdf076a1",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/domain-imports-later-domain/input/packages/evals/src/zebra.ts",
+    "sha256": "627a2c957ef0bbed00c56f2f2117458e951569233cda38e06fc3baa575277cc2",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/process-in-domain/input/packages/evals/src/zebra.ts",
+    "sha256": "8eae4bedd7228fe4a13c2ea5da839969de4016ba321e13a5bb655ac0048da2b7",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/pure-file-reads-clock/input/packages/evals/src/lib/deep/zebra.pure.ts",
+    "sha256": "2279cc056ac2ba99b7ab862be504149bbe8bc4fa0a07c5ed99a143629c5a484b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/skill-imports-skill-in-eval/input/packages/evals/evals/harness/testing/skills/yard/scripts/yard.ts",
+    "sha256": "2df6c51357ad6f54434b80fa144b58bd7a85f7fd44a07c29338c9a8a97fe2045",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/failure/skill-imports-skill-in-eval/input/packages/evals/evals/harness/testing/skills/zebra/scripts/zebra.ts",
+    "sha256": "4bfde736a59c065b056820dd02950cd15f9f70904aff0dcf2463e1b6d59f522a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/cases/success/contracts-in-every-domain/input/packages/evals/src/lib/deep/zebra.ts",
+    "sha256": "6addd0038d5a78dab07ac6dd0e0b4567aee17a79d7b5970040b6f2f9665462e2",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/boundaries/acceptance/projects/packages/files/packages/evals/src/index.ts",
+    "sha256": "4426e0aa102dca48fa4a69c2e33a71f376a5a5b7706038059c0a08ef58cc8738",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/cases/failure/dead-link-in-every-place/input/packages/evals/evals/README.md",
+    "sha256": "ef22dea60236de38921301ea5348c1f8ee810edf485d0cee4da6600803fc919c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/projects/documents/files/packages/evals/evals/README.md",
+    "sha256": "44d97b7be58cc7b070173a56d63cf6767cafc5b9f041a8fede029a09d4b0cf65",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/knowledge/acceptance/projects/skills/files/packages/evals/evals/harness/testing/skills/sample/SKILL.md",
+    "sha256": "595ac23d3d8bf913407df6ae285f06bf6bc3c478eae2223485df2a36d8edf060",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/failure/embedded-new-asset/input/packages/evals/assets/zebra.txt",
+    "sha256": "69cfd431a708bf2d7f26293a98875c4893b266205a902339854c87a1fd741272",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/cases/success/embedded-write/input/packages/evals/assets/zebra.txt",
+    "sha256": "69cfd431a708bf2d7f26293a98875c4893b266205a902339854c87a1fd741272",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/assets/files/packages/evals/assets/suite.yaml",
+    "sha256": "67fd4cc91da7c4d6870049981fed4d367327a4bb687e73666652796d80b533b8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/evals/evals/harness/grade.ts",
+    "sha256": "0772d9c5b20ee33eb59a0f67eb8089555f37b91cff05627ab9ca0573c9723aae",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/evals/evals/harness/grader-kit.json",
+    "sha256": "d55f270b39c9ae3b9a00e6edbcdcf382b3dce3bc22a04ad3f160635b86e0cf9e",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/evals/evals/harness/testing/reply.ts",
+    "sha256": "c5cb09514ba6d3f40f4a48d5e2c1cd60ffded0674a1157c36ee90cdb5d524579",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
+    "path": "tooling/release/acceptance/projects/grader-kit/files/packages/evals/evals/harness/verdict.ts",
+    "sha256": "36550e3e7917cf628bccb9c7421672df0a94c15abad0701c2baa0793273cd2ac",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8278375635"
+  },
+  {
     "path": "packages/init/acceptance/cases/update/failure/manifest-of-an-unknown-schema/stderr.txt",
     "sha256": "2eda8522eb15c1ce702c2a3a616004a3582fe0829fb303dbd02e716549aa2a13",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"

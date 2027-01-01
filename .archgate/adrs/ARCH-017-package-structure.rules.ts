@@ -5,7 +5,7 @@ type Story = string;
 // decision: ARCH-017 §7
 const OPEN_FOLDERS: Readonly<Record<Story, readonly string[]>> = {
   'package-structure': [
-    'packages/eval/evals',
+    'packages/evals/evals',
     'packages/init/src/command/testing',
     'packages/init/src/integrations/testing',
     'packages/init/src/update/testing',

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
-const KIT_SOURCE = 'packages/eval/evals/harness';
+const KIT_SOURCE = 'packages/evals/evals/harness';
 const KIT_COPIES = 'packages/init/assets/grader-kit';
 const KIT_SUFFIX = '.asset';
 

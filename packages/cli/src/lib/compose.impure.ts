@@ -1,18 +1,16 @@
+import { join } from 'node:path';
 import { createAdrCommand } from '@hancrafted/adr';
-import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
+import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/evals';
 import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
-import { createSlotCommand, slotPool } from '@hancrafted/slots';
+import { createSlotCommand, slotPool, slotSettings } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
 import { evalSettingsOf } from './eval-settings.pure.ts';
+import { readHarnessConfig } from './harness-config.impure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
-import { describeSlotProfile, slotChoicesOf, slotProfileOf } from './slot-profile.pure.ts';
-import { readHarnessConfig, readUserSettings } from './slots-setting.impure.ts';
-import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
-import { describeSnapshot } from './slot-status.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
@@ -20,7 +18,7 @@ interface Context {
   readonly ports: Ports;
   readonly slots: SlotPool;
   readonly verifySettings: VerifySettings;
-  readonly slotSettings: Parameters<typeof createSlotCommand>[1];
+  readonly slotCommandSettings: Parameters<typeof createSlotCommand>[1];
 }
 
 type Factories = { readonly [Name in CommandName]: (context: Context) => Command & { readonly name: Name } };
@@ -40,7 +38,7 @@ const FACTORIES: Factories = {
     ...createVerifyCommand({ ...ports, slots }, verifySettings),
     name: 'verify',
   }),
-  slot: ({ ports, slotSettings }) => ({ ...createSlotCommand(ports, slotSettings), name: 'slot' }),
+  slot: ({ ports, slotCommandSettings }) => ({ ...createSlotCommand(ports, slotCommandSettings), name: 'slot' }),
 };
 
 function askSlotProfile(profiles: readonly { name: string; numbers: string }[], current: string) {
@@ -48,31 +46,34 @@ function askSlotProfile(profiles: readonly { name: string; numbers: string }[], 
   return askChoice('Which slot profile?', options, current);
 }
 
+function readSlotSettings({ fs, machine }: Ports, cwd: AbsolutePath, userFile: AbsolutePath) {
+  const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
+  return slotSettings({
+    machine,
+    projectConfig: readHarnessConfig(fs, cwd),
+    userFile: { path: userFile, content: fs.read(userFile) },
+    overrides: { pool: HANCRAFTED_SLOTS, profile: HANCRAFTED_SLOT_PROFILE, capacity: HANCRAFTED_CPU_SLOTS },
+  });
+}
+
 function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports'> {
   const { machine } = ports;
-  const config = readHarnessConfig(ports.fs, cwd);
-  const enabled = slotsEnabled(machine, slotsSettingOf(config));
-  const settings = readUserSettings(ports.fs, machine.configDirectory);
-  const selection = slotProfileOf(settings.values, machine.variables.HANCRAFTED_SLOT_PROFILE);
-  const { cpuPercent, pushReserve } = selection.profile;
-  const capacity = slotCapacity(machine.variables, machine.cores, cpuPercent);
+  const userFile = join(machine.configDirectory, 'config.json') as AbsolutePath;
+  const { enabled, limits, stepSizes, describe } = readSlotSettings(ports, cwd, userFile);
   const unbounded = unboundedPool(ports);
   const slots = leasePool({
     inherited: parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]),
-    machine: enabled ? slotPool(ports, { capacity, pushReserve }) : unbounded,
+    machine: enabled ? slotPool(ports, limits) : unbounded,
     unbounded,
   });
-  const stepSizes = enabled ? selection.profile : undefined;
-  const notes = describeSlotProfile(selection, enabled, settings);
-  const status = () => [...describeSnapshot(slots.snapshot()), ...notes];
-  const slotSettings = {
+  const status = () => describe(slots.snapshot());
+  const slotCommandSettings = {
     status,
-    file: settings.path,
-    choices: () => slotChoicesOf(readUserSettings(ports.fs, machine.configDirectory)),
+    file: userFile,
     override: machine.variables.HANCRAFTED_SLOT_PROFILE,
     ask: askSlotProfile,
   };
-  return { slots, verifySettings: { stepSizes, status }, slotSettings };
+  return { slots, verifySettings: { stepSizes, status }, slotCommandSettings };
 }
 
 export function compose(ports: Ports, cwd: AbsolutePath): readonly Command[] {

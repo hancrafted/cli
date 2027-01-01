@@ -2,7 +2,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { invoke, note } from './adopter-eval-process.ts';
 
-const SKILL_SOURCE = resolve('packages/eval/skills/sample-skill');
+const SKILL_SOURCE = resolve('packages/evals/evals/harness/testing/skills/sample-skill');
 
 export async function checkCopiedSkillIsGoverned(binary: string, parent: string): Promise<string[]> {
   const problems: string[] = [];

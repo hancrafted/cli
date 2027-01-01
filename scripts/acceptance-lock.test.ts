@@ -71,6 +71,51 @@ describe('failure cases', () => {
       ['a space in an expected text', [{ [SUITE]: `toBe('a b')` }, { [SUITE]: `toBe('ab')` }], 'changed'],
       ['a deleted file', [{ [SUITE]: 'a' }, {}], 'removed'],
       ['a moved and changed file', [{ [SUITE]: 'a' }, { 'packages/pool/acceptance/pool.test.ts': 'b' }], 'removed'],
+      [
+        'a moved suite that names another folder',
+        [
+          { [SUITE]: 'packages/slots/acceptance' },
+          { 'packages/pool/acceptance/pool.test.ts': 'packages/a/acceptance' },
+        ],
+        'removed',
+      ],
+      [
+        'a moved suite that changes the path of another suite',
+        [
+          { [SUITE]: 'a/packages/slots/acceptance' },
+          { 'packages/pool/acceptance/pool.test.ts': 'a/packages/pool/acceptance' },
+        ],
+        'removed',
+      ],
+      [
+        'a moved suite that changes only one of its own paths',
+        [
+          { [SUITE]: `'packages/slots/acceptance' 'packages/slots/acceptance'` },
+          { 'packages/pool/acceptance/pool.test.ts': `'packages/pool/acceptance' 'packages/slots/acceptance'` },
+        ],
+        'removed',
+      ],
+      [
+        'a moved suite with its new path and another value',
+        [
+          { [SUITE]: `'packages/slots/acceptance' 1` },
+          { 'packages/pool/acceptance/pool.test.ts': `'packages/pool/acceptance' 2` },
+        ],
+        'removed',
+      ],
+      ...['-old', '+old', '~old', ' copy', '2', 'é', '${x}'].map((end): [string, [Suites, Suites], string] => [
+        `a moved suite that changes the path of a folder that ends with ${end}`,
+        [
+          { [SUITE]: `packages/slots/acceptance${end}/a` },
+          { 'packages/pool/acceptance/pool.test.ts': `packages/pool/acceptance${end}/a` },
+        ],
+        'removed',
+      ]),
+      [
+        'a new path in a suite that did not move',
+        [{ [SUITE]: 'packages/slots/acceptance' }, { [SUITE]: 'packages/pool/acceptance' }],
+        'changed',
+      ],
     ])('refuses %s', (_label, files, what) => {
       // ARRANGE
       const [base, head] = files;
@@ -107,6 +152,26 @@ describe('failure cases', () => {
       const actual = refused({ [path]: 'a' }, head);
       // ASSERT
       expect(actual).toEqual([`${path} removed`]);
+    });
+
+    it('refuses a second suite that merges into the new folder of the first', () => {
+      // ARRANGE
+      const second = 'packages/queue/acceptance/pool.test.ts';
+      const base = { [SUITE]: `'packages/slots/acceptance'`, [second]: `'packages/queue/acceptance'` };
+      // ACT
+      const actual = refused(base, { 'packages/pool/acceptance/pool.test.ts': `'packages/pool/acceptance'` });
+      // ASSERT
+      expect(actual).toEqual([`${second} removed`]);
+    });
+
+    it('refuses a moved program that is no longer executable while it names its new folder', () => {
+      // ARRANGE
+      const base: Files = new Map([[SUITE, { kind: 'executable', text: `'packages/slots/acceptance'` }]]);
+      const head = asText({ 'packages/pool/acceptance/pool.test.ts': `'packages/pool/acceptance'` });
+      // ACT
+      const actual = refusalsOf({ base, head, approvals: [], sha256Of: (text) => text });
+      // ASSERT
+      expect(actual).toEqual([{ path: SUITE, what: 'removed', sha256: 'removed' }]);
     });
 
     it('refuses a closed gap in the test file of a fixture', () => {
@@ -267,6 +332,23 @@ describe('edge cases', () => {
       const head = base.replace('.fails', '');
       // ACT
       const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it.each([
+      ['in a test file', `casesOf('packages/slots/acceptance')`, `casesOf('packages/pool/acceptance')`],
+      ['before a file name', 'sh: packages/slots/acceptance/support/a.sh', 'sh: packages/pool/acceptance/support/a.sh'],
+      [
+        'beside a closed gap',
+        `it.fails('a', () => run('packages/slots/acceptance'))`,
+        `it('a', () => run('packages/pool/acceptance'))`,
+      ],
+    ])('accepts a moved suite that names its new folder %s', (_label, base, head) => {
+      // ARRANGE
+      const moved = 'packages/pool/acceptance/pool.test.ts';
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [moved]: head });
       // ASSERT
       expect(actual).toEqual([]);
     });

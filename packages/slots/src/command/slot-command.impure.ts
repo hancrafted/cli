@@ -1,10 +1,11 @@
 import { dirname, isAbsolute } from 'node:path';
 import type { AbsolutePath, Command, ExitCode, Fs, Io, Ports } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './args.pure.ts';
-import type { SlotChoices, SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
+import type { SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
+import { slotChoicesOf, userSettingsOf } from '../settings/slot-profile.pure.ts';
 
 type SlotPorts = Pick<Ports, 'fs' | 'machine'>;
-type Usable = Extract<SlotChoices, { kind: 'usable' }>;
+type Usable = Extract<ReturnType<typeof slotChoicesOf>, { kind: 'usable' }>;
 
 interface Run {
   readonly fs: Fs;
@@ -65,9 +66,10 @@ function report({ settings, io }: Run, numbers: string, { name, preview }: Chose
 }
 
 function usableChoices(run: Run): Usable | undefined {
-  const choices = run.settings.choices();
+  const { file } = run.settings;
+  const choices = slotChoicesOf(userSettingsOf(file, run.fs.read(file)));
   if (choices.kind === 'usable') return choices;
-  fail(run, `${run.settings.file} is left unchanged: ${choices.reason}`, 1);
+  fail(run, `${file} is left unchanged: ${choices.reason}`, 1);
   return undefined;
 }
 

@@ -21,11 +21,12 @@ async function indexViolations(source: string) {
 }
 
 describe('success cases', () => {
-  it('passes an index that exports the pool, the slot command and types', async () => {
+  it('passes an index that exports the pool, the slot command, its settings and types', async () => {
     // ARRANGE
     const source = [
       "export { createSlotCommand } from './command/slot-command.impure.ts';",
       "export { slotPool } from './pool/slot-pool.impure.ts';",
+      "export { slotSettings } from './settings/slot-settings.pure.ts';",
       "export type { PoolLimits } from './pool/pool.types.ts';",
     ].join('\n');
     // ACT
@@ -50,11 +51,12 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('fails a third export of the slots package, listed, starred or declared', async () => {
+  it('fails a fourth export of the slots package, listed, starred or declared', async () => {
     // ARRANGE
     const sources = [
       "export { slotCapacity } from './pool/capacity.pure.ts';",
       "export { slotPool, slotCapacity } from './pool/slot-pool.impure.ts';",
+      "export { slotSettingsOf } from './settings/slot-settings.pure.ts';",
       "export * from './pool/slot-pool.impure.ts';",
       'export const limit = 4;',
       'export {',
@@ -66,11 +68,11 @@ describe('failure cases', () => {
     expect(actual[0]?.[0]).toMatchObject({ file: INDEX, line: 1 });
   });
 
-  it('fails verify, eval and kernel files that import the pool, with their line', async () => {
+  it('fails verify, evals and kernel files that import the pool, with their line', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx([
       'packages/verify/src/schedule/run-plan.impure.ts',
-      'packages/eval/src/index.ts',
+      'packages/evals/src/index.ts',
       'packages/kernel/src/slots.types.ts',
     ]);
     // ACT
@@ -78,7 +80,7 @@ describe('failure cases', () => {
     // ASSERT
     expect(violations).toEqual([
       expect.objectContaining({ file: 'packages/verify/src/schedule/run-plan.impure.ts', line: 1 }),
-      expect.objectContaining({ file: 'packages/eval/src/index.ts', line: 2 }),
+      expect.objectContaining({ file: 'packages/evals/src/index.ts', line: 2 }),
       expect.objectContaining({ file: 'packages/kernel/src/slots.types.ts', line: 3 }),
     ]);
     expect(violations[0]?.message).toContain('(ARCH-005 [slot-seam])');
