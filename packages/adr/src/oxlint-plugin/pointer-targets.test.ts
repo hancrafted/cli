@@ -35,6 +35,12 @@ const BROKEN = [
   ['a debt URL', `// debt: https://example.test/issues/1\n${CODE}`, 'point at it with debt:'],
   ['a debt with two paths', `// debt: docs/research/source.md docs/guide.md\n${CODE}`, 'one repo-relative path'],
   ['a path that leaves the repository', `// evidence: ../outside.md\n${CODE}`, 'does not exist'],
+  [
+    'a path that leaves the repository and comes back',
+    `// evidence: docs/../docs/research/source.md\n${CODE}`,
+    'does not exist',
+  ],
+  ['a path from the root of the disk', `// evidence: /docs/research/source.md\n${CODE}`, 'does not exist'],
   ['a marker behind code', `export const b = 2; ${GOOD}\n${CODE}`, 'never behind code'],
   ['code behind a block marker', `/* debt: docs/research/source.md */ ${CODE}`, 'alone on its line'],
   ['a blank line under it', `${GOOD}\n\n${CODE}`, 'no blank line under it'],

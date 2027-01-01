@@ -1,12 +1,14 @@
-import { matchesAny } from './path-patterns.pure.ts';
-import type { CodeRule, Finding, SourceFile } from './plugin.types.ts';
+import { isGoverned } from './governed-files.pure.ts';
+import type { CodeRule, Finding, SourceFile, SyntaxNode } from './plugin.types.ts';
 import { readRepositoryFile } from './repository.impure.ts';
+import { nodeIn, nodesIn, rootName } from './syntax.pure.ts';
 import { TEST_FILE } from './test-file.pure.ts';
 
 const PROVENANCE = '(HTEST-002 [suite-three-blocks])';
 const BLOCKS = ['success cases', 'failure cases', 'edge cases'];
-const TOP_LEVEL_BLOCK = /^describe(?:\.\w+)*\(\s*(['"`])(.*?)\1/;
+const BLOCK_LINE = /^([ \t]*)describe(?:\.\w+)*\(\s*(['"`])(.*?)\2/gm;
 const LANE = /^(.*?)(\.(?:slow|build|acceptance|live))?\.test\.([cm]?[jt]sx?)$/;
+const TITLES = new Set<string | undefined>(['Literal', 'TemplateLiteral']);
 
 // decision: HTEST-002 §1.2
 const SIBLING_LANES: Readonly<Record<string, readonly string[]>> = {
@@ -22,11 +24,18 @@ interface Block {
   readonly name: string;
 }
 
-const blocksIn = (text: string): readonly Block[] =>
-  text.split('\n').flatMap((line, index) => {
-    const name = TOP_LEVEL_BLOCK.exec(line)?.[2];
-    return name === undefined ? [] : [{ line: index + 1, name }];
-  });
+function blockOf(statement: SyntaxNode, text: string): readonly Block[] {
+  const call = nodeIn(statement, 'expression');
+  const [title] = call?.type === 'CallExpression' ? nodesIn(call, 'arguments') : [];
+  if (!TITLES.has(title?.type) || rootName(nodeIn(call, 'callee')) !== 'describe') return [];
+  return [{ line: statement.loc.start.line, name: text.slice(title.range[0] + 1, title.range[1] - 1) }];
+}
+
+function blockNamesIn(text: string): readonly string[] {
+  const blocks = [...text.matchAll(BLOCK_LINE)].map(([, indent, , name]) => ({ depth: indent.length, name }));
+  const top = Math.min(...blocks.map(({ depth }) => depth));
+  return blocks.filter(({ depth }) => depth === top).map(({ name }) => name);
+}
 
 function siblingsOf(path: string): readonly string[] {
   const [, stem, lane = '', extension] = LANE.exec(path) ?? [];
@@ -49,16 +58,16 @@ function wrongBlocks(blocks: readonly Block[]): readonly Finding[] {
 
 function missingBlocks({ root, path, settings }: SourceFile, own: readonly Block[]): readonly string[] {
   const siblings = siblingsOf(path)
-    .filter((sibling) => !matchesAny(sibling, settings.testDataFiles))
-    .flatMap((sibling) => blocksIn(readRepositoryFile(root, sibling) ?? ''));
-  const held = new Set([...own, ...siblings].map(({ name }) => name));
+    .filter((sibling) => isGoverned(sibling, settings))
+    .flatMap((sibling) => blockNamesIn(readRepositoryFile(root, sibling) ?? ''));
+  const held = new Set([...own.map(({ name }) => name), ...siblings]);
   return BLOCKS.filter((name) => !held.has(name));
 }
 
 export const threeBlocks: CodeRule = {
   covers: ({ path }) => TEST_FILE.test(path),
-  check(file) {
-    const own = blocksIn(file.text);
+  check(file, program) {
+    const own = program.body.flatMap((statement) => blockOf(statement, file.text));
     const missing = missingBlocks(file, own);
     if (missing.length === 0) return wrongBlocks(own);
     const message = `Test file has no top-level describe '${missing.join("', '")}' — every suite splits into success cases, failure cases and edge cases ${PROVENANCE}.`;

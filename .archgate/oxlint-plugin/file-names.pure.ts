@@ -1,7 +1,9 @@
+import { isGenerated } from './governed-files.pure.ts';
 import { KEBAB_NAME, placesBesidePackages, placesInPackages } from './package-folders.pure.ts';
 import type { CodeRule, SourceFile } from './plugin.types.ts';
 
 // decision: HMOD-002 §1.2
+// decision: HMOD-002 §1.4
 const CLASSIFIERS = [
   'pure',
   'impure',
@@ -44,7 +46,7 @@ function nameProblem({ path, settings: { packageFolders } }: SourceFile): string
 }
 
 export const fileNames: CodeRule = {
-  covers: () => true,
+  covers: ({ path }) => !isGenerated(path),
   check(file) {
     const problem = nameProblem(file);
     return problem === null ? [] : [{ line: 1, message: `${problem} (HMOD-002 [hmod-file-names]).` }];

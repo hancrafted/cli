@@ -16,7 +16,8 @@ const AAA_MARKERS = ['ARRANGE', 'ACT', 'ASSERT'];
 const TS_EXPECT_ERROR = '@ts-expect-error';
 const REFERENCE_BARE = /^\/ <reference (?:path|types|lib|no-default-lib)="[^"]*" \/>$/;
 const REFERENCE_OPEN = /^\/ <reference\b/;
-const SUPPRESSION_DIRECTIVE = /^\s*(?:(?:eslint|oxlint)-(?:disable|enable)|fallow-(?:ignore|override-threshold))\b/;
+const SUPPRESSION_DIRECTIVE =
+  /^\s*(?:(?:eslint|oxlint)-(?:disable|enable)|fallow-(?:ignore-(?:next-line|file|start|end)|override-threshold-next-line))\b/;
 const POINTER_OPEN = /^\s*(?:decision|spec|evidence|debt):/;
 
 type Verdict = 'bare' | 'trailing';

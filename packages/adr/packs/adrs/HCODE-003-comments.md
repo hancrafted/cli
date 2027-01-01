@@ -20,7 +20,7 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 ### 1. No prose comments (📜 Rule: `no-css-comments`)
 
 1. Governed code MUST carry no prose comment: `//`, `/* */`, JSDoc `/** */`, JSX `{/* */}` or CSS `/* */`. Only a registered marker, bare, survives (§4).
-2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope.
+2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope. A pattern in a setting takes `*` inside one name, `**` for any folders and `{a,b}` for one of several texts, and the plugin MUST refuse any other sign.
 3. Every CSS file that git tracks is governed, except a generated one and test data below `acceptance/`, `evals/` or `fixtures/`.
 4. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
 
@@ -81,6 +81,7 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 1. **A reason is deleted as a restatement.** **Mitigation:** the commit body lists every moved reason, and review checks it against the diff.
 2. **The setting for the public API grows to cover everything.** **Mitigation:** review reads every change to `.oxlintrc.json`.
+3. **A pattern in `governedFiles` matches no file, so every rule of the plugin passes.** The plugin sees one file at a time and cannot notice it. **Mitigation:** it refuses a sign that it does not know and a pattern that names a folder, and review reads every change to the setting.
 
 ## Compliance and Enforcement
 

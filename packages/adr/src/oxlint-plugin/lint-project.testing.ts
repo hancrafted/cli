@@ -13,6 +13,7 @@ interface LintedProject {
   readonly rules: readonly string[];
   readonly settings?: Readonly<Record<string, unknown>>;
   readonly folder?: string;
+  readonly config?: '.oxlintrc.json' | '.oxlintrc.jsonc';
 }
 
 interface LintFinding {
@@ -61,7 +62,8 @@ export const projectLinter =
     const repository = resolve(testFolder, REPOSITORY_FROM_TESTS);
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'lint-plugin-')));
     try {
-      writeProject(root, { '.oxlintrc.json': oxlintConfig(repository, project), ...project.files });
+      const config = project.config ?? '.oxlintrc.json';
+      writeProject(root, { [config]: oxlintConfig(repository, project), ...project.files });
       const command = [join(repository, OXLINT), '--format=json'];
       const cwd = join(root, project.folder ?? '.');
       const { status, stdout, stderr } = spawnSync(process.execPath, command, { cwd, encoding: 'utf8' });

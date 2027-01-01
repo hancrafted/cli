@@ -14,6 +14,9 @@ const PASSING = {
   'fixed-clock.test.ts': "const clock = () => new Date('2026-01-01');\n",
   'comment-line.test.ts': `// Date.${'now'}()\nexport {};\n`,
   'wanted.acceptance.test.ts': GAP,
+  'text.pure.ts': "export const label = 'Date.now()';\nexport const help = `\n  new Date()\n`;\n",
+  'text.test.ts': "expect(parse('Math.random()')).toBe(expected);\nexpect(parse(`vi.mock()`)).toBe(expected);\n",
+  'text.pure.tsx': 'export const Help = () => <p title="process.env">Date.now() reads the clock</p>;\n',
 };
 
 const AMBIENT = [
@@ -30,11 +33,15 @@ const AMBIENT = [
   "import { join, resolve as toAbsolute } from 'path';",
   "const a = path.resolve('x');",
   "const a = posix.resolve('x');",
+  'const d = Reflect.construct(D, []);',
+  `const t = \`at \${Date.${'now'}()}\`;`,
+  `const s = '\u{1f389}'; const t = Date.${'now'}();`,
 ];
 
 const UNSTABLE = [
   `vi.${'mock'}('./x');`,
   `vi.${'spyOn'}(console, "log");`,
+  `vi.${'stubEnv'}('A', 'b');`,
   `expect(x).to${'MatchSnapshot'}();`,
   `it.${'skip'}('x', () => {});`,
   `describe.${'only'}('x', () => {});`,

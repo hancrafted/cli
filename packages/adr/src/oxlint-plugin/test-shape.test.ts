@@ -18,6 +18,15 @@ const PASSING = {
   'built.test.ts': suite('success cases', 'failure cases', 'edge cases'),
   'built.build.test.ts': suite('success cases'),
   'not-a-test.ts': suite('anything'),
+  'indented.test.ts': suite('success cases', 'failure cases', 'edge cases').replaceAll(/^/gm, '  '),
+  'beside-indented.test.ts': suite('success cases'),
+  'beside-indented.slow.test.ts': suite('failure cases', 'edge cases').replaceAll(/^/gm, '  '),
+  'test-in-a-template.test.ts': `${suite('success cases', 'failure cases', 'edge cases')}const source = \`
+describe('another', () => {
+  test('example', () => {});
+});
+\`;
+`,
 };
 
 const ONLY = "no top-level describe 'failure cases', 'edge cases'";
@@ -31,6 +40,13 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
   ['leans-on-build.build.test.ts', suite('failure cases', 'edge cases'), ''],
   ['leans-on-fast.test.ts', suite('success cases', 'failure cases', 'edge cases'), ''],
   ['leans-on-fast.acceptance.test.ts', suite('success cases'), ONLY],
+  [
+    'wrapped.test.ts',
+    `export const all = () => {\n${suite('success cases', 'failure cases', 'edge cases')}};\n`,
+    'no top-level',
+  ],
+  ['leans-on-test-data.test.ts', suite('success cases'), ONLY],
+  ['leans-on-test-data.slow.test.ts', suite('failure cases', 'edge cases'), ''],
   ['no-markers.test.ts', withBody('    expect(1).toBe(1);\n'), 'has no ARRANGE, ACT or ASSERT markers'],
   ['wrong-order.test.ts', withBody('    // ACT\n    // ARRANGE\n'), 'carries ACT, ARRANGE'],
   ['combined.test.ts', withBody('    // ARRANGE / ACT\n'), "'// ARRANGE / ACT' must be exactly one"],
@@ -39,7 +55,7 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
 
 const answer = lintProject({
   rules: ['suite-three-blocks', 'test-body-aaa'],
-  settings: { testDataFiles: ['data/**'] },
+  settings: { governedFiles: ['*.ts', 'data/**'], testDataFiles: ['data/**', 'leans-on-test-data.slow.test.ts'] },
   files: {
     ...PASSING,
     ...Object.fromEntries(REFUSED.map(([path, source]) => [path, source])),
@@ -71,6 +87,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('counts no block of a sibling that is not governed', () => {
+    // ARRANGE
+    const files = { 'a.test.ts': suite('success cases'), 'a.slow.test.ts': suite('failure cases', 'edge cases') };
+    const settings = { governedFiles: ['a.test.ts'] };
+    // ACT
+    const ungoverned = lintProject({ rules: ['suite-three-blocks'], files, settings });
+    // ASSERT
+    expect(messagesAt(ungoverned, 'a.test.ts')).toContain(ONLY);
+  });
+
   it('leaves a test file alone that is test data', () => {
     // ARRANGE
     const path = 'data/broken.test.ts';

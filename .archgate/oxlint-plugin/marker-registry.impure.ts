@@ -1,7 +1,8 @@
 import { MARKER_REGISTRY } from './comment-markers.pure.ts';
-import { readRepositoryFile } from './repository.impure.ts';
+import { namesIn, readRepositoryFile } from './repository.impure.ts';
 
-const ADR_FILE = '.archgate/adrs/HCODE-003-comments.md';
+const ADR_FOLDER = '.archgate/adrs';
+const ADR_FILE = `${ADR_FOLDER}/HCODE-003-comments.md`;
 const REGISTRY_HEADER = /^\|\s*Marker\s*\|\s*Read by\s*\|/;
 const QUOTED = /`([^`]+)`/g;
 
@@ -21,7 +22,11 @@ export function registryProblem(root: string): string | undefined {
   if (comparedRoots.has(root)) return undefined;
   comparedRoots.add(root);
   const adr = readRepositoryFile(root, ADR_FILE);
-  if (adr === undefined) return undefined;
+  if (adr === undefined) {
+    return namesIn(root, ADR_FOLDER).length === 0
+      ? undefined
+      : `${ADR_FILE} does not exist, so nothing says which comments are markers. Run 'hancrafted adr sync' (HCODE-003 [no-comments]).`;
+  }
   const documented = documentedMarkers(adr);
   const missing = MARKER_REGISTRY.filter((marker) => !documented.includes(marker));
   const extra = documented.filter((marker) => !MARKER_REGISTRY.includes(marker));

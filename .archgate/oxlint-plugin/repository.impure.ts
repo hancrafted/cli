@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
-const CONFIG_FILE = '.oxlintrc.json';
+const CONFIG_FILES = ['.oxlintrc.json', '.oxlintrc.jsonc'];
 
 function isFile(path: string): boolean {
   return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
@@ -9,7 +9,7 @@ function isFile(path: string): boolean {
 
 export function repositoryRoot(folder: string): string {
   let current = folder;
-  while (!isFile(join(current, CONFIG_FILE))) {
+  while (!CONFIG_FILES.some((name) => isFile(join(current, name)))) {
     const parent = dirname(current);
     if (parent === current) return folder;
     current = parent;

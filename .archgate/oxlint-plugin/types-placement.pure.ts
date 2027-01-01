@@ -10,7 +10,11 @@ const VALUE_DECLARATIONS = new Set([
   'FunctionDeclaration',
   'TSDeclareFunction',
   'ClassDeclaration',
+  'TSImportEqualsDeclaration',
 ]);
+const RUNTIME_IMPORTS = new Set(['ImportDeclaration', 'TSImportEqualsDeclaration']);
+const EXPORTS = new Set(['ExportNamedDeclaration', 'ExportDefaultDeclaration', 'ExportAllDeclaration']);
+const TYPES_MODULE = /\.types(?:\.[cm]?[jt]sx?)?$/;
 
 // decision: HMOD-003 §1.1
 const EXPORTED_TYPE = 'An exported type declaration lives in a .types file — move it there and re-export it';
@@ -19,6 +23,15 @@ const RUNTIME_EXPORT = 'A .types file exports no runtime value — move the valu
 const RUNTIME_IMPORT = 'A .types file takes only type-only imports — write import type';
 
 const isType = (node: SyntaxNode | undefined): boolean => node !== undefined && TYPE_DECLARATIONS.has(node.type);
+
+const importedTypes = (program: ProgramNode): readonly (string | undefined)[] =>
+  program.body
+    .filter(({ type }) => type === 'ImportDeclaration')
+    .flatMap((node) =>
+      nodesIn(node, 'specifiers')
+        .filter(({ importKind }) => node.importKind === 'type' || importKind === 'type')
+        .map((specifier) => identifierName(nodeIn(specifier, 'local'))),
+    );
 
 const localTypes = (program: ProgramNode): ReadonlySet<string | undefined> =>
   new Set(
@@ -40,22 +53,22 @@ function exportsType(node: SyntaxNode, types: ReadonlySet<string | undefined>): 
 }
 
 function exportsValue(node: SyntaxNode, types: ReadonlySet<string | undefined>): boolean {
+  if (!EXPORTS.has(node.type)) return false;
   const declaration = nodeIn(node, 'declaration');
+  const source = nodeIn(node, 'source');
   if (node.type === 'ExportDefaultDeclaration') return !exportsType(node, types);
-  if (node.type !== 'ExportNamedDeclaration') return false;
   if (declaration !== undefined) return VALUE_DECLARATIONS.has(declaration.type);
-  return node.exportKind !== 'type' && listedNames(node).some((name) => !types.has(name));
+  if (node.exportKind === 'type') return false;
+  if (source !== undefined) return !TYPES_MODULE.test(String(source.value));
+  return listedNames(node).some((name) => !types.has(name));
 }
-
-const isExport = (node: SyntaxNode): boolean =>
-  node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration';
 
 const problemIn =
   (inTypesFile: boolean, types: ReadonlySet<string | undefined>) =>
   (node: SyntaxNode): string | undefined => {
-    if (!inTypesFile) return isExport(node) && exportsType(node, types) ? EXPORTED_TYPE : undefined;
+    if (!inTypesFile) return EXPORTS.has(node.type) && exportsType(node, types) ? EXPORTED_TYPE : undefined;
     if (exportsValue(node, types)) return RUNTIME_EXPORT;
-    return node.type === 'ImportDeclaration' && node.importKind !== 'type' ? RUNTIME_IMPORT : undefined;
+    return RUNTIME_IMPORTS.has(node.type) && node.importKind !== 'type' ? RUNTIME_IMPORT : undefined;
   };
 
 export const typesPlacement: CodeRule = {
@@ -63,7 +76,9 @@ export const typesPlacement: CodeRule = {
     !TEST_FILE.test(path) &&
     [...placesInPackages(path, packageFolders), ...placesBesidePackages(path, packageFolders)].length > 0,
   check({ path }, program) {
-    const problem = problemIn(TYPES_FILE.test(path), localTypes(program));
+    const inTypesFile = TYPES_FILE.test(path);
+    const own = localTypes(program);
+    const problem = problemIn(inTypesFile, inTypesFile ? new Set([...own, ...importedTypes(program)]) : own);
     return program.body.flatMap((node) => {
       const text = problem(node);
       return text === undefined

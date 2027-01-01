@@ -1,3 +1,4 @@
+import { withoutTextsOfManyLines } from './literal-texts.pure.ts';
 import type { CodeRule, Finding } from './plugin.types.ts';
 import { TEST_FILE } from './test-file.pure.ts';
 
@@ -46,8 +47,8 @@ function problemsIn({ markers, malformed }: Body): readonly string[] {
 
 export const markedBodies: CodeRule = {
   covers: ({ path }) => TEST_FILE.test(path),
-  check({ text }) {
-    return testBodies(text).flatMap((body): readonly Finding[] =>
+  check({ text }, program) {
+    return testBodies(withoutTextsOfManyLines(text, program)).flatMap((body): readonly Finding[] =>
       problemsIn(body).map((problem) => ({ line: body.line, message: `${problem} ${PROVENANCE}.` })),
     );
   },

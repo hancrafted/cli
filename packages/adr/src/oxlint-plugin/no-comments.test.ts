@@ -28,6 +28,9 @@ const ALLOWED = {
   'regex-class.ts': 'export const r = /[///]x/;\n',
   'division.ts': 'export const d = (a / b / c) + x++ / 2 + (a) / 2 + y[0] / 2;\n',
   'shebang.mjs': '#!/usr/bin/env node\nexport const a = 1;\n',
+  'shebang-with-slashes.mjs': "#!/usr/bin/env -S node --import='//x'\nexport const a = 1;\n",
+  'jsx-text.jsx': 'export const A = () => <p>http://example.com/p // no</p>;\n',
+  'table.generated.ts': '// Written by a script.\nexport const a = 1;\n',
 };
 
 const REFUSED: Readonly<Record<string, readonly [string, number]>> = {
@@ -43,6 +46,13 @@ const REFUSED: Readonly<Record<string, readonly [string, number]>> = {
   'after-regex.ts': ['export const r = /ab+c/g; // c\n', 1],
   'after-nested-template.ts': ['export const t = `a ${`b`}`; // c\n', 1],
   'after-division.ts': ['export const d = a / b; // c\n', 1],
+  'after-division-of-a-group.ts': ['export const d = (a) / 2; // c\n', 1],
+  'after-division-of-an-increment.ts': ['let x = 1;\nexport const d = x++ / 2; // c\n', 2],
+  'after-regex-behind-in.ts': ["export const d = 'a' in /'/; // c\n", 1],
+  'after-default-generic-arrow.tsx': ['export const id = <T = unknown,>(x: T) => x; // c\n', 1],
+  'after-const-generic-arrow.tsx': ['export const id = <const T,>(x: T) => x; // c\n', 1],
+  'after-crlf.ts': ['export const a = 1;\r\n// c\r\n', 2],
+  'prose-like-a-directive.ts': [`// ${'fallow'}-ignore this, it explains\nexport const a = 1;\n`, 1],
   'after-long-template.ts': ['export const t = `a\nb`;\n// c\n', 3],
   'fixtures/helper.ts': ['// prose\nexport const a = 1;\n', 1],
 };
@@ -87,6 +97,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('reports that the ADR with the registry table is gone', () => {
+    // ARRANGE
+    const files = { '.archgate/adrs/HADR-001-adr-content.md': '# Any\n', 'a.ts': 'export {};\n' };
+    // ACT
+    const { findings } = lintProject({ rules: RULES, files });
+    // ASSERT
+    expect(findings).toHaveLength(1);
+    expect(findings[0].message).toContain(`${ADR_FILE} does not exist`);
+  });
+
   it('reports once that the registry table of the ADR and the rule differ', () => {
     // ARRANGE
     const adr = ADR.replace('`/// <reference … />`', '`// @vitest-environment`');

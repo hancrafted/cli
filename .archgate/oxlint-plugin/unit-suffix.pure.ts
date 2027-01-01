@@ -35,7 +35,13 @@ const DECLARATIONS = new Set([
   'TSTypeAliasDeclaration',
   'TSEnumDeclaration',
 ]);
-const MEMBERS = new Set(['TSPropertySignature', 'PropertyDefinition', 'TSAbstractPropertyDefinition']);
+const MEMBERS = new Set([
+  'TSPropertySignature',
+  'PropertyDefinition',
+  'TSAbstractPropertyDefinition',
+  'AccessorProperty',
+  'TSAbstractAccessorProperty',
+]);
 const NUMERIC_TYPE = /^(?:number|bigint)\b/;
 
 function abbreviatedUnit(name: string): string | undefined {
@@ -60,14 +66,18 @@ function numericName(file: SourceFile, node: SyntaxNode): SyntaxNode | undefined
   }
   const type = nodeIn(nodeIn(node, 'typeAnnotation'), 'typeAnnotation');
   if (!NUMERIC_TYPE.test(textOf(file, type))) return undefined;
+  if (node.type === 'RestElement') return nodeIn(node, 'argument');
   return MEMBERS.has(node.type) ? nodeIn(node, 'key') : node;
 }
 
 const declaredName = (file: SourceFile, node: SyntaxNode): SyntaxNode | undefined =>
   DECLARATIONS.has(node.type) ? nodeIn(node, 'id') : numericName(file, node);
 
+const spelledName = (node: SyntaxNode): string =>
+  node.type === 'PrivateIdentifier' ? String(node.name) : (identifierName(node) ?? '');
+
 function findingFor(node: SyntaxNode): Finding | undefined {
-  const name = identifierName(node) ?? '';
+  const name = spelledName(node);
   const unit = abbreviatedUnit(name);
   if (unit === undefined) return undefined;
   const fullWord = FULL_WORDS[unit.toLowerCase()];

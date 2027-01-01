@@ -29,3 +29,9 @@ export function* everyNode(root: SyntaxNode): Generator<SyntaxNode> {
 
 export const identifierName = (node: SyntaxNode | undefined): string | undefined =>
   node?.type === 'Identifier' ? String(node.name) : undefined;
+
+export function rootName(node: SyntaxNode | undefined): string | undefined {
+  let current = node;
+  while (current?.type === 'MemberExpression') current = nodeIn(current, 'object');
+  return identifierName(current);
+}

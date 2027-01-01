@@ -26,6 +26,12 @@ const WRONG = {
   'parameter.ts': [`export const wait = (delay${UNIT.seconds}: number) => 1;`, 'Seconds'],
   'optional-member.ts': [`export interface Box { width${UNIT.pixels}?: number | undefined }`, 'Pixels'],
   'class-field.ts': [`export class Clock { private rate${UNIT.hertz}: bigint = 1n }`, 'Hertz'],
+  'private-field.ts': [`export class Clock { #rate${UNIT.hertz}: number = 1 }`, 'Hertz'],
+  'accessor.ts': [`export class Clock { accessor rate${UNIT.hertz}: number = 1 }`, 'Hertz'],
+  'rest-parameter.ts': [`export const sum = (...waits${UNIT.milliseconds}: number[]) => 1;`, 'Milliseconds'],
+  'class.ts': [`export class Wait${UNIT.milliseconds} {}`, 'Milliseconds'],
+  'after-a-digit.ts': [`export const wait5${UNIT.milliseconds.toLowerCase()} = 5;`, 'Milliseconds'],
+  'table.generated.ts': [`export const fade${UNIT.milliseconds} = 5;`, 'Milliseconds'],
   'tuple.ts': [`export type Span = [start${UNIT.milliseconds}: number];`, 'Milliseconds'],
 };
 

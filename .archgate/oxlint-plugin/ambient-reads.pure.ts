@@ -23,11 +23,12 @@ const RESOLVE_IMPORT = /\bimport\s*\{[^}]*\bresolve\b[^}]*\}\s*from\s*['"](?:nod
 
 export const pureNoAmbientReads: CodeRule = {
   covers: ({ path }) => PURE_FILE.test(path),
-  check({ text }) {
+  check({ text }, program) {
     const imports = [...text.matchAll(RESOLVE_IMPORT)].map(({ index }) => ({
       line: lineOf(text, index),
       message: `'resolve' imported from node:path is a working-directory read — take the resolved path as an argument ${PROVENANCE}.`,
     }));
-    return [...imports, ...bannedTextIn(text, AMBIENT_READS, `take the value as an argument ${PROVENANCE}`)];
+    const advice = `take the value as an argument ${PROVENANCE}`;
+    return [...imports, ...bannedTextIn(text, program, { texts: AMBIENT_READS, advice })];
   },
 };

@@ -1,11 +1,13 @@
 import { isJudgedElsewhere, markerVerdict } from './comment-markers.pure.ts';
 import type { Comment } from './comment-scan.types.ts';
 import { blankComments, commentsIn, JSX_FILE, lineOf } from './comments.pure.ts';
+import { isGenerated } from './governed-files.pure.ts';
 import { registryProblem } from './marker-registry.impure.ts';
 import { matchesAny } from './path-patterns.pure.ts';
 import type { CodeRule } from './plugin.types.ts';
 
 // decision: HCODE-003 §1.1
+// decision: HCODE-003 §1.2
 // decision: HCODE-003 §3
 // decision: HCODE-003 §4.1
 const PROVENANCE = '(HCODE-003 [no-comments])';
@@ -86,7 +88,7 @@ function scriptFinding(file: Source, comment: Comment, jsdoc: boolean): string |
 }
 
 export const noComments: CodeRule = {
-  covers: () => true,
+  covers: ({ path }) => !isGenerated(path),
   check({ root, path, text, settings }) {
     const comments = commentsIn(text, path);
     const source: Source = { src: text, code: blankComments(text, comments), jsx: JSX_FILE.test(path) };

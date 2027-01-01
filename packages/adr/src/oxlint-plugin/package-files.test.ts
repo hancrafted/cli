@@ -23,6 +23,10 @@ const PASSING = {
   'packages/verify/src/plan/memory-store.testing.ts': EMPTY,
   'packages/verify/src/plan/table.generated.ts': EMPTY,
   'packages/markdown/src/packages/foundation/lib/read.impure.ts': EMPTY,
+  'packages/verify/src/plan/reexported.types.ts':
+    "import type { Money } from './money.types.ts';\nexport { type Money };\nexport type { Run } from './run.impure.ts';\nexport type * from './run.impure.ts';\nexport { Color } from './color.types.ts';\nexport * from './color.types.js';\n",
+  'packages/verify/src/plan/type-only-require.types.ts':
+    "import type fs = require('node:fs');\nexport type Fs = typeof fs;\n",
   'scripts/helpers.ts': 'export interface Options { a: 1 }\n',
 };
 
@@ -47,6 +51,14 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
   ['packages/verify/src/types/value.types.ts', TYPES, 'export const zero = 0;\n'],
   ['packages/verify/src/types/listed-value.types.ts', TYPES, 'const zero = 0;\nexport { zero };\n'],
   ['packages/verify/src/types/default-value.types.ts', TYPES, 'export default 0;\n'],
+  ['packages/verify/src/types/class.types.ts', TYPES, 'export class Plan {}\n'],
+  ['packages/verify/src/types/declared.types.ts', TYPES, 'export declare function run(): void;\n'],
+  ['packages/verify/src/types/require.types.ts', TYPES, "import fs = require('node:fs');\n"],
+  ['packages/verify/src/types/passed-on.types.ts', TYPES, "export { run } from './run.impure.ts';\n"],
+  ['packages/verify/src/types/all-passed-on.types.ts', TYPES, "export * from './run.impure.ts';\n"],
+  ['packages/verify/src/types/table.generated.ts', TYPES, 'export interface Plan { a: 1 }\n'],
+  ['packages/ghost/src/table.generated.ts', LAYOUT, EMPTY],
+  ['packages/verify/src/misc/plans.pure.ts', NAMES, EMPTY],
   ['packages/verify/src/types/import.types.ts', TYPES, "import { clock } from './clock.impure.ts';\n"],
 ];
 
