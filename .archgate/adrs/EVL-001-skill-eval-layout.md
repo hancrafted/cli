@@ -25,6 +25,7 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 2. Tests of a skill's own files MUST live with the skill. Tests that run across skills MUST live under `evals/harness/`. A grader's tests belong with its grader under EVL-004. Shared graders and fixtures are in the folder that `evals.sharedFolder` names, `evals/shared/` by default.
 3. The smoke suite for the eval runner is part of the Acceptance suite of the package that holds the runner. It follows the same layout, case, fixture and grader rules as a skill eval. Installing the pack does not require an adopter to create a smoke suite.
 4. Generated, ignored run results are not authored entries. A committed result MUST fail. A skill with a config alone needs no empty folders.
+5. The rules MUST NOT read the config. They find a suite by its `promptfooconfig.yaml`, in any folder, and leave out the test data in `acceptance/`. In `evals/skills/` they also find a skill folder without that file.
 
 ### 2. Suite discovery (📜 Rule: `suite-files`)
 
@@ -73,10 +74,10 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 
 ## Compliance and Enforcement
 
-**Not built yet:** the keys `evals.suiteFolders` and `evals.sharedFolder`, the shared folder, and the smoke suite inside the Acceptance suite. The Story `one-config` builds the keys and the Story `eval-evidence` the rest. Until then, the suites are in `evals/skills/`, the shared graders in `evals/harness/graders/` and the smoke suite in `evals/harness/smoke/`, and both rules read these fixed folders.
+**Not built yet:** the keys `evals.suiteFolders` and `evals.sharedFolder`, the shared folder, and the smoke suite inside the Acceptance suite. The Story `one-config` builds the keys and the search of §1.5, and the Story `eval-evidence` the rest. Until then, the suites are in `evals/skills/`, the shared graders in `evals/harness/graders/` and the smoke suite in `evals/harness/smoke/`, and both rules read these fixed folders.
 
 1. **Archgate:** `eval-parts` and `suite-files` report errors on the authored tree. Neither runs promptfoo.
-2. **Review:** check the subject of each moved test. Run the smoke suite with a stand-in CLI.
+2. **Review:** in a folder that a project chose itself, a suite without `promptfooconfig.yaml`, which no rule finds. Check the subject of each moved test. Run the smoke suite with a stand-in CLI.
 
 **Exceptions:** a separate ADR requires human approval.
 

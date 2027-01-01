@@ -83,7 +83,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the plugin for oxlint and the check of its overrides. The Story `lint-plugin` builds them, and it moves the rule of this ADR to a domain of this repository. Until then, the two archgate rules of today stay: `exemption-names-removing-unit` checks that each ADR in `adrExemptions` of `harness.config.json` names an open unit in `adrExemptionUnits`, and `debt-record-names-open-unit` checks that each debt record in `.audit/` names an open unit.
+**Not built yet:** the plugin for oxlint and the check of its overrides. The Story `lint-plugin` builds them, and it moves the rule of this ADR to an ADR of the domain `ARCH`. The rest of this ADR then ships in a pack. Until then, the two archgate rules of today stay: `exemption-names-removing-unit` checks that each ADR in `adrExemptions` of `harness.config.json` names an open unit in `adrExemptionUnits`, and `debt-record-names-open-unit` checks that each debt record in `.audit/` names an open unit.
 
 1. **Rule** (archgate, error): the reason and the link of each override in `.oxlintrc.json` (§3).
 2. **Review:** acceptance of each shortcut (§1), the content of each record (§2) and the open ticket of each override (§4).

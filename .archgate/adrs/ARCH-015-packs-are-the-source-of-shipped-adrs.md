@@ -76,7 +76,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to a domain of this repository, and its general part stays in the pack. Today no pack ships HCODE-006, so the Maintainer decides first whether its general part ships. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
+**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to an ADR of the domain `ARCH` and adds the rest of the ADR to the pack, so that it ships. Today no pack holds it. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
 
 **Not built yet:** Decision 4. The Story `adr-sync-safety` builds it. Until then, `adr sync` goes on when it cannot read a config, and replaces an edited copy without saying that its text differed.
 

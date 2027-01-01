@@ -29,9 +29,10 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 ### 2. Who reads and who owns
 
 1. The package `config` MUST find, read, check and resolve it.
-2. Each domain MUST own the schema and the defaults of its section, and MUST export both.
+2. Each domain MUST own the schema and the defaults of its section, and MUST export both. `config` MUST own those of `nested`, `exitCodes`, `project`, `safety` and `runs`, which belong to no single domain. What their values do stays with the command that uses them.
 3. `cli` MUST connect them, and MUST hand each command its resolved section.
 4. A command that needs a value of another section, such as `verify` the chosen integrations, MUST get exactly that value by name, and never the whole section.
+5. A command that reads files MUST get two functions from `cli`: one matches a path against a pattern, the other gives the resolved section for a file. Their types MUST be in `kernel`, and `config` MUST implement them.
 
 ### 3. A broken config
 

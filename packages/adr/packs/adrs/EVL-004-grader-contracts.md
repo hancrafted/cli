@@ -31,6 +31,7 @@ Keeping all examples in one folder loses their owner. Relying on a live judge ma
    | `human` | `instructions.md` | `instructions.test.ts` |
 
 3. Shared TypeScript helpers under `graders/lib/` are not graders. The shared grader contract and verdict constructors are not grader entries. No other grader kind is allowed.
+4. The rules find the graders of a suite as EVL-001 skill-eval-layout §1.5 finds the suite. They read shared graders only in the default folder.
 
 ### 2. Code grader examples (📜 Rule: `grader-examples`)
 
@@ -99,7 +100,7 @@ Keeping all examples in one folder loses their owner. Relying on a live judge ma
 
 ## Compliance and Enforcement
 
-**Not built yet:** the key `evals.sharedFolder`, the shared folder and the answer `not graded` (§5). The Story `one-config` builds the key and the Story `eval-evidence` the rest. Until then, the shared graders are in `evals/harness/graders/`, and review checks what a grader answers without its input.
+**Not built yet:** the key `evals.sharedFolder`, the shared folder and the answer `not graded` (§5). The Story `one-config` builds the key and the search of §1.4, and the Story `eval-evidence` the rest. Until then, the shared graders are in `evals/harness/graders/`, and review checks what a grader answers without its input.
 
 1. **Archgate:** `grader-folders`, `grader-examples` and `grader-references` report structural errors. A quoted name proves a reference, not execution.
 2. **Tests:** run the examples and target checks offline. Reserve judge calls for the opt-in live lane under HTEST-003.
