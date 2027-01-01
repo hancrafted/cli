@@ -37,7 +37,7 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init` and `markdown-harness` in `markdown`. `sample-skill` is test data: only the tests of the eval harness install it, from `packages/evals/evals/harness/testing/skills/`.
+The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted evals <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init` and `markdown-harness` in `markdown`. `sample-skill` is test data: only the tests of the eval harness install it, from `packages/evals/evals/harness/testing/skills/`.
 
 ## Gate and exemptions
 

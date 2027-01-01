@@ -2,7 +2,7 @@
 
 Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`.
 
-Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `hancrafted eval` call.
+Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `hancrafted evals` call.
 
 ## Layout
 
@@ -10,13 +10,13 @@ Words: a **case** is one test object (a message, a fixture, graders); a **fixtur
 evals/
   harness/                      what promptfoo lacks; skill folders import it, never the reverse
     proofs.test.ts              runs the proof rounds and fixture claims offline
-    smoke/                      stand-in suite for hancrafted eval fake-cli
+    smoke/                      stand-in suite for hancrafted evals fake-cli
     workspace-agent.ts          installs the skill, runs one agent through the AgentHarness port and reports what changed
-    promptfoo/                  run.ts (hancrafted eval), provider-call.ts, judge-call.ts: the command and the processes its shims spawn
+    promptfoo/                  run.ts (hancrafted evals), provider-call.ts, judge-call.ts: the command and the processes its shims spawn
     report.pure.ts              the pass@3 / pass^3 report run.ts prints and writes
     graders/                    grader.types.ts (Grader), verdict.pure.ts (verdict, notGraded): the contract
     graders/{code,llm-judge,human}/<name>/   graders every skill may share, shaped as below
-    phoenix/                    phoenix.sh, export.ts (hancrafted eval export)
+    phoenix/                    phoenix.sh, export.ts (hancrafted evals export)
   .promptfoo/db/                git-ignored: the store promptfoo's viewer reads
   skills/<skill>/               mirrors skills/<skill>/
     promptfooconfig.yaml        providers, prompt, repeat: 3, tracing
@@ -55,40 +55,40 @@ Use paths relative to the fixture folder, with `/` separators and no empty, `.` 
 ## Run it
 
 ```bash
-hancrafted eval refine                       # refine names real CLIs only: needs EVALS_LIVE=1
-EVALS_LIVE=1 hancrafted eval refine          # real CLIs spend subscription runs; this opts in
-EVALS_LIVE=1 hancrafted eval refine --ref 'a639531^1'   # compare two refs: two runs, one per ref
-EVALS_LIVE=1 hancrafted eval refine --ref a639531
-hancrafted eval refine --regrade             # score the last run's outputs again; no CLI call
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata suite=calibration    # one suite
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL02 --filter-providers claude   # one case, one CLI
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL01 --filter-providers 'copilot-claude-.*'   # one case, three Copilot models
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL01 --filter-providers 'claude-claude-.*'    # one case, three Claude models
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata suite=calibration --filter-providers '^codex-gpt-6.1-terra-medium$'   # one suite on Codex
-EVALS_LIVE=1 hancrafted eval refine --filter-metadata suite=calibration --filter-providers '^antigravity-gemini-helium-medium$'   # one suite on Antigravity
-EVALS_LIVE=1 EVALS_JUDGE_AGENT=copilot hancrafted eval refine   # the llm-rubric judge runs on the Copilot CLI
-hancrafted eval fake-cli                     # runs evals/harness/smoke unless evals/skills/fake-cli has a config; the repo needs skills/sample-skill
+hancrafted evals refine                       # refine names real CLIs only: needs EVALS_LIVE=1
+EVALS_LIVE=1 hancrafted evals refine          # real CLIs spend subscription runs; this opts in
+EVALS_LIVE=1 hancrafted evals refine --ref 'a639531^1'   # compare two refs: two runs, one per ref
+EVALS_LIVE=1 hancrafted evals refine --ref a639531
+hancrafted evals refine --regrade             # score the last run's outputs again; no CLI call
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata suite=calibration    # one suite
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata id=CAL02 --filter-providers claude   # one case, one CLI
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata id=CAL01 --filter-providers 'copilot-claude-.*'   # one case, three Copilot models
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata id=CAL01 --filter-providers 'claude-claude-.*'    # one case, three Claude models
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata suite=calibration --filter-providers '^codex-gpt-6.1-terra-medium$'   # one suite on Codex
+EVALS_LIVE=1 hancrafted evals refine --filter-metadata suite=calibration --filter-providers '^antigravity-gemini-helium-medium$'   # one suite on Antigravity
+EVALS_LIVE=1 EVALS_JUDGE_AGENT=copilot hancrafted evals refine   # the llm-rubric judge runs on the Copilot CLI
+hancrafted evals fake-cli                     # runs evals/harness/smoke unless evals/skills/fake-cli has a config; the repo needs skills/sample-skill
 ```
 
 - `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder, which must hold `evals/skills` and `skills/<skill>`). The harness adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.
 - `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing.
-- A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN`, `EVALS_COPILOT_BIN`, `EVALS_ANTIGRAVITY_BIN` or `EVALS_CODEX_BIN` names a stand-in binary instead and lifts the guard for that CLI. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
+- A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN`, `EVALS_COPILOT_BIN`, `EVALS_ANTIGRAVITY_BIN` or `EVALS_CODEX_BIN` names a stand-in binary instead and lifts the guard for that CLI. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted evals refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
 - `EVALS_JUDGE_AGENT` names the CLI that runs the `llm-rubric` judge: `claude` (the default) or `copilot`. Any other value fails at start. The judge's config names the same model for both: on Copilot, `sonnet`, `opus` and `haiku` become `claude-sonnet-5.5`, `claude-opus-5.5` and `claude-haiku-5.5`, and any other name is passed as written. The `EVALS_LIVE=1` guard and the stand-in binary are those of the CLI the variable names, checked at each judge call, not at start. A `--regrade` runs the judge again, so the variable applies there too.
-- `hancrafted eval` looks for promptfoo in the project's `node_modules/.bin` and on `PATH`, and warns on stderr when its version is not `0.128.0`, the one it is built against. `hancrafted init` installs `promptfoo@0.128.0`, adds the `eval` script and the grader kit in `evals/harness/`, and seeds an `example` suite.
-- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
+- `hancrafted evals` looks for promptfoo in the project's `node_modules/.bin` and on `PATH`, and warns on stderr when its version is not `0.128.0`, the one it is built against. `hancrafted init` installs `promptfoo@0.128.0`, adds the `eval` script and the grader kit in `evals/harness/`, and seeds an `example` suite.
+- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted evals` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
 - The harness collects no spans from Antigravity and Codex: their tool calls are in the row's metadata, and `traces.json` holds only promptfoo's own spans for them.
 - A prompt that opens with `/<skill>` reaches Codex as `$<skill>`, the way Codex names a skill. The other CLIs get it as written, and `promptfoo.json` stores the prompt as written for every CLI.
 - Traces hold no prompt, response or tool content by default for Claude, and for Copilot unless its settings turn capture on. `--trace-content` turns it on for that run only (Claude: `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` set to `1`; Copilot: `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=SPAN_ONLY`). The run prints a notice on stderr and ends `report.md` with a note; `run.json` records it. `--trace-content` cannot combine with `--regrade`. Copilot's user settings override `NO_CONTENT`: `telemetry.captureContent` and `telemetry.capture.{prompts,responses,toolArguments,toolOutput,policyDetail}` in `$COPILOT_HOME/settings.json` (default `~/.copilot/settings.json`) capture content whatever the run asks, and organization-managed settings override them in turn. When a run includes Copilot and one of those keys is `true` without `--trace-content`, the run warns on stderr and `report.md` names the keys; it does not refuse, since the harness cannot read managed settings and the warning is the honest limit. Without `--trace-content` the harness also drops `gen_ai.evaluation.explanation` (the grader's reason, up to 1024 characters) from the spans it writes to `traces.json`. `eval export` sends what `traces.json` holds and adds each run's prompts and replies from `promptfoo.json`.
 - Scored runs are uncached. `--regrade` replays the last run's stored rows (output and metadata) without calling a CLI and without promptfoo's cache; tags its rows `regradedFrom=<run>`.
-- In CI: the `eval-manual` init module writes `.github/workflows/eval.yml`, which starts only by hand (`workflow_dispatch` with a `skill` input and a `providers` filter), sets `EVALS_LIVE=1` and never runs on push, pull request or a schedule. It reads two repository secrets, `ANTHROPIC_API_KEY` for the claude provider and `COPILOT_GITHUB_TOKEN` for the copilot provider; add them under Settings, Secrets and variables, Actions. A secret reaches only the run step as an environment variable and nothing prints it. The `skill` input must match `^[a-z0-9][a-z0-9-]*$` and name a folder under `evals/skills`, and the `providers` input is limited to letters, digits and `._|()*+?-`, so neither can pass an option to `hancrafted eval`. The run uploads `results/<run>/report.md` as the `eval-report` artifact and never `traces.json`.
+- In CI: the `eval-manual` init module writes `.github/workflows/eval.yml`, which starts only by hand (`workflow_dispatch` with a `skill` input and a `providers` filter), sets `EVALS_LIVE=1` and never runs on push, pull request or a schedule. It reads two repository secrets, `ANTHROPIC_API_KEY` for the claude provider and `COPILOT_GITHUB_TOKEN` for the copilot provider; add them under Settings, Secrets and variables, Actions. A secret reaches only the run step as an environment variable and nothing prints it. The `skill` input must match `^[a-z0-9][a-z0-9-]*$` and name a folder under `evals/skills`, and the `providers` input is limited to letters, digits and `._|()*+?-`, so neither can pass an option to `hancrafted evals`. The run uploads `results/<run>/report.md` as the `eval-report` artifact and never `traces.json`.
 - The eval job runs under a GitHub environment named `evals`, and the repository secrets belong to that environment, not to the repository. Anyone who can push a branch can edit the workflow on it and read repository secrets, so the operator restricts the environment: Settings, Environments, `evals`, Deployment branches and tags, Selected branches, `main`. Without that policy the secrets are open to every contributor with write access.
 - `COPILOT_GITHUB_TOKEN` should be a fine-grained personal access token with only the Copilot Requests permission and no repository access. `ANTHROPIC_API_KEY` should be a key kept for evals, with its own spend limit.
 - Both secrets reach the one run step, so each provider process inherits both. The harness reads neither by name, so scoping a secret to the provider that needs it would need a change in `packages/host/src/lib/agent-harness/`.
 - Permissions: Claude gets an allow-list; Copilot gets `--allow-tool` rules, with writes limited to `.scratch` and `docs`. Neither gets allow-all or a bypass. Copilot 1.0.129 matches no rule that names a script's path, so its rule for the skill's scripts is `shell(bash:*)`, which allows any `bash` command.
 - Permissions on Antigravity (`agy`) and Codex come from each CLI's own sandbox. A command can write in the workspace and the temporary folders, `.git` is read-only and there is no network. This is wider than Copilot's `.scratch` and `docs` inside the workspace, and narrower outside it. Codex runs with `--sandbox workspace-write` and never asks for more. Antigravity runs with `toolPermission: proceed-in-sandbox`, and the harness writes `.agents/hooks.json` into the workspace to refuse a command that asks to bypass the sandbox. Without that hook, the allow rules in your own `~/.gemini` settings apply and let such a command out.
-- Personal configuration: Claude reads project and local settings only. Codex skips your `config.toml`, rules, connectors, plugins, hooks and memories, but still lists the skills in `~/.agents/skills`. Antigravity 1.6.5 has no switch for personal skills, plugins and hooks, so they load in every run. Turn a plugin hook off with its own variable, for example `PSTACK_SESSION_HOOK=off hancrafted eval refine`.
+- Personal configuration: Claude reads project and local settings only. Codex skips your `config.toml`, rules, connectors, plugins, hooks and memories, but still lists the skills in `~/.agents/skills`. Antigravity 1.6.5 has no switch for personal skills, plugins and hooks, so they load in every run. Turn a plugin hook off with its own variable, for example `PSTACK_SESSION_HOOK=off hancrafted evals refine`.
 
 ## Traces
 
@@ -100,8 +100,8 @@ Load a stored run into a local Phoenix, loopback only:
 
 ```bash
 evals/harness/phoenix/phoenix.sh start          # Phoenix on http://127.0.0.1:6006 (uvx; data in ~/.phoenix)
-hancrafted eval export refine                  # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
-hancrafted eval export refine a1b2c3d4         # a run id or its results folder name
+hancrafted evals export refine                  # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
+hancrafted evals export refine a1b2c3d4         # a run id or its results folder name
 evals/harness/phoenix/phoenix.sh stop
 ```
 
@@ -129,6 +129,6 @@ Goal: `evals/skills/<skill>/` with at least one case a person can read, and one 
    - **Not graded.** When the grader cannot see what it reads (a grader of `toolCalls` when `toolCallsObserved` is `false`, as in Copilot runs stored before the harness read its JSON output), it returns `notGraded(reason)`: promptfoo records `pass: true`, a reason starting `not graded:` and `metadata.outcome: 'not-graded'`, and `report.md` counts the row outside pass@3 and pass^3. A row is not graded when every grader of it is not graded. Never set `weight: 0` on an assertion: promptfoo forces `pass: true` on a weight-0 assertion (`applyAssertionWeight` in `node_modules/promptfoo/dist/src/evaluator-*.js`), so it can never fail a row, and EVL-002 rejects it in a case file. A run that failed, timed out or printed nothing never reaches a grader.
    - **Test.** `grade.test.ts` has the three top-level blocks `success cases`, `failure cases` and `edge cases` (HTEST-002 §1), each holding one `describe` named for the grader, and every case, `.each` ones included, opens "passes when" or "fails when", at least one of each. It runs the grader on each file in `examples/`, which it names as a whole quoted string (`example('asks-concerns-only.md')`), and on hand-built contexts. Each kind has its legal tests in its folder: `grade.test.ts` for code, `rubric.test.ts` plus `rubric.live.test.ts` for an LLM judge, `instructions.test.ts` for a human grader. EVL-004 rejects a folder without its entry, its test or examples, any other file in it, a name with a `not-` or `no-` word, a case that opens otherwise and an example no test reads.
 6. **Prove the case.** Each case with a `file://` code grader needs a case proof in `cases/<suite>/proof/`: `proof.json` maps the case ID to one known-good round and one known-bad round stored beside it, `{ "CAL01": { "good": "CAL01.good.md", "bad": "CAL01.bad.md" } }`. A round is a `.md` file holding the output text; for a metadata grader it is a `.json` file `{ "output": "", "metadata": { "toolCalls": [...], "toolCallsObserved": true, "files": {...} } }` (the fields of `RunMetadata`). `harness/proofs.test.ts` runs every code grader, including those nested in `assert-set` groups. All must pass the known-good round, and at least one must fail the known-bad round. A `not-graded` verdict counts as neither. The test rejects a case with a code grader and no entry, an entry for no case, a missing round and a round no entry names. Case files hold no proof and no reference to a round or an example. Each grader's own `examples/` (step 5) prove that grader alone. Share a round between cases only when each relies on all of it; otherwise give every case its own.
-7. **Run it.** `hancrafted eval <skill>` (add `EVALS_LIVE=1` for a real CLI; `results/` is git-ignored, leave it uncommitted), then `npm run gate`.
+7. **Run it.** `hancrafted evals <skill>` (add `EVALS_LIVE=1` for a real CLI; `results/` is git-ignored, leave it uncommitted), then `npm run gate`.
 
 An LLM-judge grader is a folder `graders/llm-judge/<name>/` with its rubric, `rubric.md`, referenced as `file://` from `vars.rubric` and run by `llm-rubric`, and `examples/`: `rubric.test.ts` checks the rubric and its wiring in the gate, and `rubric.live.test.ts` runs the judge on the examples (`EVALS_LIVE=1 npm run test:live`); `report.md` names it for its folder. A human grader is a folder `graders/human/<name>/` with `instructions.md` for promptfoo's viewer rating, `examples/` and `instructions.test.ts`: each names the cases it applies to, and [harness/human-rating.md](harness/human-rating.md) says how to open the viewer and rate. Examples: `evals/skills/refine/`.
