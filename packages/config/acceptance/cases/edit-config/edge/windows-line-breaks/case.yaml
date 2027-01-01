@@ -1,0 +1,3 @@
+title: keeps the line breaks of Windows
+set: [adr, packs]
+to: [hmod, evl]

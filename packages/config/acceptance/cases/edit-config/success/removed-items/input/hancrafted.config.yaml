@@ -1,0 +1,5 @@
+adr:
+  packs:
+    - hmod # the modules
+    - evl
+    - hdoc

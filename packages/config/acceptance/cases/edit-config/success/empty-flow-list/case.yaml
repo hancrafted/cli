@@ -1,0 +1,3 @@
+title: fills an empty list and keeps a comment and a zone with the same word
+set: [adr, packs]
+to: [hmod]

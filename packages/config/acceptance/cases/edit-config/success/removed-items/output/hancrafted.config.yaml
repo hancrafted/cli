@@ -1,0 +1,4 @@
+adr:
+  packs:
+    # the modules
+    - evl

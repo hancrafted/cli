@@ -1,3 +1,5 @@
+export { editConfig } from './edit/edit-config.pure.ts';
+export type { EditConfig, EditedKey, EditedValue } from './edit/edit.types.ts';
 export { createConfig } from './reading/project-config.impure.ts';
 export type {
   ConfigPlace,

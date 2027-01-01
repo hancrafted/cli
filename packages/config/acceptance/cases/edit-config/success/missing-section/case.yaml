@@ -1,0 +1,3 @@
+title: adds a missing section at the end of the file
+set: [adr, packs]
+to: [hmod]

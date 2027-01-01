@@ -1,0 +1,3 @@
+slots:
+  profile: 'night' # my machine
+  profiles: { night: { cpuPercent: 100 } }

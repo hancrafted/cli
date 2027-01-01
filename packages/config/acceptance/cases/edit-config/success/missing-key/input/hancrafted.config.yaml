@@ -1,0 +1,6 @@
+adr:
+  # No pack yet.
+  note: none # really
+
+# The pool.
+slots: { enabled: true }

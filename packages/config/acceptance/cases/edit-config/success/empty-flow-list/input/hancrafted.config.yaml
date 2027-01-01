@@ -1,0 +1,8 @@
+# The packs of the shop: packs: [ours]
+project:
+  zones:
+    packs:
+      files: [packs/**]
+      mayImport: []
+adr:
+  packs: []
