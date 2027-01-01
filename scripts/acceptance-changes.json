@@ -370,11 +370,6 @@
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
-    "path": "packages/adr/acceptance/cases/failure/check-rule-crashed/stderr.txt",
-    "sha256": "6783cbfe035d8490d8a6f70bbbcf6b252238f66e8dd2ec38068bb379e006225c",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
-  },
-  {
     "path": "packages/adr/acceptance/cases/success/sync-restores/case.yaml",
     "sha256": "aadfaa546704a3bdbc4400a3ca12c96574b7ab73fdefa6da32f7d7143172e591",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"

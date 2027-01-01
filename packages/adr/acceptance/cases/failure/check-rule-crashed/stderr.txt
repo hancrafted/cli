@@ -1,1 +1,1 @@
-adr check: a rule crashed, so the ADRs are not fully checked; archgate marks the rule with 'Rule error', repair it in .archgate/adrs/ and run adr check again
+adr check: {{any}}
