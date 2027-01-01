@@ -1,6 +1,14 @@
-import type { AbsolutePath, Assets } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, Outcome } from '@hancrafted/kernel';
 import { releasedAssets } from '@hancrafted/adr';
-import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets, workingDirectory } from '@hancrafted/host';
+import {
+  embeddedAssets,
+  nodeIo,
+  nodePorts,
+  sourceTreeRoot,
+  treeAssets,
+  watchFailures,
+  workingDirectory,
+} from '@hancrafted/host';
 import { compose } from './lib/compose.impure.ts';
 import { endingEveryError, execute } from './lib/execute.impure.ts';
 import { DEFAULT_EXIT_CODES } from './lib/exit-codes.pure.ts';
@@ -17,9 +25,14 @@ async function assetsOfThisRuntime(): Promise<Assets> {
 }
 
 const io = nodeIo();
-const outcome = await endingEveryError(io, async () => {
+const running = {
+  io,
+  watchFailures,
+  endAs: (outcome: Outcome) => void (process.exitCode = DEFAULT_EXIT_CODES[outcome]),
+  stopAs: (outcome: Outcome) => process.exit(DEFAULT_EXIT_CODES[outcome]),
+};
+await endingEveryError(running, async () => {
   const cwd = workingDirectory();
   const ports = nodePorts(await assetsOfThisRuntime());
   return execute(process.argv.slice(2), compose(ports, cwd), { io, cwd });
 });
-process.exitCode = DEFAULT_EXIT_CODES[outcome];

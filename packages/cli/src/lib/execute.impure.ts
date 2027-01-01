@@ -1,7 +1,7 @@
-import type { Surroundings } from './execute.types.ts';
-import type { Command, Io, Outcome } from '@hancrafted/kernel';
+import type { RunningProcess, Surroundings } from './execute.types.ts';
+import type { Command, Outcome } from '@hancrafted/kernel';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
-import { route, unexpectedErrorText, unknownCommandText, usageText } from './dispatch.pure.ts';
+import { lostOutputText, route, unexpectedErrorText, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 export async function execute(
   argv: readonly string[],
@@ -25,11 +25,32 @@ export async function execute(
   return command.run(routed.argv, io, cwd);
 }
 
-export async function endingEveryError(io: Io, work: () => Promise<Outcome>): Promise<Outcome> {
+const STOPPED: readonly Outcome[] = ['interrupted', 'terminated'];
+
+export async function endingEveryError(running: RunningProcess, work: () => Promise<Outcome>): Promise<void> {
+  const { io } = running;
+  let ended: Outcome | undefined;
+  let isOutputLost = false;
+  const end = (outcome: Outcome): void => {
+    ended = outcome;
+    running.endAs(isOutputLost && !STOPPED.includes(outcome) ? 'environmentFailed' : outcome);
+  };
+  running.watchFailures({
+    lostOutput: (error) => {
+      if (isOutputLost) return;
+      isOutputLost = true;
+      io.err(lostOutputText(error));
+      if (ended !== undefined) end(ended);
+    },
+    uncaught: (error) => {
+      io.err(unexpectedErrorText(error));
+      running.stopAs('environmentFailed');
+    },
+  });
   try {
-    return await work();
+    end(await work());
   } catch (error) {
     io.err(unexpectedErrorText(error));
-    return 'environmentFailed';
+    end('environmentFailed');
   }
 }
