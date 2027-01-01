@@ -34,6 +34,7 @@ Options:
 ### 2. Only without a manifest
 
 1. `--adopt` MUST refuse a repo with `.hancrafted/manifest.json`, as `invalidCall`.
+2. Without `.hancrafted/manifest.json`, plain `update` MUST leave the project unchanged, return `invalidCall` and tell the user to run `update --adopt`.
 
 ### 3. The two runs
 

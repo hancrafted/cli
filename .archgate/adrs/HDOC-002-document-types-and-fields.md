@@ -4,8 +4,8 @@ id: HDOC-002
 title: 'Document Types and Fields'
 domain: harness-doc
 rules: false
-files: ['**/docs/**', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml', 'hancrafted.config.yaml']
-paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', '**/docs/references/**/*.md', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml', 'hancrafted.config.yaml']
+files: ['**/docs/**', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'tooling/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml', 'hancrafted.config.yaml']
+paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', '**/docs/references/**/*.md', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'tooling/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml', 'hancrafted.config.yaml']
 description: 'The document types and the frontmatter that each one requires: title, description and type everywhere, a date on a report, a status on a decision record.'
 ---
 
@@ -47,7 +47,7 @@ Options:
 
 ### 3. Where the fields are enforced
 
-1. The rules in `markdown.frontmatter` of the root `hancrafted.config.yaml` MUST state these fields. Each rule and each field that a writer fills in MUST carry an `intent` that says what to write there.
+1. The `markdown.frontmatter` rules resolved for each document MUST state these fields. Each rule and each field that a writer fills in MUST carry an `intent` that says what to write there.
 2. An `index.md` MUST carry its title and description by hand, and MUST leave its list to `hancrafted markdown index`.
 
 ## Do's and Don'ts
@@ -83,7 +83,7 @@ Options:
 
 **Not built yet:** the type `reference` and the rules in `markdown.frontmatter`. The Story `document-folders` builds the first and the Story `one-config` the second. Until then, the `frontmatter:` rules of the root `markdown-harness.config.yaml` state the fields, and no folder has the type `reference`.
 
-1. **Markdown check** on the root config: fields, types, the date format and stale lists. This ADR has no rules file, because a rule here would repeat that check.
+1. **Markdown check** with the config resolved for each document: fields, types, the date format and stale lists. This ADR has no rules file, because a rule here would repeat that check.
 2. **HDOC-001** fails a folder that the config leaves out.
 3. **Review:** the quality of titles and descriptions.
 

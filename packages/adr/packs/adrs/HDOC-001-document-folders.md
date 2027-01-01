@@ -35,7 +35,7 @@ Options:
    - `references/`: unchanged texts from outside.
 3. The root `docs/` MAY also hold `vision/`, which agents always read, and `agents/`, which tools and skills read by a fixed path.
 4. A text that answers questions of two kinds MUST be cut into one document for each kind.
-5. `project.documentFolders` in `hancrafted.config.yaml` names the docs folders, each with a trailing slash; `*` stands for one folder name. `hancrafted markdown check` reads it. Without the key it demands nothing.
+5. `project.documentFolders` in the root `hancrafted.config.yaml` names the docs folders, each with a trailing slash; `*` stands for one folder name. Without this key, `hancrafted markdown check` requires no document folders.
 
 ### 2. First document (📜 Rule: `doc-folder-first-document`)
 
@@ -43,7 +43,7 @@ Options:
 
 ### 3. No folder without governance (📜 Rule: `doc-folder-configured`)
 
-1. Once the root `hancrafted.config.yaml` names a `docs/` folder or any folder below it in `markdown`, it MUST cover each folder there that holds a document of a kind, in the `folders` of a rule in `markdown.frontmatter` and in `markdown.indexes`. One pattern in `markdown` MAY govern many folders.
+1. For each folder with documents under `project.documentFolders`, use the config resolved for that folder. Both the `folders` of a `markdown.frontmatter` rule and `markdown.indexes` MUST cover the folder. One pattern MAY govern many folders.
 2. `markdown.indexes` MUST also cover every folder above it, up to `docs/`, because each of them leads to the next one. A rule in `markdown.frontmatter` MUST cover the `index.md` of each.
 3. A folder with documents that no rule selects MUST fail.
 4. An entry of `project.documentFolders` MUST cover each docs folder that the config names: a path with `docs/` or a kind folder in it. Without that entry, the check does not read the folder.
@@ -87,7 +87,7 @@ Options:
 **Not built yet:** §2 and §3 inside `hancrafted markdown check`, the folder `references/`, and the keys of `hancrafted.config.yaml`. The Story `document-folders` builds the check and the folder, `one-config` the keys and `path-patterns` the patterns. Until then, the archgate rules `doc-folder-first-document` and `doc-folder-configured` check the folders that `docsFolders` in `harness.config.json` lists, or only `docs/` without that key. `markdown-harness.config.yaml` names each folder by its path, in `frontmatter:` and `indexes:`, and a `docs/` folder that it does not name at all passes.
 
 1. **Markdown check** (`hancrafted markdown check`): the first document (§2) and the folders without governance (§3), for each folder that `project.documentFolders` names.
-2. **Markdown check:** a folder in `markdown.indexes` whose `index.md` is missing or stale.
+2. **Markdown check:** a stale index fails. A missing index fails at an exact path. A pattern skips a folder without its index file.
 3. **Review:** the kind of a document fits its text.
 
 **Exceptions:** raise a separate ADR; human approval required.
