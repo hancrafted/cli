@@ -7,10 +7,10 @@ const VERSION = /\b\d+\.\d+\.\d+(?:-[\w.]+)?\b/;
 export const versionOf = (output: string): string | undefined => VERSION.exec(output)?.[0];
 
 export const missingPromptfoo = (repo: string): string =>
-  `promptfoo is not installed for ${repo}; run \`${PROMPTFOO_INSTALL}\` (${PROMPTFOO_BUILT_AGAINST} is the version hancrafted eval is built against)\n`;
+  `promptfoo is not installed for ${repo}; run \`${PROMPTFOO_INSTALL}\` (${PROMPTFOO_BUILT_AGAINST} is the version hancrafted evals is built against)\n`;
 
 export function versionWarning(installed: string | undefined): string | undefined {
   if (installed === PROMPTFOO_BUILT_AGAINST) return undefined;
   const found = installed === undefined ? 'an unreadable version of promptfoo is' : `promptfoo ${installed} is`;
-  return `warning: ${found} installed, but hancrafted eval is built against ${PROMPTFOO_BUILT_AGAINST}; results may differ. Run \`${PROMPTFOO_INSTALL}\` to match.\n`;
+  return `warning: ${found} installed, but hancrafted evals is built against ${PROMPTFOO_BUILT_AGAINST}; results may differ. Run \`${PROMPTFOO_INSTALL}\` to match.\n`;
 }

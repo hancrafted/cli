@@ -388,5 +388,425 @@
     "path": "packages/adr/acceptance/cases/failure/check-archgate-unknown-exit-code/stderr.txt",
     "sha256": "4009b79613f79ce7f797d851b2f351e203a978e8baee76b73c25024287f2021f",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/failure/eval-refuses-unknown-flag/case.yaml",
+    "sha256": "4505fa172143a81dbf46cff8b628f0754d5eced478f14745b3b0924532f2e16b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/failure/eval-refuses-unknown-flag/stderr.txt",
+    "sha256": "1e055cb9febd5c7b95510b38210a235dc1680825f27ba996ca204ab23b0d8154",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/cli/acceptance/cases/success/help/stdout.txt",
+    "sha256": "1ff968915dd42fd8ee89969671c42d6096a5f9cf6382d3c98794671d631d1392",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/edge/linked-worktree-is-removed/case.yaml",
+    "sha256": "340b808a9ca9411f81717a31d8912fcbb57578d0cb5141e47cb97eb08eb26414",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/edge/linked-worktree/case.yaml",
+    "sha256": "8cc5a4e76ab94105a3bd5e340f12c70bd30499aa5f4d95aa4c56b100d89c5868",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/agent-exits-with-an-error/case.yaml",
+    "sha256": "dc1a69b36bdfec2a7884c9bce6c0f8e373376f49b0493d504dad5e7696091486",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/agent-says-nothing/case.yaml",
+    "sha256": "3d00983f308abfea18cd072fd0bc805f62c060097c53ec2bddee6cd46e9f6d68",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/fixture-brings-the-skill/case.yaml",
+    "sha256": "dc8d1a8992585225a88a09d571bfb6cc81158c29cd762c5449d1329a64b3fc64",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/fixture-outside-the-folder/case.yaml",
+    "sha256": "0eaa57cf8534b80f0fb2d37ea29de4373d5a124ad6a49e829a3f6d0b84ec3135",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/real-agent-after-the-opt-in/case.yaml",
+    "sha256": "4693f2d861306379f579787fedd6c42410a3c515bcbc6dbac4a7672f13ae340f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/skill-not-used/case.yaml",
+    "sha256": "dc087e17bc78d976f84c3ae851031b6b7a461796c6c529ac509df6f5be7dbb38",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/failure/unknown-checkout/case.yaml",
+    "sha256": "a71c0d38e4fdbdc4644877a5c26fdf7d7651ae6651a84bd36a3483bd3ee5aa36",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/success/grader-sees-what-the-agent-did/case.yaml",
+    "sha256": "d34dee8181edaa93dafb42b02f27ab835fd2a19165b9cf9c5ef3dedadac2a1d2",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/success/message-skill-and-fixture/case.yaml",
+    "sha256": "9fa56538135caf054fb7aeed82c9c306fa30821cb91c5692ccc054b881dc3b87",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/success/model-effort-and-context-window/case.yaml",
+    "sha256": "24cee69f90e1e4e1ee8c8b82f55e60a2ee1e55a5d7a7d355ba62d9db749c787f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/success/skill-used/case.yaml",
+    "sha256": "0929afe948705c7ccb5a708ffa70ec02036d8753130f910a36d1df6d8d0b497c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/agent/success/workspace-outside-the-project/case.yaml",
+    "sha256": "ddebdca53c942aa3dc9293d6b7f02011dc7e269576683ddc91861307461e0447",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/edge/project-of-repo-flag/case.yaml",
+    "sha256": "377aaaebe2247bed6f6cda9be9775ec69b850c053bcf3f62411c7d35fb8bdc5c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/no-finished-run/case.yaml",
+    "sha256": "39848670a34d910e3e839f38be37c9fd5a31c81bee57e2673aa1c6f4c9e8c1c5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/no-finished-run/stderr.txt",
+    "sha256": "6d7b3279e09573347b4589e188c7033477940d8f136d6cc7d7a4aca2cbd97db8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/phoenix-does-not-answer/case.yaml",
+    "sha256": "f1ff52632bff2410f1beacd0ea69b19f7acc1cc134b726701119d53fa7a0e3a6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/phoenix-refuses-the-spans/case.yaml",
+    "sha256": "8398e390b1437db916ad05aedeb2d24df7ac04a8538f7c3d73a2618cdf8db9e9",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/run-is-not-stored/case.yaml",
+    "sha256": "497d53cb1b430ac53c17f7d3dd06f0414ba7aa442fd19e60fb201f9194830c0b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/run-name-in-another-form/case.yaml",
+    "sha256": "b4bfd8920419151337f889d419fed36ff6f9e3c5142df1af81b6bd5ec3494ac6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/run-name-in-another-form/stderr.txt",
+    "sha256": "9b48be6707ee72d8ac8d5a2ded1b127f58d24dc5ded5e0b26114175cf466d0c5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/failure/run-without-traces/case.yaml",
+    "sha256": "dd428db2fed06652d23afb489000dd667ef94d71612840d9d6df61f5d57f8da6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/success/newest-finished-run/case.yaml",
+    "sha256": "0e3f15f0393aa45f54158398139697785261810e2edd23fd51e3ed48b946e1a1",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/success/run-of-a-folder-name/case.yaml",
+    "sha256": "48495cf606db5c2e37dff2a96b9492ce87b78aa151bf656ce26944e5c7af5727",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/success/run-of-an-id/case.yaml",
+    "sha256": "2d49917a8ff0e309557d8376fcaac6a67defbdb7b6342e936dc719cb85a14db0",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/export/success/sends-the-spans/case.yaml",
+    "sha256": "282c895e31f4f734bb60a02243f7ea8fe292ff70ee272f15bbf77582a44d9ce9",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/edge/regrade-asks-the-judge-again/case.yaml",
+    "sha256": "aee4a023943135778ef8a0ce3869dd8c535e13798d4b2507bc3de9b8c448ac43",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/failure/judge-exits-with-an-error/case.yaml",
+    "sha256": "936444aceec63cf4dfd8875fd0dd12ad435cfba05f63e0af3e09a6f8e88da2c9",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/failure/judge-rejects/case.yaml",
+    "sha256": "9f0d3efc4a722c9cbd04c9a27573ee29d1cd6c9a2c28f44b6ab1657f54df5c5e",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/failure/judge-without-the-opt-in/case.yaml",
+    "sha256": "207d3e791d8e0b5eed01ad0ac3a575c7f862dab9369a87725dde83ff4cdccdaa",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/success/copilot-judges/case.yaml",
+    "sha256": "a893e3a4691e1dc7a831784e1bda90381aa16120de013fb1b6acdf3a30bab3bd",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/judge/success/judge-accepts/case.yaml",
+    "sha256": "fdc370933d769aef0435352745a35a68bd91585903c8add1cab909335640c536",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/regrade/edge/newest-finished-run/case.yaml",
+    "sha256": "b1dd17c931d12adb42c37ddec0503b2b5e49834b29b88bb5e013ce186e786db6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/regrade/edge/stored-failure-of-the-agent/case.yaml",
+    "sha256": "6d4627652206801fdd567b403478c79dab49fe05fc85cacde8d657e53fae5bfe",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/regrade/failure/case-is-not-stored/case.yaml",
+    "sha256": "bb5c1de8461560e5aead037d0c0f547527af6cd3ae41642c41ed0e6c845dd51a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/regrade/success/scores-each-repeat/case.yaml",
+    "sha256": "916a2c4dc9bd31e19c287efd9691721a6ec7150c5b5efd4faa6a38b01049c846",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/regrade/success/scores-the-stored-reply/case.yaml",
+    "sha256": "0d8a36384927536405578045af00a9d6eb446807b79bbe44688856cab0827c10",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/copilot-settings-capture-content/case.yaml",
+    "sha256": "7dd162faffb1ab4060f28f55a691caeb294e066e58ce66cb3867a4a38cf05dcc",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/other-version-of-promptfoo/case.yaml",
+    "sha256": "ae77270a43312bae5fe30f079b0f803de5b1b3209ba26fcb15d6b7c373445ca8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/other-version-of-promptfoo/stderr.txt",
+    "sha256": "3131d8d6e1f904c1c09d303a5cab98e97b72ff192cfc0a993402bdb4de62fa5a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/repeats-of-two-agents/case.yaml",
+    "sha256": "9bedf46b29b477c63efbdb19a80542c7b247cbb7ecf06b0e393a73565907b167",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/traces-with-content/case.yaml",
+    "sha256": "2a7a5d0283069d2490b6ba8a4ec2117ea28a733f70cc377f8133666f2c1b68af",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/edge/traces-without-content/case.yaml",
+    "sha256": "60592340244e3ed025c02f7881f7d7af60e5b6426e9ee34055ca1a4feedc610a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/failure/filter-selects-nothing/case.yaml",
+    "sha256": "5e8782f16e571cb02930e03f7120e0ba7a58b3c0e00c48e63380fdd1213383f9",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/failure/one-case-fails/case.yaml",
+    "sha256": "20039b1c974ef005137c7567d2735ed633cf0f5f261540821182b698e2cdb678",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/success/filter-by-case/case.yaml",
+    "sha256": "6a6a5c9c0fd50a15fc7483f9cebbc2fcf0800b428094e0f21431880e9d64b8ca",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/success/filter-by-provider/case.yaml",
+    "sha256": "c8b9ea674d7d8f6e1b5f1b4d2fb5f33c9f34dbe8eee886747c9b8b68e7e191f6",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/success/option-of-promptfoo/case.yaml",
+    "sha256": "d7efeb86fad4fd7902d7f605bf8c3332988960d3245850542e9639ed5f5fc7c1",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/success/passing-case/case.yaml",
+    "sha256": "348fd6ef0e383b9f24d86819cf2677deb64ed99f0b19c2b9c0792587bf060fd5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/run/success/project-of-repo-flag/case.yaml",
+    "sha256": "5a6e6e7517faa8d005e7951a1b93f0347b0f683df4a8d10c33ed6f827a622646",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/edge/ref-with-equals-sign/case.yaml",
+    "sha256": "bc0c24fd82664e026812d114d9ffa02ed00391d4001cb288f4ac222502d49eb1",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/edge/uncommitted-edit/case.yaml",
+    "sha256": "e0d90129758c818441c0417de889ca1345875caaa399fae763c09153fd937185",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/edge/uncommitted-edit/stderr.txt",
+    "sha256": "629e2a353886d6d820af6d6e12dd01a87401cee571347496ce5776877d56bebe",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/failure/commit-without-the-skill/case.yaml",
+    "sha256": "fa41587dd933cdb610706b396e058ff1097de703debd2c0b91e19536c614a90b",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/success/commit-of-ref/case.yaml",
+    "sha256": "5c886b290a215b3cb9bea8a94dcb55fc615d915b75b120f4a7195f6db7be65fd",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/success/last-commit/case.yaml",
+    "sha256": "59750e4a3cecd2fd2a959696ad5bd3b956ab99e245614b46ed36f9ce77af12ff",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/skill-version/success/skill-of-the-provider/case.yaml",
+    "sha256": "e6fb7d5f0884efcd5b7719173572c23145e55b34abcc2f6c256bc4889f2f1c65",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/effort-that-the-agent-lacks/case.yaml",
+    "sha256": "cf38bc54282edbd012aaf2b9134fec9fedf32579cf1313f79408f5ddca80b3ea",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/no-argument/case.yaml",
+    "sha256": "80696a294f48b850190110afb738dcb01e685e4de4daf4cad4b123d492054f37",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/no-argument/stdout.txt",
+    "sha256": "86c34197a97c37bc9157f5c810a11a2d96f6562e0cfa7172c7530b9f05dfb756",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/ref-without-value/case.yaml",
+    "sha256": "b12e7a5d6026919a5bea76bb46ead745bcdb41cd605803a9674cd917de2be8e0",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/ref-without-value/stderr.txt",
+    "sha256": "8a74588b813c9e2408983dacbcd8d5a0df275092d400211376dc088f519176d9",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/trace-content-with-regrade/case.yaml",
+    "sha256": "0a3787b612f7462965b21bd8ee659fbd08d95d6914bc1a072396d8a1314cbac5",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/edge/two-refs/case.yaml",
+    "sha256": "ccfd74935ded3a730eb69de314a92eef1e53c794daba44459782d03b832af133",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/claude-without-the-opt-in/case.yaml",
+    "sha256": "8bfba449b21a893da036278ead55967fb0274d6171640bbed2ad75b645f53711",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/copilot-without-the-opt-in/case.yaml",
+    "sha256": "e4c2482c33734d507866b03c8cfd6306ed3de715dfd730ab7f04bf03bb4ef9c7",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/promptfoo-not-installed/case.yaml",
+    "sha256": "50e4352ad426af0fecb84203c73f84b24868fa7a8149a86e238ea9a70c811d3c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/promptfoo-not-installed/stderr.txt",
+    "sha256": "858fa2cafec656898a2e5a8a35482901719c9892243399825fb37993a32980b1",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/regrade-without-a-stored-run/case.yaml",
+    "sha256": "36d2933fb0cd294dac523b73b78d617b4996f6035ac4f104de8fb1267ca5380e",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/regrade-without-a-stored-run/stderr.txt",
+    "sha256": "6d7b3279e09573347b4589e188c7033477940d8f136d6cc7d7a4aca2cbd97db8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/unknown-commit/case.yaml",
+    "sha256": "38c755b29a84b3feddf44ed5eeb297313964968e345c1d44d15123d53324f1bd",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/unknown-judge/case.yaml",
+    "sha256": "c4605a02709f94a08a2340a47edb35c4411ae97f92b0d52c173554bdb138c315",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/failure/unknown-suite/case.yaml",
+    "sha256": "940c607e08618edbcf72319aa5a9f4ddf32a39ebdb05d55f3c6fd08a9796290a",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/success/help/case.yaml",
+    "sha256": "89c60e8df58c225058bb8fe117ba1b7bf91cfa205b6660c8c01dd4533c2b691c",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/success/help/stdout.txt",
+    "sha256": "86c34197a97c37bc9157f5c810a11a2d96f6562e0cfa7172c7530b9f05dfb756",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/success/short-help/case.yaml",
+    "sha256": "83edd32617a00d184a94ac19e5f1185ad028d9ca25d90a9cae00e34d94a488c8",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/cases/start/success/short-help/stdout.txt",
+    "sha256": "86c34197a97c37bc9157f5c810a11a2d96f6562e0cfa7172c7530b9f05dfb756",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/evals/acceptance/round-trip-and-interrupt.acceptance.test.ts",
+    "sha256": "d64de85ff25e164bd15d434524d090f5c4edb10f2ba06d37a10d5c7091e585c0",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/evals.txt",
+    "sha256": "b07416557858589a5fc22f709d6d1f0d86fe3f42d93b0d52dfb342f987ea658f",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/target/.github/workflows/eval.yml",
+    "sha256": "d9b50101bc300704c1a28ec47e76c84518ff4efb2588d47577ff7bf1f7b89e9d",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]

@@ -1,5 +1,5 @@
 title: refuses a run name that is neither an ID nor the name of a results folder, and sends no other run
-run: hancrafted eval export greeter newest
+run: hancrafted evals export greeter newest
 exit: 2
 setup: the suite is evals/skills/greeter, Phoenix runs
 input:

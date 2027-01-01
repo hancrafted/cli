@@ -68,7 +68,7 @@ case $mode in
     while [ "$n" -le "$runs" ]; do
       (
         code=0
-        cd "$root" && $run_command eval fake-cli --repo "$probe" >"$work/run-$n.log" 2>&1 || code=$?
+        cd "$root" && $run_command evals fake-cli --repo "$probe" >"$work/run-$n.log" 2>&1 || code=$?
         echo "$code" >"$work/run-$n.code"
       ) &
       n=$((n + 1))

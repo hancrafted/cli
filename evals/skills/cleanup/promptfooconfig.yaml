@@ -16,7 +16,7 @@ providers:
       effort: medium
 prompts:
   - '{{message}}'
-# promptfoo's OTLP receiver collects the spans of every run; hancrafted eval picks a free port per run.
+# promptfoo's OTLP receiver collects the spans of every run; hancrafted evals picks a free port per run.
 tracing:
   enabled: true
   failOnReceiverStartFailure: true

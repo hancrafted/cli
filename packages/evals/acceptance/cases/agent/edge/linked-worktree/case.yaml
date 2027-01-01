@@ -1,5 +1,5 @@
 title: starts the agent in a linked worktree, where the ignored files of the fixture are missing
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 env:

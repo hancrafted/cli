@@ -6,7 +6,7 @@ export interface ExportArgs {
   readonly repo?: string;
 }
 
-const USAGE = 'usage: hancrafted eval export <skill> [<run id or results folder>] [--repo <dir>]';
+const USAGE = 'usage: hancrafted evals export <skill> [<run id or results folder>] [--repo <dir>]';
 const SKILL = /^\w[\w-]*$/;
 const REPO_FLAG = '--repo';
 

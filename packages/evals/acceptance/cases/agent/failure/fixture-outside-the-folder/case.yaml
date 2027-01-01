@@ -1,5 +1,5 @@
 title: fails a case whose fixture is outside the folder fixtures, and starts no agent
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

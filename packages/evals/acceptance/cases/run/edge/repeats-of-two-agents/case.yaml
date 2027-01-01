@@ -1,5 +1,5 @@
 title: counts the repeats of a case for each agent, so a case that passes only once is not reliable
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

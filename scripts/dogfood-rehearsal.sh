@@ -97,7 +97,7 @@ run '3.4 verify push before F18 (expect knip and boundaries to fail)' 1 hancraft
 git rm -q evals/skills/refine/graders/llm-judge/*/rubric.live.test.ts
 commit '3.5 hand fix F18: drop the rubric live tests' "$(message f18 \
   'chore(dogfood): hand fix — F18 rubric live tests need the cli checkout' \
-  'The four rubric.live.test.ts files import harness/testing/rubric-judge.ts, which stages the judge shim against the cli checkout through @hancrafted/host and @hancrafted/kernel. No kit ships it, so knip and fallow report 4 unresolved imports. The tests run only under EVALS_LIVE; hancrafted eval refine grades the rubrics through its own judge shim.' \
+  'The four rubric.live.test.ts files import harness/testing/rubric-judge.ts, which stages the judge shim against the cli checkout through @hancrafted/host and @hancrafted/kernel. No kit ships it, so knip and fallow report 4 unresolved imports. The tests run only under EVALS_LIVE; hancrafted evals refine grades the rubrics through its own judge shim.' \
   Removed 'The four rubric live tests; rubric.md and the examples stay.' 'hand fix for F18')"
 git rm -q evals/harness/ports.ts
 commit '3.6 drop the F3 ports.ts' "$(message ports \
@@ -124,8 +124,8 @@ record '4.3 plant changed SKILL.md' "$(git diff --name-only | tr -d '\n')" skill
 run '4.3 planted SKILL.md heading violation' 1 hancrafted markdown check --each skills
 git checkout -q skills/refine/SKILL.md
 run '4.4 markdown check after the revert' 0 hancrafted markdown check --each skills
-run '4.5 eval fake-cli' 0 hancrafted eval fake-cli
-run '4.6 eval refine without EVALS_LIVE refuses' 1 hancrafted eval refine
+run '4.5 evals fake-cli' 0 hancrafted evals fake-cli
+run '4.6 evals refine without EVALS_LIVE refuses' 1 hancrafted evals refine
 grep -q 'set EVALS_LIVE=1 to opt in' "$SCRATCH/last.log"
 record '4.6 refusal names EVALS_LIVE' "$?" 0
 mkdir -p .scratch
@@ -136,7 +136,7 @@ CASES=0
 for id in $(jq -r '.[].metadata.id' evals/skills/refine/cases/*/*.json); do
   CASES=$((CASES + 1))
   echo "$id" > .scratch/case-id
-  EVALS_CLAUDE_BIN="$DOG/.scratch/claude-stub.mjs" hancrafted eval refine -- --filter-providers '^claude$' --filter-metadata "id=$id" > ".scratch/offline-$id.log" 2>&1 \
+  EVALS_CLAUDE_BIN="$DOG/.scratch/claude-stub.mjs" hancrafted evals refine -- --filter-providers '^claude$' --filter-metadata "id=$id" > ".scratch/offline-$id.log" 2>&1 \
     && grep -qE "^\| claude \| $id .*\(all graders\).*pass\^3 yes" ".scratch/offline-$id.log" && PASSING=$((PASSING + 1))
 done
 printf '\n### 4.7 refine on the scripted claude, known-good rounds, one case per run\n\n%s of %s cases pass^3 on (all graders)\n' "$PASSING" "$CASES" >> "$OUT"
@@ -144,7 +144,7 @@ record '4.7 cases passing on good rounds' "$PASSING/$CASES" 26/26
 RED=0
 for id in CAL01 EXP01 INT01 SPC03 WF02; do
   echo "$id" > .scratch/case-id
-  STUB_ROUND=bad EVALS_CLAUDE_BIN="$DOG/.scratch/claude-stub.mjs" hancrafted eval refine -- --filter-providers '^claude$' --filter-metadata "id=$id" > ".scratch/bad-$id.log" 2>&1 \
+  STUB_ROUND=bad EVALS_CLAUDE_BIN="$DOG/.scratch/claude-stub.mjs" hancrafted evals refine -- --filter-providers '^claude$' --filter-metadata "id=$id" > ".scratch/bad-$id.log" 2>&1 \
     || { grep -qE "^\| claude \| $id .*\(all graders\).*pass\^3 no" ".scratch/bad-$id.log" && RED=$((RED + 1)); }
 done
 printf '\n### 4.8 control: known-bad rounds of 5 cases\n\n%s of 5 red\n' "$RED" >> "$OUT"
@@ -172,7 +172,7 @@ printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
   printf '| F8 | gone | the kit ships ends-with-line-containing |\n'
   printf '| F9 | gone | the eval output lines are template lines the manifest owns |\n'
   printf '| F10 | gone | `oxfmt --check` is clean on the copied skill and suite |\n'
-  printf '| F11 | gone as a route | `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '"'"'^claude$'"'"'` runs offline; the stand-in is a script kept in the cli repo |\n'
+  printf '| F11 | gone as a route | `EVALS_CLAUDE_BIN=<stand-in> hancrafted evals refine -- --filter-providers '"'"'^claude$'"'"'` runs offline; the stand-in is a script kept in the cli repo |\n'
   printf '| F12 | still | no stored run ships, so `--regrade` needs a run first |\n'
   printf '| F13 | gone | 26 cases ran on the stand-in without EVALS_LIVE |\n'
   printf '| F14 | not rechecked | no `npm audit` (network) |\n'
@@ -183,7 +183,7 @@ printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
   printf '| F19 | new, hand fix | init writes `.scratch/` with no leading slash, which hides the fixture Session folders; a negation line |\n'
   printf '| F20 | new | `markdown check --each skills` lists skills/example, which update wrote, as ungoverned (exit 0) |\n'
   printf '| F21 | new | `update --force=a --force=b` keeps only the last path, with no warning; the comma form works |\n'
-  printf '| F22 | new | `hancrafted eval` exits 0 when the filters select no row ("no results in this run") |\n'
+  printf '| F22 | new | `hancrafted evals` exits 0 when the filters select no row ("no results in this run") |\n'
   printf '\n### Predicate checks after the update\n\n| Step | Exit | Expected | Verdict |\n| --- | --- | --- | --- |\n'
   grep '^4\.' "$EXITS" | awk -F'\t' '{ printf "| %s | %s | %s | %s |\n", $1, $2, $3, $4 }'
 } >> DOGFOOD.md

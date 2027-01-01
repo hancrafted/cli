@@ -70,7 +70,7 @@ describe('success cases', () => {
     expect(id).toBe('agent:copilot-judge');
   });
 
-  it('runs <self> eval provider and hands it the call as JSON on stdin, with the run context and the trace', async () => {
+  it('runs <self> evals provider and hands it the call as JSON on stdin, with the run context and the trace', async () => {
     // ARRANGE
     const { Provider } = await shimIn('provider');
     const provider = new Provider({ config: { agent: 'fake' }, label: 'fake' });
@@ -81,7 +81,7 @@ describe('success cases', () => {
 
     // ASSERT
     const sent = JSON.parse(answer.output ?? '{}');
-    expect(sent.argv).toEqual(['eval', 'provider']);
+    expect(sent.argv).toEqual(['evals', 'provider']);
     expect(sent.stdin).toMatchObject({
       run: { runId: 'a1b2c3d4', ref: 'abc' },
       options: { config: { agent: 'fake' }, label: 'fake' },
@@ -111,7 +111,7 @@ describe('success cases', () => {
     expect(sent.map(({ context }) => context.vars)).toEqual(contexts.map(({ vars }) => vars));
   });
 
-  it('runs <self> eval judge for the judge', async () => {
+  it('runs <self> evals judge for the judge', async () => {
     // ARRANGE
     const { Judge } = await shimIn('judge');
 
@@ -121,14 +121,14 @@ describe('success cases', () => {
     // ASSERT
     const sent = JSON.parse(answer.output ?? '{}');
     expect([sent.argv, sent.stdin]).toEqual([
-      ['eval', 'judge'],
+      ['evals', 'judge'],
       { options: { config: { model: 'sonnet' } }, prompt: 'grade' },
     ]);
   });
 });
 
 describe('failure cases', () => {
-  it('answers with an error when the eval process exits non-zero', async () => {
+  it('answers with an error when the evals process exits non-zero', async () => {
     // ARRANGE
     const { Provider } = await shimIn('failing', ['fail']);
 
@@ -139,7 +139,7 @@ describe('failure cases', () => {
     expect(answer.error).toContain('exited with 3');
   });
 
-  it('answers with an error when the eval process prints text that is not JSON', async () => {
+  it('answers with an error when the evals process prints text that is not JSON', async () => {
     // ARRANGE
     const { Provider } = await shimIn('texty', ['text']);
 
@@ -152,7 +152,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('answers with an error when the eval executable cannot start', async () => {
+  it('answers with an error when the evals executable cannot start', async () => {
     // ARRANGE
     const folder = path.join(scratch, 'missing');
     mkdirSync(folder, { recursive: true });
