@@ -13,7 +13,7 @@ description: 'The CPU pool shared by every process on a machine is optional: it 
 
 ## Context
 
-Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. With 16 concurrent gates in each of two repositories, 128 of 128 passed with the pool and 17 of 64 without. With 10 or fewer, 106 of 107 passed without it, and the pool made a run of 10 about 12 to 23 % longer. The pool is therefore off by default, for projects that never reach that load, cheap to switch on and cheap to delete.
+Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. With 16 concurrent gates in each of two repositories, 128 of 128 passed with the pool and 17 of 64 without. With 10 or fewer, 106 of 107 passed without it, and the pool made a run of 10 about 12 to 23 % longer. The pool is on by default, because several agents at once are the normal case, and cheap to delete.
 
 Options:
 
@@ -30,7 +30,7 @@ Options:
 
 ### 2. Off switch
 
-1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `slots.enabled` of the project config decide, default off.
+1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `slots.enabled` of the project config decide, default on.
 2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
 3. The slot profile MUST come from the user's `hancrafted.config.yaml`. A project config that names one MUST be refused. A bad profile MUST NOT fail a run. A broken user config MUST be named and ignored, because it must not fail the run of a project; `slot init` MUST refuse to write into it.
 
@@ -98,7 +98,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** `slots.enabled` and the refusal of a project config that names a profile. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`.
+**Not built yet:** `slots.enabled` and the refusal of a project config that names a profile. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off.
 
 **Not built yet:** profiles and settings in `slots`, the user's `hancrafted.config.yaml` (Story `one-config`) and the lowered minimum (Story `slot-minimum`). Until then, `cli` holds them, the user file is `config.json` and `slot-seam` allows two exports.
 
