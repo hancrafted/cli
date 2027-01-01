@@ -1,0 +1,4 @@
+kind: unreadable
+value: { profile: shared, profiles: { shared: 75 } }
+ignored:
+  - 'hancrafted.config.yaml:1: a value is no plain map, list, text, number, true, false or null; remove its tag or write it as text in quotes'

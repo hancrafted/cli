@@ -1,0 +1,6 @@
+&section slots: { enabled: false }
+*section : { enabled: true }
+project:
+  zones:
+    1: { files: ['a/**'], mayImport: [] }
+    '1': { files: ['b/**'], mayImport: [] }

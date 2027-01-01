@@ -9,7 +9,6 @@ import { ADR, MARKDOWN, SLOTS, USER_SLOTS } from './domain-sections.ts';
 
 interface CaseFile {
   readonly title: string;
-  readonly folder?: string;
   readonly named?: string;
   readonly set?: EditedKey;
   readonly to?: EditedValue;
@@ -22,7 +21,7 @@ export interface ConfigCase extends CaseFile {
 
 const CASES = join(REPOSITORY, 'packages/config/acceptance/cases');
 const USER_FILE = 'hancrafted.config.yaml';
-const KEYS = { 'read-config': ['folder', 'named'], 'read-user-config': [], 'edit-config': ['set', 'to'] };
+const KEYS = { 'read-config': ['named'], 'read-user-config': [], 'edit-config': ['set', 'to'] };
 
 export type Group = keyof typeof KEYS;
 
@@ -62,9 +61,9 @@ function contentOf(path: string): FsRead {
   }
 }
 
-export async function readingOf({ input, folder = '.', named }: ConfigCase): Promise<unknown> {
+export async function readingOf({ input, named }: ConfigCase): Promise<unknown> {
   const readAt = async (path: string) => contentOf(join(input, path));
-  const reading = await createConfig([ADR, MARKDOWN, SLOTS]).read({ folder, named }, readAt);
+  const reading = await createConfig([ADR, MARKDOWN, SLOTS]).read(named, readAt);
   return reading.kind === 'refused' ? { refused: reading.lines } : { file: reading.file, value: reading.value };
 }
 

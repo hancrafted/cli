@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:4: << is no key, and nothing is merged; write the keys out'

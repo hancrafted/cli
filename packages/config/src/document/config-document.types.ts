@@ -1,10 +1,17 @@
-import type { ParsedNode } from 'yaml';
+import type { Document, ParsedNode } from 'yaml';
 
-import type { ConfigFault, ConfigKey } from '../section/section.types.ts';
+import type { ConfigKey } from '../section/section.types.ts';
 
-export interface LocatedFault {
-  readonly fault: ConfigFault;
+export type Parsed = Document.Parsed<ParsedNode>;
+
+export interface Mistake {
+  readonly offset: number;
+  readonly wayOut: string;
+}
+
+export interface LocatedMistake {
   readonly line: number;
+  readonly wayOut: string;
 }
 
 export type ConfigValues = Readonly<Record<string, unknown>>;
@@ -18,5 +25,5 @@ export interface ConfigDocument {
 
 export interface BrokenDocument {
   readonly kind: 'broken';
-  readonly faults: readonly LocatedFault[];
+  readonly mistakes: readonly LocatedMistake[];
 }

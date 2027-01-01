@@ -1,8 +1,9 @@
 import type { FsRead } from '@hancrafted/kernel';
 
+import type { ConfigValues } from '../document/config-document.types.ts';
 import type { ExitCodes } from '../section/exit-codes.types.ts';
 import type { ProjectSettings } from '../section/project.types.ts';
-import type { ConfigFault, ConfigSection } from '../section/section.types.ts';
+import type { ConfigKey, ConfigSection } from '../section/section.types.ts';
 
 export type AnySection = ConfigSection<string, unknown>;
 
@@ -20,16 +21,29 @@ export type ResolvedConfig<Sections extends readonly AnySection[]> = SectionValu
 
 export type ReadAt = (path: string) => Promise<FsRead>;
 
-export interface ConfigPlace {
-  readonly folder: string;
-  readonly named: string | undefined;
+export interface KeyPlace {
+  readonly file: string;
+  readonly line: number;
+  readonly key: ConfigKey;
 }
 
-export interface RefusedConfig {
-  readonly kind: 'refused';
-  readonly file: string;
-  readonly faults: readonly ConfigFault[];
+export interface ConfigLayer {
+  readonly values: ConfigValues;
+  readonly placeOf: (key: ConfigKey) => KeyPlace;
+}
+
+export interface PlacedFault extends KeyPlace {
+  readonly code: string;
+  readonly wayOut: string;
+}
+
+export interface FaultReport {
+  readonly faults: readonly PlacedFault[];
   readonly lines: readonly string[];
+}
+
+export interface RefusedConfig extends FaultReport {
+  readonly kind: 'refused';
 }
 
 export type ConfigReading<Value> =
@@ -37,7 +51,7 @@ export type ConfigReading<Value> =
   | RefusedConfig;
 
 export interface ProjectConfigReader<Sections extends readonly AnySection[]> {
-  read(place: ConfigPlace, readAt: ReadAt): Promise<ConfigReading<ResolvedConfig<Sections>>>;
+  read(named: string | undefined, readAt: ReadAt): Promise<ConfigReading<ResolvedConfig<Sections>>>;
 }
 
 export interface UserConfigFile {
@@ -45,9 +59,7 @@ export interface UserConfigFile {
   readonly content: FsRead;
 }
 
-export interface UserConfigReading<Value> {
+export interface UserConfigReading<Value> extends FaultReport {
   readonly kind: 'missing' | 'read' | 'unreadable';
   readonly value: Value;
-  readonly faults: readonly ConfigFault[];
-  readonly lines: readonly string[];
 }

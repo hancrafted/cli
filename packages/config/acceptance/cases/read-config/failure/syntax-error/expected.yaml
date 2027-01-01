@@ -1,2 +1,2 @@
 refused:
-  - 'hancrafted.config.yaml:3: Missing closing ''quote; repair the YAML'
+  - "hancrafted.config.yaml:3: a text starts with ' and does not end; add the '"

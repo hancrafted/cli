@@ -1,2 +1,2 @@
 refused:
-  - 'hancrafted.config.yaml:3: Map keys must be unique; repair the YAML'
+  - 'hancrafted.config.yaml:3: the key "adr" is there twice; remove one of the two'
