@@ -74,7 +74,7 @@ export async function judge(
   const { ports, cwd } = session;
   const found: Obstacles = { obstructed: [], commandWrites: [] };
   const proposal = await propose({ kind: 'update', check: true, adopt: true, force: { kind: 'off' }, keep }, session, {
-    setup: { answers, lines: [], rewrite: [] },
+    setup: { answers, lines: [] },
     judged: ({ parts, actions }) => {
       found.obstructed = obstructedPaths(parts, ports.fs, cwd);
       found.commandWrites = occupiedByCommands(actions, ports.fs, cwd);

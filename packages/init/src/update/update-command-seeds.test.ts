@@ -1,13 +1,9 @@
-import { cpSync, lstatSync, readdirSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { fakeSkillText } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { relPath } from './locator.pure.ts';
 import { describe, expect, it } from 'vitest';
-import { current, cwd, startEachTestFromCurrent, status, useCopyOf } from './testing/case-repository.impure.ts';
-import { skillsInstalls } from './testing/foreign-installs.pure.ts';
-import { editFolder, lockOf, missingFolder, MY_EDIT } from './testing/installed-skills.impure.ts';
-import { legacyHash } from './testing/older-binaries.impure.ts';
+import { current, cwd, startEachTestFromCurrent, useCopyOf } from './testing/case-repository.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, recordAs, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { OLDER_SEED_LINE, SEED_FILE, SEED_OFFER } from './testing/shipped-paths.pure.ts';
@@ -168,8 +164,7 @@ describe('success cases', () => {
       expect(outcome.code).toBe(1);
       expect(outcome.out).toContain('conflict edited skill:ask-matt');
       expect(outcome.out).toContain('offer file:skills-lock.json');
-      expect(outcome.out).toContain('    -  "version": 1,');
-      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(outcome.out).toContain('    -  "older": true,');
       expect(snapshot(cwd)).toEqual(before);
     });
 
@@ -180,17 +175,16 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--keep=skills-lock.json']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
-        version: number;
+        older?: boolean;
         skills: Record<string, { ref: string }>;
       };
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('offer file:skills-lock.json');
-      expect(outcome.out).toContain('    -  "version": 1,');
-      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(outcome.out).toContain('    -  "older": true,');
       expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
       expect(outcome.out).not.toContain('"ref": "mine"');
       expect(lock.skills['ask-matt'].ref).toBe('mine');
-      expect(lock.version).toBe(1);
+      expect(lock.older).toBe(true);
     });
 
     it('keeps the edited entry when --force takes the seed and --keep holds the entries', async () => {
@@ -200,11 +194,11 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
-        version: number;
+        older?: boolean;
         skills: Record<string, { ref: string }>;
       };
       expect(outcome.code).toBe(0);
-      expect(lock.version).toBe(2);
+      expect(lock.older).toBeUndefined();
       expect(lock.skills['ask-matt'].ref).toBe('mine');
     });
 
@@ -218,9 +212,9 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
       // ASSERT
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { older?: boolean; skills: Record<string, unknown> };
       expect(outcome.code).toBe(0);
-      expect(lock.version).toBe(2);
+      expect(lock.older).toBeUndefined();
       expect(Object.keys(lock.skills)).not.toContain('ask-matt');
     });
 
@@ -251,208 +245,11 @@ describe('success cases', () => {
       const refused = await runUpdate(cwd);
       const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { older?: boolean; skills: Record<string, unknown> };
       expect(refused.code).toBe(1);
       expect(refused.out).toContain('conflict deleted skill:ask-matt');
       expect(forced.code).toBe(0);
       expect(Object.keys(lock.skills)).toContain(removed);
-    });
-
-    it('refuses an edited folder the reinstall a bare --force starts would put back, while the lock is version 1', async () => {
-      // ARRANGE
-      editEntry();
-      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own words\n');
-      commitAll(cwd, 'the user edits cleanup');
-      // ACT
-      const outcome = await runUpdate(cwd, ['--force']);
-      // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out.match(/^conflict edited folder:.*$/gm)).toEqual([
-        'conflict edited folder:.agents/skills/cleanup',
-      ]);
-      expect(status()).toBe('');
-    });
-  });
-
-  describe('skills', () => {
-    describe('a version 1 skills-lock.json', () => {
-      const editedUnderVersion1 = (): void => {
-        useCopyOf('olderLock');
-        editFolder('cleanup');
-        missingFolder('ask-matt');
-      };
-
-      it.each([[[]], [['--keep=skills-lock.json']], [['--force']]])(
-        'refuses only the folder the user edited, read by the legacy hash, under %j',
-        async (argv) => {
-          // ARRANGE
-          editedUnderVersion1();
-          const before = snapshot(cwd);
-          // ACT
-          const outcome = await runUpdate(cwd, argv);
-          // ASSERT
-          expect(outcome.code).toBe(1);
-          expect(outcome.out.match(/^conflict .*$/gm)).toEqual(['conflict edited folder:.agents/skills/cleanup']);
-          expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(MY_EDIT);
-          expect(snapshot(cwd)).toEqual(before);
-          expect(outcome.foreign).toEqual([]);
-        },
-      );
-
-      it('leaves a user skill folder that matches its legacy hash alone while it restores a missing one', async () => {
-        // ARRANGE
-        useCopyOf('olderLock');
-        const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
-        write(cwd, '.agents/skills/mine/SKILL.md', MY_EDIT);
-        write(cwd, '.agents/skills/mine/notes.md', 'notes\n');
-        lock.skills.mine = {
-          source: 'me/my-skills',
-          ref: 'main',
-          sourceType: 'github',
-          computedHash: legacyHash(join(cwd, '.agents/skills/mine')),
-        };
-        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
-        commitAll(cwd, 'the user installs a skill of their own under the version 1 lock');
-        missingFolder('ask-matt');
-        // ACT
-        const outcome = await runUpdate(cwd);
-        // ASSERT
-        expect(outcome.code).toBe(0);
-        expect(skillsInstalls(outcome)).toBe(1);
-        expect(read(cwd, '.agents/skills/mine/SKILL.md')).toBe(MY_EDIT);
-        expect(read(cwd, '.agents/skills/mine/notes.md')).toBe('notes\n');
-      });
-
-      describe('a real folder the user keeps at .claude/skills', () => {
-        const AGENT_COPY = '.claude/skills/cleanup';
-
-        const agentCopyUnderVersion1 = (): void => {
-          useCopyOf('olderLock');
-          rmSync(join(cwd, AGENT_COPY), { recursive: true, force: true });
-          cpSync(join(cwd, '.agents/skills/cleanup'), join(cwd, AGENT_COPY), { recursive: true });
-          write(cwd, `${AGENT_COPY}/SKILL.md`, MY_EDIT);
-          commitAll(cwd, 'the user keeps an edited copy of cleanup at .claude/skills');
-          missingFolder('ask-matt');
-        };
-
-        const refusing = [
-          [[]],
-          [['--check']],
-          [['--force=.agents/skills/cleanup']],
-          [['--force', '--keep=skills-lock.json']],
-        ];
-
-        it.each(refusing)(
-          'refuses it as an edited folder under %j, since the install puts a link there',
-          async (argv) => {
-            // ARRANGE
-            agentCopyUnderVersion1();
-            const before = snapshot(cwd);
-            // ACT
-            const outcome = await runUpdate(cwd, argv);
-            // ASSERT
-            expect(outcome.code).toBe(1);
-            expect(outcome.out.match(/^conflict .*$/gm)).toEqual([`conflict edited folder:${AGENT_COPY}`]);
-            expect(snapshot(cwd)).toEqual(before);
-            expect(outcome.foreign).toEqual([]);
-          },
-        );
-
-        it.each([[['--force']], [['--keep=skills-lock.json']]])(
-          'leaves it as it was under %j, since the install does not restore cleanup',
-          async (argv) => {
-            // ARRANGE
-            agentCopyUnderVersion1();
-            // ACT
-            const outcome = await runUpdate(cwd, argv);
-            // ASSERT
-            expect(outcome.code).toBe(0);
-            expect(skillsInstalls(outcome)).toBe(1);
-            expect(lstatSync(join(cwd, AGENT_COPY)).isDirectory()).toBe(true);
-            expect(read(cwd, `${AGENT_COPY}/SKILL.md`)).toBe(MY_EDIT);
-          },
-        );
-      });
-
-      it('leaves a CRLF file in a folder a bare --force does not restore, though its entry is rewritten', async () => {
-        // ARRANGE
-        useCopyOf('olderLock');
-        const crlf = read(cwd, '.agents/skills/cleanup/SKILL.md').replaceAll('\n', '\r\n');
-        write(cwd, '.agents/skills/cleanup/SKILL.md', crlf);
-        const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
-        lock.skills.cleanup = { ...lock.skills.cleanup, computedHash: legacyHash(join(cwd, '.agents/skills/cleanup')) };
-        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
-        rewriteManifest(cwd, (parts) => {
-          parts['skill:cleanup'] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills.cleanup)) };
-        });
-        commitAll(cwd, 'cleanup checked out with CRLF under the version 1 lock');
-        missingFolder('ask-matt');
-        // ACT
-        const outcome = await runUpdate(cwd, ['--force']);
-        // ASSERT
-        expect(outcome.code).toBe(0);
-        expect(outcome.out).toContain('replace skill:cleanup');
-        expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(crlf);
-      });
-
-      describe('a user skill whose legacy hash was sorted in Swedish', () => {
-        const swedishSkill = (): void => {
-          useCopyOf('olderLock');
-          const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
-          for (const [name, text] of [
-            ['SKILL.md', MY_EDIT],
-            ['å.md', 'one\n'],
-            ['aa.md', 'two\n'],
-            ['z.md', 'three\n'],
-          ]) {
-            write(cwd, `.agents/skills/mine/${name}`, text);
-          }
-          lock.skills.mine = {
-            source: 'me/my-skills',
-            ref: 'main',
-            sourceType: 'github',
-            computedHash: legacyHash(join(cwd, '.agents/skills/mine'), 'sv-SE'),
-          };
-          write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
-          commitAll(cwd, 'the user installs a skill under LANG=sv_SE');
-          missingFolder('ask-matt');
-        };
-
-        it('reads the folder as installed when update runs in the same locale', async () => {
-          // ARRANGE
-          swedishSkill();
-          const variables = { ...process.env, LC_ALL: undefined, LC_MESSAGES: undefined, LANG: 'sv_SE.UTF-8' };
-          // ACT
-          const outcome = await runUpdate(cwd, ['--check'], { variables });
-          // ASSERT
-          expect(outcome.out).not.toMatch(/^conflict /m);
-        });
-
-        it('refuses the folder as edited when update runs in another locale', async () => {
-          // ARRANGE
-          swedishSkill();
-          const variables = { ...process.env, LC_ALL: 'C', LANG: 'sv_SE.UTF-8' };
-          // ACT
-          const outcome = await runUpdate(cwd, ['--check'], { variables });
-          // ASSERT
-          expect(outcome.out.match(/^conflict .*$/gm)).toEqual(['conflict edited folder:.agents/skills/mine']);
-        });
-      });
-
-      it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
-        // ARRANGE
-        editedUnderVersion1();
-        // ACT
-        const outcome = await runUpdate(cwd, ['--force=.agents/skills/cleanup']);
-        commitAll(cwd);
-        const again = await runUpdate(cwd);
-        // ASSERT
-        expect(outcome.code).toBe(0);
-        expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(fakeSkillText('cleanup', lockOf().skills.cleanup));
-        expect((JSON.parse(read(cwd, 'skills-lock.json')) as { version: number }).version).toBe(2);
-        expect(again.code).toBe(0);
-        expect(again.foreign).toEqual([]);
-      });
     });
   });
 });

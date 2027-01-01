@@ -75,12 +75,10 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the refusal of another lock version. The Story `no-old-releases` builds it. Until then, update also reads a version 1 lock as `skills@1.9.1` migrates it, and its legacy hash sorts paths in the locale that `LC_ALL`, `LC_MESSAGES` or `LANG` sets.
-
 **Not built yet:** the removal of a folder that a prune leaves empty. The Story `setup-owns-what-it-wrote` builds it. Until then, an empty `.agents/skills` stays.
 
 1. **Tests:** `devdeps.test.ts`, `semver-range.test.ts`, the install cases in `apply.test.ts`, `vitest-versions.test.ts`, the vite cases in `init-existing.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command-*.test.ts`.
-2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary, as long as update reads the legacy hash.
+2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary: the hash of a skill folder is the same in every language setting.
 3. **Review:** no rule reads this ADR.
 
 **Exceptions:** raise a separate ADR; human approval required.

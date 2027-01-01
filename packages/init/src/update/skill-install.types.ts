@@ -5,10 +5,7 @@ export interface LockedSkill {
   readonly synced: boolean;
 }
 
-export interface LockedSkills {
-  readonly version1: boolean;
-  readonly skills: ReadonlyMap<string, LockedSkill>;
-}
+export type LockedSkills = ReadonlyMap<string, LockedSkill>;
 
 export interface InstalledSkill {
   readonly state: FolderState;
