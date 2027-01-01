@@ -212,6 +212,24 @@ describe('failure cases', () => {
     });
 
     it.each([
+      ['an older one', 0, '0.2.0'],
+      ['a newer one', 2, '0.2.0'],
+      ['a newer one that a newer hancrafted wrote', 2, '0.9.0'],
+      ['none', undefined, '0.2.0'],
+    ])(
+      'names a fresh setup, and only the manifest to set aside, for a schema it does not know: %s',
+      (_name, schema, writer) => {
+        // ARRANGE
+        const text = JSON.stringify({ schema, writer, parts: {} });
+        const advice = 'For a fresh setup, set aside only .hancrafted/manifest.json, commit and run `hancrafted init`.';
+        // ACT
+        const attempt = () => parseManifest(text, BINARY);
+        // ASSERT
+        expect(attempt).toThrow(advice);
+      },
+    );
+
+    it.each([
       ['an unknown top-level field', { schema: 1, writer: '0.9.0', parts: {}, labels: 'x' }],
       ['a newer schema', { schema: 2, writer: '0.9.0', parts: {} }],
       ['an unknown policy', { schema: 1, writer: '0.9.0', parts: { 'file:a': { policy: 'pinned' } } }],

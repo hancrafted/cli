@@ -16,8 +16,6 @@ import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { preparePlan } from './prepare.pure.ts';
 import type { PreparePlan, PrepareState } from './prepare.types.ts';
-import type { Observed } from './migrate.types.ts';
-import { adoptDriveAppend, adoptUnrecordedDevDependencies } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
@@ -27,14 +25,14 @@ import type { JudgedSetup, Proposal } from './proposal.types.ts';
 import { reshapedParts } from './reshaped.pure.ts';
 import { withoutHandedOff } from './retired.pure.ts';
 import { reconcileSuites } from './seed-suite.pure.ts';
-import type { Entry } from './reconcile.types.ts';
+import type { Entry, Reconciling } from './reconcile.types.ts';
 import type { Base } from './setup.types.ts';
 import type { CommandName } from './report.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
-import { adoptedBase, baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
-import { agentPath, collationOf, folderPath } from './skill-folder.pure.ts';
+import { adoptedBase, recordedBase, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
+import { agentPath, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
-import { lockedSkills, skillInstall } from './skill-install.pure.ts';
+import { lockedSkills, lockVersionProblem, skillInstall } from './skill-install.pure.ts';
 import { skippedHookNotes } from './skipped-hooks.impure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
@@ -70,7 +68,7 @@ function checkKept(keep: readonly string[], parts: readonly Part[], command: str
 function withBases(
   manifest: Manifest,
   bases: Readonly<Record<PartKey, Recorded>>,
-  { currents, digest }: Observed,
+  { currents, digest }: Pick<Reconciling, 'currents' | 'digest'>,
 ): Manifest {
   const held = (key: string, base: Recorded): boolean => {
     const current = currents.get(key);
@@ -80,15 +78,6 @@ function withBases(
   return { ...manifest, parts: { ...Object.fromEntries(present), ...manifest.parts } };
 }
 
-function migratedManifest(
-  owned: Manifest,
-  bases: Readonly<Record<PartKey, Recorded>>,
-  { onDisk, ...observed }: Observed & { readonly onDisk: Manifest | undefined },
-): Manifest {
-  const adopted = adoptUnrecordedDevDependencies(owned, onDisk, observed);
-  return adoptDriveAppend(withBases(adopted, bases, observed), observed.currents, observed.digest);
-}
-
 function trackerLabels(labels: readonly Label[], manifest: Manifest, digest: Digester) {
   const wanted = labelsDigest(labels, digest);
   const status = labelsStatus(wanted, manifest.labels);
@@ -96,6 +85,7 @@ function trackerLabels(labels: readonly Label[], manifest: Manifest, digest: Dig
 }
 
 interface Planned {
+  readonly command: CommandName;
   readonly parts: readonly Part[];
   readonly entries: readonly Entry[];
   readonly lockText: string | undefined;
@@ -109,43 +99,29 @@ function writtenLock({ entries, lockText, textOf }: Planned): string | undefined
 
 function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillInstall {
   const { ports, cwd } = session;
-  const { parts, entries, lockText } = planned;
+  const { parts, entries, command, lockText } = planned;
+  const problem = parts.some(({ locator }) => locator.kind === 'skill') ? lockVersionProblem(lockText) : undefined;
+  if (problem !== undefined) throw new UpdateStop(2, `${command}: ${problem}`);
   const locked = lockedSkills(lockText, parts);
   const shippedPaths = parts.map(({ locator }) => pathOf(locator));
-  warnUnshipped(args, [...shippedPaths, ...skillPaths([...locked.skills.keys()])], session);
+  warnUnshipped(args, [...shippedPaths, ...skillPaths([...locked.keys()])], session);
   const observing = {
     fs: ports.fs,
     cwd,
     sha256: (data: Uint8Array) => ports.hash.sha256(data),
-    collation: collationOf(ports.machine.variables),
   };
   const states = folderStates(observing, locked, lockedSkills(writtenLock(planned), parts));
   return skillInstall(entries, states, args.force);
 }
 
-interface BaseRequest {
-  readonly shipped: readonly Part[];
-  readonly recorded: Manifest | undefined;
-  readonly command: CommandName;
-}
-
-async function recordedBase(
+function baseFor(
   args: UpdateRun,
-  { shipped, recorded, command }: BaseRequest,
+  { recorded, command }: { readonly recorded: Manifest | undefined; readonly command: CommandName },
   session: Session,
-): Promise<Base> {
-  if (!args.adopt) return baseOf(shipped, recorded, session);
+): Base {
+  if (!args.adopt) return recordedBase(recorded);
   if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
   return adoptedBase(session, command);
-}
-
-async function baseFor(
-  args: UpdateRun,
-  request: BaseRequest & { readonly handedOff: ReadonlySet<PartKey> },
-  session: Session,
-): Promise<Base & { readonly owned: Manifest }> {
-  const based = await recordedBase(args, request, session);
-  return { ...based, owned: withoutHandedOff(based.manifest, request.handedOff) };
 }
 
 function hooksStateOf({ check }: UpdateRun, { ports }: Session, { hooksPath, gitFolder }: Facts): PrepareState {
@@ -161,8 +137,8 @@ async function hooksPlan(
   return { ...plan, notes: [...plan.notes, ...(await skippedHookNotes(ports, cwd))] };
 }
 
-async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
-  const setup = given?.setup ?? (await setupOf(session, recorded));
+async function plannedBy(session: Session, given?: JudgedSetup) {
+  const setup = given?.setup ?? (await setupOf(session));
   const facts = await detect(session.ports, session.cwd);
   const plan = shippedOf(setup, facts, session);
   const judged = given?.judged(plan);
@@ -180,19 +156,19 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const { setup, facts, labels, handedOff, shipped, bases = {}, locked } = await plannedBy(session, recorded, given);
+  const { setup, facts, labels, handedOff, shipped, bases = {}, locked } = await plannedBy(session, given);
   const command = given === undefined ? 'update' : 'init';
-  const based = await baseFor(args, { shipped, recorded, command, handedOff }, session);
-  const parts = nestParts([...shipped, ...retiredOf(based.owned, shipped)]);
+  const based = baseFor(args, { recorded, command }, session);
+  const owned = withoutHandedOff(based.manifest, handedOff);
+  const parts = nestParts([...shipped, ...retiredOf(owned, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts, command);
   const digest = digester(ports.hash);
-  const manifest = migratedManifest(based.owned, bases, { currents, digest, onDisk: recorded });
-  const reshaped = reshapedParts(parts, textOf);
-  const inputs = { ...args, parts, currents, manifest, digest, rewrite: setup.rewrite, reshaped };
+  const manifest = withBases(owned, bases, { currents, digest });
+  const inputs = { ...args, parts, currents, manifest, digest, reshaped: reshapedParts(parts, textOf) };
   const { entries, notes } = reconcileSuites(inputs, setup.answers);
   const hooks = await hooksPlan(entries, hooksStateOf(args, session, facts), session);
-  const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE), textOf });
+  const skills = skillPlan(args, session, { command, parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {

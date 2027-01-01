@@ -45,7 +45,6 @@
     "smoke:install": "node scripts/install-smoke.ts",
     "smoke:adopter": "node scripts/adopter-eval.ts",
     "smoke:update": "node scripts/update-e2e.ts",
-    "freeze:init-fixture": "node scripts/freeze-init-fixture.ts",
     "check:templates": "node scripts/template-fixed-point.ts",
     "adr:sync-check": "node packages/cli/src/main.ts adr sync --check",
     "evals:view": "PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db promptfoo view",

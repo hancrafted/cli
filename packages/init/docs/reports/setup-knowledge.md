@@ -2,7 +2,7 @@
 title: Setup and update knowledge
 description: 'Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. Append an entry when you meet a new one, and set `date`.'
 type: report
-date: 2026-12-22
+date: 2027-01-01
 ---
 
 # Setup and update knowledge
@@ -696,3 +696,14 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** re-run the job. Then run `hancrafted update` with binary 0.3.1 or later and commit the workflows and `.hancrafted/manifest.json` together. The new step tries a network error, an attempt longer than 90 seconds, HTTP 429 and HTTP 5xx again after 2, 5 and 15 seconds, prints a `::warning::` for each, and when it gives up after 4 attempts names the address and the cause. A missing asset, a missing sum and a sum that differs still fail at once. When the new step gives up, re-run the job later; on a self-hosted runner check that it reaches `github.com` and `release-assets.githubusercontent.com`.
 - **Why:** the step called `fetch` once for the binary and once for its sum, and printed only `error.message`, while Node puts the address and the reason in `error.cause`. Every job of a run downloads the binary, so one slow connection turned a whole run red.
+
+### Update refuses a project that an older release set up
+
+- **Seen in:** Story `no-old-releases`
+- **Signal:** `hancrafted update` exits 2 and writes nothing. It prints one of three answers: `.hancrafted/manifest.json is missing`, `manifest: schema is not 1`, or `skills-lock.json is not version 2`.
+- **Mechanical:** no
+- **What to do:** do what the answer names.
+  - Without a manifest, run `hancrafted update --adopt`, and answer each part with `--keep` or `--force`.
+  - With an unknown schema, move `.hancrafted/manifest.json` away, leave the run records beside it, commit, and run `hancrafted init`.
+  - With another lock version, copy the skills that you edited out of `.agents/skills`, run the `npx skills@1.9.1 experimental_install` command of the answer, commit, and run the update again.
+- **Why:** update reads only what the current release writes. It no longer reads a base from the git history, and it no longer migrates an older setup choice, record or lock. The earlier entries of this report that describe such a migration are history.

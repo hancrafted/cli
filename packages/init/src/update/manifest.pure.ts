@@ -12,14 +12,18 @@ class ManifestError extends Error {
 export class ManifestAheadError extends Error {
   readonly writer: string;
 
-  constructor(writer: string, binary: string) {
-    super(`manifest: last updated by hancrafted ${writer}; this binary is ${binary}`);
+  constructor(writer: string, binary: string, advice = '') {
+    super(`manifest: last updated by hancrafted ${writer}; this binary is ${binary}${advice}`);
     this.name = 'ManifestAheadError';
     this.writer = writer;
   }
 }
 
 export const MANIFEST_PATH = '.hancrafted/manifest.json';
+
+const SCHEMA = 1;
+
+const FRESH_SETUP = `For a fresh setup, set aside only ${MANIFEST_PATH}, commit and run \`hancrafted init\`.`;
 
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
@@ -85,10 +89,9 @@ function labelsField(raw: Raw): LabelsRecord | undefined {
 }
 
 function checkHeader(raw: Raw): string {
-  if (typeof raw.schema === 'number' && raw.schema > 1) {
-    throw new ManifestError(`schema ${raw.schema} was written by a newer hancrafted; this binary reads schema 1`);
+  if (raw.schema !== SCHEMA) {
+    throw new ManifestError(`schema is not ${SCHEMA}, the only one this binary reads. ${FRESH_SETUP}`);
   }
-  if (raw.schema !== 1) throw new ManifestError('schema must be 1');
   if (typeof raw.writer !== 'string' || !isVersion(raw.writer))
     throw new ManifestError('writer is not a version like 1.2.3');
   return raw.writer;
@@ -108,7 +111,7 @@ function parseJson(text: string): Raw {
 function refuseAhead(raw: Raw, binary: string): void {
   const { writer } = raw;
   if (typeof writer === 'string' && isVersion(writer) && writerIsAhead(writer, binary)) {
-    throw new ManifestAheadError(writer, binary);
+    throw new ManifestAheadError(writer, binary, raw.schema === SCHEMA ? '' : `. ${FRESH_SETUP}`);
   }
 }
 

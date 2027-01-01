@@ -239,6 +239,14 @@ repo (so a staged change can never commit a red tree).
 `hancrafted update` brings a repo init made up to date; `hancrafted update --adopt` records a repo whose `harness.config.json` was written by hand. `hancrafted init render <dir>` renders the greenfield harness for a project into
 `<dir>/target/`, with an ownership report in `<dir>/report.json`, for a manual comparison.
 
+`update` reads only what the current release writes. It exits 2, changes nothing and names the way out in these three cases:
+
+| The project has | The way out |
+| --- | --- |
+| no `.hancrafted/manifest.json` | `hancrafted update --adopt` |
+| a manifest whose schema is not 1 | set aside only `.hancrafted/manifest.json`, commit and run `hancrafted init` |
+| a `skills-lock.json` that is not version 2, and the `skills` integration | save the skills that you edited, run the `npx skills@1.9.1` command that the answer prints, and commit |
+
 ---
 
 ## Development

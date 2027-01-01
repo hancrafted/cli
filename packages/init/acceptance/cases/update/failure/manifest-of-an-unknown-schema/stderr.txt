@@ -1,1 +1,1 @@
-update: manifest: schema must be 1
+update: manifest: schema is not 1, the only one this binary reads. For a fresh setup, set aside only .hancrafted/manifest.json, commit and run `hancrafted init`.

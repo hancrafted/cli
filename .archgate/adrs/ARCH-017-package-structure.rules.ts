@@ -6,7 +6,6 @@ type Story = string;
 const OPEN_FOLDERS: Readonly<Record<Story, readonly string[]>> = {
   'package-structure': [
     'packages/eval/evals',
-    'packages/init/fixtures',
     'packages/init/src/command/testing',
     'packages/init/src/integrations/testing',
     'packages/init/src/update/testing',

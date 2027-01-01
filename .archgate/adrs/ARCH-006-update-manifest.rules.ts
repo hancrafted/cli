@@ -105,7 +105,7 @@ const pairings: readonly Pairing[] = [
 
 function schemaProblem(coded: string | undefined, documented: string | undefined): string | undefined {
   if (coded !== undefined && coded === documented) return undefined;
-  return `The schema number in '${MANIFEST_TYPES}' is ${coded ?? 'unreadable'} and ${ADR} says ${documented ?? 'nothing'}. Raise the schema and the ADR together, with a migration and a frozen init for the old shape ${TAG}.`;
+  return `The schema number in '${MANIFEST_TYPES}' is ${coded ?? 'unreadable'} and ${ADR} says ${documented ?? 'nothing'}. Raise the schema and the ADR together ${TAG}.`;
 }
 
 async function checkSchemaNumber(ctx: RuleContext, adr: string): Promise<void> {

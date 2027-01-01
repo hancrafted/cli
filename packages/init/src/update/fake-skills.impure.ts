@@ -169,45 +169,9 @@ function syncFromNodeModules(installer: Installer, skills: Record<string, LockEn
   );
 }
 
-function legacyEntry(fs: Fs, folder: AbsolutePath, { name, kind }: { name: string; kind: string }) {
-  const path = join(folder, name) as AbsolutePath;
-  if (kind === 'directory' && name !== '.git' && name !== 'node_modules') {
-    return legacyFiles(fs, path)?.map(([inner, bytes]): HashedFile => [`${name}/${inner}`, bytes]);
-  }
-  if (kind !== 'file') return [];
-  const bytes = fs.readBytes(path);
-  return bytes === undefined ? undefined : [[name, Buffer.from(bytes)] as const];
-}
-
-function legacyFiles(fs: Fs, folder: AbsolutePath): HashedFile[] | undefined {
-  const found = fs.list(folder)?.map((listed) => legacyEntry(fs, folder, listed));
-  return found === undefined || found.includes(undefined) ? undefined : found.flatMap((files) => files ?? []);
-}
-
-function legacyHash(files: readonly HashedFile[], hash: Hash): string {
-  const sorted = files.toSorted(([left], [right]) => left.localeCompare(right));
-  return hash.sha256(Buffer.concat(sorted.flatMap(([path, bytes]) => [Buffer.from(path), bytes])));
-}
-
-function migrateComputedHash(installer: Installer, name: string, entry: LockEntry): LockEntry {
-  const { fs, hash } = installer;
-  const folder = canonicalOf(installer, name);
-  const present = fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) !== undefined;
-  const files = present && entry.computedHash ? legacyFiles(fs, folder) : undefined;
-  if (files === undefined || legacyHash(files, hash) !== entry.computedHash) return { ...entry, computedHash: '' };
-  const walk = { fs, root: folder, realRoot: fs.realPath(folder) ?? folder };
-  return { ...entry, computedHash: folderHash(hashedFiles(walk, folder, []), hash) };
-}
-
-function readLocalLock(installer: Installer, lock: SkillsLock): Record<string, LockEntry> {
-  const skills = lock.skills ?? {};
-  if (lock.version === 2) return skills;
-  if (lock.version !== 1) {
-    throw new Error(`the fake skills installer reads a version 1 or 2 lock, not ${String(lock.version)}`);
-  }
-  return Object.fromEntries(
-    Object.entries(skills).map(([name, entry]) => [name, migrateComputedHash(installer, name, entry)]),
-  );
+function readLocalLock({ version, skills = {} }: SkillsLock): Record<string, LockEntry> {
+  if (version !== 2) throw new Error(`the fake skills installer reads a version 2 lock, not ${String(version)}`);
+  return skills;
 }
 
 export function installSkills(tools: Omit<Installer, 'cwd'>, { cwd }: ProcessRequest): void {
@@ -215,7 +179,7 @@ export function installSkills(tools: Omit<Installer, 'cwd'>, { cwd }: ProcessReq
   const path = join(cwd, 'skills-lock.json') as AbsolutePath;
   const read = tools.fs.read(path);
   const lock = (read.kind === 'text' ? JSON.parse(read.text) : {}) as SkillsLock;
-  const installed = installFromLock(installer, readLocalLock(installer, lock));
+  const installed = installFromLock(installer, readLocalLock(lock));
   const next = { ...lock, version: 2, skills: syncFromNodeModules(installer, installed) };
   if (JSON.stringify(next) !== JSON.stringify(lock)) tools.fs.write(path, `${JSON.stringify(next, null, 2)}\n`);
 }

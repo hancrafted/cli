@@ -20,6 +20,5 @@ export interface Reconciling {
   readonly force: ForceSpec;
   readonly keep: readonly string[];
   readonly digest: Digester;
-  readonly rewrite: readonly PartKey[];
   readonly reshaped: ReadonlyMap<PartKey, Reshaped>;
 }

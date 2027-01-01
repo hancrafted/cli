@@ -13,5 +13,10 @@
     "path": "packages/eval/acceptance/support/setups.ts",
     "sha256": "7d42edc2742a902b9bea5a49d07a2bdc654c367314d4195fa3188ebc9cb0075a",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8269974265"
+  },
+  {
+    "path": "packages/init/acceptance/cases/update/failure/manifest-of-an-unknown-schema/stderr.txt",
+    "sha256": "2eda8522eb15c1ce702c2a3a616004a3582fe0829fb303dbd02e716549aa2a13",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]

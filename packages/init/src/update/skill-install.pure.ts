@@ -1,3 +1,4 @@
+import { INSTALL_COMMAND } from '../integrations/skills.pure.ts';
 import type { ForceSpec } from './args.types.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
@@ -111,19 +112,27 @@ interface StoredLock {
   readonly skills?: Record<string, Stored>;
 }
 
-function parsedLock(text: string | undefined): StoredLock {
+function parsedLock(text: string | undefined): StoredLock | undefined {
   try {
-    const lock = JSON.parse(text ?? '{}') as StoredLock | null;
-    return typeof lock === 'object' && lock !== null ? lock : {};
+    const lock = JSON.parse(text ?? '') as StoredLock | null;
+    return typeof lock === 'object' && lock !== null ? lock : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
-export function lockedSkills(text: string | undefined, parts: readonly Part[]): LockedSkills {
+const LOCK_VERSION = 2;
+
+export function lockVersionProblem(text: string | undefined): string | undefined {
   const lock = parsedLock(text);
-  const stored = typeof lock.skills === 'object' && lock.skills !== null ? lock.skills : {};
+  if (lock === undefined || lock.version === LOCK_VERSION) return undefined;
+  return `skills-lock.json is not version ${LOCK_VERSION}, the only one this binary reads. Copy the skills you edited out of .agents/skills, run \`${INSTALL_COMMAND.command} ${INSTALL_COMMAND.args.join(' ')}\`, which restores them and writes version ${LOCK_VERSION}, commit, and run this again.`;
+}
+
+export function lockedSkills(text: string | undefined, parts: readonly Part[]): LockedSkills {
+  const { skills } = parsedLock(text) ?? {};
+  const stored = typeof skills === 'object' && skills !== null ? skills : {};
   const current = Object.entries(stored).map(([name, entry]) => ({ ...entry, name }));
   const shipped = shippedEntries(parts).filter(({ sourceType }) => sourceType !== 'node_modules');
-  return { version1: lock.version === 1, skills: new Map([...shipped, ...current].map(lockedOf)) };
+  return new Map([...shipped, ...current].map(lockedOf));
 }
