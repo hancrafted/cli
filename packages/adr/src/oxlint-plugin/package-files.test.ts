@@ -53,6 +53,7 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
   ['packages/verify/src/types/default-value.types.ts', TYPES, 'export default 0;\n'],
   ['packages/verify/src/types/class.types.ts', TYPES, 'export class Plan {}\n'],
   ['packages/verify/src/types/declared.types.ts', TYPES, 'export declare function run(): void;\n'],
+  ['packages/verify/src/types/alias.types.ts', TYPES, "export import fs = require('node:fs');\n"],
   ['packages/verify/src/types/require.types.ts', TYPES, "import fs = require('node:fs');\n"],
   ['packages/verify/src/types/passed-on.types.ts', TYPES, "export { run } from './run.impure.ts';\n"],
   ['packages/verify/src/types/all-passed-on.types.ts', TYPES, "export * from './run.impure.ts';\n"],

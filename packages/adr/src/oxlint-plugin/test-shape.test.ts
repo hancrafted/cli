@@ -45,6 +45,12 @@ const REFUSED: readonly (readonly [string, string, string])[] = [
     `export const all = () => {\n${suite('success cases', 'failure cases', 'edge cases')}};\n`,
     'no top-level',
   ],
+  ['leans-on-nested.test.ts', suite('success cases'), ONLY],
+  [
+    'leans-on-nested.slow.test.ts',
+    `describe('success cases', () => {\n${suite('failure cases', 'edge cases').replaceAll(/^(?=d)/gm, '  ')}});\n`,
+    'no top-level',
+  ],
   ['leans-on-test-data.test.ts', suite('success cases'), ONLY],
   ['leans-on-test-data.slow.test.ts', suite('failure cases', 'edge cases'), ''],
   ['no-markers.test.ts', withBody('    expect(1).toBe(1);\n'), 'has no ARRANGE, ACT or ASSERT markers'],

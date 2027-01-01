@@ -2,7 +2,6 @@ import { frame, readCommentAt, skipQuoted, top } from './comment-scan.pure.ts';
 import type { Scan } from './comment-scan.types.ts';
 
 const TYPE_PARAMETER = /^(?:const\s+)?[A-Za-z_$][\w$.:-]*(?:\s+extends\b|\s*,|\s+=\s)/;
-const GENERIC_ARROW_PARAMETERS = /^[A-Za-z_$][\w$]*>\s*\((?:[^()]|\([^()]*\))*\)\s*(?::[^=]*)?=>/;
 const REGEX_AFTER_WORDS = new Set([
   'return',
   'typeof',
@@ -42,7 +41,6 @@ function startsJsx(s: Scan): boolean {
   const rest = s.src.slice(s.i + 1, s.i + 120);
   if (rest.startsWith('>')) return true;
   if (TYPE_PARAMETER.test(rest)) return false;
-  if (GENERIC_ARROW_PARAMETERS.test(rest)) return false;
   return /^[A-Za-z_$]/.test(rest);
 }
 

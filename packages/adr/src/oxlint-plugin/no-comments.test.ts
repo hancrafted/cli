@@ -28,7 +28,7 @@ const ALLOWED = {
   'regex-class.ts': 'export const r = /[///]x/;\n',
   'division.ts': 'export const d = (a / b / c) + x++ / 2 + (a) / 2 + y[0] / 2;\n',
   'shebang.mjs': '#!/usr/bin/env node\nexport const a = 1;\n',
-  'shebang-with-slashes.mjs': "#!/usr/bin/env -S node --import='//x'\nexport const a = 1;\n",
+  'shebang-with-slashes.mjs': '#!/usr/bin/env -S node --import=file:///x.mjs\nexport const a = 1;\n',
   'jsx-text.jsx': 'export const A = () => <p>http://example.com/p // no</p>;\n',
   'table.generated.ts': '// Written by a script.\nexport const a = 1;\n',
 };

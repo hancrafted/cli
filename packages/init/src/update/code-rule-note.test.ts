@@ -83,6 +83,30 @@ describe('edge cases', () => {
     expect(notesIn(out)).toEqual([]);
   });
 
+  it('leaves the choice of archgate without oxlint alone while init runs', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': '{}\n' });
+    // ACT
+    const { code, out } = await init(['--integrations=archgate,knip', '--keep=knip.json']);
+    // ASSERT
+    expect(code).toBe(0);
+    expect(notesIn(out)).toEqual([]);
+  });
+
+  it('says nothing in a check of the update that writes the config of oxlint', async () => {
+    // ARRANGE
+    committedRepository({ 'package.json': PACKAGE_JSON });
+    await init(['--yes', '--integrations=archgate']);
+    const config = JSON.parse(read('harness.config.json')) as { integrations: string[] };
+    write('harness.config.json', JSON.stringify({ ...config, integrations: ['archgate', 'oxlint'] }));
+    commitAll();
+    // ACT
+    const { out } = await update(['--check']);
+    // ASSERT
+    expect(out).toContain('create file:.oxlintrc.json');
+    expect(notesIn(out)).toEqual([]);
+  });
+
   it('leaves the config alone that an update refuses to replace', async () => {
     // ARRANGE
     committedRepository({ 'package.json': PACKAGE_JSON });

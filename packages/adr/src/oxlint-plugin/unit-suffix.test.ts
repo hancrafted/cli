@@ -27,6 +27,7 @@ const WRONG = {
   'optional-member.ts': [`export interface Box { width${UNIT.pixels}?: number | undefined }`, 'Pixels'],
   'class-field.ts': [`export class Clock { private rate${UNIT.hertz}: bigint = 1n }`, 'Hertz'],
   'private-field.ts': [`export class Clock { #rate${UNIT.hertz}: number = 1 }`, 'Hertz'],
+  'abstract-accessor.ts': [`export abstract class Clock { abstract accessor rate${UNIT.hertz}: number }`, 'Hertz'],
   'accessor.ts': [`export class Clock { accessor rate${UNIT.hertz}: number = 1 }`, 'Hertz'],
   'rest-parameter.ts': [`export const sum = (...waits${UNIT.milliseconds}: number[]) => 1;`, 'Milliseconds'],
   'class.ts': [`export class Wait${UNIT.milliseconds} {}`, 'Milliseconds'],

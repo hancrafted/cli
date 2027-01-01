@@ -49,6 +49,15 @@ describe('success cases', () => {
     ['between comments', lintConfig(`{\n  // why\n  "rules": ${JSON.stringify(switchedOn(ALL))}, /* "x" */\n}\n`)],
     ['in .oxlintrc.jsonc', configAt('.oxlintrc.jsonc', { rules: switchedOn(ALL) })],
     [
+      'in the last of the configs that it extends',
+      {
+        ...lintConfig({ extends: ['off.json', 'lint/base.json'] }),
+        ...configAt('off.json', { rules: switchedOn(ALL, 'off') }),
+        ...configAt('lint/base.json', { extends: ['./more.json'] }),
+        ...configAt('lint/more.json', { rules: switchedOn(ALL) }),
+      },
+    ],
+    [
       'in a config it extends',
       { ...lintConfig({ extends: ['./lint/base.json'] }), ...configAt('lint/base.json', { rules: switchedOn(ALL) }) },
     ],
@@ -102,11 +111,15 @@ describe('failure cases', () => {
     ]);
   });
 
-  it('says that it cannot read a broken config', async () => {
+  it.each([
+    ['cut off', lintConfig('{ "rules": ')],
+    ['a list', lintConfig('[]')],
+    ['a folder', configAt('.oxlintrc.json/inside.txt', '')],
+  ])('says that it cannot read a config that is %s', async (_how, files) => {
     // ARRANGE
-    const files = lintConfig('{ "rules": ');
+    const argv: string[] = [];
     // ACT
-    const actual = await notesOf(files);
+    const actual = await notesOf(files, ...argv);
     // ASSERT
     expect(actual).toEqual([
       'note: .oxlintrc.json is not valid JSON, so nobody knows whether it switches on hancrafted/no-comments. Repair it and run this command again.',
