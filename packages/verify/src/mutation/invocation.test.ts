@@ -107,7 +107,7 @@ describe('failure cases', () => {
       // ACT
       const result = verdictOf('gate', settings, fallowCode);
       // ASSERT
-      expect(result.outcome).toBe('answeredNo');
+      expect(result.outcome).toBe('environmentFailed');
       expect(result.line).toContain('exit code 2');
     });
 
