@@ -1,10 +1,14 @@
-import { spawnSync } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GIT_IDENTITY } from './adopter-eval-environment.ts';
+import { invoke } from './adopter-eval-process.ts';
 import {
   ColdCache,
   coldCacheCause,
-  CURRENT_RELEASE,
   failure,
+  newestRelease,
   npmEnvironment,
   retryAfter,
 } from './update-e2e-previous.ts';
@@ -14,8 +18,24 @@ const UNCACHED_TARBALL = [
   "npm error request to https://registry.npmjs.org/promptfoo/-/promptfoo-0.127.0.tgz failed: cache mode is 'only-if-cached' but no cached response is available.",
 ].join('\n');
 
-const inThisHistory = (commit: string): boolean =>
-  spawnSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], { stdio: 'ignore' }).status === 0;
+let repository: string;
+
+async function git(...args: string[]): Promise<void> {
+  const ran = await invoke({ command: 'git', args: [...GIT_IDENTITY, ...args], cwd: repository });
+  if (ran.code !== 0) throw new Error(`git ${args.join(' ')}: ${ran.stderr}`);
+}
+
+async function commitTagged(...tags: string[]): Promise<void> {
+  await git('commit', '--quiet', '--allow-empty', '-m', 'a commit');
+  for (const tag of tags) await git('tag', tag);
+}
+
+beforeEach(async () => {
+  repository = mkdtempSync(join(tmpdir(), 'newest-release-'));
+  await git('init', '--quiet');
+});
+
+afterEach(() => rmSync(repository, { recursive: true, force: true }));
 
 describe('success cases', () => {
   describe('npmEnvironment', () => {
@@ -62,14 +82,16 @@ describe('success cases', () => {
     });
   });
 
-  describe('the commit of the current release', () => {
-    it('is in the history of this branch, which a clone of main holds, so git archive finds it', () => {
+  describe('newestRelease', () => {
+    it('names the highest version and not the last one in the alphabet', async () => {
       // ARRANGE
-      const inHistory = true;
+      await commitTagged('v0.9.0');
+      await commitTagged('v0.10.0', 'nightly');
+      await commitTagged();
       // ACT
-      const actual = inThisHistory(CURRENT_RELEASE);
+      const release = await newestRelease(repository);
       // ASSERT
-      expect(actual).toBe(inHistory);
+      expect(release).toBe('v0.10.0');
     });
   });
 });
@@ -132,20 +154,31 @@ describe('failure cases', () => {
     });
   });
 
-  describe('the commit of the current release', () => {
-    it('is not a commit this repository never made', () => {
+  describe('newestRelease', () => {
+    it('says that no release tag is there and how to fetch the tags', async () => {
       // ARRANGE
-      const unknown = '0'.repeat(40);
-      const inHistory = false;
+      await commitTagged('nightly');
       // ACT
-      const actual = inThisHistory(unknown);
+      const attempt = newestRelease(repository);
       // ASSERT
-      expect(actual).toBe(inHistory);
+      await expect(attempt).rejects.toThrow(/no release tag v\* before this commit.*git fetch --tags/);
     });
   });
 });
 
 describe('edge cases', () => {
+  describe('newestRelease', () => {
+    it('skips the tag of this commit, because the release workflow runs the gate on the new tag', async () => {
+      // ARRANGE
+      await commitTagged('v0.3.3');
+      await commitTagged('v0.4.0');
+      // ACT
+      const release = await newestRelease(repository);
+      // ASSERT
+      expect(release).toBe('v0.3.3');
+    });
+  });
+
   describe('npmEnvironment', () => {
     it('never sets both modes at once', () => {
       // ARRANGE

@@ -7,9 +7,9 @@ import { invoke, note, type Result } from './adopter-eval-process.ts';
 import {
   buildPrevious,
   ColdCache,
-  CURRENT_RELEASE,
   failure,
   type Network,
+  newestRelease,
   npmEnvironment,
   retryAfter,
   WARM_STEP,
@@ -115,11 +115,11 @@ function expectInit(ran: Result): void {
   if (ran.code !== 0) throw failure('previous binary init --yes', ran);
 }
 
-async function scenario(parent: string, previousCommit: string, network: Network): Promise<void> {
-  const previous = await buildPrevious(parent, previousCommit, network);
+async function scenario(parent: string, release: string, network: Network): Promise<void> {
+  const previous = await buildPrevious(parent, release, network);
   const locks = [
     resolve('packages/init/assets/skills-lock.json'),
-    join(parent, `previous-${previousCommit.slice(0, 8)}`, 'packages/init/assets/skills-lock.json'),
+    join(parent, `previous-${release}`, 'packages/init/assets/skills-lock.json'),
   ];
   const project = await newProject(parent, locks, network);
   expectInit(await run(project, previous, ['init', '--yes']));
@@ -130,26 +130,27 @@ async function scenario(parent: string, previousCommit: string, network: Network
   await converged(project);
 }
 
-async function runScenario(parent: string, previousCommit: string, ran: Network): Promise<Network> {
+async function runScenario(parent: string, release: string, ran: Network): Promise<Network> {
   try {
-    await scenario(mkdtempSync(join(parent, `${ran}-`)), previousCommit, ran);
+    await scenario(mkdtempSync(join(parent, `${ran}-`)), release, ran);
     return ran;
   } catch (error) {
     const retry = retryAfter(error, ran);
     if (retry === undefined || !(error instanceof ColdCache)) throw error;
     console.log(
-      `update e2e: warning: the npm cache cannot answer ${error.uncached} for the project made at ${previousCommit.slice(0, 8)}; the scenario runs once more with the network`,
+      `update e2e: warning: the npm cache cannot answer ${error.uncached} for the project made at ${release}; the scenario runs once more with the network`,
     );
-    return runScenario(parent, previousCommit, retry);
+    return runScenario(parent, release, retry);
   }
 }
 
 const started = Date.now();
 const parent = mkdtempSync(join(tmpdir(), `${STALE_PREFIX}update-`));
 try {
-  const ran = await runScenario(parent, CURRENT_RELEASE, network);
+  const release = await newestRelease(resolve('.'));
+  const ran = await runScenario(parent, release, network);
   console.log(
-    `update e2e: ${current} updated a project made at ${CURRENT_RELEASE.slice(0, 8)} in ${Math.round((Date.now() - started) / 1000)} s (${ran})`,
+    `update e2e: ${current} updated a project made at ${release} in ${Math.round((Date.now() - started) / 1000)} s (${ran})`,
   );
 } catch (error) {
   console.error(`update e2e: ${error instanceof Error ? error.message : String(error)}`);
