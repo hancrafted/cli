@@ -5,19 +5,9 @@ export interface SlotProfileChoice {
   readonly numbers: string;
 }
 
-export type SlotChoices =
-  | { readonly kind: 'broken'; readonly reason: string }
-  | {
-      readonly kind: 'usable';
-      readonly values: Readonly<Record<string, unknown>>;
-      readonly current: string;
-      readonly profiles: readonly SlotProfileChoice[];
-    };
-
 export interface SlotCommandSettings {
   readonly status: () => readonly string[];
   readonly file: AbsolutePath;
-  readonly choices: () => SlotChoices;
   readonly override: string | undefined;
   readonly ask: (profiles: readonly SlotProfileChoice[], current: string) => Promise<string | undefined>;
 }

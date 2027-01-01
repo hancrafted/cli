@@ -1,11 +1,14 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
+import type { SlotsSetting } from './slots-setting.types.ts';
 
 const POSIX = 'darwin';
 const WINDOWS = 'win32';
 
 const machine = (variables: Record<string, string>, platform: string) => memoryPorts({ variables, platform }).machine;
+const enabledOn = (computer: ReturnType<typeof machine>, configured: SlotsSetting | undefined): boolean =>
+  slotsEnabled(computer, { forced: computer.variables.HANCRAFTED_SLOTS, configured });
 
 describe('success cases', () => {
   describe('slotsEnabled', () => {
@@ -13,7 +16,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = slotsEnabled(machine(variables, POSIX), undefined);
+      const actual = enabledOn(machine(variables, POSIX), undefined);
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -22,7 +25,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'on' };
       // ACT
-      const actual = slotsEnabled(machine(variables, POSIX), undefined);
+      const actual = enabledOn(machine(variables, POSIX), undefined);
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -31,7 +34,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = [slotsEnabled(machine(variables, POSIX), 'off'), slotsEnabled(machine(variables, POSIX), 'on')];
+      const actual = [enabledOn(machine(variables, POSIX), 'off'), enabledOn(machine(variables, POSIX), 'on')];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -41,7 +44,7 @@ describe('success cases', () => {
       const forcedOff = { HANCRAFTED_SLOTS: 'off' };
       const forcedOn = { HANCRAFTED_SLOTS: 'on', CI: '1' };
       // ACT
-      const actual = [slotsEnabled(machine(forcedOff, POSIX), 'on'), slotsEnabled(machine(forcedOn, POSIX), 'off')];
+      const actual = [enabledOn(machine(forcedOff, POSIX), 'on'), enabledOn(machine(forcedOn, POSIX), 'off')];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -52,7 +55,7 @@ describe('success cases', () => {
       // ARRANGE
       const cores = [1, 2, 4, 8, 16];
       // ACT
-      const actual = [75, 100].map((cpuPercent) => cores.map((count) => slotCapacity({}, count, cpuPercent)));
+      const actual = [75, 100].map((cpuPercent) => cores.map((count) => slotCapacity(undefined, count, cpuPercent)));
       // ASSERT
       expect(actual).toEqual([
         [1, 1, 3, 6, 12],
@@ -62,9 +65,9 @@ describe('success cases', () => {
 
     it('lets HANCRAFTED_CPU_SLOTS override the percent', () => {
       // ARRANGE
-      const variables = { HANCRAFTED_CPU_SLOTS: '14' };
+      const override = '14';
       // ACT
-      const actual = slotCapacity(variables, 16, 75);
+      const actual = slotCapacity(override, 16, 75);
       // ASSERT
       expect(actual).toBe(14);
     });
@@ -88,10 +91,7 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { CI: '1' };
       // ACT
-      const actual = [
-        slotsEnabled(machine(variables, POSIX), undefined),
-        slotsEnabled(machine(variables, POSIX), 'on'),
-      ];
+      const actual = [enabledOn(machine(variables, POSIX), undefined), enabledOn(machine(variables, POSIX), 'on')];
       // ASSERT
       expect(actual).toEqual([false, false]);
     });
@@ -101,9 +101,9 @@ describe('failure cases', () => {
       const forcedOn = { HANCRAFTED_SLOTS: 'on' };
       // ACT
       const actual = [
-        slotsEnabled(machine({}, WINDOWS), undefined),
-        slotsEnabled(machine({}, WINDOWS), 'on'),
-        slotsEnabled(machine(forcedOn, WINDOWS), 'on'),
+        enabledOn(machine({}, WINDOWS), undefined),
+        enabledOn(machine({}, WINDOWS), 'on'),
+        enabledOn(machine(forcedOn, WINDOWS), 'on'),
       ];
       // ASSERT
       expect(actual).toEqual([false, false, false]);
@@ -113,7 +113,7 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'maybe' };
       // ACT
-      const actual = [slotsEnabled(machine(variables, POSIX), 'off'), slotsEnabled(machine(variables, POSIX), 'on')];
+      const actual = [enabledOn(machine(variables, POSIX), 'off'), enabledOn(machine(variables, POSIX), 'on')];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -122,7 +122,7 @@ describe('failure cases', () => {
       // ARRANGE
       const values = ['false', '0'];
       // ACT
-      const actual = values.map((CI) => slotsEnabled(machine({ CI }, POSIX), 'on'));
+      const actual = values.map((CI) => enabledOn(machine({ CI }, POSIX), 'on'));
       // ASSERT
       expect(actual).toEqual([true, true]);
     });
@@ -146,7 +146,7 @@ describe('edge cases', () => {
       // ARRANGE
       const overrides = ['0', '-2', '2.5', 'many', ''];
       // ACT
-      const actual = overrides.map((value) => slotCapacity({ HANCRAFTED_CPU_SLOTS: value }, 8, 100));
+      const actual = overrides.map((value) => slotCapacity(value, 8, 100));
       // ASSERT
       expect(actual).toEqual([7, 7, 7, 7, 7]);
     });
@@ -155,7 +155,7 @@ describe('edge cases', () => {
       // ARRANGE
       const cores = 4;
       // ACT
-      const actual = slotCapacity({}, cores, 1);
+      const actual = slotCapacity(undefined, cores, 1);
       // ASSERT
       expect(actual).toBe(1);
     });
