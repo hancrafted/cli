@@ -81,7 +81,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** the type `reference` and the rules in `markdown.frontmatter`. The Story `document-folders` builds the first and the Story `one-config` the second. Until then, the `frontmatter:` rules of the root `markdown-harness.config.yaml` state the fields, and no folder has the type `reference`.
+**Not built yet:** the type `reference` and the rules in `markdown.frontmatter`. The Story `document-folders` builds the first and the Story `one-config` the second. The Story `nested-config` resolves the config for each document. Until then, the `frontmatter:` rules of the root `markdown-harness.config.yaml` state the fields, and no folder has the type `reference`.
 
 1. **Markdown check** with the config resolved for each document: fields, types, the date format and stale lists. This ADR has no rules file, because a rule here would repeat that check.
 2. **HDOC-001** fails a folder that the config leaves out.

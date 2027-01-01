@@ -37,7 +37,7 @@ The release workflow is outside this decision.
 1. A check of this repository MUST enter a plan through `verify.steps` in `hancrafted.config.yaml`. It MUST NOT be a step of its own in `ci.yml` or a line in a hook. A CI workflow names its plan itself; only the hooks take theirs from `verify.gitHooks`.
 2. `.husky/commit-msg` is an exception: it checks the commit message, which no plan can see.
 3. A workflow MUST NOT run a check that is in no plan. It MAY repeat a step on another platform.
-4. The install test is an exception: it installs the built or published binary on other platforms and judges no single commit, so `windows.yml` and `install.yml` run it without a plan.
+4. The install test is an exception: it installs the built or published binary on other platforms with other arguments each time, which a plan cannot carry, so `windows.yml` and `install.yml` run it without a plan.
 
 ## Do's and Don'ts
 
@@ -50,7 +50,7 @@ The release workflow is outside this decision.
 ### Don'ts
 
 1. **DON'T** call an installed `hancrafted` in a hook or in the gate. (Decision 1)
-2. **DON'T** write a check that runs only in CI. (Decision 2)
+2. **DON'T** write a check that runs only in CI, except the install test. (Decision 2)
 
 ## Consequences
 

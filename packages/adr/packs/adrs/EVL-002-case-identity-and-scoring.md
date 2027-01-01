@@ -25,6 +25,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 2. Within one eval, IDs MUST be unique. Each suite MUST use one code. No two suites may share a code.
 3. `description` MUST start with the ID followed by ` · `, including both spaces. `metadata.suite` MUST equal the suite folder name.
 4. `metadata.why` MUST give a nonblank reason on one line of at most 200 characters. A second sentence, detected by `[.!?]\s+\S`, MUST fail.
+5. The rules find a suite as EVL-001 skill-eval-layout §1.5 says.
 
 ### 2. Independent scoring (📜 Rule: `case-scoring`)
 
@@ -81,7 +82,7 @@ A stable ID alone does not make a pass meaningful. Promptfoo treats a zero-weigh
 
 ## Compliance and Enforcement
 
-**Not built yet:** the failure of a row without a grader, of a run without a result and of a selection without a case (§2.3). The Story `eval-evidence` builds it. Until then, such a run can look green, and review checks that each case has a grader that can fail it.
+**Not built yet:** the failure of a row without a grader, of a run without a result and of a selection without a case (§2.3). The Story `eval-evidence` builds it. Until then, such a run can look green, and review checks that each case has a grader that can fail it. The Story `one-config` builds the search for suites (§1.5). Until then, the rules read only `evals/skills/` and `evals/harness/smoke/`.
 
 1. **Archgate:** `case-identity` and `case-scoring` report errors before a run.
 2. **Eval command:** a row without a grader, a run without a result and a selection without a case fail the run.

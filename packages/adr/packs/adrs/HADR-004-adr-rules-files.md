@@ -64,7 +64,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
    | HMOD-001 source-layout, HMOD-002 file-classifiers-and-names, HMOD-003 types-classifier, HMOD-004 pure-classifier | plugin for oxlint |
    | HTEST-001 test-determinism, HTEST-002 test-shape | plugin for oxlint |
    | HDOC-001 document-folders | `hancrafted markdown check` |
-   | HDEP-002 version-ranges | archgate, for every `package.json` that git tracks outside test data |
+   | HDEP-002 version-ranges | archgate, for every `package.json` that git tracks, except test data in `acceptance/` |
    | HCODE-002 no-suppression-directives | archgate, because a comment could switch it off in oxlint |
    | HCODE-006 escalated-tech-debt | archgate, only in the repository that maintains the packs |
 

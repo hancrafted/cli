@@ -58,6 +58,8 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** a config resolved for each glossary. The Story `nested-config` builds it. Until then, the root config governs every glossary.
+
 1. **Markdown check** with the config resolved for each glossary: the fields in HDOC-002 document-types-and-fields.
 2. **A map check of the project,** where it has one: each domain has a glossary, and the map links it.
 3. **Review:** the glossary and the map line of a new domain where no check looks at them, the shape of an entry, and that each new term was accepted.

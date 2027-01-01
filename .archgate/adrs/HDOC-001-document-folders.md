@@ -62,7 +62,7 @@ Options:
 1. **DON'T** put a measurement in `product/` or today's behaviour in `reports/`. (Decision 1)
 2. **DON'T** prepare empty kind folders for later. (Decision 2)
 3. **DON'T** create a docs folder for a technical package. (Decision 1)
-4. **DON'T** edit a text in `references/`. (Decision 1)
+4. **DON'T** edit the body of a text in `references/`. (Decision 1)
 
 ## Consequences
 
@@ -84,7 +84,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** §2 and §3 inside `hancrafted markdown check`, the folder `references/`, and the keys of `hancrafted.config.yaml`. The Story `document-folders` builds the check and the folder, `one-config` the keys and `path-patterns` the patterns. Until then, the archgate rules `doc-folder-first-document` and `doc-folder-configured` check the folders that `docsFolders` in `harness.config.json` lists, or only `docs/` without that key. `markdown-harness.config.yaml` names each folder by its path, in `frontmatter:` and `indexes:`, and a `docs/` folder that it does not name at all passes.
+**Not built yet:** §2 and §3 inside `hancrafted markdown check`, the folder `references/`, and the keys of `hancrafted.config.yaml`. The Story `document-folders` builds the check and the folder, `one-config` the keys, `path-patterns` the patterns and `nested-config` the config of a single folder. Until then, the archgate rules `doc-folder-first-document` and `doc-folder-configured` check the folders that `docsFolders` in `harness.config.json` lists, or only `docs/` without that key. `markdown-harness.config.yaml` names each folder by its path, in `frontmatter:` and `indexes:`, and a `docs/` folder that it does not name at all passes.
 
 1. **Markdown check** (`hancrafted markdown check`): the first document (§2) and the folders without governance (§3), for each folder that `project.documentFolders` names.
 2. **Markdown check:** a stale index fails. A missing index fails at an exact path. A pattern skips a folder without its index file.

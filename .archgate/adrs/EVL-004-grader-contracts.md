@@ -42,7 +42,7 @@ Keeping all examples in one folder loses their owner. Relying on a live judge ma
 
 ### 3. Case references (📜 Rule: `grader-references`)
 
-1. Each `file://` assertion value and each `vars.rubric` MUST resolve to an existing file inside the same eval or `graders/` in `evals.sharedFolder`. A rubric reference MUST start with `file://`.
+1. Each `file://` assertion value and each `vars.rubric` MUST resolve to an existing file inside the same eval or `graders/` in `evals.sharedFolder`. A rubric reference MUST start with `file://`. The rule checks that the file exists. When it is neither in the same eval nor in the default shared folder, review checks that it is in `evals.sharedFolder`.
 
 ### 4. Rubric targets
 

@@ -374,6 +374,8 @@ The Story changes these locked cases. The approval of this file covers them.
 | eval `start/`: `promptfoo-not-installed` | 1 | 3 | a tool is missing |
 | eval `export/`: `phoenix-refuses-the-spans`, `phoenix-does-not-answer` | 1 | 3 | a service failed |
 | eval: `run-is-not-stored`, `regrade-without-a-stored-run`, `no-finished-run`, `run-without-traces` | 1 | 2 | the call names something that does not exist |
+| slots `slot-status/success/off-by-default` | pool off | pool on | the pool is on by default; the case gets another name and title |
+| verify `plans/success/status` | pool off | pool on | the same. The Story `one-config` changes both |
 | init `init/success/check`, `init/edge/check-with-uncommitted-changes` | 0 | 1 | changes are due |
 | init `init/success/help`, `update/failure/manifest-of-an-unknown-schema`, `init/failure/origin-is-not-github` | text | text | better message |
 | markdown `index/failure/one-module`, `command-line/success/help` | text | text | names what works; links to this repository |
@@ -442,7 +444,7 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | --- | --- |
 | `evals-rename` | the command and the package `evals` |
 | `exit-codes` | named outcomes and the map `exitCodes` |
-| `one-config` | `hancrafted.config.yaml`, the package `config`, `--root` and `--config` everywhere, `verify.gitHooks` for the shipped plans, the config of the user |
+| `one-config` | `hancrafted.config.yaml`, the package `config`, `--root` and `--config` everywhere, `verify.gitHooks` for the shipped plans, the config of the user, the pool on by default, the search for eval suites |
 | `path-patterns` | one matcher, wildcards in every key |
 | `nested-config` | discover, then resolve |
 | `own-defaults` | shipped plans, steps and profiles as plain values; own plans, also behind a hook; `preflight` |
@@ -456,7 +458,7 @@ An ADR that describes something that does not exist yet has a paragraph "Not bui
 | `adapters-agree` | ports, `host`, the package graph, tooling zones |
 | `markdown-answers` | answers of `markdown`, `index-blocks` included |
 | `document-folders` | HDOC-001 inside `hancrafted markdown check` |
-| `lint-plugin` | the plugin for oxlint and the archgate rules without settings |
+| `lint-plugin` | the plugin for oxlint, the archgate rules without settings, and HCODE-006 escalated-tech-debt in two parts |
 | `package-structure` | the folders of every package and tooling folder |
 | `eval-evidence` | graders, cases and runs of evals |
 | `agent-permissions` | limits for agents, `safety` |

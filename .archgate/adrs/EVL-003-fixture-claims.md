@@ -25,6 +25,7 @@ A list of files catches deletions but says nothing about content. A test that di
 2. When fixtures exist, `fixtures/fixtures.json` MUST index every fixture by folder name. Each record MUST list at least one case ID and one claim. Several cases MAY share a fixture.
 3. Each `vars.fixture` MUST name an existing fixture in the same eval. Its record MUST list the case ID exactly once. Each listed case MUST select that fixture. Unknown IDs and duplicate assignments MUST fail.
 4. Unassigned cases MUST omit `vars.fixture`. The index itself is not a fixture.
+5. The rules find a suite as EVL-001 skill-eval-layout §1.5 says.
 
 ### 2. File coverage (📜 Rule: `fixture-coverage`)
 
@@ -75,7 +76,7 @@ A list of files catches deletions but says nothing about content. A test that di
 
 ## Compliance and Enforcement
 
-**Not built yet:** the declaration of a `derived` check by its suite (§2.2). The Story `eval-evidence` builds it. Until then, the supported checks are a fixed list in the pack and in the offline runner.
+**Not built yet:** the declaration of a `derived` check by its suite (§2.2). The Story `eval-evidence` builds it. Until then, the supported checks are a fixed list in the pack and in the offline runner. The Story `one-config` builds the search for suites (§1.5). Until then, the rules read only `evals/skills/` and `evals/harness/smoke/`.
 
 1. **Archgate:** `case-fixture` and `fixture-coverage` report selection and coverage errors. They do not execute skill code.
 2. **Offline test:** evaluate the claims against the files. Review the expected observations independently of the inputs.
