@@ -394,9 +394,9 @@ The rows of this second table came later, with the last cases. They wait for the
 | verify `checkout/failure/husky-is-not-installed` | no config | a config with `init.integrations: [husky]` | a folder `.husky/` alone no longer counts. The answer stays. With `own-defaults` |
 | cli `success/help` | text | text | lists the new command `runs`. With `run-records` |
 | host `agent-start/success/`: `copilot`, `copilot-with-a-trace`, `copilot-with-a-full-trace`, `copilot-with-every-choice`, and `agent-start/edge/copilot-as-another-program` | `--allow-tool=shell(bash:*)` | without that argument | ARCH-022 agent-permissions §2.1. With `agent-permissions` |
-
 | verify `mutation/failure/`: `fallow-is-missing`, `fallow-fails` | 1 | 3 | fallow gave no answer about the score. Changed already, together with the code |
 | adr `failure/sync-check-empty-project`, `edge/sync-folder-with-own-archgate` | the text about the code rules is a note on stdout | it is a reason for the 1, on stderr | ARCH-015 packs-are-the-source-of-shipped-adrs §5.1. With `setup-owns-what-it-wrote` |
+| cli, the shared project `synced-with-hmod` | without the plugin of oxlint | with the plugin, its config and the link of HCODE-006 | the packs have them since `lint-plugin`, so the gap case `packs-come-from-the-config` could never pass. Changed already |
 | init `init/success/keeps-line-endings-and-indent`, `setup-says-what-it-does/success/own-archgate-folder` | no word about the code rules | the note that nothing checks them | ARCH-015 packs-are-the-source-of-shipped-adrs §5.2. With `setup-says-what-it-does` |
 
 The cases in `isolated-start/` of host keep `bash` for Copilot and Claude: ARCH-022 agent-permissions §2.4.
