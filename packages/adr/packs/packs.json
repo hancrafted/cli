@@ -93,6 +93,17 @@
     "HTEST-002-test-shape",
     "HTEST-003-test-lanes"
   ],
+  "retiredRules": [
+    "HCODE-003-comments",
+    "HCODE-004-pointer-markers",
+    "HCODE-005-naming",
+    "HMOD-001-source-layout",
+    "HMOD-002-file-classifiers-and-names",
+    "HMOD-003-types-classifier",
+    "HMOD-004-pure-classifier",
+    "HTEST-001-test-determinism",
+    "HTEST-002-test-shape"
+  ],
   "supportingFiles": [
     "rule-context.testing.ts",
     "oxlint-plugin/ambient-reads.pure.ts",

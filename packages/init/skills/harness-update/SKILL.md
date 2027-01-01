@@ -74,7 +74,7 @@ Then:
 Run `npm run verify`. The new ADRs and tools will flag existing code. Settle every finding, one of two ways:
 
 - **Fix** it when the fix is local and safe: `npm run format`, `npx oxlint --fix`, a rename, a moved test, a deleted suppression directive.
-- **Record** it when the fix needs design or touches much of the codebase: an `adrExemptions` glob in `harness.config.json` (`"<ADR-ID>": ["glob"]`, only for ADRs whose Compliance section names `adrExemptions`), or an override behind a glob with its reason in the tool config. List each record for the commit body and as a follow-up issue.
+- **Record** it when the fix needs design or touches much of the codebase: an override behind a glob with its reason in the tool config. An override in `.oxlintrc.json` that switches a `hancrafted/` rule off also links the ticket that removes it (HCODE-006 escalated-tech-debt). List each record for the commit body and as a follow-up issue.
 
 A boundary finding from `npm run boundaries` is settled in `zoneGlobs` of `harness.config.json`. After every `zoneGlobs` edit, render again into a new folder and copy `.fallowrc.json` (and, with HMOD, `.fallowrc.classifiers.json` and `harness-hmod.rulepack.json`) from the new render: fallow does not read `zoneGlobs` itself.
 

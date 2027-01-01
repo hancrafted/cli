@@ -13,12 +13,14 @@ export interface PackManifest {
   readonly domains: Readonly<Record<string, string>>;
   readonly packs: readonly Pack[];
   readonly history: readonly string[];
+  readonly retiredRules: readonly string[];
   readonly supportingFiles: readonly string[];
   readonly seededFiles: readonly string[];
 }
 
 export interface RetirePolicy {
   readonly stems: readonly string[];
+  readonly rules: readonly string[];
 }
 
 export interface CatalogFile {

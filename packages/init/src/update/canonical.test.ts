@@ -32,7 +32,7 @@ const input: PlanInput = {
         seeds: [],
         domains: {},
         links: [],
-        retire: { stems: [] },
+        retire: { stems: [], rules: [] },
         unscopedLinks: [],
         droppedDomains: [],
       },

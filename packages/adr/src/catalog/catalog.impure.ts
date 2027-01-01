@@ -49,6 +49,12 @@ function assertHistory(manifest: PackManifest, adrs: readonly CatalogAdr[]): voi
   if (early.length > 0) throw new Error(`${MANIFEST_FILE}: "history" lists the unreleased ${early.join(', ')}`);
 }
 
+function assertRetiredRules(manifest: PackManifest, listing: readonly string[]): void {
+  const shipped = manifest.retiredRules.filter((stem) => listing.includes(`${stem}.rules.ts`));
+  if (shipped.length > 0)
+    throw new Error(`${MANIFEST_FILE}: "retiredRules" lists the shipped rules of ${shipped.join(', ')}`);
+}
+
 export function readCatalog(assets: Assets): Catalog {
   const every = manifestIn(assets);
   const folder = packFile(`${ADRS_FOLDER}/`);
@@ -60,6 +66,7 @@ export function readCatalog(assets: Assets): Catalog {
   if (unlisted.length > 0)
     throw new Error(`${PACKS_ROOT}/${ADRS_FOLDER} holds files no pack lists: ${unlisted.join(', ')}`);
   assertHistory(manifest, adrs);
+  assertRetiredRules(manifest, listing);
   const supportingFiles = manifest.supportingFiles.map((relative) => fileAt(assets, relative));
   const seededFiles = manifest.seededFiles.map((relative) => fileAt(assets, relative));
   return { manifest, adrs, supportingFiles, seededFiles };

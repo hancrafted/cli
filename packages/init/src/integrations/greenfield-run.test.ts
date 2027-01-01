@@ -241,7 +241,7 @@ describe('success cases', () => {
   });
 
   describe('run — archgate harness ADR bundle', () => {
-    const CORE = ['HADR-001-adr-content', 'HCODE-003-comments', 'HDEP-002-version-ranges', 'HTEST-002-test-shape'];
+    const CORE = ['HADR-001-adr-content', 'HCODE-002-no-suppression-directives', 'HDEP-002-version-ranges'];
 
     it('installs the core pack, the manifest and rules.d.ts, and no optional pack by default', async () => {
       // ARRANGE
@@ -307,7 +307,7 @@ describe('success cases', () => {
       // ACT
       await run({ ...FULL, archgate: { packs: ['hmod'] } });
       // ASSERT
-      const actual = has('.archgate/adrs/HMOD-004-pure-classifier.rules.ts');
+      const actual = has('.archgate/adrs/HMOD-004-pure-classifier.md');
       expect(actual).toBe(true);
       expect(lstatSync(join(cwd, '.claude/rules/hmod-004-pure-classifier.md')).isSymbolicLink()).toBe(true);
       expect(JSON.parse(read('.archgate/config.json')).domains['harness-module']).toBe('HMOD');

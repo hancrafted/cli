@@ -230,6 +230,21 @@ describe('edge cases', () => {
       expect(readFileSync(join(target, '.archgate', 'config.json'), 'utf8')).not.toContain('harness-module');
     });
 
+    it('deletes the rule and the test of each ADR that the plugin for oxlint checks now', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync'], target);
+      const adrs = join(target, '.archgate', 'adrs');
+      const former = ['HCODE-005-naming.rules.ts', 'HCODE-005-naming.rules.test.ts'];
+      for (const file of former) writeFileSync(join(adrs, file), 'former\n');
+      // ACT
+      const checked = await syncInto(['sync', '--check'], target);
+      const synced = await syncInto(['sync'], target);
+      // ASSERT
+      expect([checked.code, synced.code]).toEqual([1, 0]);
+      expect(readdirSync(adrs).filter((name) => name.startsWith('HCODE-005-'))).toEqual(['HCODE-005-naming.md']);
+    });
+
     it('leaves the optional pack out unless it is chosen', async () => {
       // ARRANGE
       const target = scratchTarget();

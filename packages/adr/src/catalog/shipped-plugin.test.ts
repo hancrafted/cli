@@ -7,6 +7,7 @@ import type { CatalogFile } from './catalog.types.ts';
 
 const PLUGIN_FOLDER = 'packages/adr/packs/';
 const COMPLIANCE_OF_THE_PLUGIN = /^.*\(plugin for oxlint, error\).*$/gm;
+const RETIRED_KEYS = ['sourceGlobs', 'packageGlob', 'jsdocGlobs', 'adrExemptions'];
 const IMPORTED = / from '([^']+)';$/gm;
 const QUOTED = /`([\w-]+)`/g;
 
@@ -53,6 +54,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('leaves no archgate rule that the plugin replaces, and none that reads a file list for a code rule', () => {
+    // ARRANGE
+    const rulesFiles = adrs.flatMap(({ files }) => files.filter(({ path }) => path.endsWith('.rules.ts')));
+    const replaced = [...Object.keys(plugin.rules).map((rule) => `'${rule}'`), ...RETIRED_KEYS];
+    // ACT
+    const actual = rulesFiles.filter(({ text }) => replaced.some((name) => text.includes(name)));
+    // ASSERT
+    expect(rulesFiles.length).toBeGreaterThan(0);
+    expect(actual.map(({ path }) => path)).toEqual([]);
+  });
+
   it('imports only files of the plugin and Node builtins, so it runs in a project without this repository', () => {
     // ARRANGE
     const files = supportingFiles.filter(({ path }) => path.startsWith('oxlint-plugin/'));

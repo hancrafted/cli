@@ -315,17 +315,6 @@
       }
     },
     {
-      "files": ["packages/adr/packs/adrs/HCODE-003-comments.rules.ts"],
-      "rules": {
-        "max-lines": [
-          "error",
-          {
-            "max": 600
-          }
-        ]
-      }
-    },
-    {
       "files": ["packages/evals/evals/harness/**"],
       "excludeFiles": [
         "packages/evals/evals/harness/promptfoo/**",

@@ -3,8 +3,8 @@ type: adr
 id: HMOD-003
 title: 'The types Classifier'
 domain: harness-module
-rules: true
-files: ['**/src/**', 'harness.config.json', '.oxlintrc.json']
+rules: false
+files: ['**/src/**', '.oxlintrc.json']
 paths: ['**/src/**']
 description: 'Every exported type declaration lives in a .types file, and a .types file holds declarations only: no runtime value, no runtime import, no executable statement.'
 ---
@@ -17,7 +17,7 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 
 ## Decision
 
-### 1. Where exported types live (📜 Rule: `hmod-types-placement`)
+### 1. Where exported types live
 
 1. Every exported type declaration MUST live in a `.types` file. This also covers a type that a file exports by default or in a list.
 2. A private local type beside its only consumer MUST stay there.
@@ -33,7 +33,7 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 
 ### Do's
 
-1. **DO** move an exported `interface`, `type` or `enum` into a `.types` file. (Decision 1, 📜 Rule: `hmod-types-placement`)
+1. **DO** move an exported `interface`, `type` or `enum` into a `.types` file. (Decision 1)
 2. **DO** keep a private type beside its only consumer. (Decision 1)
 3. **DO** write `import type` inside a `.types` file. (Decision 2)
 
@@ -59,8 +59,6 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 1. **An export in a list (`export type { Local }`) of a local type is easy to overlook.** **Mitigation:** the rule covers it, and review reads entry points.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the plugin for oxlint in a project that `hancrafted init` sets up. Approved Acceptance tests list the files that the packs install, so the Story `lint-plugin` waits for the approval of their change. Until then, the archgate rule `hmod-types-placement` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file. An export in a list, such as `export type { Local }`, passes the rule, and review checks it. The repository that maintains the packs runs both.
 
 1. **Rule** `hmod-types-placement` (plugin for oxlint, error): governed non-test files inside the Package folders that the options of the hancrafted plugin in `.oxlintrc.json` name.
 2. **Graph tool:** a `.types` file has no runtime import edge (HMOD-006 zones).

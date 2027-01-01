@@ -9,6 +9,7 @@ const valid = {
     { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'], lintRules: [] },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
+  retiredRules: ['HMOD-001-layout'],
   supportingFiles: ['rule-context.testing.ts'],
   seededFiles: ['rules.d.ts'],
 };
@@ -80,6 +81,7 @@ describe('failure cases', () => {
       ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
+      ['retired rules that are not strings', { ...valid, retiredRules: [1] }, /"retiredRules" must be a list/],
       ['seeded files that are not strings', { ...valid, seededFiles: [1] }, /"seededFiles" must be a list of paths/],
       ['a history stem listed twice', { ...valid, history: ['GEN-001-adr', 'GEN-001-adr'] }, /listed twice/],
     ])('rejects %s', (_name, raw, message) => {
@@ -106,13 +108,13 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('parseManifest', () => {
-    it('reads a manifest with no seededFiles as seeding nothing', () => {
+    it('reads a manifest with no seededFiles and no retiredRules as seeding and retiring nothing', () => {
       // ARRANGE
-      const raw = { ...valid, seededFiles: undefined };
+      const raw = { ...valid, seededFiles: undefined, retiredRules: undefined };
       // ACT
-      const actual = parseManifest(raw).seededFiles;
+      const { seededFiles, retiredRules } = parseManifest(raw);
       // ASSERT
-      expect(actual).toEqual([]);
+      expect([seededFiles, retiredRules]).toEqual([[], []]);
     });
 
     it('reads a pack with no lintRules as switching no rule on', () => {

@@ -74,6 +74,12 @@ function parsePacks(raw: unknown, prefixes: ReadonlySet<string>): Pack[] {
   return packs;
 }
 
+function optionalList(raw: Record<string, unknown>, key: string, what: string): readonly string[] {
+  const list = raw[key] ?? [];
+  if (!isStringList(list)) fail(`"${key}" must be a list of ${what}`);
+  return list;
+}
+
 export function parseManifest(raw: unknown): PackManifest {
   if (!isRecord(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
@@ -82,9 +88,9 @@ export function parseManifest(raw: unknown): PackManifest {
   if (!isStringList(raw.history)) fail('"history" must list every ADR stem the packs have shipped');
   assertUnique(raw.history, 'history stem');
   if (!isStringList(raw.supportingFiles)) fail('"supportingFiles" must be a list of paths');
-  const seededFiles = raw.seededFiles ?? [];
-  if (!isStringList(seededFiles)) fail('"seededFiles" must be a list of paths');
-  return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles, seededFiles };
+  const retiredRules = optionalList(raw, 'retiredRules', 'ADR stems');
+  const seededFiles = optionalList(raw, 'seededFiles', 'paths');
+  return { domains, packs, history: raw.history, retiredRules, supportingFiles: raw.supportingFiles, seededFiles };
 }
 
 export function releasedOnly(manifest: PackManifest): PackManifest {
