@@ -1,0 +1,3 @@
+title: refuses a full pool
+run: sh packages/queue/acceptance/support/pool.sh
+exit: 1

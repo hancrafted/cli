@@ -30,7 +30,7 @@ npm run check:acceptance-lock
 npm run check:docs
   node packages/cli/src/main.ts markdown check && node packages/cli/src/main.ts markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && npm run -s check:links && node scripts/check-glossaries.ts && npm run -s gen:agents:check
 npm run check:links
-  node scripts/check-links.ts AGENTS.md README.md .archgate/index.md 'docs/**/*.md' 'packages/*/docs/**/*.md' 'GLOSSARY*.md' 'packages/*/{GLOSSARY,README}.md' packages/eval/evals/README.md evals/README.md
+  node scripts/check-links.ts AGENTS.md README.md .archgate/index.md 'docs/**/*.md' 'packages/*/docs/**/*.md' 'GLOSSARY*.md' 'packages/*/{GLOSSARY,README}.md' packages/evals/evals/README.md evals/README.md
 npm run check:skills
   sh scripts/check-skills.sh
 npm run format:check

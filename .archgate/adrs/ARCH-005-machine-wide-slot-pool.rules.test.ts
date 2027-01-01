@@ -66,11 +66,11 @@ describe('failure cases', () => {
     expect(actual[0]?.[0]).toMatchObject({ file: INDEX, line: 1 });
   });
 
-  it('fails verify, eval and kernel files that import the pool, with their line', async () => {
+  it('fails verify, evals and kernel files that import the pool, with their line', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx([
       'packages/verify/src/schedule/run-plan.impure.ts',
-      'packages/eval/src/index.ts',
+      'packages/evals/src/index.ts',
       'packages/kernel/src/slots.types.ts',
     ]);
     // ACT
@@ -78,7 +78,7 @@ describe('failure cases', () => {
     // ASSERT
     expect(violations).toEqual([
       expect.objectContaining({ file: 'packages/verify/src/schedule/run-plan.impure.ts', line: 1 }),
-      expect.objectContaining({ file: 'packages/eval/src/index.ts', line: 2 }),
+      expect.objectContaining({ file: 'packages/evals/src/index.ts', line: 2 }),
       expect.objectContaining({ file: 'packages/kernel/src/slots.types.ts', line: 3 }),
     ]);
     expect(violations[0]?.message).toContain('(ARCH-005 [slot-seam])');

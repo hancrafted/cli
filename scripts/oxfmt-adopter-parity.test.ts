@@ -6,7 +6,7 @@ interface Override {
   options: Record<string, unknown>;
 }
 
-const SHIPPED_FOLDERS = ['packages/eval/skills/**', 'packages/eval/evals/skills/**'];
+const SHIPPED_FOLDERS = ['packages/evals/evals/harness/testing/skills/**', 'packages/evals/evals/skills/**'];
 
 const overrides = (): Override[] => JSON.parse(readFileSync('.oxfmtrc.json', 'utf8')).overrides ?? [];
 
@@ -32,7 +32,7 @@ describe('failure cases', () => {
   describe('root oxfmt config', () => {
     it('has no import sorting for a folder it does not ship', () => {
       // ARRANGE
-      const folder = 'packages/eval/not-shipped/**';
+      const folder = 'packages/evals/not-shipped/**';
 
       // ACT
       const sorted = sortImportsOf(folder);

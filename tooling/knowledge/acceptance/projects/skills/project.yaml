@@ -3,4 +3,4 @@ copies:
   skills/principles/markdown-harness.config.yaml: skills/principles/markdown-harness.config.yaml
   skills/playbook/markdown-harness.config.yaml: skills/playbook/markdown-harness.config.yaml
   skills/to-review/markdown-harness.config.yaml: skills/to-review/markdown-harness.config.yaml
-  packages/eval/skills/sample/markdown-harness.config.yaml: skills/markdown-harness.config.yaml
+  packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml: skills/markdown-harness.config.yaml

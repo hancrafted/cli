@@ -11,9 +11,9 @@ const SKETCH_EDGES: Readonly<Record<string, readonly string[]>> = {
   markdown: ['kernel'],
   adr: ['kernel'],
   verify: ['kernel'],
-  eval: ['kernel'],
+  evals: ['kernel'],
   init: ['kernel', 'adr', 'verify'],
-  cli: ['kernel', 'host', 'slots', 'markdown', 'adr', 'init', 'verify', 'eval'],
+  cli: ['kernel', 'host', 'slots', 'markdown', 'adr', 'init', 'verify', 'evals'],
 };
 
 const SUFFIX = '(ARCH-003 [workspace-edges])';

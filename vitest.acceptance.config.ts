@@ -17,7 +17,7 @@ const sourceTests = {
 };
 const binaryTests = {
   name: 'binary',
-  include: ['packages/{adr,cli,eval,init,markdown}/acceptance/*.acceptance.test.ts'],
+  include: ['packages/{adr,cli,evals,init,markdown}/acceptance/*.acceptance.test.ts'],
   env: { ACCEPTANCE_BINARY: binary },
 };
 
@@ -34,7 +34,7 @@ export default defineConfig({
     hookTimeout: Math.round(10_000 * timeoutScale),
     setupFiles: [
       resolve('vitest.setup.ts'),
-      resolve('packages/eval/evals/harness/strip-git-env.setup.ts'),
+      resolve('packages/evals/evals/harness/strip-git-env.setup.ts'),
       resolve('tooling/acceptance/crashed-gap-tests.setup.ts'),
     ],
   },

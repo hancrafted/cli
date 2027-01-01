@@ -1,4 +1,4 @@
-import type { EvalSettings } from '@hancrafted/eval';
+import type { EvalSettings } from '@hancrafted/evals';
 
 type Variables = Readonly<Record<string, string | undefined>>;
 

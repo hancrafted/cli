@@ -4,8 +4,8 @@ id: ARCH-016
 title: 'What a Skill Must Look Like'
 domain: architecture
 rules: true
-files: ['skills/**', 'packages/*/skills/**']
-paths: ['skills/**', 'packages/*/skills/**']
+files: ['skills/**', 'packages/*/skills/**', 'packages/evals/evals/harness/testing/skills/**']
+paths: ['skills/**', 'packages/*/skills/**', 'packages/evals/evals/harness/testing/skills/**']
 description: 'A SKILL.md stays under 500 lines and 5,000 tokens, links every reference file directly, passes the markdown config of its folder, and carries the shared context protocol when it keeps files for later sessions.'
 ---
 
@@ -74,7 +74,7 @@ Decisions 1 to 4 also hold for the skills in packages.
 
 **Not built yet:** a markdown config for the skills in `packages/init/skills/` and `packages/markdown/skills/`. The Story `package-structure` builds it. Until then, no check reads the frontmatter and the sections of these skills.
 
-1. **Rules** (archgate, error): `skill-size-budget`, `skill-links-references` and `skill-context-protocol`, over each skill in `skills/` and in `packages/*/skills/`.
+1. **Rules** (archgate, error): `skill-size-budget`, `skill-links-references` and `skill-context-protocol`, over each skill in `skills/`, in `packages/*/skills/` and in the test data of the eval harness.
 2. **`npm run check:skills`:** the frontmatter and the sections.
 3. **Review:** whether the content of a skill is good.
 
