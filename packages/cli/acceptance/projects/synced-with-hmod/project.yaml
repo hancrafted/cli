@@ -1,7 +1,5 @@
 copies:
-  .oxlintrc.json: packages/adr/acceptance/support/lint-config.json
   .archgate/adrs/: 'packages/adr/packs/adrs/{HADR,HCODE,HDEP,HTEST,HMOD}-*'
-  .archgate/oxlint-plugin/: packages/adr/packs/oxlint-plugin/*
   .archgate/rules.d.ts: packages/adr/packs/rules.d.ts
   .archgate/rule-context.testing.ts: packages/adr/packs/rule-context.testing.ts
 links:
@@ -16,7 +14,6 @@ links:
   .claude/rules/hcode-003-comments.md: ../../.archgate/adrs/HCODE-003-comments.md
   .claude/rules/hcode-004-pointer-markers.md: ../../.archgate/adrs/HCODE-004-pointer-markers.md
   .claude/rules/hcode-005-naming.md: ../../.archgate/adrs/HCODE-005-naming.md
-  .claude/rules/hcode-006-escalated-tech-debt.md: ../../.archgate/adrs/HCODE-006-escalated-tech-debt.md
   .claude/rules/hdep-001-dependency-admission-bar.md: ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md
   .claude/rules/hdep-002-version-ranges.md: ../../.archgate/adrs/HDEP-002-version-ranges.md
   .claude/rules/hdep-003-dependency-graph-base.md: ../../.archgate/adrs/HDEP-003-dependency-graph-base.md

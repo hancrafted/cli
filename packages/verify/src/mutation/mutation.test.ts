@@ -174,7 +174,7 @@ describe('failure cases', () => {
       // ACT
       const codes = [await run(false), await run(true)];
       // ASSERT
-      expect(codes).toEqual(['succeeded', 'environmentFailed']);
+      expect(codes).toEqual(['succeeded', 'answeredNo']);
       expect(err[0]).toBe('✖ mutation (advisory): not run: fallow is not installed: run npm install\n');
       expect(ports.ran().some((request) => request.command !== 'git')).toBe(false);
     });

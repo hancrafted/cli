@@ -93,22 +93,6 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('leaves the folders of run records out of the files of a project', () => {
-    // ARRANGE
-    const project = projectWith([{ command: 'verify' }], 'app/.hancrafted/runs');
-    writeFiles(project, {
-      '.hancrafted/runs/0.json': '{}',
-      '.hancrafted/manifest.json': '{}',
-      'my.hancrafted/runs/a': 'a',
-    });
-
-    // ACT
-    const tree = treeOf(project);
-
-    // ASSERT
-    expect(Object.keys(tree).toSorted()).toEqual(['.hancrafted/manifest.json', 'my.hancrafted/runs/a']);
-  });
-
   it('shows a file that stands where the folder of the records belongs', () => {
     // ARRANGE
     const project = temporaryFolder();

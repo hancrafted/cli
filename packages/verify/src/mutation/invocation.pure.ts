@@ -40,7 +40,7 @@ export function verdictOf(mode: MutationMode, settings: MutationSettings, fallow
     return { outcome: 'succeeded', line: `✔ mutation gate: the score is at or above ${settings.minScore}%` };
   if (fallowCode === 1)
     return { outcome: 'answeredNo', line: `✖ mutation gate: the score is below ${settings.minScore}%` };
-  return { outcome: 'environmentFailed', line: `✖ mutation gate: fallow failed with exit code ${fallowCode}` };
+  return { outcome: 'answeredNo', line: `✖ mutation gate: fallow failed with exit code ${fallowCode}` };
 }
 
 export function cacheDirectory(gitCommonDir: string | null, ci: boolean): string | null {
