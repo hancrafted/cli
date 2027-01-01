@@ -1,11 +1,11 @@
 ---
-title: 'The response envelope is a union on `command`, and the config is one file at the repo root'
-description: 'The shape of every JSON answer, one envelope per command, and why there is exactly one config file, read from the current directory.'
+title: 'The response envelope is a union on `command`, and the config has one file name'
+description: 'The shape of every JSON answer, one envelope per command, and why there is exactly one name for the config file, which the command discovers and then resolves.'
 type: product-decision
 status: accepted
 ---
 
-# The response envelope is a union on `command`, and the config is one file at the repo root
+# The response envelope is a union on `command`, and the config has one file name
 
 [The open list](../reports/plans-and-open-questions-of-markdown-harness.md#deliberately-open) had listed the report format and the config filename as deliberately open.
 Building `--query` — the first command end to end — closed both, and neither closure was a fresh
@@ -16,8 +16,14 @@ settled that the specification did not.
 
 The report format is `src/packages/response-contract/`. Every command returns an envelope carrying
 what was asked alongside what was answered, discriminated on `command`. The config is
-`markdown-harness.config.yaml`: exactly one file, at the repo root, resolved from the current
-directory and never from `--root`.
+`hancrafted.config.yaml`. The command first discovers the nearest one above each file and then resolves
+it, as [ARCH-020 nested-config](../../../../.archgate/adrs/ARCH-020-nested-config.md) decides.
+
+**Not built yet:** the file name `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the file is
+`markdown-harness.config.yaml`.
+
+**Not built yet:** discover, then resolve. The Story `nested-config` builds it. Until then, the command reads exactly one
+file, at the repo root, resolved from the current directory and never from `--root`.
 
 ## Considered options
 
@@ -47,15 +53,8 @@ them is the thing the product exists to do.
 
 **A fallback chain of config filenames** (`.mhrc`, `mh.config.yaml`, a `package.json` key). Rejected
 because it needs a precedence rule _between_ files, and a second precedence dimension is exactly what
-the one-dimensional first-match design exists to avoid. One file also means a config error names a
+the one-dimensional first-match design exists to avoid. One name also means a config error names a
 file the Operator can open, rather than naming whichever of four candidates happened to win.
-
-**Discovering the config by walking up from `--root`.** Rejected because it makes the config a
-property of the corpus rather than of the invocation. `--root` already names the corpus; letting it
-also select the rules would mean pointing the tool at a subdirectory silently changes what is being
-checked. Spec §2's flag table states the same conclusion as a rule: the config is resolved from the
-current directory, **never** `--root`. Bare `mh` therefore reads the config where you stand, the way
-`docker compose` finds its own file.
 
 ## Consequences
 

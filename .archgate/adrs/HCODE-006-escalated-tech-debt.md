@@ -4,9 +4,9 @@ id: HCODE-006
 title: 'Escalated Tech Debt'
 domain: harness-code
 rules: true
-files: ['harness.config.json', '.audit/hancrafted-monorepo.todo.md', '.audit/hancrafted-monorepo.debt.md']
-paths: ['harness.config.json', '.audit/**']
-description: 'A shortcut is escalated before it is built and recorded in a repo file that names the unit removing it; an adrExemptions glob is such a shortcut, and the unit it names must still be open in the audit todo; a debt record names an open unit the same way.'
+files: ['.oxlintrc.json', 'harness.config.json', '.audit/hancrafted-monorepo.todo.md', '.audit/hancrafted-monorepo.debt.md']
+paths: ['.oxlintrc.json', 'harness.config.json', '.audit/**']
+description: 'A shortcut is escalated before it is built and recorded in a repo file that names the unit removing it; an override that switches a rule of the oxlint plugin off is such a shortcut, and it carries its reason and a link to an open ticket.'
 ---
 
 # Escalated Tech Debt
@@ -15,13 +15,13 @@ description: 'A shortcut is escalated before it is built and recorded in a repo 
 
 A shortcut taken silently is debt nobody priced; one taken openly is a decision. Agents under a deadline reach for the shortcut first and report it never, so the record has to be part of the work. Prohibition fails the other way: an agent forbidden to cut corners cuts them out of sight. The compliant path is escalation, and only the unescalated shortcut violates.
 
-An `adrExemptions` glob in `harness.config.json` is the shortcut a rule can see: it switches one ADR off for named files. Nothing ends it unless it names the work that removes it, so it stays after that work has landed or was never scheduled.
+An override in `.oxlintrc.json` is the shortcut that everybody can see: it switches one rule off for named files. Nothing ends it unless it names the work that removes it, so it stays after that work has landed or was never scheduled.
 
 Options:
 
 1. **Forbid every shortcut.** The shortcut still happens and nobody records it.
-2. **Name the removing unit in prose.** A reviewer can read it; no check can, so a stale unit passes.
-3. **Escalate, record, and key each exemption to an open unit.** A rule reads the key and the audit todo. Chosen.
+2. **Keep a list of exemptions in a file of its own.** The list and the override drift apart.
+3. **Escalate, record, and link each override to the ticket that removes it.** The reason and the link stand where the rule is switched off. Chosen.
 
 ## Decision
 
@@ -37,17 +37,13 @@ Options:
 1. An accepted shortcut MUST have a record in a repo file: its cost, how to undo it, and the unit that removes it. A `debt:` pointer (HCODE-004) at the fence names that file.
 2. A record without a removing unit MUST NOT stand; a shortcut with no end is a design decision and goes in an ADR.
 
-### 3. Exemptions name an open unit (📜 Rule: `exemption-names-removing-unit`)
+### 3. Overrides name their ticket (📜 Rule: `exemption-names-removing-unit`)
 
-1. Every ADR id in `adrExemptions` that lists a glob MUST have an entry in `adrExemptionUnits` in `harness.config.json`: one unit id, such as `U3f`.
-2. The unit MUST be open in `.audit/hancrafted-monorepo.todo.md`: a line that starts with `- [ ]` and then the unit id. A unit that is absent from the todo, or ticked, means the exemption has no end or outlived it.
-3. An `adrExemptionUnits` entry for an ADR that lists no glob MUST NOT stay.
+1. An override in `.oxlintrc.json` that switches a rule of the plugin off for some files MUST carry its reason and a link to the ticket that removes it.
 
-### 4. Debt records name an open unit (📜 Rule: `debt-record-names-open-unit`)
+### 4. The ticket is open (📜 Rule: `debt-record-names-open-unit`)
 
-1. Every record in `.audit/hancrafted-monorepo.debt.md` MUST have a `- Removing unit:` line that names at least one unit id, and every unit it names MUST be open in the audit todo.
-2. The line MUST start with its unit ids, joined by `,` or `and`; the first word that is not a unit id ends the list, so prose after it may name any unit.
-3. A record whose unit is ticked MUST be removed with its fence, or its unit reopened; a record outlives its fence otherwise.
+1. Review checks that the ticket is open.
 
 ## Do's and Don'ts
 
@@ -56,16 +52,16 @@ Options:
 1. **DO** stop and name the cost before a change that trades architecture or agent legibility. (Decision 1)
 2. **DO** proceed without asking when a change trades neither. (Decision 1)
 3. **DO** fence the shortcut and write its record in the same change. (Decision 2)
-4. **DO** add the unit id to `adrExemptionUnits` in the change that adds an `adrExemptions` glob. (Decision 3, 📜 Rule: `exemption-names-removing-unit`)
-5. **DO** delete the `adrExemptionUnits` entry in the change that removes the last glob of its ADR. (Decision 3)
-6. **DO** remove a debt record in the change that removes its fence. (Decision 4, 📜 Rule: `debt-record-names-open-unit`)
+4. **DO** write the reason and the link to the ticket in the change that adds an override. (Decision 3, 📜 Rule: `exemption-names-removing-unit`)
+5. **DO** delete the override in the change that removes its cause. (Decision 3)
+6. **DO** open the linked ticket in review and check that it is still open. (Decision 4, 📜 Rule: `debt-record-names-open-unit`)
 
 ### Don'ts
 
 1. **DON'T** accept a shortcut on the operator's behalf and call it temporary. (Decision 1)
 2. **DON'T** keep a record with no removing unit. (Decision 2)
-3. **DON'T** tick a unit while an exemption still names it. (Decision 3)
-4. **DON'T** tick a unit while a debt record still names it. (Decision 4)
+3. **DON'T** add an override without a reason or a ticket. (Decision 3)
+4. **DON'T** close a ticket while an override still links it. (Decision 4)
 
 ## Consequences
 
@@ -73,23 +69,24 @@ Options:
 
 1. **Priced debt:** every accepted shortcut has a record that states its cost and its end.
 2. **Compliant escape hatch:** an honest shortcut passes; only a hidden one fails.
-3. **Exemptions end:** a unit that finishes with its exemption in place turns the gate red.
+3. **Overrides end:** each one names the ticket that removes it.
 
 **Negative:**
 
 1. **Escalation costs a pause:** a deadline change waits for the operator's answer.
-2. **Acceptance is unchecked:** the rule sees the unit key, not whether anyone accepted the shortcut; review carries that.
-3. **The audit todo is read as data:** ticking a unit is an act the gate now sees.
+2. **Acceptance is unchecked:** no check sees whether anyone accepted the shortcut; review carries that.
+3. **An open ticket is a review duty:** the gate does not read the tracker.
 
 **Risks:**
 
-1. **A todo line is reworded so the unit id no longer leads.** **Mitigation:** the rule reports the exemption as unit-less until the line is fixed.
+1. **A ticket is closed and its override stays.** **Mitigation:** review checks the ticket of each override (§4).
 
 ## Compliance and Enforcement
 
-1. **Rule** `exemption-names-removing-unit` (archgate, error): `adrExemptions` and `adrExemptionUnits` in `harness.config.json` against the unit lines of the audit todo.
-2. **Rule** `debt-record-names-open-unit` (archgate, error): the removing-unit line of each record in the debt file against the unit lines of the audit todo.
-3. **Review:** acceptance of each shortcut (§1) and the content of each record (§2).
+**Not built yet:** the plugin for oxlint and the check of its overrides. The Story `lint-plugin` builds them, and it moves the rule of this ADR to an ADR of the domain `ARCH`. The rest of this ADR then ships in a pack. Until then, the two archgate rules of today stay: `exemption-names-removing-unit` checks that each ADR in `adrExemptions` of `harness.config.json` names an open unit in `adrExemptionUnits`, and `debt-record-names-open-unit` checks that each debt record in `.audit/` names an open unit.
+
+1. **Rule** (archgate, error): the reason and the link of each override in `.oxlintrc.json` (§3).
+2. **Review:** acceptance of each shortcut (§1), the content of each record (§2) and the open ticket of each override (§4).
 
 **Exceptions:** raise a separate ADR; human approval required.
 

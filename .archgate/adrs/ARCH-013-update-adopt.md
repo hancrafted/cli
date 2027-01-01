@@ -6,7 +6,7 @@ domain: architecture
 rules: false
 files: ['packages/init/src/update/**/*.ts']
 paths: ['packages/init/src/update/adopt*', 'packages/init/src/update/args*', 'packages/init/src/update/propose*', 'packages/init/src/update/setup.impure.ts', 'packages/init/src/update/update-command*']
-description: 'update --adopt gives a repo with a hand-written harness.config.json and no init commit its first manifest: no base from git, a match, differs or missing report per part, and a record only on an explicit --keep or --force run.'
+description: 'update --adopt gives a repo without a manifest its first one: a match, differs or missing report per part, and a record only on an explicit --keep or --force run.'
 ---
 
 # Update Adopt
@@ -15,14 +15,13 @@ Status: accepted.
 
 ## Context
 
-Update tells the tool's text from the user's by a recorded digest (ARCH-006, ARCH-008). A repo with no manifest takes that digest from the init commit, the first commit that holds `harness.config.json` (ARCH-011 §1). That rule trusts the commit. A repo whose `harness.config.json` was written by hand has no init commit: the first commit that holds the file holds hand-written text, and the bootstrap would read it as shipped text and replace it silently.
+Update tells the tool's text from the user's by a recorded digest (ARCH-006, ARCH-008). A repo without a manifest has no digest. There, update cannot tell hand-written text from shipped text, so it could replace a file of the user silently.
 
 Options:
 
 1. **Run `hancrafted init` over the repo.** Init plans against an empty tree, so every existing file is a conflict.
-2. **Take the first commit as the base anyway.** A hand-written file reads as the tool's and is replaced.
-3. **A one-off script that writes the manifest.** The decision table is duplicated and drifts.
-4. **An explicit `--adopt` run: no base from git, a per-part report, and a record only when the operator names what to keep or take.** Chosen.
+2. **A one-off script that writes the manifest.** The decision table is duplicated and drifts.
+3. **An explicit `--adopt` run: a per-part report, and a record only when the operator names what to keep or take.** Chosen.
 
 ## Decision
 
@@ -32,15 +31,14 @@ Options:
 2. A union part MUST be `match` when present, whatever its text, else `missing`.
 3. A part this binary no longer ships MUST NOT appear in the report.
 
-### 2. The base
+### 2. Only without a manifest
 
-1. `--adopt` MUST take no base from git history, so ARCH-008 reads a differing tool part as `conflict unknown`.
-2. `--adopt` MUST refuse a repo with `.hancrafted/manifest.json`, exit 2.
-3. This ADR scopes ARCH-011 §1 to runs without `--adopt`.
+1. `--adopt` MUST refuse a repo with `.hancrafted/manifest.json`, as `invalidCall`.
+2. Without `.hancrafted/manifest.json`, plain `update` MUST leave the project unchanged, return `invalidCall` and tell the user to run `update --adopt`.
 
 ### 3. The two runs
 
-1. A bare `--adopt` MUST write and run nothing, on any tree. Per part it prints fit, key and what a run with no `--keep` or `--force` does: `answer with ...` for a refusal, a skill folder included; a seed left; `created`. It ends `adopt: N match, M differs, K missing; A to answer` and exits 1.
+1. A bare `--adopt` MUST write and run nothing, on any tree. Per part it prints fit, key and what a run with no `--keep` or `--force` does: `answer with ...` for a refusal, a skill folder included; a seed left; `created`. It ends `adopt: N match, M differs, K missing; A to answer` and is `answeredNo`.
 2. `--adopt` with `--keep` or any `--force` MUST be an ordinary write run (ARCH-009, ARCH-012). A missing part is created, except a tool part on a kept path, which is recorded `kept`. A differing seed is left and not recorded.
 3. `--adopt` with `--check` MUST be a usage error; no run records the manifest without `--keep` or `--force`.
 
@@ -53,7 +51,7 @@ Options:
 
 ### Do's
 
-1. **DO** judge each part against what this binary writes and nothing else. (Decision 1, Decision 2)
+1. **DO** judge each part against what this binary writes and nothing else. (Decision 1)
 2. **DO** say on each report line whether the part needs an answer, and count them. (Decision 3.1)
 3. **DO** report `match`, `differs` and `missing` before anything is recorded. (Decision 3)
 4. **DO** route the recording run through the same write path, checkpoint and exit codes as any update. (Decision 3)
@@ -61,11 +59,10 @@ Options:
 
 ### Don'ts
 
-1. **DON'T** read git history for a base under `--adopt`. (Decision 2)
-2. **DON'T** record the manifest from a bare `--adopt`. (Decision 3)
-3. **DON'T** record a digest of a differing part the operator did not keep or take. (Decision 3, ARCH-006 §2)
-4. **DON'T** accept `--adopt` on a repo that has a manifest. (Decision 2)
-5. **DON'T** read a `differs` line as a part that needs an answer; only a line that says `answer with` does. (Decision 3.1)
+1. **DON'T** record the manifest from a bare `--adopt`. (Decision 3)
+2. **DON'T** record a digest of a differing part the operator did not keep or take. (Decision 3, ARCH-006 §2)
+3. **DON'T** accept `--adopt` on a repo that has a manifest. (Decision 2)
+4. **DON'T** read a `differs` line as a part that needs an answer; only a line that says `answer with` does. (Decision 3.1)
 
 ## Consequences
 
@@ -83,14 +80,15 @@ Options:
 
 **Risks:**
 
-1. **Adopt is used on a repo init made.** **Mitigation:** the plain update bootstraps from the init commit, and a manifest present refuses `--adopt`; the report shows what differs before any record.
-2. **ARCH-011 §1 bootstraps from git.** **Mitigation:** Decision 2.3 scopes it, and ARCH-011 §1.5 says so; ARCH-012 §2.1 names the bare `--adopt` under exit 1.
-3. **A union record whose digest is not the text on disk.** **Mitigation:** ARCH-006 §2.1 names it a presence marker; ARCH-008 never compares a union digest, and init writes the same record.
+1. **Adopt is used on a repo init made.** **Mitigation:** a manifest present refuses `--adopt`, and the report shows what differs before any record.
+2. **A union record whose digest is not the text on disk.** **Mitigation:** ARCH-006 §2.1 names it a presence marker; ARCH-008 never compares a union digest, and init writes the same record.
 
 ## Compliance and Enforcement
 
+**Not built yet:** an update that reads nothing but the manifest. The Story `no-old-releases` builds it. Until then, a plain update of a repo without a manifest follows ARCH-011 update-on-older-repos. A run with `--adopt` already works as this ADR says.
+
 1. **Tests:** `adopt.test.ts`, `args.test.ts`, `record.test.ts`, and the `--adopt` cases in `update-command-*.test.ts`.
-2. **Review:** no rule reads this ADR; a change to the report, the base or a union record is reviewed against §1 to §4.
+2. **Review:** no rule reads this ADR; a change to the report or a union record is reviewed against §1 to §4.
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -104,6 +102,5 @@ Options:
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md)
 - [ARCH-008 Update Ownership Policies and the Decision Table](./ARCH-008-update-ownership-policies-and-decision-table.md)
 - [ARCH-009 What Force and Keep Take](./ARCH-009-what-force-and-keep-take.md)
-- [ARCH-011 Update on Older Repos](./ARCH-011-update-on-older-repos.md)
-- [ARCH-012 Update Apply Order and Exit Codes](./ARCH-012-update-apply-order-and-exit-codes.md)
+- [ARCH-012 Update Apply Order](./ARCH-012-update-apply-order.md)
 - [ARCH-010 Update Installed State](./ARCH-010-update-installed-state.md)

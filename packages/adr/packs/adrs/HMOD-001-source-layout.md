@@ -4,9 +4,9 @@ id: HMOD-001
 title: 'Source Layout'
 domain: harness-module
 rules: true
-files: ['**/src/**', 'harness.config.json']
+files: ['**/src/**', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/src/**']
-description: 'Every source file under a src/ folder sits in a flat Package that packageGlob in harness.config.json names; root files are entry points, subfolders are private, and no barrel re-exports a subtree.'
+description: 'Every source file under a src/ folder sits in a flat Package that the options of the hancrafted plugin in .oxlintrc.json name; root files are entry points, subfolders are private, and no barrel re-exports a subtree.'
 ---
 
 # Source Layout
@@ -15,7 +15,7 @@ description: 'Every source file under a src/ folder sits in a flat Package that 
 
 An agent navigates a codebase by its folders. When every source file sits in a Package with a small public surface, the agent finds entry points by listing one folder, and private code stays private. Uniform positions also make every file addressable by a glob, so ADRs and the graph tool reach it.
 
-Which folders are Packages is a project choice, so it lives in `harness.config.json` as `packageGlob`: one folder glob or a list of them, where `*` stands for one whole folder name. The default is `src/packages/*`.
+Which folders are Packages is a project choice, so it lives in the options of the hancrafted plugin in `.oxlintrc.json`: one folder glob or a list of them, where `*` stands for one whole folder name. The default is `src/packages/*`.
 
 Example shape for the default:
 
@@ -36,8 +36,8 @@ src/packages/
 
 ### 1. Packages (📜 Rule: `hmod-source-layout`)
 
-1. Every source file under a `src/` folder MUST sit in a Package: a folder that `packageGlob` names, with a kebab-case name wherever the glob has `*`.
-2. A source file beside the Package folders MUST fail; the folder above them holds only Package folders and agent instructions (`AGENTS.md`, `CLAUDE.md`).
+1. Every source file under a `src/` folder MUST sit in a Package: a folder that the options of the plugin name, with a kebab-case name wherever the glob has `*`.
+2. A source file beside the Package folders MUST fail; the folder above them holds only Package folders and agent instructions (`AGENTS.md`, `CLAUDE.md`). A script that people or CI start is an entry point too.
 3. Packages MUST NOT nest.
 
 ### 2. Public surface
@@ -50,7 +50,7 @@ src/packages/
 
 ### Do's
 
-1. **DO** put each source file in a Package that `packageGlob` names. (Decision 1, 📜 Rule: `hmod-source-layout`)
+1. **DO** put each source file in a Package that the options of the plugin name. (Decision 1, 📜 Rule: `hmod-source-layout`)
 2. **DO** expose several small entry points rather than one barrel. (Decision 2)
 3. **DO** compose two Packages in a third Package that imports both entry points. (Decision 1)
 
@@ -77,11 +77,13 @@ src/packages/
 
 ## Compliance and Enforcement
 
-1. **Rule** `hmod-source-layout` (archgate, error): governed files under a `src/` folder, with the Package folders from `packageGlob`.
+**Not built yet:** the plugin for oxlint with its options, and scripts as entry points. The Story `lint-plugin` builds them. Until then, the archgate rule `hmod-source-layout` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. The Package folders are `packageGlob` in the same file.
+
+1. **Rule** `hmod-source-layout` (plugin for oxlint, error): governed files under a `src/` folder, with the Package folders from the options of the plugin.
 2. **Graph tool:** the Package zones of HMOD-006 hold the import side.
 3. **Review:** barrels (§2.2).
 
-**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

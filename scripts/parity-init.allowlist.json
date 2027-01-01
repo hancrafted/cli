@@ -646,5 +646,25 @@
   {
     "difference": "report harnessVersion: changed",
     "reason": "U7a: the first release is 0.3.0 (operator decision 2026-12-18, above the unreleased 0.2.0 that the manifest shape pin and the frozen inits carry); the frozen old render reports 0.2.0"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-001-lint-and-format-toolchain.md: content",
+    "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-002-no-suppression-directives.md: content",
+    "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-003-comments.md: content",
+    "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-005-naming.md: content",
+    "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HDEP-003-dependency-graph-base.md: content",
+    "reason": "the approved rules of the refactoring changed the text of this pack ADR; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   }
 ]

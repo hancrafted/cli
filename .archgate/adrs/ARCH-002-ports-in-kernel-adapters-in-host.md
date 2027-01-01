@@ -27,13 +27,13 @@ Interfaces only help if they live where every domain can import them without pul
 ### 2. host holds adapters
 
 1. Every kernel port MUST be implemented in `host`.
-2. `host` MUST be the only package that imports a Node builtin, except `node:path` and the platform gate a package declares.
+2. `host` MUST be the only package that imports a Node builtin, except `node:path`.
 3. A domain MUST receive its ports as arguments and MUST NOT import `host`.
 
 ### 3. What enters kernel, and what an adapter proves (📜 Rule: `kernel-interface-users`)
 
 1. An interface that only one package uses MUST stay in that package. It moves to `kernel` when a second package needs it, or when it needs a Node builtin. A type that is part of another `kernel` type stays with it.
-2. Every port with more than one adapter MUST have one shared set of tests that runs against each adapter.
+2. Every port with more than one adapter MUST have one shared set of tests that runs against each adapter. The memory adapter MUST give the same answer as the real one for every operation of the port.
 3. A request to run a process MUST name its environment. It MUST NOT inherit the environment of the running process without saying so, because `GIT_DIR` and similar variables of a hook would point a command at the wrong repository.
 4. A read of the file system port MUST answer with a value for a missing or unreadable file. A write MAY throw.
 
@@ -46,6 +46,7 @@ Interfaces only help if they live where every domain can import them without pul
 3. **DO** narrow a shell's ports with `Pick<Ports, ...>`. (Decision 2)
 4. **DO** keep an interface in its package until a second package needs it. (Decision 3, 📜 Rule: `kernel-interface-users`)
 5. **DO** add a new adapter to the shared tests of its port. (Decision 3)
+6. **DO** correct the memory adapter when it answers differently from the real one. (Decision 3)
 
 ### Don'ts
 
@@ -73,10 +74,12 @@ Interfaces only help if they live where every domain can import them without pul
 
 ## Compliance and Enforcement
 
+**Not built yet:** `host` as the only package with Node builtins, and a memory adapter that agrees with the real one in every operation. The Story `adapters-agree` builds both. Until then, `packages/markdown/src/packages/foundation/lib/platform/` imports Node builtins as a declared gate, and the gap tests in `packages/host/acceptance/` name the operations that differ.
+
 1. **Rule** `kernel-types-only` (archgate, error): every file of `packages/kernel/src`.
 2. **Rule** `kernel-interface-users` (archgate, error): each exported interface and object type of `kernel`. It passes one that `host` imports, that two packages import, or that is part of another `kernel` type.
 3. **Types:** `ProcessRequest` requires an environment.
-4. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
+4. **oxlint** `no-restricted-imports`: builtins outside `host`.
 5. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).
 6. **vitest:** the shared tests of the ports check that a read answers.
 7. **Review:** a new port lands with its adapter, and each adapter runs the shared tests.

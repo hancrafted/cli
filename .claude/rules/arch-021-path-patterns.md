@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-021-path-patterns.md

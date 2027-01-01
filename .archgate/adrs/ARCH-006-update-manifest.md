@@ -15,14 +15,14 @@ Status: accepted.
 
 ## Context
 
-`hancrafted update` brings a project that `init` made up to the current binary. The binary ships only its own templates, so it cannot tell an older template from a user edit by looking at a file. It needs a record of what the tool last wrote. Once an adopter commits that record, every later binary has to read it, so its format is a one-way door (ARCH-007).
+`hancrafted update` brings a project that `init` made up to the current binary. The binary ships only its own templates, so it cannot tell an older template from a user edit by looking at a file. It needs a record of what the tool last wrote.
 
 Options for the record:
 
 1. **Render the older version at update time.** The binary embeds one template set, and a version cannot name one.
 2. **A table of every shipped digest in the binary.** Templates depend on answers and facts, so the table is combinatorial.
 3. **Git history as the only record.** After the first update, update's own output would read as an edit.
-4. **A committed manifest of hashes, with a git fallback for repos made before it (ARCH-011).** Chosen.
+4. **A committed manifest of hashes.** Chosen.
 
 What update does with a recorded digest is ARCH-008. This ADR fixes only the record.
 
@@ -41,10 +41,11 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 
 ### 2. What it records
 
-1. A digest MUST be of text the tool wrote, or of current text equal to the shipped text. A conflict, a left seed and an offer keep the old record, so a user edit never reads as the tool's. A union part is the exception: any update MUST record a present union part that has no record by the digest of its shipped text, as init does. That digest marks presence, not the text on disk, and ARCH-008 reads only whether a union record exists, so a later removal reads as kept removed.
+1. A digest MUST be of text the tool wrote, or of current text equal to the shipped text. A conflict, a left seed and an offer keep the old record, so a user edit never reads as the tool's. A `tool` or `seed` part that was planned and then skipped MUST NOT be recorded. A union part is the exception: any update MUST record a present union part that has no record by the digest of its shipped text, as init does. That digest marks presence, not the text on disk, and ARCH-008 reads only whether a union record exists, so a later removal reads as kept removed.
 2. `labels` is the digest of the shipped tracker labels once `gh` created them, and `{ "pending": <digest> }` until then.
 3. Installed skill folders are not recorded; ARCH-010 judges them against `skills-lock.json`.
 4. A part handed to `adr sync` (ARCH-008 §2.2) is not recorded.
+5. A manifest with an unknown schema MUST be refused, with nothing written. The answer MUST name a fresh setup, and MUST ask to set aside only `.hancrafted/manifest.json`. The run records beside it stay.
 
 ## Do's and Don'ts
 
@@ -59,6 +60,7 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 1. **DON'T** put content, a timestamp or an absolute path in the manifest. (Decision 1)
 2. **DON'T** record the digest of a refused conflict or of a seed the user changed. (Decision 2)
 3. **DON'T** record a skill folder's tree. (Decision 2)
+4. **DON'T** record a `tool` or `seed` part that was planned and then skipped. (Decision 2)
 
 ## Consequences
 
@@ -78,6 +80,10 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 
 ## Compliance and Enforcement
 
+**Not built yet:** a manifest without the parts that were skipped. The Story `setup-owns-what-it-wrote` builds it. Until then, `init` records a file of the project that it left alone as if it had written it.
+
+**Not built yet:** the answer of §2.5. The Story `no-old-releases` builds it. Until then, an unknown schema is refused without a way out, and ARCH-007 update-manifest-compatibility-promise and ARCH-011 update-on-older-repos still hold.
+
 1. **Rule** `manifest-schema-matches-adr` (archgate, error): the schema number, the top-level fields, the part record fields, the recorded policies and the key kinds, against `manifest.pure.ts`, `manifest.types.ts` and `part.types.ts`.
 2. **Tests:** `manifest.test.ts`, `record.test.ts`, `init-records.test.ts`.
 3. **Review:** §2. The rule reads names only; what a record means is held by the tests, not the rule.
@@ -86,8 +92,7 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 
 ## References
 
-- [ARCH-007 The Update Manifest Compatibility Promise](./ARCH-007-update-manifest-compatibility-promise.md)
 - [ARCH-008 Update Ownership Policies and the Decision Table](./ARCH-008-update-ownership-policies-and-decision-table.md)
 - [ARCH-010 Update Installed State](./ARCH-010-update-installed-state.md)
-- [ARCH-011 Update on Older Repos](./ARCH-011-update-on-older-repos.md)
+- [ARCH-023 Run Records](./ARCH-023-run-records.md)
 - [Architecture sketch §1 and §2](../../docs/reports/architecture-sketch.md)

@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-018-acceptance-suites.md

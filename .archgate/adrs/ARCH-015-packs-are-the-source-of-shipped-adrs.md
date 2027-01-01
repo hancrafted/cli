@@ -6,7 +6,7 @@ domain: architecture
 rules: true
 files: ['packages/adr/packs/**', '.archgate/adrs/*.md']
 paths: ['packages/adr/packs/**', '.archgate/adrs/*.md']
-description: 'A shipped ADR, its rule and its test live in packages/adr/packs, adr sync writes the copy in .archgate/adrs, and an ADR of this repository never uses a domain of a pack.'
+description: 'A shipped ADR, its rule and its test live in packages/adr/packs, adr sync reads every input before it writes the copy in .archgate/adrs, and an ADR of this repository never uses a domain of a pack.'
 ---
 
 # Packs Are the Source of Shipped ADRs
@@ -31,12 +31,17 @@ Options:
 ### 2. ADRs of this repository stay apart (📜 Rule: `pack-domains`)
 
 1. An ADR of this repository MUST NOT be in a pack or in the `history` of `packs.json`.
-2. It MUST use a domain that no pack uses. HCODE-006 is the one exception. `GEN` in `history` is the former domain of two shipped ADRs.
+2. It MUST use a domain that no pack uses. `GEN` in `history` is the former domain of two shipped ADRs.
 
 ### 3. A pack that is not ready
 
 1. A pack that is not ready MUST carry `"unreleased": true`, and its ADRs MUST NOT be in `history`.
 2. To release it, remove the mark and add its ADRs to `history` in the same change.
+
+### 4. Read first, then write
+
+1. `adr sync` MUST read every input before it writes. An unreadable input MUST stop it.
+2. `adr sync` MUST replace an edited shipped ADR and name each one.
 
 ## Do's and Don'ts
 
@@ -45,6 +50,7 @@ Options:
 1. **DO** edit the file in `packages/adr/packs/adrs/` and run `node packages/cli/src/main.ts adr sync`. (Decision 1)
 2. **DO** give a decision about this repository the domain `ARCH` or `MD`. (Decision 2, 📜 Rule: `pack-domains`)
 3. **DO** commit the pack and the synced copy together. (Decision 1)
+4. **DO** move an edit that `adr sync` names into the pack, or into an ADR of your own. (Decision 4)
 
 ### Don'ts
 
@@ -57,10 +63,12 @@ Options:
 
 1. **One place to edit.**
 2. **Tested here first:** each change of a pack applies to this repository before it ships.
+3. **No half sync:** a broken config changes no file.
 
 **Negative:**
 
 1. **Each change appears twice in a diff.**
+2. **An edit of a copy is lost,** and only the version history holds it.
 
 **Risks:**
 
@@ -68,9 +76,13 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to an ADR of the domain `ARCH` and adds the rest of the ADR to the pack, so that it ships. It also changes the tests of the catalog that refuse this. Today no pack holds it. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
+
+**Not built yet:** Decision 4. The Story `adr-sync-safety` builds it. Until then, `adr sync` goes on when it cannot read a config, and replaces an edited copy without saying that its text differed.
+
 1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
-3. **vitest:** the catalog refuses an unreleased ADR in `history` and never ships HCODE-006.
+3. **vitest:** the catalog refuses an unreleased ADR in `history` and, until the Story `lint-plugin`, never ships HCODE-006.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

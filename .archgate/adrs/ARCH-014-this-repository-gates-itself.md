@@ -4,9 +4,9 @@ id: ARCH-014
 title: 'This Repository Gates Itself'
 domain: architecture
 rules: true
-files: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'harness.config.json']
-paths: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'harness.config.json']
-description: 'The hooks, the gate script and CI of this repository run hancrafted from the source of the commit under test, never an installed release, and a check of this repository enters through extraVerifySteps.'
+files: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml', 'harness.config.json']
+paths: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml', 'harness.config.json']
+description: 'The hooks, the gate script and CI of this repository run hancrafted from the source of the commit under test, never an installed release, and a check of this repository enters through verify.steps.'
 ---
 
 # This Repository Gates Itself
@@ -29,27 +29,28 @@ The release workflow is outside this decision.
 
 1. `.husky/pre-commit` and `.husky/pre-push` MUST run `node packages/cli/src/main.ts verify commit --from-hook` and `verify push --from-hook`, and nothing else.
 2. The script `gate` MUST be `node packages/cli/src/main.ts verify all`.
-3. CI MUST run the plans `static`, `unit`, `slow`, `build` and `acceptance` with a binary that it builds from the commit under test through `ciBinary`. It MUST NOT download a release.
+3. CI MUST run the plans `static`, `unit`, `slow`, `build` and `acceptance` with a binary that it builds from the commit under test through `init.ciBinary`. It MUST NOT download a release.
 4. A plan MAY run in several CI jobs that share its test files. Each job MUST take its share from its place in the job matrix, so that no test file is left out.
 
 ### 2. One way in for a check (📜 Rule: `checks-enter-a-plan`)
 
-1. A check of this repository MUST enter a plan through `extraVerifySteps` in `harness.config.json`. It MUST NOT be a step of its own in `ci.yml` or a line in a hook.
+1. A check of this repository MUST enter a plan through `verify.steps` in `hancrafted.config.yaml`. It MUST NOT be a step of its own in `ci.yml` or a line in a hook. A CI workflow names its plan itself; only the hooks take theirs from `verify.gitHooks`.
 2. `.husky/commit-msg` is an exception: it checks the commit message, which no plan can see.
-3. A workflow of its own MAY repeat a step of a plan on another platform.
+3. A workflow MUST NOT run a check that is in no plan. It MAY repeat a step on another platform.
+4. The install test is an exception: it installs the built or published binary on other platforms with other arguments each time, which a plan cannot carry, so `windows.yml` and `install.yml` run it without a plan.
 
 ## Do's and Don'ts
 
 ### Do's
 
 1. **DO** start the product from `packages/cli/src/main.ts` in a hook and in the gate. (Decision 1, 📜 Rule: `self-gate`)
-2. **DO** add a new check to `extraVerifySteps` and name its plans there. (Decision 2, 📜 Rule: `checks-enter-a-plan`)
+2. **DO** add a new check to `verify.steps` and name its plans in `runsIn`. (Decision 2, 📜 Rule: `checks-enter-a-plan`)
 3. **DO** run the failing tool directly when `verify` itself is broken, and repair it in the same commit. (Decision 1)
 
 ### Don'ts
 
 1. **DON'T** call an installed `hancrafted` in a hook or in the gate. (Decision 1)
-2. **DON'T** write a check that runs only in CI. (Decision 2)
+2. **DON'T** write a check that runs only in CI, except the install test. (Decision 2)
 
 ## Consequences
 
@@ -69,9 +70,13 @@ The release workflow is outside this decision.
 
 ## Compliance and Enforcement
 
-1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `ciBinary`, and the plans and their shares in `ci.yml`.
+**Not built yet:** the keys `verify.steps` and `init.ciBinary`. The Story `one-config` builds them. Until then, they are `extraVerifySteps`, with `plans` for `runsIn`, and `ciBinary` in `harness.config.json`, and the rules read them there.
+
+**Not built yet:** the key `verify.gitHooks`. The Story `one-config` builds it for the shipped plans, and the Story `own-defaults` for a plan of the project. Until then, the hooks run the plans `commit` and `push`.
+
+1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `init.ciBinary`, and the plans and their shares in `ci.yml`.
 2. **Rule** `checks-enter-a-plan` (archgate, error): each one-line `run:` of `ci.yml` installs, builds the binary or runs a plan.
-3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow. One for another platform repeats a step of a plan.
+3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow (§2.3).
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -79,4 +84,5 @@ The release workflow is outside this decision.
 
 - [ARCH-001 One Binary, One Command Contract](./ARCH-001-one-binary-one-command-contract.md)
 - [ARCH-015 Packs Are the Source of Shipped ADRs](./ARCH-015-packs-are-the-source-of-shipped-adrs.md)
+- [ARCH-019 One Config](./ARCH-019-one-config.md) — `verify.gitHooks` and the plan of each hook.
 - [HTEST-003 Test Lanes](./HTEST-003-test-lanes.md)

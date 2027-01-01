@@ -37,8 +37,8 @@ Options:
 
 1. Each `skills-lock.json` entry is a tool part inside a seed file. The install is due when an entry update writes changes its pin, or a shipped entry's folder is missing; a kept removal never makes it due.
 2. Before an install or prune, each folder MUST be judged twice, at the `<folder>` that `skills@1.9.1` `sanitizeName` gives the lock key: against the lock update writes, for whether the install restores it, and against the current lock, for whether the user edited it. A restored `.agents/skills/<folder>` the current lock reads as modified, or a real folder or a link elsewhere at `.claude/skills/<folder>` where the install puts a link, is `conflict edited folder:<path>`, taken only by `--force=<path>`.
-3. A version 2 lock MUST be read by the `skills@1.9.1` hash, and a version 1 lock as `skills@1.9.1` migrates it: a folder whose legacy hash equals the pin is tracked, any other modified. The legacy hash sorts paths in the locale node gives the installer, from the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set, keeping its BCP 47 `-u-` keywords and reading `yue` as Chinese with stroke order, or pinyin order for a Simplified one.
-4. A retired entry leaves the lock, and its folder and link are pruned.
+3. Update MUST read only the lock version that the supported installer writes, with the hash of `skills@1.9.1`. Another version MUST be refused.
+4. A retired entry leaves the lock, and its folder and link are pruned. A folder that becomes empty by a prune MUST be removed.
 
 ## Do's and Don'ts
 
@@ -53,6 +53,7 @@ Options:
 2. **DON'T** let the installer replace a folder the user edited without `--force=<folder>`. (Decision 2)
 3. **DON'T** decide which folders the install restores from the current lock when update writes another. (Decision 2)
 4. **DON'T** let a ranged union install move a version `package-lock.json` holds inside the range, or any version of a name the project `package.json` declares. (Decision 1)
+5. **DON'T** migrate a lock of another version. (Decision 2)
 
 ## Consequences
 
@@ -66,17 +67,20 @@ Options:
 
 1. **Network on install:** an update that installs reaches npm and the skill sources.
 2. **The hash is borrowed:** a change to how `skills@1.9.1` hashes needs a matching change here.
+3. **No migration:** a project with an older lock runs the supported installer first.
 
 **Risks:**
 
 1. **An unreadable file inside a skill folder.** The installer's hash throws where update's skips the file, so the folder may read as synced. **Mitigation:** review of the hash against the pinned installer when the pin moves.
-2. **bun and node collate differently.** The binary runs on bun, whose ICU (74.2) applies no locale's default case order and has no collation for `yue`, so a legacy hash sorted by bun's default differs from the installer's. **Mitigation:** update passes the locale with its `-u-` keywords, Danish and Maltese upper-case-first unless a `kf` keyword sets the order, and `yue` as `zh-Hant-u-co-stroke` or `zh-Hans-u-co-pinyin`. `skill-folder.test.ts` compares the order with node's default under each locale variable on node, and the `locale-parity` step of the build plan (`scripts/locale-parity.ts`) runs the compiled binary as bun and compares its order with node's default under 71 locale settings. What stays different: the check compares with the node that runs the build, so an installer that ran on a node whose ICU collates otherwise can still have sorted another way.
-3. **A version 1 lock hashed under another locale.** Update reads the legacy hash in the locale it runs in, so a lock the installer wrote under another locale reads an untouched folder as edited: a false `conflict edited folder:<path>`, which the message alone does not tell from a real edit. **Mitigation:** the conflict blocks the install instead of losing work; rerunning update in the locale the lock was written in reads the folder as installed, and `--force=<path>` lets the installer migrate the lock to version 2, whose hash no locale changes.
 
 ## Compliance and Enforcement
 
+**Not built yet:** the refusal of another lock version. The Story `no-old-releases` builds it. Until then, update also reads a version 1 lock as `skills@1.9.1` migrates it, and its legacy hash sorts paths in the locale that `LC_ALL`, `LC_MESSAGES` or `LANG` sets.
+
+**Not built yet:** the removal of a folder that a prune leaves empty. The Story `setup-owns-what-it-wrote` builds it. Until then, an empty `.agents/skills` stays.
+
 1. **Tests:** `devdeps.test.ts`, `semver-range.test.ts`, the install cases in `apply.test.ts`, `vitest-versions.test.ts`, the vite cases in `init-existing.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command-*.test.ts`.
-2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary.
+2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary, as long as update reads the legacy hash.
 3. **Review:** no rule reads this ADR.
 
 **Exceptions:** raise a separate ADR; human approval required.
@@ -85,5 +89,5 @@ Options:
 
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md)
 - [ARCH-009 What Force and Keep Take](./ARCH-009-what-force-and-keep-take.md)
-- [ARCH-012 Update Apply Order and Exit Codes](./ARCH-012-update-apply-order-and-exit-codes.md)
+- [ARCH-012 Update Apply Order](./ARCH-012-update-apply-order.md)
 - [npm install](https://docs.npmjs.com/cli/commands/npm-install)

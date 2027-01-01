@@ -13,7 +13,7 @@ description: 'The CPU pool shared by every process on a machine is optional: it 
 
 ## Context
 
-Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. Measured with 16 concurrent gates in each of two repositories, 128 of 128 gates passed with the pool and 17 of 64 without it; the tests that failed have time limits that do not grow with the load. With 10 or fewer per repository, 106 of 107 passed without it, and the pool lengthened a run of 10 by about 12 to 23 %. The pool is therefore off by default, for projects that never reach that load, cheap to switch on and cheap to delete.
+Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. With 16 concurrent gates in each of two repositories, 128 of 128 passed with the pool and 17 of 64 without. With 10 or fewer, 106 of 107 passed without it, and the pool made a run of 10 about 12 to 23 % longer. The pool is on by default, because several agents at once are the normal case, and cheap to delete.
 
 Options:
 
@@ -25,14 +25,14 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)` and `createSlotCommand(ports, settings)`, the `slot` command.
+1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)` and `createSlotCommand(ports, settings)`, the `slot` command. It MAY export the schema and the defaults of its config section too. The rules of the pool, its profiles and its settings MUST be in `slots`; `cli` only connects them.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
 
-1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `harness.config.json` `slots` decide, default off.
+1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `slots.enabled` of the project config decide, default on.
 2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
-3. The slot profile MUST come from the user's `config.json`, never from a repository; a bad one MUST NOT fail a run.
+3. The slot profile MUST come from the user's `hancrafted.config.yaml`. A project config that names one MUST be refused. A bad profile MUST NOT fail a run. A broken user config MUST be named and ignored, because it must not fail the run of a project; `slot init` MUST refuse to write into it.
 
 ### 3. Nesting
 
@@ -40,7 +40,7 @@ Options:
 
 ### 4. Semantics
 
-1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. Load MUST be read per acquire.
+1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. A minimum above the capacity MUST become the capacity, and the run MUST say so with both numbers. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. Load MUST be read per acquire.
 2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST grant the whole queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
 3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
 4. Heartbeats and a re-queued release MUST run under the mutex and swallow errors; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding and arrival.
@@ -67,7 +67,7 @@ Options:
 1. **DON'T** import `@hancrafted/slots` from `verify`, `eval` or `kernel`. (Decision 1)
 2. **DON'T** read `HANCRAFTED_LEASE`, `HANCRAFTED_SLOTS` or `HANCRAFTED_SLOT_PROFILE` outside `cli`. (Decision 2, 3)
 3. **DON'T** add a daemon or a second state location for the pool. (Decision 4)
-4. **DON'T** grant a lease smaller than its request's minimum. (Decision 4)
+4. **DON'T** grant a lease smaller than its request's minimum, except when that minimum is above the capacity. (Decision 4)
 5. **DON'T** let a domain branch on whether the pool is on. (Decision 2)
 
 ## Consequences
@@ -88,15 +88,19 @@ Options:
 
 **Risks:**
 
-1. **A stalled process can still meet a successor inside the mutex.** Nobody removes or renames the highest generation, so a judgement can only claim the next number, and one rename wins it; a crashed holder or claimer leaves nothing two waiters can both take. What remains needs a stall past 10 s: a waiter frees a live holder only after it has itself slept 10 s while that generation stayed highest, so a holder stalled that long overlaps its successor. A step of the wall clock frees nobody, since the judgement never compares the holder's written time with the waiter's clock. A step forward past 10 s can still sweep a live claimer's staging folder, because the sweep judges litter by modification time; that claimer loses its claim and tries again. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A waiter that claimed a number reused after a sweep sees the higher generation and gives it up. The U3i race test runs 12 processes over a crashed holder with up to 40 ms before each rename: 9 of 10 runs overlapped under the old break lock, which also had a crashed breaker to judge, and none under generations.
+1. **A stalled process can still meet a successor inside the mutex.** Nobody removes or renames the highest generation, so a judgement can only claim the next number, and one rename wins it; a crashed holder or claimer leaves nothing two waiters can both take. What remains needs a stall past 10 s: a waiter frees a live holder only after it has itself slept 10 s while that generation stayed highest, so a holder stalled that long overlaps its successor. A step of the wall clock frees nobody, since the judgement never compares the holder's written time with the waiter's clock. A step forward past 10 s can still sweep a live claimer's staging folder, because the sweep judges litter by modification time; that claimer loses its claim and tries again. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A waiter that claimed a number reused after a sweep sees the higher generation and gives it up. A race test runs 12 processes over a crashed holder with up to 40 ms before each rename; none overlapped.
 2. **A saturated machine keeps a waiter waiting.** **Mitigation:** one decision covers the whole queue and never grants past a waiting cpu ticket, whatever capacity or idle reading each process has, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool starts. The head waits no longer than the leases held when it reached the head. A push waits only for leases of earlier pushes, also after a re-queue, because a re-queued push asks for its first minimum.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
 4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.
 5. **Processes disagree on capacity or reserve.** Each process decides with its own profile and `HANCRAFTED_CPU_SLOTS`, so a mismatch moves the ceiling to whoever decides. **Mitigation:** the head is never passed either way; one environment sets one value for a measurement.
-6. **A lost lease runs uncounted.** A holder whose lease was reclaimed runs until its re-queued ticket is granted, and a re-grant may count fewer slots than it runs, never below its minimum. A machine sleep past 60 s makes every lease look lost at once: the first admission after waking reclaims them all and fills the pool again, so up to about twice the capacity runs until the old work ends. **Mitigation:** the re-queued ticket keeps its first arrival time, so no cpu ticket behind it is granted while it waits. After a sleep nothing fails; work runs slower until the old leases end. A grace rule after a clock jump was rejected: a process started on waking has no earlier reading to compare, and a pool-wide marker would delay the reclaim of a lone stalled holder.
+6. **A lost lease runs uncounted.** A holder whose lease was reclaimed runs until its re-queued ticket is granted, and a re-grant may count fewer slots than it runs, never below its minimum. A machine sleep past 60 s makes every lease look lost at once: the first admission after waking reclaims them all and fills the pool again, so up to about twice the capacity runs until the old work ends. **Mitigation:** the re-queued ticket keeps its first arrival time, so no cpu ticket behind it is granted while it waits. After a sleep nothing fails; work runs slower until the old leases end. A grace rule after a clock jump was rejected: a waking process has no earlier reading, and a shared marker would delay the reclaim of a stalled holder.
 7. **The pool is unproven on Windows.** The mutex generations and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
+
+**Not built yet:** `slots.enabled` and the refusal of a project config that names a profile. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off.
+
+**Not built yet:** profiles and settings in `slots`, the user's `hancrafted.config.yaml` (Story `one-config`) and the lowered minimum (Story `slot-minimum`). Until then, `cli` holds them, the user file is `config.json` and `slot-seam` allows two exports.
 
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every other value export of its `index.ts`.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.

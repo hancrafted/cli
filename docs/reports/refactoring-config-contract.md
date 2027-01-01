@@ -653,7 +653,7 @@ export interface AdrConfig {
 }
 
 export interface EvalsConfig {
-  suiteFolders?: readonly FolderPath[];
+  suiteFolders?: readonly FolderPattern[];
   sharedFolder?: FolderPath;
 }
 

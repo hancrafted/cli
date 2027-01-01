@@ -29,7 +29,7 @@ Other ADRs say "lint" and "format" without a tool name. This ADR owns the names,
 
 1. Lint MUST run through oxlint with `oxlint-tsgolint` for type-aware rules, and format through oxfmt, one config each.
 2. Type-aware lint MUST run once in `verify`, not in lint-staged, so a commit stays fast.
-3. oxfmt MUST sort imports with its built-in option and set `printWidth: 120`.
+3. oxfmt MUST sort imports in every governed folder with its built-in option and set `printWidth: 120`.
 4. ESLint, typescript-eslint and Prettier MUST NOT be installed.
 
 ### 2. TypeScript
@@ -39,7 +39,7 @@ Other ADRs say "lint" and "format" without a tool name. This ADR owns the names,
 
 ### 3. The graph tool
 
-1. Boundaries, cycles, the base dependency rules and mutation MUST run through fallow; `fallow` and `fallow-type-aware` share one exact version.
+1. Boundaries, cycles, the base dependency rules and mutation MUST run through fallow. `fallow` and `fallow-type-aware` MUST share one exact version, without a range.
 2. Mutation MUST run behind the `test:mutation` script, so the tool can change behind one name.
 
 ### 4. Every tool excludes agent state
@@ -54,7 +54,8 @@ Other ADRs say "lint" and "format" without a tool name. This ADR owns the names,
 2. **DO** turn a wrong lint rule off in `.oxlintrc.json` behind an override glob, with its reason. (Decision 1)
 3. **DO** keep TypeScript on 7 unless the notice named a compiler-API tool. (Decision 2)
 4. **DO** call mutation through `npm run test:mutation`. (Decision 3)
-5. **DO** add the three agent-state globs to every new tool config. (Decision 4)
+5. **DO** write `fallow` and `fallow-type-aware` as `x.y.z`, both the same. (Decision 3)
+6. **DO** add the three agent-state globs to every new tool config. (Decision 4)
 
 ### Don'ts
 
@@ -78,10 +79,12 @@ Other ADRs say "lint" and "format" without a tool name. This ADR owns the names,
 
 **Risks:**
 
-1. **A tool release changes behaviour.** **Mitigation:** versions are `~` ranges (HDEP-002), so a minor bump is a reviewed change.
+1. **A tool release changes behaviour.** **Mitigation:** versions are `~` ranges (HDEP-002), and the two fallow packages are exact versions, so a minor bump is a reviewed change.
 2. **fallow drops a feature.** **Mitigation:** dependency-cruiser with `@mizchi/mutator` is the recorded fallback, and `test:mutation` hides the tool.
 
 ## Compliance and Enforcement
+
+**Not built yet:** the exact versions of the two fallow packages and sorted imports in every governed folder. The Story `lint-plugin` builds them. Until then, both packages can carry the same `~` range, and the config of oxfmt can sort imports in some folders only.
 
 1. **Generated config:** the CLI writes `.oxlintrc.json`, `.oxfmtrc.json` and the fallow config, and the `verify` script runs them.
 2. **HCODE-002:** inline suppression of these tools fails `archgate check`.

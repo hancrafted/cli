@@ -73,6 +73,8 @@ Options:
 
 ## Compliance and Enforcement
 
+**Not built yet:** a CLI that supports no release before the current one. The Story `no-old-releases` builds it and deletes this ADR. Its number is not used again. Until then, this whole ADR holds. `harness.config.json` becomes `hancrafted.config.yaml` with the Story `one-config`.
+
 1. **Rule** `manifest-shape-pinned` (archgate, error): every version in `MANIFEST_SHAPES` has a frozen init whose manifest `writer` is that version, and a frozen init exists whose manifest has no block comment style.
 2. **Tests:** `manifest-shape.test.ts` (signature, version order, no pin above `HANCRAFTED_VERSION`), `frozen-inits.test.ts` (no conflict, no process run), `manifest-compat.test.ts`.
 3. **Build plan:** `update-previous-binary` updates projects made before the manifest and by the first manifest-writing init.
@@ -83,5 +85,5 @@ Options:
 
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md)
 - [ARCH-011 Update on Older Repos](./ARCH-011-update-on-older-repos.md)
-- [ARCH-012 Update Apply Order and Exit Codes](./ARCH-012-update-apply-order-and-exit-codes.md)
+- [ARCH-012 Update Apply Order](./ARCH-012-update-apply-order.md)
 - [Semantic Versioning](https://semver.org/)

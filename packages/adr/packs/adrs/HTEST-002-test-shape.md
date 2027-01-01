@@ -4,7 +4,7 @@ id: HTEST-002
 title: 'Test Shape'
 domain: harness-test
 rules: true
-files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json']
+files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json', '.oxlintrc.json']
 paths: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: 'Every test file splits into success cases, failure cases and edge cases, and every test body carries ARRANGE, ACT and ASSERT markers.'
 ---
@@ -20,7 +20,7 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 ### 1. Three blocks (📜 Rule: `suite-three-blocks`)
 
 1. A test file MUST split at top level into exactly three `describe` blocks, `success cases`, `failure cases` and `edge cases`, once each, each with at least one test. There is no fourth name.
-2. A fast file and its `*.slow.test.ts` sibling hold the three blocks between them. A `*.build.test.ts` file draws the blocks it lacks from its fast sibling. A `*.live.test.ts` file draws them from any sibling of its stem, but a fast, slow or build file MUST NOT count a block that only a live file holds, since the live lane runs only on opt-in.
+2. A fast file and its `*.slow.test.ts` sibling hold the three blocks between them. A `*.build.test.ts` file draws the blocks it lacks from its fast sibling. A `*.live.test.ts` file draws them from any sibling of its stem, but a fast, slow or build file MUST NOT count a block that only a live file holds, since the live lane runs only on opt-in. An Acceptance runner holds the three blocks by itself.
 3. `describe` MUST NOT nest past two levels, and a test MUST NOT sit at file top level.
 
 ### 2. Marked bodies (📜 Rule: `test-body-aaa`)
@@ -61,10 +61,12 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `suite-three-blocks` and `test-body-aaa` on every governed `*.test.*` file (`sourceGlobs` less this ADR's `adrExemptions`).
+**Not built yet:** the plugin for oxlint. The Story `lint-plugin` builds it. Until then, the archgate rules `suite-three-blocks` and `test-body-aaa` check the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR. Whether a rule of the plugin can compare a file with its sibling (§1.2) is not tried yet. When the Story cannot keep this, it MUST stop and ask.
+
+1. **Rules** (plugin for oxlint, error): `suite-three-blocks` and `test-body-aaa` on every governed `*.test.*` file, as the settings of the plugin in `.oxlintrc.json` name them.
 2. **Review:** nesting depth, magic values in `// ASSERT`, rich matchers.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 
 ## References
 

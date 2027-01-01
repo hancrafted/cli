@@ -4,8 +4,8 @@ id: ARCH-016
 title: 'What a Skill Must Look Like'
 domain: architecture
 rules: true
-files: ['skills/**']
-paths: ['skills/**']
+files: ['skills/**', 'packages/*/skills/**']
+paths: ['skills/**', 'packages/*/skills/**']
 description: 'A SKILL.md stays under 500 lines and 5,000 tokens, links every reference file directly, passes the markdown config of its folder, and carries the shared context protocol when it keeps files for later sessions.'
 ---
 
@@ -13,7 +13,7 @@ description: 'A SKILL.md stays under 500 lines and 5,000 tokens, links every ref
 
 ## Context
 
-Agents write and edit the skills of this repository. An agent loads a whole `SKILL.md` once it decides to use the skill, so each extra line costs context in every task that uses it. The Agent Skills specification therefore advises to split a long `SKILL.md` into referenced files, and recommends fewer than 500 lines and 5,000 tokens. Claude Code also keeps only the first 5,000 tokens of a skill after it shortens a conversation, so a longer skill loses its end without a message.
+Agents write and edit the skills of this repository, in `skills/` and in the folder `skills/` of a package. An agent loads a whole `SKILL.md` once it decides to use the skill, so each extra line costs context in every task that uses it. The Agent Skills specification therefore advises to split a long `SKILL.md` into referenced files, and recommends fewer than 500 lines and 5,000 tokens. Claude Code also keeps only the first 5,000 tokens of a skill after it shortens a conversation, so a longer skill loses its end without a message.
 
 Options:
 
@@ -22,6 +22,8 @@ Options:
 3. **Only what a check can fail.** Chosen. How to write a good skill stays in a skill about writing.
 
 ## Decision
+
+Decisions 1 to 4 also hold for the skills in packages.
 
 ### 1. Size (📜 Rule: `skill-size-budget`)
 
@@ -70,7 +72,9 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `skill-size-budget`, `skill-links-references` and `skill-context-protocol`, over each skill in `skills/`.
+**Not built yet:** a markdown config for the skills in `packages/init/skills/` and `packages/markdown/skills/`. The Story `package-structure` builds it. Until then, no check reads the frontmatter and the sections of these skills.
+
+1. **Rules** (archgate, error): `skill-size-budget`, `skill-links-references` and `skill-context-protocol`, over each skill in `skills/` and in `packages/*/skills/`.
 2. **`npm run check:skills`:** the frontmatter and the sections.
 3. **Review:** whether the content of a skill is good.
 

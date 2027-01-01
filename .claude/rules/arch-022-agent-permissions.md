@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-022-agent-permissions.md

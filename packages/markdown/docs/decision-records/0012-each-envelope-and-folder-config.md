@@ -7,18 +7,17 @@ status: accepted
 
 # `--each` answers a typed `each` envelope, and each folder carries its own config
 
-Design-ADR 0003 made the response a union on `command` and made the config one file resolved from the
-current directory, never from `--root`. `--each <dir>` on `check` and `audit` runs the command once for
-every immediate subfolder of `<dir>` that holds `markdown-harness.config.yaml`, with that folder as the root and
+Design-ADR 0003 made the response a union on `command`, and a run without `--each` discovers the nearest config
+above each file and then resolves it. `--each <dir>` on `check` and `audit` runs the command once for
+every immediate subfolder of `<dir>` that holds `hancrafted.config.yaml`, with that folder as the root and
 its file as the config. The first cut answered a document with no `command` and no type in
 `response-contract`, and it let the corpus pick the config. This record amends 0003 for that flag.
 
-## Considered options
+**Not built yet:** the file name `hancrafted.config.yaml`, and discover-then-resolve for a run without `--each`. The
+Stories `one-config` and `nested-config` build them. Until then, the file is `markdown-harness.config.yaml`, and a run
+without `--each` reads one config from the current directory, never from `--root`.
 
-**Discovering configs by walking up from each file.** Rejected for the reason 0003 gave: the config would
-become a property of the corpus. `--each` does not walk. The Operator names `<dir>` on the command line,
-the invocation selects the set, and a folder's own config is read only because the Operator pointed at its
-parent. The corpus still never chooses what governs a path outside that named set.
+## Considered options
 
 **One `CheckResponse` per folder on separate lines.** Rejected because a consumer would need to know which
 lines belong together and what was skipped. One document keeps `ungoverned` beside `runs`.
