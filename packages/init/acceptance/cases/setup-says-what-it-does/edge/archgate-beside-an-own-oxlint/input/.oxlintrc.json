@@ -1,0 +1,16 @@
+{
+  "jsPlugins": [
+    "./.archgate/oxlint-plugin/index.ts"
+  ],
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/test-determinism": "off",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error"
+  }
+}

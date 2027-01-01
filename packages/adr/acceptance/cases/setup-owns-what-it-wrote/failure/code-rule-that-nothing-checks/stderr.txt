@@ -1,0 +1,11 @@
+{{any}}hancrafted/no-comments, hancrafted/pointer-targets{{any}}.oxlintrc.json{{any}}
+{
+  "ignorePatterns": [
+    ".archgate/**"
+  ],
+  "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error"
+  }
+}
+adr sync --check: {{any}}

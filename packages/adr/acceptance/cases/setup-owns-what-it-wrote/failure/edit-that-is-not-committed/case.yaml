@@ -1,0 +1,13 @@
+# EVL-001 is committed and edited afterwards. The rule of EVL-002 was never committed. Only git could bring the text back.
+title: refuses to delete an edited ADR and an edited rule of a dropped pack while git does not have their text
+run: hancrafted adr sync
+exit: 2
+setup: committed on main, then edited
+lines: in any order
+input:
+  projects:
+    - synced
+    - hmod
+    - evl
+  removes:
+    - .archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts
