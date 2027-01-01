@@ -1,0 +1,8 @@
+# No hook is installed. That is allowed, because the project neither chose husky nor sets verify.gitHooks.
+title: checks the checkout before the steps of a plan with preflight
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

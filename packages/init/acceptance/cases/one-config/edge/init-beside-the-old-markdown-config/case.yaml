@@ -1,0 +1,5 @@
+# Hancrafted never set this project up, so there is no manifest. Only the markdown command was used.
+title: plans the new config in a project that has only markdown-harness.config.yaml
+run: hancrafted init --integrations=knip --dry-run
+exit: 0
+setup: committed

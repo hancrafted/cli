@@ -1,0 +1,4 @@
+.hancrafted/runs/.gitignore: *
+1000 records, here the oldest and the newest:
+version: 0.4.0, startedAt: 2026-01-01T00:00:01.000Z, command: markdown check, outcome: succeeded, durationMilliseconds: a number
+version: this release, startedAt: now, command: adr sync, outcome: succeeded, durationMilliseconds: a number

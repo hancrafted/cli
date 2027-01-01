@@ -1,0 +1,8 @@
+project:
+  baseBranch: main
+verify:
+  plans:
+    quick:
+      audience: developer
+      changes: all
+      preflight: true

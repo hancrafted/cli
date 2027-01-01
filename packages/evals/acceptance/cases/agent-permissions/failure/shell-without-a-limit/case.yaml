@@ -1,0 +1,10 @@
+# Only its sandbox limits the shell of Codex, and the config switches the sandbox off. The permission names another
+# agent harness, and this run did not use it, so the record does not name it.
+title: refuses an agent harness that has no limit for the shell before it starts
+run: hancrafted evals greeter
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CODEX_BIN: '{{project}}/stand-ins/codex'
+input:
+  projects: [greeter]

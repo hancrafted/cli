@@ -1,0 +1,9 @@
+# Only config/shared.yaml changes. The text of hancrafted.config.yaml stays the same.
+title: refuses a weakening in a file that the config names in extends
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

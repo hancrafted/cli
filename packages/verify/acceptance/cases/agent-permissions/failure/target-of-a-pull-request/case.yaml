@@ -1,0 +1,11 @@
+# CI names the target in GITHUB_BASE_REF. The sandbox is off on main already, but not on the branch release.
+title: compares with the target of the pull request, and not with the base branch of the config
+run: hancrafted verify links
+exit: 1
+setup: branch topic starts on the branch release
+env:
+  GITHUB_BASE_REF: release
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

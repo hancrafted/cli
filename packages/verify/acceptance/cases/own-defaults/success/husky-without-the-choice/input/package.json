@@ -1,0 +1,18 @@
+{
+  "name": "project",
+  "scripts": {
+    "boundaries": "boundaries-check",
+    "build": "build-check",
+    "check:docs": "docs-check",
+    "format:check": "oxfmt --check .",
+    "knip": "knip",
+    "lint": "oxlint .",
+    "test:mutation": "mutation-check"
+  },
+  "lint-staged": {
+    "*": "tidy"
+  },
+  "devDependencies": {
+    "husky": "~9.1.0"
+  }
+}

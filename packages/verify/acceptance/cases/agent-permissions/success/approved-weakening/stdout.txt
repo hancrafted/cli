@@ -1,0 +1,4 @@
+{{any}}markdown.frontmatter.rules{{any}}
+{{any}}safety.sandbox{{any}}https://github.com/example/shop/pull/7{{any}}
+✔ check-links ({{any}}s)
+✔ verify:links: PASS

@@ -1,0 +1,2 @@
+{{any}}"key":"safety.protectConfig","value":false{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

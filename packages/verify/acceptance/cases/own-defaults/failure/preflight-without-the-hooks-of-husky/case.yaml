@@ -1,0 +1,7 @@
+title: runs no step of a plan with preflight when the project chose husky and git runs no hook
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,4 @@
+# The third run was killed, so its record has no end. The names of the files say nothing about the order.
+title: prints every record as one line of JSON, the oldest first, and writes no record itself
+run: hancrafted runs export
+exit: 0

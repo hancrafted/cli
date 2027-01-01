@@ -1,0 +1,8 @@
+title: stops before the agent starts when a variable that the suite names is not set, and names it
+run: hancrafted evals greeter
+exit: 2
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter]

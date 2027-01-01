@@ -1,0 +1,24 @@
+# The edit is committed. Only the edited file gets another line. Its words are open, except for its path and the word git.
+title: deletes an edited ADR of a pack that the config no longer lists, and says that git has its text
+run: hancrafted adr sync
+exit: 0
+setup: committed on main
+input:
+  projects:
+    - synced
+    - hmod
+    - evl
+output:
+  removes:
+    - .archgate/adrs/HMOD-001-source-layout.md
+    - .archgate/adrs/HMOD-002-file-classifiers-and-names.md
+    - .archgate/adrs/HMOD-003-types-classifier.md
+    - .archgate/adrs/HMOD-004-pure-classifier.md
+    - .archgate/adrs/HMOD-005-impure-classifier.md
+    - .archgate/adrs/HMOD-006-package-boundaries.md
+    - .claude/rules/hmod-001-source-layout.md
+    - .claude/rules/hmod-002-file-classifiers-and-names.md
+    - .claude/rules/hmod-003-types-classifier.md
+    - .claude/rules/hmod-004-pure-classifier.md
+    - .claude/rules/hmod-005-impure-classifier.md
+    - .claude/rules/hmod-006-package-boundaries.md

@@ -1,0 +1,3 @@
+✖ spelling ({{any}}s)
+
+✖ verify:slow: FAIL in spelling

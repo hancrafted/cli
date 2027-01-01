@@ -1,0 +1,9 @@
+# CI installs the release that the config names. An older one can lack the comparison.
+title: refuses an older release of hancrafted
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

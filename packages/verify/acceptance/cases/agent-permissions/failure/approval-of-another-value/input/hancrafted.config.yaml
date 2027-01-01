@@ -1,0 +1,15 @@
+project:
+  baseBranch: main
+verify:
+  testBudgetMilliseconds: 3000
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

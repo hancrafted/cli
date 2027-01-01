@@ -1,0 +1,4 @@
+{
+  "baseBranch": "main",
+  "extraVerifySteps": [{ "name": "smoke", "command": "sh", "args": ["smoke.sh"], "plans": ["quick"] }]
+}

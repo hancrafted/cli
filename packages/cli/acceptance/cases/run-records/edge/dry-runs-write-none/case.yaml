@@ -1,0 +1,5 @@
+# The setup starts those commands first. Then only markdown check, which judges, leaves a record.
+title: writes no record for a run with --dry-run
+run: hancrafted markdown check
+exit: 0
+setup: all is committed, then verify and init ran with --dry-run

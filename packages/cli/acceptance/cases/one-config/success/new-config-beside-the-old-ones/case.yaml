@@ -1,0 +1,4 @@
+# Both hancrafted.config.yaml and harness.config.json add a step to the plan. Only the step of the new config may be there.
+title: reads only hancrafted.config.yaml when the old config files are there too
+run: hancrafted verify quick --dry-run
+exit: 0

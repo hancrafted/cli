@@ -1,0 +1,8 @@
+nested:
+  excludeFolders: ['packages/*/fixtures/']
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        intent: The rule page.
+        folders: [docs/]

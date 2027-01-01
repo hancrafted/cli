@@ -1,0 +1,9 @@
+# The entry is on main already. Since then, somebody switched the sandbox on again.
+title: refuses a weakening again when only an entry that the target branch has already names it
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

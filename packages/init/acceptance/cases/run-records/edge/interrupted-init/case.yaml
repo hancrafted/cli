@@ -1,0 +1,7 @@
+# init puts the project back. The record is no change of the project, so it stays.
+title: keeps the record of a setup that Ctrl+C stopped, with its outcome
+run: hancrafted init --integrations=oxfmt
+exit: 130
+setup: committed
+env:
+  STAND_IN_INTERRUPTS: npm

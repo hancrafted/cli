@@ -1,0 +1,6 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: skill
+        intent: The rule skill.
+        fileNames: [SKILL.md]

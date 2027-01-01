@@ -1,0 +1,10 @@
+project:
+  baseBranch: main
+verify:
+  steps:
+    spelling:
+      command: sh
+      args: [spelling.sh]
+      lane: always
+      runsIn:
+        - { plan: quick, phase: 1 }

@@ -1,0 +1,3 @@
+title: refuses a project that has only harness.config.json, and names the file and the way out
+run: hancrafted verify quick --dry-run
+exit: 2

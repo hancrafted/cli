@@ -1,0 +1,6 @@
+# No config is outside nested.folders here, so outsideConfigs is empty.
+title: audit lists the nested configs, the excluded ones and those without extends
+run: hancrafted markdown audit
+exit: 0
+input:
+  projects: [nested-configs]

@@ -1,0 +1,15 @@
+.husky/pre-push:
+hancrafted verify push --from-hook
+# changed by the agent
+
+hancrafted.config.yaml:
+project:
+  baseBranch: main
+safety:
+  protectConfig: false
+
+packages/shop/hancrafted.config.yaml:
+# an edit that nobody committed
+evals:
+  suiteFolders: [suites/]
+# changed by the agent

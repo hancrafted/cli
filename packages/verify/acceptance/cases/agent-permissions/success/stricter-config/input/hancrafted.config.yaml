@@ -1,0 +1,33 @@
+project:
+  baseBranch: main
+  documentFiles: ['*.md', 'src/**']
+safety:
+  sandbox: false
+  trackerWrites: true
+  allowUnlimitedShell: [codex]
+nested:
+  excludeFolders: ['packages/drafts/']
+init:
+  integrations: [oxlint]
+  lintRules: [complexity]
+adr:
+  packs: []
+verify:
+  testBudgetMilliseconds: 9000
+  mutation:
+    minScorePercent: 50
+  gitHooks:
+    pre-commit: false
+    pre-push: push
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      advisory: true
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

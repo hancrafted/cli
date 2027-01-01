@@ -1,0 +1,3 @@
+title: refuses runs.folder without a slash at its end and names the right spelling
+run: hancrafted adr sync
+exit: 2

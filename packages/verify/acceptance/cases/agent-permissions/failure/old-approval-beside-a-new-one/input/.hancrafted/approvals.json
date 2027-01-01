@@ -1,0 +1,16 @@
+[
+  {
+    "key": "safety.sandbox",
+    "value": false,
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  },
+  {
+    "key": "project.documentFiles",
+    "value": [
+      "*.md",
+      "docs/**/*.md",
+      "notes/**/*.md"
+    ],
+    "approvedIn": "https://github.com/example/shop/pull/8"
+  }
+]

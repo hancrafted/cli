@@ -1,0 +1,10 @@
+extends: ../../hancrafted.config.yaml
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: pay
+        intent: The rule pay.
+        fileNames: [pay.md]
+      - ruleId: idle
+        intent: The rule idle.
+        fileNames: [gone.md]

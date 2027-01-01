@@ -1,0 +1,16 @@
+--allowedTools
+--allowedTools Bash(date:*)
+--allowedTools Bash(git check-ignore:*)
+--allowedTools Bash(git diff:*)
+--allowedTools Bash(git log:*)
+--allowedTools Bash(git ls-files:*)
+--allowedTools Bash(git mv:*)
+--allowedTools Bash(git rev-parse:*)
+--allowedTools Bash(git show:*)
+--allowedTools Bash(git status:*)
+--allowedTools Bash(ls:*)
+--allowedTools Bash(mkdir:*)
+--allowedTools Bash(npm run greet:*)
+--allowedTools Bash(test:*)
+--permission-mode
+--permission-mode acceptEdits

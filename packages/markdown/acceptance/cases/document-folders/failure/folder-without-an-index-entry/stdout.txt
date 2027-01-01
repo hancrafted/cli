@@ -1,0 +1,2 @@
+docs/product/
+markdown.indexes

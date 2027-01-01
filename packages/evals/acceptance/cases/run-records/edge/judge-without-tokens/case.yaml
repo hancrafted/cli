@@ -1,0 +1,9 @@
+# hancrafted asks the judge for plain text, so it reports no tokens.
+title: records the model of the judge too, whose tokens are not available
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter, judged]

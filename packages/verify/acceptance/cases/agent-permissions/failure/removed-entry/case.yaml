@@ -1,0 +1,8 @@
+title: refuses the removal of an integration, a lint rule, an ADR pack and a git hook
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

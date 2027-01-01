@@ -1,0 +1,13 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: refuses a folder with a document that markdown.indexes leaves out
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/product/' -e 'markdown.frontmatter' -e 'markdown.indexes' | sort -u
+    exit $code
+exit: 1
+input:
+  projects: [documents]

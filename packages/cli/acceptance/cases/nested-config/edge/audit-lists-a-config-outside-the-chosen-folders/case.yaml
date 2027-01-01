@@ -1,0 +1,4 @@
+# skills/ is not in nested.folders, so its config does not count and appears in no other list.
+title: audit lists a config outside nested.folders as one that does not count
+run: hancrafted markdown audit
+exit: 0

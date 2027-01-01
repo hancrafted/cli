@@ -1,0 +1,9 @@
+# The target branch has no config yet. typecheck is a shipped step.
+title: compares the first config of a project with the shipped defaults
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,5 @@
+{{any}}"key":"init.integrations","value":["oxlint"]{{any}}
+{{any}}"key":"init.lintRules","value":["complexity"]{{any}}
+{{any}}"key":"adr.packs","value":[]{{any}}
+{{any}}"key":"verify.gitHooks.pre-commit","value":false{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

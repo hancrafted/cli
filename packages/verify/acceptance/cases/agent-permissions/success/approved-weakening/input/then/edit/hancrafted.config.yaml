@@ -1,0 +1,22 @@
+project:
+  baseBranch: main
+safety:
+  sandbox: false
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        intent: A note.
+        folders: [docs/]
+verify:
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

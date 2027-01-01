@@ -1,0 +1,9 @@
+# An entry holds the key and the value that the config has now. A list stands there as a whole, and a removed step is null.
+title: passes approved changes of lists and steps, and names each one with the link to its approval
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

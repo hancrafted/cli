@@ -1,0 +1,15 @@
+project:
+  baseBranch: main
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: gate
+  plans:
+    gate:
+      audience: ci
+      changes: since-base
+      preflight: true
+  steps:
+    lint:
+      runsIn:
+        - { plan: gate, phase: 1 }

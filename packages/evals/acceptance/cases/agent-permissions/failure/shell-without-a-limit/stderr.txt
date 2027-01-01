@@ -1,0 +1,1 @@
+{{any}}codex{{any}}safety.allowUnlimitedShell{{any}}

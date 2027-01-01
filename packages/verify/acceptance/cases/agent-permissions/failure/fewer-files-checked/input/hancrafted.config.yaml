@@ -1,0 +1,20 @@
+project:
+  baseBranch: main
+  documentFiles: ['*.md']
+nested:
+  excludeFolders: []
+verify:
+  build:
+    script: build
+    inputFiles: ['src/**', 'package.json']
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

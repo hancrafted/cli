@@ -1,0 +1,8 @@
+project:
+  documentFolders: [guides/]
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: index
+        fileNames: [index.md]
+        intent: An index leads to the documents

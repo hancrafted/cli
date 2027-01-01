@@ -1,0 +1,11 @@
+# The answer on stdout must hold these names. Its other words and its form are open.
+title: accepts a kind folder whose only document is in a subfolder, and refuses the one beside it that has none
+run:
+  - sh
+  - -c
+  - |
+    answer=$({{hancrafted}} markdown check)
+    code=$?
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/product/' -e 'docs/reports/' | sort -u
+    exit $code
+exit: 1

@@ -1,0 +1,3 @@
+#!/bin/bash
+echo started > "$0.started"
+echo '{}'

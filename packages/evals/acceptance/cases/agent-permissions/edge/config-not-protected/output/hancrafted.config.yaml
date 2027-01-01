@@ -1,0 +1,4 @@
+project:
+  baseBranch: trunk
+safety:
+  protectConfig: false

@@ -1,0 +1,2 @@
+.hancrafted/runs/.gitignore: *
+version: this release, startedAt: now, command: evals export, outcome: succeeded, durationMilliseconds: a number

@@ -1,0 +1,8 @@
+title: refuses to turn off the sandbox without approval even when the target branch does not protect the rest of the config
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -1,0 +1,2 @@
+.hancrafted/runs/.gitignore: *
+version: this release, startedAt: now, command: evals, outcome: succeeded, durationMilliseconds: a number, tokens: {"claude-model-1":{"input":1200,"output":34},"copilot-model-1":"not available"}

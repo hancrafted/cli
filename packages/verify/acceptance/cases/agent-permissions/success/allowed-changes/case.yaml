@@ -1,0 +1,9 @@
+# The new step is no weakening, so only its result is printed.
+title: runs a new step, and names a changed document rule, document folder, import zone and suite folder without refusing them
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

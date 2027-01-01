@@ -4,6 +4,7 @@ import { readlinkSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 const REPOSITORY = process.cwd();
+export const RUN_RECORDS = '.hancrafted/runs';
 
 export type Tree = Readonly<Record<string, string>>;
 
@@ -55,12 +56,15 @@ function contentsOf(file: string): [string, string] {
   return isUtf8(bytes) ? ['', bytes.toString('utf8')] : [' (not UTF-8)', bytes.toString('latin1')];
 }
 
+const holdsRunRecords = (path: string): boolean => `/${path}`.endsWith(`/${RUN_RECORDS}`);
+
 export function treeOf(root: string, below = ''): Tree {
   const names = readdirSync(join(root, below)).filter((name) => name !== '.git');
   return Object.fromEntries(
     names.flatMap((name) => {
       const path = join(below, name);
       const status = lstatSync(join(root, path));
+      if (status.isDirectory() && holdsRunRecords(path)) return [];
       if (status.isDirectory()) return Object.entries(treeOf(root, path));
       if (status.isSymbolicLink()) return [[path, `link to ${readlinkSync(join(root, path))}`]];
       const mark = (status.mode & 0o100) === 0 ? '' : ' (executable)';

@@ -1,0 +1,3 @@
+title: writes a record for a call with an option that the command does not know
+run: hancrafted adr sync --zebra
+exit: 2

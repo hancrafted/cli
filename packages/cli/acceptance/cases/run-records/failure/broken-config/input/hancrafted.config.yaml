@@ -1,0 +1,4 @@
+runs:
+  folder: logs/runs/
+project:
+  baseBranch: [main

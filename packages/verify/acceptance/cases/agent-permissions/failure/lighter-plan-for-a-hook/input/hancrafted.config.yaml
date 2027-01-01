@@ -1,0 +1,19 @@
+project:
+  baseBranch: main
+verify:
+  gitHooks:
+    pre-push: links
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+    light:
+      audience: ci
+      changes: all
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
