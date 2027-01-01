@@ -17,7 +17,7 @@ A large repository has folders with conventions of their own. One config at the 
 
 A config in a folder brings two questions: which config counts for a file, and what it takes over from the ones above. When both are answered in one step, nobody can say afterwards why a rule applied. So they are two steps here.
 
-Pattern: discover, then resolve. Price: a nested config without `extends` has no rule from the root, which is easy to miss, so `markdown audit` lists such folders.
+Pattern: discover, then resolve. Price: a nested config without `extends` has no rule from the root, which is easy to miss, so `markdown audit` lists such configs.
 
 ## Decision
 
@@ -26,6 +26,7 @@ Pattern: discover, then resolve. Price: a nested config without `extends` has no
 1. The nearest config above a file governs it, alone. The topmost config is the root.
 2. `nested.folders` and `nested.excludeFolders` of the root say where nested configs count.
 3. A config that git ignores or that is excluded MUST NOT be read.
+4. `markdown audit` MUST list the configs that count (`nestedConfigs`), those in `nested.excludeFolders` (`excludedConfigs`), those outside `nested.folders` (`outsideConfigs`) and those that count but have no `extends` (`withoutExtends`). For each config that counts, it MUST count the files of each rule, as it does for the root.
 
 ### 2. Resolve
 
@@ -56,7 +57,7 @@ Pattern: discover, then resolve. Price: a nested config without `extends` has no
 ### Do's
 
 1. **DO** write `extends` into a nested config that should keep the rules of the root. (Decision 2)
-2. **DO** run `markdown audit` after you add a nested config, and read which folders have no `extends`. (Decision 2)
+2. **DO** run `markdown audit` after you add a nested config, and read `withoutExtends`. (Decisions 1 and 2)
 3. **DO** open a key in `nested.allowedKeys` of the root before a nested config sets it. (Decision 4)
 
 ### Don'ts
@@ -80,11 +81,11 @@ Pattern: discover, then resolve. Price: a nested config without `extends` has no
 
 **Risks:**
 
-1. **A config in test data is found as a nested one.** **Mitigation:** `nested.excludeFolders` leaves such folders out, and `markdown audit` lists what was found and what was left out.
+1. **A config in test data is found as a nested one.** **Mitigation:** `nested.excludeFolders` leaves such folders out, and `markdown audit` lists what was found and what was left out (§1).
 
 ## Compliance and Enforcement
 
-**Not built yet:** the search for nested configs, `extends` and the section `nested`. The Story `nested-config` builds them. Until then, one config at the root governs all files, and `markdown check --each` runs once for each subfolder that has a config of its own.
+**Not built yet:** the search for nested configs, the four lists of `markdown audit`, `extends` and the section `nested`. The Story `nested-config` builds them. Until then, one config at the root governs all files, and `markdown check --each` runs once for each subfolder that has a config of its own.
 
 1. **Acceptance suite** of `cli`, group `nested-config`: the wanted answers as gap tests.
 2. **Review:** that no list of keys outside the package `config` decides what a nested config may set.

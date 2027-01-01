@@ -18,7 +18,7 @@ function observeKeptVersions(project: string): Tree {
   return kept.length === 0 ? {} : { 'observed/kept-in-the-results.txt': `${kept.toSorted().join('\n')}\n` };
 }
 
-export const support: Support = {
+export const permissionSupport: Support = {
   ...shared,
   observe: (project) => ({ ...observeSafetyLayers(project), ...observeKeptVersions(project) }),
 };

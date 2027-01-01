@@ -17,10 +17,11 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 - `typecheck` is a new integration.
 - `adr.exemptions`, `project.sourceFiles`, `project.publicApiFiles` and `project.packageFolders` are gone, because an ADR rule reads no setting any more. The values stand in `.oxlintrc.json`. The script that writes the config of fallow also read `packageGlob`; it treats every zone in the same way now.
 - `project.documentFolders` stays for `hancrafted markdown check`. Its default is now empty, so that no project fails before it names a folder.
+- Later answers of the same day changed rules 1 and 10, added rule 12 and changed the comments of `nested`, `project.documentFolders`, `safety`, `runs` and `evals`. No key changed.
 
 ## Rules that a type cannot state
 
-1. **Discover.** The nearest config above a file governs it, alone. The topmost one is the root. `nested.folders` and `nested.excludeFolders` of the root say where nested configs count. An excluded config is ignored, and its files belong to the next config above. `markdown audit` lists the found and the excluded configs, and each folder whose config has no `extends`.
+1. **Discover.** The nearest config above a file governs it, alone. The topmost one is the root. `nested.folders` and `nested.excludeFolders` of the root say where nested configs count. An excluded config is ignored, and its files belong to the next config above. `markdown audit` lists the configs that count with the files of each rule (`nestedConfigs`), the excluded ones (`excludedConfigs`), those outside `nested.folders` (`outsideConfigs`) and those without `extends` (`withoutExtends`).
 2. **Resolve.** Without `extends`, a config inherits no nestable key. With it, the chain is merged: the nearest single value wins, maps merge by key, `rules` are tried from the nearest config to the farthest, and other lists are replaced. All configs are resolved before the first file is checked.
 3. Inherited paths keep their meaning from the file that declares them, and reach only files inside the folder of the nested config.
 4. Keys that are not nestable always come from the root. A nested config that sets a key outside `nested.allowedKeys` is refused with file and line. So are unknown keys, cycles and missing parents.
@@ -29,8 +30,9 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 7. A named `--config` is used alone, with its `extends`. The run ignores nested configs and writes no pass stamp, so a lax config cannot approve a push.
 8. Only `succeeded` and `helpShown` may be 0. A broken config uses the default exit codes.
 9. Every chosen integration with a check needs a step in the plan that `verify.gitHooks` names for `pre-push`, and in the plan `push` when that hook is `false`. Otherwise the config is refused.
-10. An agent can never change a key of `safety`, also with `protectConfig: false`.
+10. An agent may change the config, also `safety`. `hancrafted verify` compares it with the target branch and refuses a weakening without an approval. ARCH-022 agent-permissions lists the weakenings. `protectConfig: false` is one of them. Once it is on the target branch, nothing is compared.
 11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
+12. Every folder ends with a slash. One without it is a wrong config, and the message names the right spelling.
 
 ## Where each key of today goes
 
@@ -110,7 +112,7 @@ nested:
   folders: ['**/']
 
   # Where not to look. A config in here is ignored, so its files belong to the next config above. default: []
-  # `markdown audit` lists the configs it found and the ones it left out.
+  # `markdown audit` lists the configs that count, the ones left out here and the ones outside `folders`.
   excludeFolders: ['packages/*/fixtures/**/']
 
   # The keys that a nested config may set. Any other key there is refused with its file and line.
@@ -151,7 +153,8 @@ project:
   # A commit that touches only these files skips the code checks. default: []
   documentFiles: ['*.md', 'docs/**/*.md', 'packages/*/docs/**/*.md']
 
-  # Where documents live. `markdown check` fails for a folder in here with a document that no rule governs. default: []
+  # Where documents live. `markdown check` fails for a folder in here with a document that no rule governs,
+  # and for a docs folder that this config names elsewhere but not here. default: [], then nothing is demanded.
   documentFolders: ['docs/', 'packages/*/docs/']
 
   # Which part may import which. The first zone that matches a file wins.
@@ -167,19 +170,23 @@ project:
 
 # ---------------------------------------------------------------------------------------------------------------------
 # safety: layers that protect the machine and the checks. NEW
-# The first three show their default. Only a person can change this section, also with `protectConfig: false`.
+# The first three show their default. A looser value needs the approval of a person, also `protectConfig: false`.
 # Every run records which layers were off.
 # ---------------------------------------------------------------------------------------------------------------------
 safety:
   sandbox: true # run agents in the sandbox of their agent harness, where it has one
-  protectConfig: true # an agent may not edit this file, nested configs or hook files
+  # `verify` refuses a weaker config than on the target branch until a person approves it, and an eval restores
+  # this file, nested configs and hook files of the repository when an agent changed them.
+  protectConfig: true
   trackerWrites: false # true: agents may create and change tickets
 
   # Agent harnesses that may run although nothing limits their shell. Without an entry, such a run is refused. default: []
+  # With `sandbox: false`, this also holds for an agent harness whose only limit is its sandbox: codex and antigravity.
   # allowUnlimitedShell: [codex]
 
 # ---------------------------------------------------------------------------------------------------------------------
-# runs: the record of each run: rights, outcome, tokens, duration. Never a prompt or a reply. NEW
+# runs: the record of each run: version, start, command, outcome, duration, the safety layers that were off, and the
+# tokens of each model. Never a prompt or a reply. One JSON file for each run. `hancrafted runs export` prints them. NEW
 # Recording cannot be switched off (PV-03 observe-every-run).
 # ---------------------------------------------------------------------------------------------------------------------
 runs:
@@ -354,8 +361,9 @@ adr:
   packs: [hmod, evl]
 
 # ---------------------------------------------------------------------------------------------------------------------
-# evals: where eval suites are. Agent, judge and variables stay in the promptfooconfig.yaml of a suite, because an
-# ejected suite must run without this file.
+# evals: where eval suites are. Agent, judge and variables stay in the promptfooconfig.yaml of a suite, because they
+# belong to that suite: `variables` beside `agent` names the variables that the agent gets, and `shellCommands` in the
+# metadata of a case names the shell commands that it may run.
 # ---------------------------------------------------------------------------------------------------------------------
 evals:
   suiteFolders: [evals/skills/] # default. Each subfolder is one suite.

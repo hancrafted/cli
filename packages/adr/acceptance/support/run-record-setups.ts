@@ -36,4 +36,4 @@ const setups: Readonly<Record<string, Setup>> = {
   '1000 earlier runs left a record': (project) => leaveRecords(project, 1000),
 };
 
-export const support: Support = { setups, observe: observeRunRecords };
+export const runRecordSupport: Support = { setups, observe: observeRunRecords };

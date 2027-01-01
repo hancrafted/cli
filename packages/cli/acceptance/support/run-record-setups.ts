@@ -38,4 +38,4 @@ const setups: Readonly<Record<string, Setup>> = {
   },
 };
 
-export const support: Support = { setups, observe: observeRunRecords };
+export const runRecordSupport: Support = { setups, observe: observeRunRecords };

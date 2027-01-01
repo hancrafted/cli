@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { answerOf, type Block, casesOf, prepare } from '../../../tooling/acceptance/cases.ts';
-import { support } from './support/run-record-setups.ts';
+import { runRecordSupport } from './support/run-record-setups.ts';
 
 const cases = (block: Block) => casesOf('packages/evals/acceptance', block, 'run-records');
 
 describe('success cases', () => {
   it.fails.each(cases('success'))('$title', (testCase) => {
     // ARRANGE
-    const prepared = prepare(testCase, support);
+    const prepared = prepare(testCase, runRecordSupport);
 
     // ACT
     const answer = answerOf(prepared);
@@ -23,7 +23,7 @@ describe('failure cases', () => {
     const { folder } = testCase;
 
     // ACT
-    const prepared = prepare(testCase, support);
+    const prepared = prepare(testCase, runRecordSupport);
 
     // ASSERT
     expect(prepared.words.project, folder).toBe(prepared.project);
@@ -33,7 +33,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it.fails.each(cases('edge'))('$title', (testCase) => {
     // ARRANGE
-    const prepared = prepare(testCase, support);
+    const prepared = prepare(testCase, runRecordSupport);
 
     // ACT
     const answer = answerOf(prepared);

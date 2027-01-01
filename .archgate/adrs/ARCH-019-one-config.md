@@ -36,7 +36,7 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 ### 3. A broken config
 
-1. An unknown key, a wrong type and broken YAML MUST stop the run before its first effect, as an invalid call, with one line `<file>:<line>:` and the key. The default exit codes apply then.
+1. An unknown key, a wrong type and broken YAML MUST stop the run before its first effect, as an invalid call, with one line `<file>:<line>:` and the key. The default exit codes apply then. A folder without a slash at its end is such an error, in every key that names folders, and the line MUST name the right spelling.
 2. A key MUST enter the schema in the change that makes it work.
 
 ### 4. Answers without the config

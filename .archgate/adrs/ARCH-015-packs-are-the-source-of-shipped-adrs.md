@@ -42,6 +42,7 @@ Options:
 
 1. `adr sync` MUST read every input before it writes. An unreadable input MUST stop it.
 2. `adr sync` MUST replace an edited shipped ADR and name each one.
+3. When a pack leaves the config, `adr sync` MUST delete its ADRs. It MUST name each one that was edited, and MUST say that git has its text.
 
 ## Do's and Don'ts
 
@@ -76,12 +77,12 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to an ADR of the domain `ARCH` and adds the rest of the ADR to the pack, so that it ships. It also changes the tests of the catalog that refuse this. Today no pack holds it. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack.
+**Not built yet:** §2.2 for HCODE-006 escalated-tech-debt. The Story `lint-plugin` moves its rule to an ADR of the domain `ARCH` and adds the rest of the ADR to the pack, so that it ships. It also changes the tests of the catalog that refuse this. Today no pack holds it. Until then, the rule `pack-domains` lets HCODE-006 use the domain of a pack. §4.3 for an edited ADR: the Story `setup-owns-what-it-wrote` builds it. Until then, `adr sync` deletes such an ADR with the same line as an untouched one.
 
 1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
 2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
 3. **vitest:** the catalog refuses an unreleased ADR in `history` and, until the Story `lint-plugin`, never ships HCODE-006.
-4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4).
+4. **Acceptance suite** of `adr`: an input that cannot be read, a pack without a recorded choice and a replaced edit (Decision 4). The group `setup-owns-what-it-wrote` states the answer for an edited ADR of a dropped pack as gap tests.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

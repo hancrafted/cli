@@ -15,7 +15,7 @@ const setups: Readonly<Record<string, Setup>> = {
   },
 };
 
-export const support: Support = {
+export const runRecordSupport: Support = {
   setups,
   observe: observeRunRecords,
   words: (project) => ({ outside: foldersOutside.get(project) ?? 'no folder outside' }),

@@ -27,7 +27,7 @@ const setups: Readonly<Record<string, Setup>> = {
   },
 };
 
-export const support: Support = {
+export const runRecordSupport: Support = {
   setups,
   observe: (project) => ({ ...shared.observe?.(project), ...observeRunRecords(project) }),
   words: proofSupport.words,

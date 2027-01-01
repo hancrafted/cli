@@ -26,7 +26,7 @@ const setups: Readonly<Record<string, Setup>> = {
   [`${SET_UP}, then the input on top, and npm makes the run records read-only`]: withRecordsThatCannotEnd,
 };
 
-export const support: Support = {
+export const runRecordSupport: Support = {
   setups,
   observe: (project) => ({ ...shared.observe?.(project), ...observeRunRecords(project) }),
 };

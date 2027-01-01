@@ -26,14 +26,16 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 ### 1. Which commands write one
 
 1. Every command that checks, changes or evaluates MUST write one record for each time that a person or a tool starts it: `verify`, `init`, `update`, `evals`, `adr check`, `adr sync`, `markdown check` and `markdown index`.
-2. A question writes none: `markdown query`, `markdown assess`, `markdown audit`, `adr packs list`, `init render`, `slot`, `version`, `--help` and every run with `--dry-run`.
+2. A question writes none: `markdown query`, `markdown assess`, `markdown audit`, `runs export`, `adr packs list`, `init render`, `slot`, `version`, `--help` and every run with `--dry-run`.
 3. A run with `--check` writes one, because it judges. `eject` and `evals export` write one too.
 4. The steps of a plan stand in the record of `verify` and get none of their own.
+5. A refused call writes a record as soon as its command is known, also with a wrong option or a broken config. An unknown command writes none.
 
 ### 2. What a record holds
 
-1. A record MUST hold the version, the command, the outcome, the duration and the safety layers that were off, and for an eval the tokens or `not available`.
-2. It MUST NOT hold a prompt, a reply, a variable's value or a path outside the repository.
+1. A record MUST be one JSON file with the fields `version`, `startedAt`, `command`, `outcome`, `durationMilliseconds` and `safetyLayersOff`, a list. The record of an eval MUST also hold `tokens`.
+2. `tokens` MUST name each model, also the one of a judge, with its `input` and its `output`, or with `not available` when the agent harness reports none.
+3. It MUST NOT hold a prompt, a reply, a variable's value or a path outside the repository.
 
 ### 3. The start
 
@@ -44,17 +46,18 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 1. When the end of the record cannot be written after the work, the run MUST end as `environmentFailed`, and MUST say what changed and whether it is safe to run it again. The started record stays.
 2. A run that already ended as `answeredNo` or `invalidCall` MUST keep that outcome and name both problems.
+3. A run that somebody stops with Ctrl+C MUST end its record with the outcome `interrupted`. Only a run that was killed or still runs has a record without an end.
 
 ### 5. Where records stay
 
-1. Records MUST stay in `runs.folder`.
+1. Records MUST stay in `runs.folder`. When the config is broken, they MUST stay in the default folder `.hancrafted/runs/`.
 2. The command that writes the first record MUST put a `.gitignore` with `*` into that folder, so the `.gitignore` of the project stays as it is.
 3. A hook that works in a temporary worktree MUST write its record into the checkout that started it.
 
 ### 6. How long and where to
 
 1. The newest `runs.keep` records stay, 1000 by default.
-2. One command MUST export them.
+2. `hancrafted runs export` MUST print all of them, one JSON object on each line, the oldest first.
 3. Nothing MAY send a record anywhere by itself.
 
 ### 7. Runs that change nothing
@@ -66,7 +69,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 ### Do's
 
 1. **DO** write the start of the record before a command changes a file, starts a tool or uses the network. (Decision 3)
-2. **DO** write `not available` when an agent harness reports no tokens. (Decision 2)
+2. **DO** write `not available` for a model when its agent harness reports no tokens, and never 0. (Decision 2)
 3. **DO** set `runs.folder` to another place when the default folder cannot be written. (Decision 5)
 
 ### Don'ts
@@ -79,7 +82,7 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 **Positive:**
 
-1. **Runs that broke off are visible,** because their record was started and never ended.
+1. **Runs that broke off are visible,** because their record has no end or ends as `interrupted`.
 2. **Nothing private by accident:** a record can be shown without a search for secrets.
 
 **Negative:**
@@ -93,9 +96,10 @@ Recording is one of the things that PV-09 ship-a-default does not make optional.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the records, the section `runs` and the command that exports them. The Story `run-records` builds them and proposes the name of that command together with its cases. Until then, no command writes a run record. The Story `agent-permissions` comes later and adds the safety layers that were off. An eval keeps its own results in the folder `results/` of its suite.
+**Not built yet:** the records, the section `runs` and the command that exports them. The Story `run-records` builds them. Until then, no command writes a run record. The Story `agent-permissions` comes later and adds `safetyLayersOff`. An eval keeps its own results in the folder `results/` of its suite.
 
-1. **Review:** what a new field of the record could reveal, and whether a new command checks, changes or evaluates.
+1. **Acceptance suites:** the group `run-records` of six commands states the wanted answers as gap tests.
+2. **Review:** what a new field of the record could reveal, and whether a new command checks, changes or evaluates.
 
 **Exceptions:** raise a separate ADR; human approval required.
 
