@@ -1,6 +1,6 @@
-title: compares nothing when the protection is off on the target branch already
+title: refuses to turn off the sandbox without approval even when the target branch does not protect the rest of the config
 run: hancrafted verify links
-exit: 0
+exit: 1
 setup: branch topic
 lines: in any order
 input:

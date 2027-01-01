@@ -1,2 +1,2 @@
 .hancrafted/runs/.gitignore: *
-command: verify, outcome: succeeded, safetyLayersOff: ["protectConfig","sandbox"]
+command: verify, outcome: answeredNo, safetyLayersOff: ["protectConfig","sandbox"]

@@ -23,7 +23,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 ### 1. The command
 
-1. `hancrafted eject <part> <folder>` MUST copy the code of a part, the shared packages that it needs and its own section of the config into one folder, and MUST touch nothing else.
+1. `hancrafted eject <part> <folder>` MUST copy the code of a part, the shared packages that it needs and its own section of the config into one folder. It MUST change no other project file. The run record is not a project change (ARCH-023 run-records §7).
 2. It MUST print the npm packages, the script and the lines for `.gitignore` that the project adds.
 3. `--with-tests` also copies the unit tests and the Acceptance tests. Without it, no test is copied.
 
@@ -33,7 +33,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 ### 3. Recorded origin
 
-1. The config in the folder MUST name the part and its version in `ejected`. There MUST be no hash and no other record.
+1. The config in the folder MUST name the part and its version in `ejected`. To check for uncommitted edits before replacement, `eject` MUST compare the files with the hashes in Git, not just the index. It MUST NOT store a second set of hashes or a separate manifest.
 
 ### 4. A second run
 
@@ -77,7 +77,7 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 ## Compliance and Enforcement
 
-**Not built yet:** the command `hancrafted eject`, its package and every ejected part. Ticket [131, eject](https://github.com/hancrafted/cli/issues/131) builds them after the Epic. Until then, a project gets the grader kit for evals only through `hancrafted init` and `hancrafted update`, and needs the CLI to run a suite.
+**Not built yet:** the command `hancrafted eject`, its package and every ejected part. The Story `eject` builds them after the Epic. Until then, a project gets the grader kit for evals only through `hancrafted init` and `hancrafted update`, and needs the CLI to run a suite.
 
 1. **Review:** a part runs without hancrafted, and `eject` names no domain.
 
@@ -87,5 +87,6 @@ Pattern: copy into one folder, with its version. Price: somebody brings the edit
 
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md) — what `eject` may import.
 - [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md) — how `update` records what it wrote.
+- [ARCH-023 Run Records](./ARCH-023-run-records.md)
 - [EVL-004 Grader Contracts](./EVL-004-grader-contracts.md)
 - [Product Vision](../../docs/vision/product.md) — PV-06 consume-individually.

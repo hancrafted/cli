@@ -1,2 +1,2 @@
 .hancrafted/runs/.gitignore: *
-version: this release, startedAt: now, command: verify, outcome: succeeded, durationMilliseconds: a number
+version: this release, startedAt: now, command: verify, outcome: succeeded, durationMilliseconds: a number, steps: ["archgate","docs","lint-staged"]

@@ -17,6 +17,17 @@ const linesOf = (project: string): string[] =>
   (observeRunRecords(project)['observed/run-records.txt'] ?? '').trim().split('\n');
 
 describe('success cases', () => {
+  it('shows the exact step names without prescribing their order', () => {
+    // ARRANGE
+    const project = projectWith([{ command: 'verify', outcome: 'succeeded', steps: ['spelling', 'notes'] }]);
+
+    // ACT
+    const lines = linesOf(project);
+
+    // ASSERT
+    expect(lines).toEqual(['command: verify, outcome: succeeded, steps: ["notes","spelling"]']);
+  });
+
   it('shows the fields of each record, the oldest first', () => {
     // ARRANGE
     const tokens = { 'model-2': 'not available', 'model-1': { output: 1, input: 2 } };
@@ -79,10 +90,25 @@ describe('failure cases', () => {
     expect(lines).toEqual(['command: verify, other fields: args,user']);
   });
 
+  it('distinguishes the folder of the record from that of its ignore file', () => {
+    // ARRANGE
+    const project = projectWith([{ command: 'adr sync' }], 'logs/.hancrafted/runs');
+    writeFiles(project, { '.hancrafted/runs/.gitignore': '*\n' });
+
+    // ACT
+    const lines = linesOf(project);
+
+    // ASSERT
+    expect(lines).toEqual(['.hancrafted/runs/.gitignore: *', 'logs/.hancrafted/runs: command: adr sync']);
+  });
+
   it('says whether a record holds a word that must stay out', () => {
     // ARRANGE
-    const project = projectWith([{ command: 'verify', reply: 'hello Kim' }]);
-    writeFiles(project, { 'words-to-look-for.txt': 'hello Kim\nhello Lee\n' });
+    const project = temporaryFolder();
+    writeFiles(project, {
+      '.hancrafted/runs/1.json': '{"reply":"hello \\u004bim"}',
+      'words-to-look-for.txt': 'hello Kim\nhello Lee\n',
+    });
 
     // ACT
     const tree = observeRunRecords(project);
