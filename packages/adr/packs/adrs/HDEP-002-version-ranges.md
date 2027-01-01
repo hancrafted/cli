@@ -4,7 +4,7 @@ id: HDEP-002
 title: 'Version Ranges'
 domain: harness-dep
 rules: true
-files: ['**/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc', 'harness.config.json']
+files: ['**/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc']
 paths: ['**/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc']
 description: 'Every dependency is a ~ range or an exact pin, and .npmrc sets save-prefix=~ before the first install.'
 ---
@@ -58,8 +58,6 @@ A caret range lets a minor release change the build without anyone deciding to. 
 1. **Security patches in a new minor are missed.** **Mitigation:** the security scan and a scheduled dependency review report them.
 
 ## Compliance and Enforcement
-
-**Not built yet:** rules without a setting, and the check of a `package.json` that is neither the root one nor a workspace manifest. The Story `lint-plugin` builds them. Until then, `dependency-range-form` checks the root `package.json`, every workspace manifest and the catalogs, and an `adrExemptions` glob in `harness.config.json` can exempt a file.
 
 1. **Rules** (archgate, error): `dependency-range-form` on every `package.json` that §1.1 covers and on the catalogs of `pnpm-workspace.yaml`, `npmrc-save-prefix` on `.npmrc`. Neither reads a setting (HADR-004 adr-rules-files).
 

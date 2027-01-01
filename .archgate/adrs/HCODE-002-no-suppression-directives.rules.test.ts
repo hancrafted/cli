@@ -7,12 +7,11 @@ import { fakeRuleContext, type Reported } from '../rule-context.testing';
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
 const rule = ruleSet.rules['no-suppression-directives'];
-const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], adrExemptions: { 'HCODE-002': ['src/legacy/**'] } });
 
 describe('success cases', () => {
   it('passes code with no directive', async () => {
     // ARRANGE
-    const { ctx, violations } = fakeRuleContext({ 'harness.config.json': CONFIG, 'src/a.ts': 'export const a = 1;\n' });
+    const { ctx, violations } = fakeRuleContext({ 'src/a.ts': 'export const a = 1;\n' });
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -21,17 +20,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('governs a file that sourceGlobs lists with a leading ./, and names it without the ./', async () => {
-    // ARRANGE
-    const config = JSON.stringify({ sourceGlobs: ['./src/**/*.ts'] });
-    const files = { 'harness.config.json': config, 'src/a.ts': `// ${'eslint'}-disable-next-line\nexport const a = 1;\n` };
-    const { ctx, violations } = fakeRuleContext(files);
-    // ACT
-    await rule.check(ctx);
-    // ASSERT
-    expect(violations.map((violation) => violation.file)).toEqual(['src/a.ts']);
-  });
-
   it.each([
     `// ${'eslint'}-disable-next-line no-console`,
     `/* ${'oxlint'}-disable */`,
@@ -41,7 +29,7 @@ describe('failure cases', () => {
     `// ${'fallow'}-override-threshold-next-line maxCyclomatic=30`,
   ])('fails on %s', async (directive) => {
     // ARRANGE
-    const files = { 'harness.config.json': CONFIG, 'src/a.ts': `${directive}\nexport const a = 1;\n` };
+    const files = { 'src/a.ts': `${directive}\nexport const a = 1;\n` };
     const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
@@ -51,37 +39,21 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('exempts a file that sourceGlobs lists with a leading ./', async () => {
+  it('reads every code file wherever it is, whatever harness.config.json says, and no generated one', async () => {
     // ARRANGE
-    const config = JSON.stringify({ sourceGlobs: ['./src/**/*.ts'], adrExemptions: { 'HCODE-002': ['src/legacy/**'] } });
-    const files = { 'harness.config.json': config, 'src/legacy/a.ts': `// ${'eslint'}-disable-next-line\n` };
-    const { ctx, violations } = fakeRuleContext(files);
-    // ACT
-    await rule.check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
-  });
-
-  it('skips files the config exempts and files outside sourceGlobs', async () => {
-    // ARRANGE
+    const directive = `// ${'eslint'}-disable\n`;
+    const config = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], adrExemptions: { 'HCODE-002': ['scripts/**'] } });
+    const governed = ['.archgate/adrs/a.rules.ts', 'root.cjs', 'scripts/tool.mjs', 'src/view.tsx'];
     const files = {
-      'harness.config.json': CONFIG,
-      'src/legacy/old.ts': `// ${'eslint'}-disable\n`,
-      'scripts/tool.ts': `// ${'eslint'}-disable\n`,
+      'harness.config.json': config,
+      'src/table.generated.ts': directive,
+      'docs/guide.md': directive,
+      ...Object.fromEntries(governed.map((path) => [path, directive])),
     };
     const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT
-    expect(violations).toEqual([]);
-  });
-
-  it('defaults to src/**/*.ts when the project has no harness.config.json', async () => {
-    // ARRANGE
-    const { ctx, violations } = fakeRuleContext({ 'src/a.ts': `// ${'eslint'}-disable-next-line\n` });
-    // ACT
-    await rule.check(ctx);
-    // ASSERT
-    expect(violations).toHaveLength(1);
+    expect(violations.map((violation) => violation.file)).toEqual(governed);
   });
 });

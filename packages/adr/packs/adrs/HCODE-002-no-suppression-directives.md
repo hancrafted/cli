@@ -4,7 +4,7 @@ id: HCODE-002
 title: 'No Suppression Directives'
 domain: harness-code
 rules: true
-files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'harness.config.json']
+files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}']
 description: 'No inline eslint-*, oxlint-* or fallow-* suppression directive in governed code: an exception lives in reviewed tool config, behind a glob, with its reason.'
 ---
@@ -56,8 +56,6 @@ A tool config is the single place that says what a project enforces. An inline d
 1. **Config globs grow wide.** **Mitigation:** review reads every new override and its reason.
 
 ## Compliance and Enforcement
-
-**Not built yet:** a rule without a setting that covers every code file that git tracks. The Story `lint-plugin` builds it. Until then, the archgate rule `no-suppression-directives` checks the files that `sourceGlobs` in `harness.config.json` names, less the `adrExemptions` globs for this ADR.
 
 1. **Rule** `no-suppression-directives` (archgate, error): every governed file. It is an archgate rule because a comment could switch it off in oxlint (HADR-004 adr-rules-files).
 2. **Review:** override globs in tool config stay narrow and carry a reason.
