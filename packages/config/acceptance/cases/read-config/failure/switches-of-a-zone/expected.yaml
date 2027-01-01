@@ -1,0 +1,3 @@
+refused:
+  - 'hancrafted.config.yaml:6: project.zones.core.pure must be true or false'
+  - 'hancrafted.config.yaml:7: project.zones.core.mayUseNode must be true or false'

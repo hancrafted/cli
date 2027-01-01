@@ -1,0 +1,8 @@
+project:
+  baseBranch: ''
+  documentFiles: ['*.md', '']
+  documentFolders: [/]
+  zones:
+    shop:
+      files: ['']
+      mayImport: [shop, krenel]

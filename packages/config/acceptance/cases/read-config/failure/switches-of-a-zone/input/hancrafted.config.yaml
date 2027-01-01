@@ -1,0 +1,7 @@
+project:
+  zones:
+    core:
+      files: [core/**]
+      mayImport: []
+      pure: 1
+      mayUseNode: on

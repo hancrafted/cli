@@ -1,11 +1,13 @@
 import { isRecord } from '../document/record.pure.ts';
 import type { Checked, ConfigKey, NumberRange, ShapeChecks } from './section.types.ts';
 
+const ROOT = /^\/+$/;
+
 function valid<Value>(value: Value): Checked<Value> {
   return { value, faults: [] };
 }
 
-function invalid<Value>(standIn: Value, key: ConfigKey, wayOut: string): Checked<Value> {
+export function invalid<Value>(standIn: Value, key: ConfigKey, wayOut: string): Checked<Value> {
   return { value: standIn, faults: [{ code: 'CONFIG_INVALID_VALUE', key, wayOut }] };
 }
 
@@ -27,12 +29,16 @@ function record(value: unknown, key: ConfigKey, known: readonly string[] | 'any'
   };
 }
 
+function folderWayOut(value: unknown): string {
+  if (typeof value !== 'string' || value === '') return 'must be a folder with a slash at its end, such as docs/';
+  return ROOT.test(value)
+    ? `"${value}" is the whole disk; name a folder of the project, such as docs/`
+    : `"${value}" must end with a slash: ${value}/`;
+}
+
 function folder(value: unknown, key: ConfigKey, foundAt: ConfigKey = key): Checked<string> {
-  if (typeof value === 'string' && value.endsWith('/')) return valid(value);
-  const wayOut =
-    typeof value !== 'string' || value === ''
-      ? 'must be a folder with a slash at its end, such as docs/'
-      : `"${value}" must end with a slash: ${value}/`;
+  if (typeof value === 'string' && value.endsWith('/') && !ROOT.test(value)) return valid(value);
+  const wayOut = folderWayOut(value);
   return { value: '', faults: [{ code: 'CONFIG_INVALID_VALUE', key, foundAt, wayOut }] };
 }
 

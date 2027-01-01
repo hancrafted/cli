@@ -1,0 +1,4 @@
+project:
+  zones:
+    adapters: { files: [adapters/**], mayImport: [core], mayUseNode: true }
+    core: { files: [core/**], mayImport: [], pure: true }
