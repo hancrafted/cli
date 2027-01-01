@@ -25,7 +25,42 @@
   "categories": {
     "correctness": "error"
   },
+  "settings": {
+    "hancrafted": {
+      "governedFiles": [
+        "packages/**",
+        "tooling/**",
+        "scripts/**",
+        "evals/**",
+        "skills/*/scripts/**",
+        ".archgate/**",
+        "*.ts"
+      ],
+      "packageFolders": [
+        "packages/adr/src",
+        "packages/cli/src",
+        "packages/eval/src",
+        "packages/host/src",
+        "packages/init/src",
+        "packages/kernel/src",
+        "packages/slots/src",
+        "packages/verify/src",
+        "packages/markdown/src/packages/*",
+        "tooling/*/src"
+      ]
+    }
+  },
   "rules": {
+    "hancrafted/no-comments": "error",
+    "hancrafted/pointer-targets": "error",
+    "hancrafted/unit-suffix-in-full": "error",
+    "hancrafted/hmod-source-layout": "error",
+    "hancrafted/hmod-file-names": "error",
+    "hancrafted/hmod-types-placement": "error",
+    "hancrafted/pure-no-ambient-reads": "error",
+    "hancrafted/test-determinism": "error",
+    "hancrafted/suite-three-blocks": "error",
+    "hancrafted/test-body-aaa": "error",
     "typescript/no-floating-promises": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "complexity": [
@@ -112,7 +147,7 @@
         "message": "Write through Io"
       }
     ],
-    "hancrafted/no-verdict-assertion": "error",
+    "hancrafted-verdict/no-verdict-assertion": "error",
     "hancrafted-imports/no-path-resolve": "error",
     "hancrafted-imports/no-cross-skill-import": "error",
     "hancrafted-globals/no-global-alias": "error"
@@ -131,6 +166,8 @@
         "skills/**",
         "evals/**",
         "packages/init/src/**/testing/**",
+        "packages/adr/packs/oxlint-plugin/repository.impure.ts",
+        "packages/adr/src/oxlint-plugin/*.testing.ts",
         "vitest.config.ts",
         "vitest.slow.config.ts",
         "vitest.acceptance.config.ts",
@@ -177,6 +214,7 @@
         "skills/**",
         "evals/**",
         "packages/init/src/**/testing/**",
+        "packages/adr/src/oxlint-plugin/*.testing.ts",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "**/*.test.ts",
@@ -377,11 +415,12 @@
     {
       "files": ["packages/eval/evals/harness/graders/verdict.pure.ts", "evals/harness/graders/verdict.pure.ts"],
       "rules": {
-        "hancrafted/no-verdict-assertion": "off"
+        "hancrafted-verdict/no-verdict-assertion": "off"
       }
     }
   ],
   "jsPlugins": [
+    "./packages/adr/packs/oxlint-plugin/index.ts",
     "./scripts/oxlint-no-verdict-assertion.ts",
     "./scripts/oxlint-import-rules.ts",
     "./scripts/oxlint-global-alias.ts"

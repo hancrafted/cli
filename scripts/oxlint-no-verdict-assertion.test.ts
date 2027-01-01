@@ -13,7 +13,10 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 function lint(source: string): string {
   const config = join(scratch, 'oxlintrc.json');
   const file = join(scratch, 'probe.ts');
-  writeFileSync(config, JSON.stringify({ jsPlugins: [plugin], rules: { 'hancrafted/no-verdict-assertion': 'error' } }));
+  writeFileSync(
+    config,
+    JSON.stringify({ jsPlugins: [plugin], rules: { 'hancrafted-verdict/no-verdict-assertion': 'error' } }),
+  );
   writeFileSync(file, source);
   const run = spawnSync(process.execPath, [oxlint, '-c', config, file], { encoding: 'utf8' });
   return run.stdout + run.stderr;
