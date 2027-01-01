@@ -1,5 +1,5 @@
 title: fails when one case fails, and reports the passed, the failed and the ungraded case apart
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 input:

@@ -1,5 +1,5 @@
 title: tests the last commit and warns about an edited and a new file that are not in it
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, the first commit is tagged start, then come second-commit and uncommitted
 input:

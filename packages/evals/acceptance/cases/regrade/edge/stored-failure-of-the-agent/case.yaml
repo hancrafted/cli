@@ -1,5 +1,5 @@
 title: keeps the stored failure of an agent, also when the grader accepts the reply
-run: hancrafted eval greeter --regrade
+run: hancrafted evals greeter --regrade
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

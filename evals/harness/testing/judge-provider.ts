@@ -17,9 +17,9 @@ export default class JudgeProvider {
 
   async callApi(prompt: string): Promise<{ output: string } | { error: string }> {
     const input = JSON.stringify({ options: { config: this.config }, prompt });
-    const { error, status, stdout, stderr } = spawnSync('hancrafted', ['eval', 'judge'], { input, encoding: 'utf8' });
+    const { error, status, stdout, stderr } = spawnSync('hancrafted', ['evals', 'judge'], { input, encoding: 'utf8' });
     if (error !== undefined) return { error: `cannot start hancrafted: ${error.message}` };
-    if (status !== 0) return { error: `hancrafted eval judge exited with ${status}: ${stderr.trim()}` };
+    if (status !== 0) return { error: `hancrafted evals judge exited with ${status}: ${stderr.trim()}` };
     return JSON.parse(stdout) as { output: string } | { error: string };
   }
 }

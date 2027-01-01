@@ -72,7 +72,7 @@ export function resultsFolder(fs: Fs, skillFolder: AbsolutePath): ResultsFolder 
       );
       const latest = finished.at(-1);
       if (latest === undefined) {
-        throw new Error(`no runs in ${root} that hold ${PROMPTFOO_FILE}; run \`hancrafted eval <skill>\` first`);
+        throw new Error(`no runs in ${root} that hold ${PROMPTFOO_FILE}; run \`hancrafted evals <skill>\` first`);
       }
       return runFolder(fs, root, latest);
     },

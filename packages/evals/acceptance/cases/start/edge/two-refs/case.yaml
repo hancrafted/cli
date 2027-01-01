@@ -1,5 +1,5 @@
 title: refuses a second --ref
-run: hancrafted eval greeter --ref HEAD --ref main
+run: hancrafted evals greeter --ref HEAD --ref main
 exit: 2
 setup: the suite is evals/skills/greeter, all is committed
 input:

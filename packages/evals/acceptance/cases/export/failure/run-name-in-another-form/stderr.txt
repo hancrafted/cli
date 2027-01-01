@@ -1,1 +1,1 @@
-usage: hancrafted eval export <skill> [<run id or results folder>] [--repo <dir>]
+usage: hancrafted evals export <skill> [<run id or results folder>] [--repo <dir>]

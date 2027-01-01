@@ -1,5 +1,5 @@
 title: fails the case when the judge exits with an error, also when it accepted the reply
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 env:

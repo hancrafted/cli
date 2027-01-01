@@ -1,5 +1,5 @@
 title: fails when the filters select no case
-run: hancrafted eval greeter --filter-metadata id=NONE99
+run: hancrafted evals greeter --filter-metadata id=NONE99
 exit: 1
 setup: the suite is evals/skills/greeter, all is committed
 input:

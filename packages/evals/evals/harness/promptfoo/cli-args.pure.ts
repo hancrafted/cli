@@ -8,7 +8,7 @@ export interface Args {
 }
 
 export const USAGE =
-  'usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
+  'usage: hancrafted evals <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 

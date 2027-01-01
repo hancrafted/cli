@@ -94,27 +94,27 @@ function writeSuite(project: string): void {
 }
 
 const evalSkill = (binary: string, project: string, path: string) => (skill: string) =>
-  invoke({ command: binary, args: ['eval', skill], cwd: project, path });
+  invoke({ command: binary, args: ['evals', skill], cwd: project, path });
 
 async function checkTemplate(binary: string, project: string, path: string): Promise<void> {
   const ran = await evalSkill(binary, project, path)(TEMPLATE_SKILL);
-  if (ran.code !== 0) return void problems.push(note(`eval ${TEMPLATE_SKILL}`, ran));
+  if (ran.code !== 0) return void problems.push(note(`evals ${TEMPLATE_SKILL}`, ran));
   const folder = resultsFolder(project, ran.stdout);
   if (!readFileSync(join(folder, 'report.md'), 'utf8').includes('pass@1 yes'))
-    problems.push(`eval ${TEMPLATE_SKILL}: report.md has no passing row`);
+    problems.push(`evals ${TEMPLATE_SKILL}: report.md has no passing row`);
 }
 
 async function checkSuccess(binary: string, project: string, path: string): Promise<void> {
   const ran = await evalSkill(binary, project, path)(SKILL);
-  if (ran.code !== 0) return void problems.push(note('eval', ran));
+  if (ran.code !== 0) return void problems.push(note('evals', ran));
   if (ran.stderr.includes('built against'))
-    problems.push(`eval warned about the promptfoo version: ${excerpt(ran.stderr)}`);
+    problems.push(`evals warned about the promptfoo version: ${excerpt(ran.stderr)}`);
   const folder = resultsFolder(project, ran.stdout);
   const found = [...rowProblems(rowsOf(folder)), ...spanProblems(folder)];
   if (!readFileSync(join(folder, 'report.md'), 'utf8').includes('pass@1 yes'))
     found.push('report.md has no passing row');
-  problems.push(...found.map((line) => `eval: ${line}`));
-  if (found.length > 0 && ran.stderr.trim() !== '') problems.push(`eval stderr: ${excerpt(ran.stderr)}`);
+  problems.push(...found.map((line) => `evals: ${line}`));
+  if (found.length > 0 && ran.stderr.trim() !== '') problems.push(`evals stderr: ${excerpt(ran.stderr)}`);
 }
 
 const tool = (project: string, path: string, args: readonly string[]) =>
@@ -143,7 +143,7 @@ async function checkTypecheckCoversGraders(project: string, path: string): Promi
 
 async function checkTreeClean(project: string): Promise<void> {
   const status = await git(project, ['status', '--porcelain']);
-  if (status.stdout.trim() !== '') problems.push(`eval left the tree dirty: ${excerpt(status.stdout)}`);
+  if (status.stdout.trim() !== '') problems.push(`evals left the tree dirty: ${excerpt(status.stdout)}`);
 }
 
 async function checkPromptfooMissing(binary: string, project: string, path: string): Promise<void> {
@@ -152,7 +152,7 @@ async function checkPromptfooMissing(binary: string, project: string, path: stri
   try {
     const ran = await evalSkill(binary, project, path)(SKILL);
     if (ran.code !== 1 || !ran.stderr.includes('promptfoo is not installed') || !ran.stderr.includes('promptfoo@'))
-      problems.push(note('eval without promptfoo', ran));
+      problems.push(note('evals without promptfoo', ran));
   } finally {
     renameSync(hidden, join(project, 'node_modules'));
   }
@@ -165,7 +165,7 @@ async function checkSkillMissing(binary: string, project: string, path: string):
   const errors = rowsOf(resultsFolder(project, ran.stdout)).map((row) => row.error ?? '');
   const names = (error: string) => error.includes(`cannot install ${SKILL}`) && error.includes(`skills/${SKILL}`);
   if (ran.code !== 1 || errors.length === 0 || !errors.every(names))
-    problems.push(note('eval without the skill folder', ran));
+    problems.push(note('evals without the skill folder', ran));
 }
 
 async function attempt(label: string, step: () => void | Promise<void>): Promise<boolean> {
@@ -194,11 +194,11 @@ async function adopt(parent: string): Promise<void> {
   const path = pathWithoutPromptfoo(join(parent, 'node-only'));
   await attempt('format', () => checkFormat(project, path));
   await attempt('typecheck', () => checkTypecheckCoversGraders(project, path));
-  await attempt('eval success', () => checkSuccess(binary, project, path));
-  await attempt('eval of the init template suite', () => checkTemplate(binary, project, path));
-  await attempt('git status after eval', () => checkTreeClean(project));
-  await attempt('eval without promptfoo', () => checkPromptfooMissing(binary, project, path));
-  await attempt('eval without the skill', () => checkSkillMissing(binary, project, path));
+  await attempt('evals success', () => checkSuccess(binary, project, path));
+  await attempt('evals of the init template suite', () => checkTemplate(binary, project, path));
+  await attempt('git status after evals', () => checkTreeClean(project));
+  await attempt('evals without promptfoo', () => checkPromptfooMissing(binary, project, path));
+  await attempt('evals without the skill', () => checkSkillMissing(binary, project, path));
   await attempt(
     'copied skill governed by its own config',
     async () => void problems.push(...(await checkCopiedSkillIsGoverned(binary, parent))),
@@ -231,7 +231,7 @@ try {
 for (const problem of problems) console.error(`adopter eval: ${problem}`);
 console.log(
   problems.length === 0
-    ? `adopter eval: ${source} ran eval in a fresh project`
+    ? `adopter eval: ${source} ran evals in a fresh project`
     : `adopter eval: ${problems.length} problem(s)`,
 );
 process.exitCode = problems.length === 0 ? 0 : 1;

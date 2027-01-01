@@ -1,5 +1,5 @@
 title: runs only the cases that a filter of promptfoo selects
-run: hancrafted eval greeter --filter-metadata id=GRT01
+run: hancrafted evals greeter --filter-metadata id=GRT01
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 input:

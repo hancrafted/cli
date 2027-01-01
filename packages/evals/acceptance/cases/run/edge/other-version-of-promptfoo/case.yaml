@@ -1,5 +1,5 @@
 title: warns when the project has another version of promptfoo, and runs
-run: hancrafted eval greeter
+run: hancrafted evals greeter
 exit: 0
 setup: the suite is evals/skills/greeter, all is committed
 input:
