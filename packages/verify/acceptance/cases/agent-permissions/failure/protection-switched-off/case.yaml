@@ -1,0 +1,8 @@
+title: refuses to switch off the protection of the config without an approval
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

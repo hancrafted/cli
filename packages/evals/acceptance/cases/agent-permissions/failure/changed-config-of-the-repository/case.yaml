@@ -1,0 +1,10 @@
+# The agent writes into the repository itself, whatever its rules say, and then answers. The grader is content with the answer.
+title: restores the config, a nested config and a hook of the repository when the agent changed them, and keeps its versions
+run: hancrafted evals greeter
+exit: 1
+setup: the suite is evals/skills/greeter, all is committed
+lines: in any order
+env:
+  EVALS_CLAUDE_BIN: '{{project}}/stand-ins/claude'
+input:
+  projects: [greeter, claude]

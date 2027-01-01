@@ -1,0 +1,5 @@
+{{any}}verify.steps.check-names{{any}}
+{{any}}verify.steps.check-sizes{{any}}
+{{any}}verify.steps.check-words{{any}}
+{{any}}verify.plans.links.preflight{{any}}
+{{any}}hancrafted.config.yaml{{any}}d53b11ff4dc3fbe56acf0c1fa3489e1ab22216cca847df4d274bb1570cc4cba4{{any}}.hancrafted/approvals.json{{any}}

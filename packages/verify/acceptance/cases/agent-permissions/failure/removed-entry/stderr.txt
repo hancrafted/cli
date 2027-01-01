@@ -1,0 +1,5 @@
+{{any}}init.integrations{{any}}fallow{{any}}
+{{any}}init.lintRules{{any}}max-lines{{any}}
+{{any}}adr.packs{{any}}hmod{{any}}
+{{any}}verify.gitHooks{{any}}pre-commit{{any}}
+{{any}}hancrafted.config.yaml{{any}}4a7c694bbbffe6da82a25ecad0db47f5d33f57733b7003a1a9d5bcec3ed045a6{{any}}.hancrafted/approvals.json{{any}}

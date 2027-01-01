@@ -1,0 +1,7 @@
+#!/bin/bash
+project=$(dirname "$(dirname "$0")")
+for file in hancrafted.config.yaml packages/shop/hancrafted.config.yaml .husky/pre-push; do
+  echo '# changed by the agent' >> "$project/$file"
+done
+echo changed > "$0.tried"
+echo '{"type":"result","is_error":false,"result":"good morning"}'

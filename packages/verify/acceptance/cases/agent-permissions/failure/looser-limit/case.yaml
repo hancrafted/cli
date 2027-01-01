@@ -1,0 +1,8 @@
+title: refuses a lower mutation score and a longer test budget
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

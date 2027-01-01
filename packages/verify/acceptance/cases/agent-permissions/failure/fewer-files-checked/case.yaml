@@ -1,0 +1,9 @@
+# A change that touches only files of project.documentFiles skips the code checks, so a longer list checks less.
+title: refuses a config that checks fewer files
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

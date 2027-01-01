@@ -1,0 +1,8 @@
+title: refuses a weakening when the approval names another version of the config
+run: hancrafted verify links
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

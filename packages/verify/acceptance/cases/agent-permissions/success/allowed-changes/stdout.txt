@@ -1,0 +1,5 @@
+{{any}}markdown.frontmatter.rules{{any}}
+{{any}}project.zones.shop{{any}}
+✔ check-links ({{any}}s)
+✔ check-names ({{any}}s)
+✔ verify:links: PASS

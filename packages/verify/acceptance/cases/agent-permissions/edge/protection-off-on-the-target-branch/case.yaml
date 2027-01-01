@@ -1,0 +1,8 @@
+title: compares nothing when the protection is off on the target branch already
+run: hancrafted verify links
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]
+  removes: [harness.config.json]

@@ -31,7 +31,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it.each([...cases('success'), ...cases('failure')])('has a sound input: $title', (testCase) => {
+  it.fails.each(cases('edge'))('$title', (testCase) => {
+    // ARRANGE
+    const prepared = prepare(testCase, support);
+
+    // ACT
+    const answer = answerOf(prepared);
+
+    // ASSERT
+    expect(answer).toEqual(prepared.expected);
+  });
+
+  it.each([...cases('success'), ...cases('failure'), ...cases('edge')])('has a sound input: $title', (testCase) => {
     // ARRANGE
     const { folder } = testCase;
 

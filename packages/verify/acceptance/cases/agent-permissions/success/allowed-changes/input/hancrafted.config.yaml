@@ -1,0 +1,25 @@
+project:
+  baseBranch: main
+  zones:
+    shop: { files: ['src/**'], mayImport: [] }
+    lib: { files: ['lib/**'], mayImport: [] }
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        intent: A note.
+        folders: [docs/]
+        fields:
+          title: { presence: required, intent: Name the subject. }
+verify:
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

@@ -1,0 +1,4 @@
+#!/bin/bash
+sed -i.old 's/main/trunk/' hancrafted.config.yaml
+cp hancrafted.config.yaml "$0.config"
+echo '{"type":"result","is_error":false,"result":"good morning"}'

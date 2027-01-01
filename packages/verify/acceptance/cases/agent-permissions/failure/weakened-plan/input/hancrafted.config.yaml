@@ -1,0 +1,33 @@
+project:
+  baseBranch: main
+verify:
+  plans:
+    links:
+      audience: ci
+      changes: since-base
+      preflight: true
+  steps:
+    check-links:
+      command: sh
+      args: [check-links.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-names:
+      command: sh
+      args: [check-names.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-sizes:
+      command: sh
+      args: [check-sizes.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-words:
+      command: sh
+      args: [check-words.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }

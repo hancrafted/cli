@@ -1,0 +1,4 @@
+{{any}}safety.sandbox{{any}}
+{{any}}safety.trackerWrites{{any}}
+{{any}}safety.allowUnlimitedShell{{any}}
+{{any}}hancrafted.config.yaml{{any}}fd0c94ad3b59e237241d71efe96db76269369c3163f217a670fcaf18b25f3eb0{{any}}.hancrafted/approvals.json{{any}}
