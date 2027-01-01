@@ -1,1 +1,1 @@
-update: {{any}}.hancrafted/runs{{any}}again{{any}}
+update: {{any}}.hancrafted/runs{{any}} It is safe to run it again.{{any}}

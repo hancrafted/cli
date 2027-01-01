@@ -12,8 +12,7 @@
       "name": "spelling",
       "command": "sh",
       "args": [
-        "-c",
-        "chmod -w .hancrafted/runs/* .hancrafted/runs 2>/dev/null; exit 1"
+        "take-the-records-away.sh"
       ],
       "plans": [
         "slow"

@@ -68,6 +68,17 @@ describe('failure cases', () => {
     expect(lines).toEqual(['command: verify, durationMilliseconds: no number: 7 s']);
   });
 
+  it('names each field that no record has', () => {
+    // ARRANGE
+    const project = projectWith([{ command: 'verify', steps: ['lint'], safetyLayersOff: [], user: 'Kim', args: [] }]);
+
+    // ACT
+    const lines = linesOf(project);
+
+    // ASSERT
+    expect(lines).toEqual(['command: verify, other fields: args,user']);
+  });
+
   it('says whether a record holds a word that must stay out', () => {
     // ARRANGE
     const project = projectWith([{ command: 'verify', reply: 'hello Kim' }]);

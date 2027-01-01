@@ -1,4 +1,4 @@
-# The project does not set runs.keep. This run writes one more record, so the oldest goes.
+# The names of the earlier records run against their time. The project does not set runs.keep. This run writes one more record, so the oldest goes.
 title: keeps the newest 1000 records when the config does not say how many
 run: hancrafted adr sync
 exit: 0

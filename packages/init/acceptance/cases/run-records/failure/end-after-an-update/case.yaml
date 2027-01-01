@@ -1,8 +1,9 @@
-# npm makes the records read-only while the update runs. The update itself works.
-title: ends with 3 when the end of the record cannot be written after an update that worked, and says whether to run it again
+# npm copies the started record aside and puts a file in the place of its folder. The update itself works, and a second
+# one has nothing left to write.
+title: ends with 3 when the end of the record cannot be written after an update that worked, and says that it is safe to run it again
 run: hancrafted update
 exit: 3
-setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top, and npm makes the run records read-only
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top, and npm takes the run records away
 output:
   copies:
     .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt

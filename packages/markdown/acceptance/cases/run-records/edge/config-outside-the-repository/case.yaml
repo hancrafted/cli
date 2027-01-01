@@ -1,4 +1,4 @@
-# The setup moves rules.yaml there and writes the name of that folder into words-to-look-for.txt.
+# The setup moves rules.yaml there and writes the last part of its path into words-to-look-for.txt. So a relative path is found too.
 title: leaves a path outside the repository out of the record
 run: hancrafted markdown check --config {{outside}}/rules.yaml
 exit: 0

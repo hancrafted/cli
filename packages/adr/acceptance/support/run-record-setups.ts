@@ -18,15 +18,17 @@ function runEarlier(project: string): void {
 const FIRST_START = Date.UTC(2026, 0, 1);
 const SECOND_MILLISECONDS = 1000;
 
-function recordOfAnEarlierRun(index: number): [string, string] {
+const NAME_LENGTH = 4;
+
+function recordOfAnEarlierRun(index: number, runsAfterIt: number): [string, string] {
   const startedAt = new Date(FIRST_START + index * SECOND_MILLISECONDS).toISOString();
-  const name = `${startedAt.slice(0, 19).replaceAll(':', '-')}Z-${String(index).padStart(8, '0')}.json`;
+  const name = `${String(runsAfterIt).padStart(NAME_LENGTH, '0')}.json`;
   const end = { command: 'markdown check', outcome: 'succeeded', durationMilliseconds: 1, safetyLayersOff: [] };
   return [`.hancrafted/runs/${name}`, `${JSON.stringify({ version: '0.4.0', startedAt, ...end })}\n`];
 }
 
 function leaveRecords(project: string, count: number): void {
-  const records = Array.from({ length: count }, (_, index) => recordOfAnEarlierRun(index));
+  const records = Array.from({ length: count }, (_, index) => recordOfAnEarlierRun(index, count - index - 1));
   writeFiles(project, { '.hancrafted/runs/.gitignore': '*\n', ...Object.fromEntries(records) });
 }
 

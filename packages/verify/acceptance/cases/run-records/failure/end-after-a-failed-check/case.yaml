@@ -1,4 +1,4 @@
-# The step makes the records read-only and then fails.
+# The step copies the started record aside, puts a file in the place of its folder and then fails.
 title: keeps the answer no when the end of the record cannot be written, and names both problems
 run: hancrafted verify slow
 exit: 1

@@ -6,6 +6,16 @@ import { RUN_RECORDS, type Tree } from './layers.ts';
 const WORDS_TO_LOOK_FOR = 'words-to-look-for.txt';
 const HOUR_MILLISECONDS = 3_600_000;
 const MOST_LINES = 20;
+const FIELDS = [
+  'version',
+  'startedAt',
+  'command',
+  'outcome',
+  'durationMilliseconds',
+  'safetyLayersOff',
+  'tokens',
+  'steps',
+];
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -51,11 +61,13 @@ const safetyFields = (): Shown => ({
   safetyLayersOff: (value) => asJson(inOrder(value)),
 });
 
-const lineOf = (record: RunRecord, shown: Shown): string =>
-  Object.entries(shown)
+function lineOf(record: RunRecord, shown: Shown): string {
+  const named = Object.entries(shown)
     .filter(([name]) => name in record.fields)
-    .map(([name, show]) => `${name}: ${show(record.fields[name], record)}`)
-    .join(', ');
+    .map(([name, show]) => `${name}: ${show(record.fields[name], record)}`);
+  const others = Object.keys(record.fields).filter((name) => !FIELDS.includes(name));
+  return [...named, ...(others.length === 0 ? [] : [`other fields: ${others.toSorted().join()}`])].join(', ');
+}
 
 const startOf = ({ fields }: RunRecord): string => String(fields.startedAt);
 
