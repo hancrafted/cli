@@ -60,6 +60,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
    | ADR | Tool |
    | --- | --- |
    | HCODE-003 comments, HCODE-004 pointer-markers, HCODE-005 naming | plugin for oxlint |
+   | HCODE-003 comments in CSS, which oxlint does not read | archgate, for every `*.css` that git tracks, except test data |
    | HMOD-001 source-layout, HMOD-002 file-classifiers-and-names, HMOD-003 types-classifier, HMOD-004 pure-classifier | plugin for oxlint |
    | HTEST-001 test-determinism, HTEST-002 test-shape | plugin for oxlint |
    | HDOC-001 document-folders | `hancrafted markdown check` |

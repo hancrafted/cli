@@ -69,7 +69,8 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 ## Compliance and Enforcement
 
 1. **Rule** `pointer-targets` (plugin for oxlint, error): every pointer in a governed file, as the settings of the plugin in `.oxlintrc.json` name them.
-2. **HCODE-003** admits the pointer as a marker; this ADR judges its target.
+2. **Review:** the target of a pointer in CSS, which oxlint does not read.
+3. **HCODE-003** admits the pointer as a marker; this ADR judges its target.
 
 **Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, and with human approval; otherwise a separate ADR, also with human approval.
 

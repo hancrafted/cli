@@ -3,7 +3,7 @@ type: adr
 id: HCODE-003
 title: 'Comments'
 domain: harness-code
-rules: false
+rules: true
 files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '.oxlintrc.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
 description: 'Governed code carries no prose comment: a reason moves down a ladder into a name, a type, a test, a pointer marker or the commit body. Only registered markers survive, and JSDoc on exports is allowed only in the files of a public API that the settings of the hancrafted plugin for oxlint list.'
@@ -17,11 +17,12 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 
 ## Decision
 
-### 1. No prose comments
+### 1. No prose comments (📜 Rule: `no-css-comments`)
 
 1. Governed code MUST carry no prose comment: `//`, `/* */`, JSDoc `/** */`, JSX `{/* */}` or CSS `/* */`. Only a registered marker, bare, survives (§4).
 2. The governed files are a setting of the hancrafted plugin in `.oxlintrc.json`. Files that are test data and `*.generated.*` files are out of scope.
-3. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
+3. Every CSS file that git tracks is governed, except a generated one and test data below `acceptance/`, `evals/` or `fixtures/`.
+4. JSDoc directly above an exported declaration is allowed in the files of a library's public API. These files are a setting of the plugin too.
 
 ### 2. The ladder
 
@@ -55,6 +56,7 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 3. **DO** point at a decision when the reader must see it at the line: `// decision: HCODE-003 §2`. (Decision 3)
 4. **DO** keep markers bare: `// ARRANGE`, `// @ts-expect-error`. (Decision 4)
 5. **DO** list a library's entry points in the setting for the public API when its exports need API docs. (Decision 1)
+6. **DO** name a value in CSS as a token, `--gap-small`, in place of a comment. (Decision 1, 📜 Rule: `no-css-comments`)
 
 ### Don'ts
 
@@ -83,7 +85,8 @@ An agent reads a comment as current truth, but nothing checks it against the cod
 ## Compliance and Enforcement
 
 1. **Rule** `no-comments` (plugin for oxlint, error): every governed file. It finds comments with its own lexer and checks the registry table against its own list.
-2. **Review:** comments in CSS, which oxlint does not read, names, and reasons moved down the ladder.
+2. **Rule** `no-css-comments` (archgate, error): every governed CSS file, which oxlint does not read.
+3. **Review:** names, and reasons moved down the ladder.
 
 **Exceptions:** an override in `.oxlintrc.json` with its reason and a link to the ticket that removes it, reviewed like code; otherwise raise a separate ADR.
 
