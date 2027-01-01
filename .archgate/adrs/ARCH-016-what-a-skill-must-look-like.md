@@ -72,7 +72,7 @@ Decisions 1 to 4 also hold for the skills in packages.
 
 ## Compliance and Enforcement
 
-**Not built yet:** a markdown config for the skills in `packages/init/skills/` and `packages/markdown/skills/`. The Story `package-structure` builds it. Until then, no check reads the frontmatter and the sections of these skills.
+**Not built yet:** a markdown config for the skills in `packages/markdown/skills/`. The Story `package-structure` builds it. Until then, no check reads the frontmatter and the sections of these skills.
 
 1. **Rules** (archgate, error): `skill-size-budget`, `skill-links-references` and `skill-context-protocol`, over each skill in `skills/`, in `packages/*/skills/` and in the test data of the eval harness.
 2. **`npm run check:skills`:** the frontmatter and the sections.
