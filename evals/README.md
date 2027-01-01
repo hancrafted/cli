@@ -71,6 +71,7 @@ npm run evals:view                           # promptfoo's viewer on this repo's
 
 - `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder). The CLI adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
+- Exit code 2 means a wrong call or a wrong config, such as an unknown suite, ref, judge or stored run, or a real CLI without `EVALS_LIVE=1`. Exit code 3 means that promptfoo, Phoenix, git or the disk failed.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.
 - `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing.
 - A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN`, `EVALS_COPILOT_BIN`, `EVALS_ANTIGRAVITY_BIN` or `EVALS_CODEX_BIN` names a stand-in binary instead and lifts the guard for that CLI. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted evals refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
