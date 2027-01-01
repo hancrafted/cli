@@ -5,7 +5,7 @@ import { oldReleaseSupport } from './support/old-releases.ts';
 const cases = (block: Block) => casesOf('packages/init/acceptance', block, 'no-old-releases');
 
 describe('success cases', () => {
-  it.fails.each(cases('success'))('$title', (testCase) => {
+  it.each(cases('success'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, oldReleaseSupport);
 
@@ -18,7 +18,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.fails.each(cases('failure'))('$title', (testCase) => {
+  it.each(cases('failure'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, oldReleaseSupport);
 
@@ -31,7 +31,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it.fails.each(cases('edge'))('$title', (testCase) => {
+  it.each(cases('edge'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, oldReleaseSupport);
 

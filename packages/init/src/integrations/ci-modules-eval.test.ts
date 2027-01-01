@@ -303,7 +303,7 @@ describe('edge cases', () => {
       const { actions } = await runHarness(ports, { integrations: ['eval-manual'] }, { cwd, facts: GREENFIELD });
       // ASSERT
       expect(actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : [])).join('\n')).toContain(
-        'select the eval integration',
+        'eval-manual runs `hancrafted evals`, which needs promptfoo and an evals/ folder: select the eval integration with it.',
       );
     });
 

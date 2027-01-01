@@ -257,6 +257,26 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('--adopt, a harness.config.json without the setup choices', () => {
+    it('reads the integrations and the hooks from the tree, and names what it read', async () => {
+      // ARRANGE
+      handWritten();
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
+      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) delete config[key];
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      rmSync(join(cwd, '.github'), { recursive: true });
+      rmSync(join(cwd, '.husky/pre-push'));
+      commitAll(cwd, 'no choices, no CI and no push hook');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.code).toBe('answeredNo');
+      expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
+      expect(outcome.out).not.toMatch(/inferred integrations: .*github-ci/);
+      expect(outcome.out).toContain('inferred huskyHooks: pre-commit\n');
+    });
+  });
+
   describe('--adopt, a differing tool file nothing takes', () => {
     it('refuses a differing tool file it does not name, and changes nothing', async () => {
       // ARRANGE
@@ -371,13 +391,12 @@ describe('edge cases', () => {
       expect(outcome.err).not.toMatch(/uncommitted changes/);
     });
 
-    it('never reads the hand-written init commit as shipped text', async () => {
+    it('never reads the hand-written first commit as shipped text', async () => {
       // ARRANGE
       handWritten();
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
-      expect(outcome.out).not.toContain('bootstrap:');
       expect(outcome.out).not.toContain(`replace file:${GRADER_FILE}`);
       expect(read(cwd, GRADER_FILE)).toBe(BY_HAND);
     });

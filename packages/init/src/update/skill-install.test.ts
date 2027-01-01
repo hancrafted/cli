@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
 import type { Part, PartKey } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { FolderState } from './skill-folder.types.ts';
-import { lockedSkills, skillInstall } from './skill-install.pure.ts';
+import { lockedSkills, lockVersionProblem, skillInstall } from './skill-install.pure.ts';
 import type { InstalledSkill } from './skill-install.types.ts';
 
 const skillPart = (name: string, entry: object | undefined): Part => ({
@@ -64,12 +67,22 @@ describe('success cases', () => {
       // ACT
       const locked = lockedSkills(LOCK, parts);
       // ASSERT
-      expect(locked.version1).toBe(false);
-      expect([...locked.skills]).toEqual([
+      expect([...locked]).toEqual([
         ['ask-matt', { hash: 'shipped', synced: false }],
         ['mine', { hash: 'm', synced: false }],
         ['vendored', { hash: 'v', synced: true }],
       ]);
+    });
+  });
+
+  describe('lockVersionProblem', () => {
+    it('finds none in the lock that the binary ships', () => {
+      // ARRANGE
+      const shipped = readFileSync(join(sourceTreeRoot(), 'packages/init/assets/skills-lock.json'), 'utf8');
+      // ACT
+      const problem = lockVersionProblem(shipped);
+      // ASSERT
+      expect(problem).toBeUndefined();
     });
   });
 
@@ -197,21 +210,24 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('lockVersionProblem', () => {
+    it('finds none without a lock, which an update that adds the skills writes', () => {
+      // ARRANGE
+      const absent = undefined;
+      // ACT
+      const problem = lockVersionProblem(absent);
+      // ASSERT
+      expect(problem).toBeUndefined();
+    });
+  });
+
   describe('lockedSkills', () => {
     it('reads a lock that is not JSON as holding no entry', () => {
       // ARRANGE
       // ACT
       const locked = lockedSkills('{', []);
       // ASSERT
-      expect(locked.skills.size).toBe(0);
-    });
-
-    it('reads a version 1 lock as one, so its folders are read by the legacy hash', () => {
-      // ARRANGE
-      // ACT
-      const locked = lockedSkills(JSON.stringify({ version: 1, skills: {} }), []);
-      // ASSERT
-      expect(locked.version1).toBe(true);
+      expect(locked.size).toBe(0);
     });
   });
 });

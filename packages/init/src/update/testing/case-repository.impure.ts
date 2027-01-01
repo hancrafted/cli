@@ -2,11 +2,12 @@ import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { GRADER_ASSET, OLDER_BOTH, OLDER_PACK, OLDER_SEED } from './older-binaries.impure.ts';
 import { canonical } from '../canonical.pure.ts';
 import { relPath } from '../locator.pure.ts';
-import { GRADER_ASSET, legacyHash, OLDER_BOTH, OLDER_PACK, OLDER_SEED } from './older-binaries.impure.ts';
-import { commitAll, git, read, write } from './project-files.impure.ts';
+import type { Locator } from '../part.types.ts';
 import { digestOf, rewriteManifest } from './recorded-parts.impure.ts';
+import { commitAll, git, read, write } from './project-files.impure.ts';
 import { assetsWithout } from './shipped-assets.impure.ts';
 import { drive } from './update-run.impure.ts';
 import type { Behaviour } from './update-run.types.ts';
@@ -24,24 +25,15 @@ export function makeTemplate(root: string, name: string, behaviour: Behaviour = 
 
 async function olderLockTemplate(root: string): Promise<string> {
   const cwd = await makeTemplate(root, 'older-lock');
-  const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { computedHash: string }> };
-  for (const [name, entry] of Object.entries(lock.skills)) {
-    entry.computedHash = legacyHash(join(cwd, '.agents/skills', name));
-  }
-  const text = `${JSON.stringify({ ...lock, version: 1 }, null, 2)}\n`;
-  const names = Object.keys(lock.skills);
-  const nested = names.map((name) => ({ kind: 'skill' as const, name }));
+  const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+  const nested = Object.keys(lock.skills).map((name) => ({ kind: 'skill' as const, name }));
+  const seed: Locator = { kind: 'file', path: relPath('skills-lock.json'), nested };
+  const text = `${JSON.stringify({ older: true, ...lock }, null, 2)}\n`;
   write(cwd, 'skills-lock.json', text);
   rewriteManifest(cwd, (parts) => {
-    for (const name of names) {
-      parts[`skill:${name}`] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills[name])) };
-    }
-    parts['file:skills-lock.json'] = {
-      policy: 'seed',
-      digest: digestOf(canonical({ kind: 'file', path: relPath('skills-lock.json'), nested }, text)),
-    };
+    parts['file:skills-lock.json'] = { policy: 'seed', digest: digestOf(canonical(seed, text)) };
   });
-  commitAll(cwd, 'a version 1 lock an older binary seeded');
+  commitAll(cwd, 'a lock whose seed text differs from the shipped one');
   return cwd;
 }
 

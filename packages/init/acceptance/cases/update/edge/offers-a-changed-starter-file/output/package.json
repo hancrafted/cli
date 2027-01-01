@@ -11,7 +11,7 @@
     "verify:commit": "hancrafted verify commit",
     "verify:push": "hancrafted verify push",
     "prepare": "husky",
-    "eval": "hancrafted eval"
+    "eval": "hancrafted evals"
   },
   "type": "module",
   "engines": {

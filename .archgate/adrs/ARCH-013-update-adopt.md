@@ -85,8 +85,6 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** an update that reads nothing but the manifest. The Story `no-old-releases` builds it. Until then, a plain update of a repo without a manifest follows ARCH-011 update-on-older-repos. A run with `--adopt` already works as this ADR says.
-
 1. **Tests:** `adopt.test.ts`, `args.test.ts`, `record.test.ts`, and the `--adopt` cases in `update-command-*.test.ts`.
 2. **Review:** no rule reads this ADR; a change to the report or a union record is reviewed against §1 to §4.
 

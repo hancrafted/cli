@@ -88,7 +88,7 @@ describe('success cases', () => {
 
       // ASSERT
       expect(installs()).toContain(pinned);
-      expect((json('package.json').scripts as Record<string, string>).eval).toBe('hancrafted eval');
+      expect((json('package.json').scripts as Record<string, string>).eval).toBe('hancrafted evals');
     });
 
     it('makes tsc cover the graders and skill scripts, so a type error there fails the adopter', async () => {

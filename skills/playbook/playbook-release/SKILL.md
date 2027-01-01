@@ -56,7 +56,7 @@ git fetch origin && git switch -c "chore/release-$NEW" origin/main
 git grep -n -F "$OLD" -- ':!.audit' ':!package-lock.json' ':!**/reports/**'
 ```
 
-1. Replace the number in each file of that list, except `.hancrafted/manifest.json`. For 0.3.3 these were `harness.config.json`, `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does. The first release after 0.3.3 also makes the sentence "No release has a Windows binary yet" in `packages/init/README.md` false: rewrite it here, and name Windows as supported there once step 9 is green, as [decision record 0002](../../../docs/decision-records/0002-platforms-with-a-release.md) asks.
+1. Replace the number in each file of that list, except `.hancrafted/manifest.json`. For 0.3.3 these were `harness.config.json`, `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md` and `packages/init/README.md`. Leave a line alone that names the old version on purpose, as this playbook does. The first release after 0.3.3 also makes the sentence "No release has a Windows binary yet" in `packages/init/README.md` false: rewrite it here, and name Windows as supported there once step 9 is green, as [decision record 0002](../../../docs/decision-records/0002-platforms-with-a-release.md) asks.
 2. Commit, then run `node packages/cli/src/main.ts update`. It writes the number into `.hancrafted/manifest.json`. Commit that too.
 3. Run `npm run gate`, push the branch and open a pull request to `main` that lists what the release ships. The Maintainer merges it.
 

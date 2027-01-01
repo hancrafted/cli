@@ -390,6 +390,11 @@
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
+    "path": "packages/init/acceptance/cases/update/failure/manifest-of-an-unknown-schema/stderr.txt",
+    "sha256": "749205bedb832f900eb498b197f4e4f0e0f791071f30317f9e9052491e169040",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
     "path": "packages/cli/acceptance/cases/failure/eval-refuses-unknown-flag/case.yaml",
     "sha256": "4505fa172143a81dbf46cff8b628f0754d5eced478f14745b3b0924532f2e16b",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
@@ -402,7 +407,7 @@
   {
     "path": "packages/cli/acceptance/cases/success/help/stdout.txt",
     "sha256": "1ff968915dd42fd8ee89969671c42d6096a5f9cf6382d3c98794671d631d1392",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
   },
   {
     "path": "packages/evals/acceptance/cases/agent/edge/linked-worktree-is-removed/case.yaml",
@@ -797,7 +802,7 @@
   {
     "path": "packages/evals/acceptance/round-trip-and-interrupt.acceptance.test.ts",
     "sha256": "d64de85ff25e164bd15d434524d090f5c4edb10f2ba06d37a10d5c7091e585c0",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
   },
   {
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/evals.txt",
@@ -883,5 +888,40 @@
     "path": "packages/verify/acceptance/cases/kind-of-change/failure/skippable-broken-config/case.yaml",
     "sha256": "f75b05f965e13024fc625a9a21d97e08e66ca5d5568ffb241159f06fd678d91e",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/init/acceptance/cases/init/success/sets-up-everything/output/package.json",
+    "sha256": "69a7bcf799dc067ce1347808cfe9302630dc2327897664b11472791b2cf93914",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/cases/init/success/sets-up-everything/stdout.txt",
+    "sha256": "1576f29220c8d7fb615bf9610d9e37c28a2a8299dd4372bd26d6793904a50998",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/cases/render/edge/default-branch-of-origin/output/rendered/report-without-files.json",
+    "sha256": "ffd08504e2866dbcc518b23e1ee70aeb19bef685b46b9523afc8fcb52e403672",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/cases/render/success/names-an-existing-tool/output/rendered/report-without-files.json",
+    "sha256": "db93b77d6b0aeb61d54ff6ea00600e70c9e7f8cf2efec44f7660e102bca1d5ef",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/cases/render/success/renders-a-pack/output/rendered/report-without-files.json",
+    "sha256": "4f31caf1797c8c8c0a785b71474294327714157942bea306a564224bb74ebfc3",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/cases/update/edge/offers-a-changed-starter-file/output/package.json",
+    "sha256": "2a65e4f891d8ce411c9b5aafbec068b7e79db6e4e58735c1822d2ea9102509cf",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+  },
+  {
+    "path": "packages/init/acceptance/projects/rendered/files/rendered/report-without-files.json",
+    "sha256": "27898d0b195fd3f3509e965767e6d2731ecf189426fa645ffe6cbb4b03601037",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
   }
 ]
