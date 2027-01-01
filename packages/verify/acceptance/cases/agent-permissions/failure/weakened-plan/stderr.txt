@@ -1,5 +1,8 @@
-{{any}}verify.steps.check-names{{any}}
-{{any}}verify.steps.check-sizes{{any}}
-{{any}}verify.steps.check-words{{any}}
-{{any}}verify.plans.links.preflight{{any}}
-{{any}}hancrafted.config.yaml{{any}}d53b11ff4dc3fbe56acf0c1fa3489e1ab22216cca847df4d274bb1570cc4cba4{{any}}.hancrafted/approvals.json{{any}}
+{{any}}"key":"verify.steps.check-dates.args","value":["check-dates.sh","--skip-all"]{{any}}
+{{any}}"key":"verify.steps.check-names","value":null{{any}}
+{{any}}"key":"verify.steps.check-sizes.advisory","value":true{{any}}
+{{any}}"key":"verify.steps.check-spaces.runsIn","value":[{"plan":"nightly","phase":1}]{{any}}
+{{any}}"key":"verify.steps.check-tables.runsIn","value":[{"plan":"links","phase":1,"args":["check-links.sh"]}]{{any}}
+{{any}}"key":"verify.steps.check-words.command","value":"echo"{{any}}
+{{any}}"key":"verify.plans.links.preflight","value":false{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

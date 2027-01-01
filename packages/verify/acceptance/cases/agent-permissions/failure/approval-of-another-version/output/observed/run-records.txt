@@ -1,2 +1,0 @@
-.hancrafted/runs/.gitignore: *
-command: verify, outcome: answeredNo, safetyLayersOff: ["sandbox"]

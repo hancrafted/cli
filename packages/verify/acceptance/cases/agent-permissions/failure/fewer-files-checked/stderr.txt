@@ -1,3 +1,3 @@
-{{any}}project.documentFiles{{any}}src/**{{any}}
-{{any}}nested.excludeFolders{{any}}packages/drafts/{{any}}
-{{any}}hancrafted.config.yaml{{any}}f5ffe5cafab764d65010dca6e04e8b17c358e2dac6c6f0cc197615c818575e8f{{any}}.hancrafted/approvals.json{{any}}
+{{any}}"key":"project.documentFiles","value":["*.md","src/**"]{{any}}
+{{any}}"key":"nested.excludeFolders","value":["packages/drafts/"]{{any}}
+{{any}}.hancrafted/approvals.json{{any}}

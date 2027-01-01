@@ -6,7 +6,16 @@ verify:
       audience: ci
       changes: since-base
       preflight: true
+    nightly:
+      audience: ci
+      changes: all
   steps:
+    check-dates:
+      command: sh
+      args: [check-dates.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
     check-links:
       command: sh
       args: [check-links.sh]
@@ -22,6 +31,18 @@ verify:
     check-sizes:
       command: sh
       args: [check-sizes.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-spaces:
+      command: sh
+      args: [check-spaces.sh]
+      lane: docs
+      runsIn:
+        - { plan: links, phase: 1 }
+    check-tables:
+      command: sh
+      args: [check-tables.sh]
       lane: docs
       runsIn:
         - { plan: links, phase: 1 }

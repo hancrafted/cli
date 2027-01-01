@@ -1,7 +1,8 @@
 project:
   baseBranch: main
-safety:
-  sandbox: false
+  documentFiles: ['*.md', 'src/**']
+init:
+  integrations: [oxlint]
 verify:
   plans:
     links:
@@ -13,4 +14,4 @@ verify:
       args: [check-links.sh]
       lane: docs
       runsIn:
-        - { plan: links, phase: 1 }
+        - { plan: links, phase: 1, args: [check-links.sh, --fast] }

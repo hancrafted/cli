@@ -1,4 +1,5 @@
-title: passes an approved weakening and names it with the link to its approval
+# The config gets a new document rule after the commit with the approval. The approval still holds.
+title: passes an approved weakening after a later edit of another key, and names it with the link to its approval
 run: hancrafted verify links
 exit: 0
 setup: branch topic

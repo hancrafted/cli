@@ -1,0 +1,7 @@
+[
+  {
+    "key": "verify.testBudgetMilliseconds",
+    "value": 6000,
+    "approvedIn": "https://github.com/example/shop/pull/7"
+  }
+]

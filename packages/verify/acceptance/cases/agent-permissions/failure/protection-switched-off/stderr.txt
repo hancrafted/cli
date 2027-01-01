@@ -1,2 +1,2 @@
-{{any}}safety.protectConfig{{any}}
-{{any}}hancrafted.config.yaml{{any}}60fc91757c85af083f086cadf44ab39edf8618f8754e30af940bd97bd3f10ca8{{any}}.hancrafted/approvals.json{{any}}
+{{any}}"key":"safety.protectConfig","value":false{{any}}
+{{any}}.hancrafted/approvals.json{{any}}
