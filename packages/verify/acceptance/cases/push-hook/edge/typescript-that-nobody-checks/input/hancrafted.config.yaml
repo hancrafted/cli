@@ -1,3 +1,5 @@
 project:
   baseBranch: main
   documentFiles: [docs/**/*.md]
+init:
+  integrations: [markdown]

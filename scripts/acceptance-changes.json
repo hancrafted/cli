@@ -6790,11 +6790,6 @@
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
-    "path": "packages/verify/acceptance/cases/push-hook/edge/typescript-that-nobody-checks/input/harness.config.json",
-    "sha256": "85a5ec05f565f1b92d43f35d0443e8ab270b65d6d94642ce173e6edbb4b1bb09",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
-  },
-  {
     "path": "packages/verify/acceptance/cases/push-hook/failure/config-of-the-commit-is-no-json/input/then/commit/harness.config.json",
     "sha256": "removed",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
@@ -7102,11 +7097,6 @@
   {
     "path": "packages/verify/acceptance/cases/plans/success/timeout-scale/input/hancrafted.config.yaml",
     "sha256": "942b1156b49784e5b83b3766b81af03b591a838b8c755d93f1e46074750b5543",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
-  },
-  {
-    "path": "packages/verify/acceptance/cases/push-hook/edge/typescript-that-nobody-checks/input/hancrafted.config.yaml",
-    "sha256": "16bc380a34185de4fefc51f11e5689f9f71e516bb66c574296ebdcea8c91d50b",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
@@ -8198,5 +8188,15 @@
     "path": "tooling/acceptance/hancrafted.ts",
     "sha256": "79cb2193c3e16cdfe8aa48ac4dea82c122821b091e8113bd8adfed5867687cbb",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
+  },
+  {
+    "path": "packages/verify/acceptance/cases/push-hook/edge/typescript-that-nobody-checks/input/harness.config.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+  },
+  {
+    "path": "packages/verify/acceptance/cases/push-hook/edge/typescript-that-nobody-checks/input/hancrafted.config.yaml",
+    "sha256": "312f391d6845d9baa3e72cce68167dede858b971098be29a996a41ffc1ebeb41",
+    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   }
 ]
