@@ -5,7 +5,7 @@ import type { Catalog, Pack } from '../catalog/catalog.types.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { runArchgate } from '../check/archgate.impure.ts';
-import { applyChange, writeText } from '../sync/apply.impure.ts';
+import { applyChange, assertUnchanged, writeText } from '../sync/apply.impure.ts';
 import { deletionsIn } from '../sync/deletion.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
 import { InvalidCall } from '../sync/invalid-call.pure.ts';
@@ -90,6 +90,7 @@ function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io, settings 
     return reportDrift([...drift, ...records.map(describeUnrecorded)], selected, io);
   }
   const texts = records.map((record) => textWithChoice(settings, record));
+  if (texts.length > 0) assertUnchanged(ports.fs, settings.config);
   for (const change of changes) {
     applyChange(ports.fs, cwd, change);
     io.out(`${describeApplied(change, deletionOf)}\n`);

@@ -149,7 +149,11 @@ describe('success cases', () => {
         [`${ROOT}/adrs/EVL-001-cases.md`]: markdown('EVL-001', 'Cases', '[]'),
       };
       // ACT
-      const actual = await run(['sync', '--pack', 'hmod'], { ...seed, assets });
+      const actual = await run(['sync', '--pack', 'hmod'], {
+        ...seed,
+        assets,
+        files: { '/project/hancrafted.config.yaml': seed.config },
+      });
       // ASSERT
       expect(textAt(actual, 'hancrafted.config.yaml')).toBe('slots.enabled: false\nadr.packs: evl, hmod\n');
       expect(actual.out).toContain('recorded the pack choice (hmod) in hancrafted.config.yaml');

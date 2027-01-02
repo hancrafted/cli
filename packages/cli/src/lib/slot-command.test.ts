@@ -216,6 +216,27 @@ describe('failure cases', () => {
       expect(actual.code).toBe('environmentFailed');
     });
 
+    it('writes nothing over a change that another program made after the last read', async () => {
+      // ARRANGE
+      const ports = memoryPorts(seeded(EXISTING));
+      const other = `${EXISTING}b: 2\n`;
+      const fs = {
+        ...ports.fs,
+        read: (path: AbsolutePath) => {
+          const content = ports.fs.read(path);
+          ports.fs.write(USER_FILE, other);
+          return content;
+        },
+      };
+      const composed = compose({ ...ports, fs }, cwd).find(({ name }) => name === 'slot');
+      ports.fs.write(USER_FILE, EXISTING);
+      const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+      // ACT
+      const actual = await composed?.run(['init', '--profile=agents'], io, placeAt(cwd));
+      // ASSERT
+      expect([actual, ports.fs.read(USER_FILE)]).toEqual(['environmentFailed', { kind: 'text', text: other }]);
+    });
+
     it('answers usage with exit 2 to anything it does not know', async () => {
       // ARRANGE
       const argvs = [

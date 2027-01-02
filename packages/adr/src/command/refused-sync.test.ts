@@ -165,6 +165,20 @@ describe('failure cases', () => {
     });
   });
 
+  describe('adr sync with a config that changed after the command read it', () => {
+    it('exits 3 and writes neither the config nor an ADR', async () => {
+      // ARRANGE
+      const config = 'slots: { enabled: true }\n';
+      const files = { '/project/hancrafted.config.yaml': config };
+      // ACT
+      const actual = await run(['sync', '--pack', 'hmod'], { files });
+      // ASSERT
+      expect([actual.code, actual.out]).toEqual(['environmentFailed', '']);
+      expect(actual.err).toContain('hancrafted.config.yaml changed after this command read it. Nothing was changed');
+      expect([actual.textAt('hancrafted.config.yaml'), actual.textAt(CORE_ADR)]).toEqual([config, undefined]);
+    });
+  });
+
   describe('adr sync with an installed pack that no config chooses', () => {
     it('names the pack of --pack too, so that the advice keeps it', async () => {
       // ARRANGE

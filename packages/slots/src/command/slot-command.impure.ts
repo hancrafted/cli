@@ -43,8 +43,17 @@ function writeTarget(fs: Fs, file: AbsolutePath): AbsolutePath {
   return target;
 }
 
-function save(run: Run, file: AbsolutePath, text: string): Outcome {
+function isUnchanged(fs: Fs, { path, text }: UserSettings): boolean {
+  const now = fs.read(path);
+  return (now.kind === 'text' ? now.text : undefined) === text;
+}
+
+function save(run: Run, user: UserSettings, text: string): Outcome {
   const { fs, io } = run;
+  const { path: file } = user;
+  if (!isUnchanged(fs, user)) {
+    return fail(run, `${file} changed after this command read it; run the command again`, 'environmentFailed');
+  }
   try {
     const target = writeTarget(fs, file);
     fs.makeDirectory(dirname(target) as AbsolutePath, false);
@@ -65,13 +74,14 @@ function textWith(run: Run, { path, text = '' }: UserSettings, name: string) {
   }
 }
 
-function change(run: Run, { path, text }: UserSettings, { changed, preview }: Change): Outcome {
+function change(run: Run, user: UserSettings, { changed, preview }: Change): Outcome {
   const { io } = run;
+  const { path, text } = user;
   if (changed === text) {
     io.out(`${path} already names this profile; nothing was changed.\n`);
     return 'succeeded';
   }
-  if (preview === undefined) return save(run, path, changed);
+  if (preview === undefined) return save(run, user, changed);
   io.out(`would write ${path}\n`);
   return preview === '--check' ? 'answeredNo' : 'succeeded';
 }

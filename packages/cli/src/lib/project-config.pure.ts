@@ -1,4 +1,4 @@
-import { ADR_SECTION } from '@hancrafted/adr';
+import { ADR_SECTION, type ConfigText } from '@hancrafted/adr';
 import {
   CONFIG_FILE,
   type ConfigReading,
@@ -9,9 +9,11 @@ import {
 } from '@hancrafted/config';
 import { EVALS_SECTION } from '@hancrafted/evals';
 import { INIT_SECTION } from '@hancrafted/init';
+import type { AbsolutePath, FsRead } from '@hancrafted/kernel';
 import { MARKDOWN_SECTION, type MarkdownReading } from '@hancrafted/markdown';
 import { type SettingsAnswer, VERIFY_SECTION } from '@hancrafted/verify';
 
+import { absoluteFrom } from './absolute-path.pure.ts';
 import type { CallConfig, CalledConfig, Sections, SlotsSection } from './project-config.types.ts';
 
 export const sectionsWith = (slots: SlotsSection): Sections => [
@@ -22,6 +24,16 @@ export const sectionsWith = (slots: SlotsSection): Sections => [
   VERIFY_SECTION,
   slots,
 ];
+
+export const configTextOf = (
+  cwd: AbsolutePath,
+  file: string = CONFIG_FILE,
+  content: FsRead = { kind: 'missing' },
+): ConfigText => ({
+  file,
+  path: absoluteFrom(cwd, file),
+  text: content.kind === 'text' ? content.text : undefined,
+});
 
 type Reading = ConfigReading<ResolvedConfig<Sections>>;
 
