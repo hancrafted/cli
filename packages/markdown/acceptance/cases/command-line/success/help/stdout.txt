@@ -78,19 +78,20 @@ Assessing one file:
 Writing indexes:
   `hancrafted markdown index` takes the folders from the config and nothing else:
 
-    indexes:
-      descriptionSource: index.md   # optional, this is the default
-      directories:
-        docs/:                      # trailing slash; `./` is the root
-        docs/decision-records/:
-          entryFields: [type, status]
+    markdown:
+      indexes:
+        descriptionFile: index.md   # optional, this is the default
+        folders:
+          docs/:                    # trailing slash; `./` is the root
+          docs/decision-records/:
+            entryFields: [type, status]
 
   Each named folder gets an index.md listing the governed documents directly in
   it and the named folders directly below it, ordered by name. Link text is the
   frontmatter `title`, else `name`, else the file name. Title, description and
   `entryFields` are copied word for word, without the line break that ends a
   YAML block scalar. A folder's own title and description come from its
-  descriptionSource file.
+  descriptionFile file.
   Only the lines between these two markers change, and a missing index.md is
   created with both:
 
@@ -120,7 +121,7 @@ Checking indexes:
   stderr says each finding in a sentence, then the command that updates the
   lists. Paths check the index of a folder when they reach a file that it reads:
   its index.md, a governed document directly in the folder, or the
-  descriptionSource file of a named folder directly below it. A check
+  descriptionFile file of a named folder directly below it. A check
   scoped to one Module looks at no index, because a list holds the documents
   that any Module governs. --each checks the indexes of each folder's config.
 
