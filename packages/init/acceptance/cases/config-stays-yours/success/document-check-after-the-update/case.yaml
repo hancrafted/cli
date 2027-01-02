@@ -1,0 +1,5 @@
+# The script check:docs runs this command, so it has to work right after the update that installs it.
+title: checks the documents with the rules that the update added
+run: hancrafted markdown check
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then in hancrafted.config.yaml a comment above husky and the integration markdown, then hancrafted update

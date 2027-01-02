@@ -1,0 +1,7 @@
+title: adds the choices and the starter rules for documents to a config that a person wrote before the setup
+run: hancrafted init --integrations=markdown
+exit: 0
+setup: committed
+output:
+  projects:
+  - every-setup

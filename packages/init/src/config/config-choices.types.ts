@@ -10,6 +10,7 @@ export interface ConfigChoice {
 export interface ConfigEdit {
   readonly key: EditedKey;
   readonly value: EditedValue;
+  readonly lines?: string;
 }
 
 export interface EditedConfig {

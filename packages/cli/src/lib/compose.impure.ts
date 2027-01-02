@@ -48,6 +48,7 @@ const NO_CHOICES: NonNullable<CallSettings['init']> = {
   zones: {},
   packs: undefined,
   gitHooks: undefined,
+  governedFolders: undefined,
 };
 
 const initSetup = ({ init = NO_CHOICES, configText: { path, text } }: Context['settings']) => ({

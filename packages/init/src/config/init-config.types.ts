@@ -18,5 +18,6 @@ export interface InitConfig {
   readonly zones: Readonly<Record<string, ZoneSpec>>;
   readonly packs: readonly string[] | undefined;
   readonly gitHooks: GitHookPlans | undefined;
+  readonly governedFolders: readonly string[] | undefined;
   readonly editConfig: EditConfig;
 }

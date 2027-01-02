@@ -1,0 +1,4 @@
+create yaml:hancrafted.config.yaml#/markdown
+create json:package.json#/scripts/check:docs
+record .hancrafted/manifest.json
+update: 3 change(s), 0 effect(s), 0 conflict(s)

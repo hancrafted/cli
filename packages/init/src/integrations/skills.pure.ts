@@ -66,7 +66,7 @@ const GITIGNORE_LINES = ['.worktrees/', '/.scratch/'];
 
 export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
 
-const LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
+export const LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
 
 const LEARNINGS_STORE_KEEP = `${LEARNINGS_STORE}/.gitkeep`;
 

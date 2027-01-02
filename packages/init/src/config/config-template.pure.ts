@@ -2,7 +2,7 @@ import { markdownSection } from '../integrations/markdown.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { choicesIn } from './config-choices.pure.ts';
+import { hookPlansIn } from './config-choices.pure.ts';
 
 const DOCUMENT_FILES = ['*.md', 'docs/**/*.md'];
 
@@ -22,7 +22,7 @@ const documentFilesOf = (input: Pick<PlanInput, 'answers'>): string[] => [
 ];
 
 function gitHooksIn(input: Pick<PlanInput, 'answers'>): string {
-  const plans = Object.entries(choicesIn(input.answers).at(-1)?.value ?? {});
+  const plans = Object.entries(hookPlansIn(input.answers));
   return plans.length === 0 ? ' {}' : plans.map(([hook, plan]) => `\n    ${hook}: ${plan}`).join('');
 }
 

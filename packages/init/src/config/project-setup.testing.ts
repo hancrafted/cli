@@ -36,8 +36,11 @@ const NOTHING: Required<Pick<WrittenConfig, 'project' | 'init' | 'adr' | 'verify
 const plansIn = ({ gitHooks }: NonNullable<WrittenConfig['verify']>): InitConfig['gitHooks'] =>
   gitHooks === undefined ? undefined : { ...plansFor(ALL_HOOKS), ...gitHooks };
 
+const foldersIn = ({ frontmatter }: NonNullable<WrittenConfig['markdown']>): readonly string[] =>
+  frontmatter?.rules?.flatMap(({ folders = [] }) => folders) ?? [];
+
 export function configFrom(text: string | undefined, folder = '/project'): InitConfig {
-  const { hancraftedVersion, project, init, adr, verify } = { ...NOTHING, ...writtenIn(text ?? '') };
+  const { hancraftedVersion, project, init, adr, verify, markdown } = { ...NOTHING, ...writtenIn(text ?? '') };
   return {
     path: join(folder, CONFIG),
     text,
@@ -47,6 +50,7 @@ export function configFrom(text: string | undefined, folder = '/project'): InitC
     zones: project.zones ?? {},
     packs: adr.packs,
     gitHooks: plansIn(verify),
+    governedFolders: markdown && foldersIn(markdown),
     editConfig,
   };
 }

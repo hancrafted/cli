@@ -1,0 +1,5 @@
+# The rules of the user stay as they are, also where the skill learnings needs rules of its own.
+title: leaves own rules for documents alone and names the lines for what the skill learnings writes
+run: hancrafted init --integrations=markdown,skills --dry-run
+exit: 0
+setup: committed

@@ -1,5 +1,3 @@
-import type { Ports } from '@hancrafted/kernel';
-
 import { keepNotes } from '../apply/locked-specs.pure.ts';
 import type { LockedState } from '../apply/locked-specs.types.ts';
 import { lockedState } from '../apply/locked-state.impure.ts';
@@ -17,6 +15,7 @@ import type { Digester } from './digest.types.ts';
 import { configEditsIn, planEdits } from './edits.pure.ts';
 import { effectsOf } from './effects.pure.ts';
 import { labelsDigest, labelsRecord, labelsStatus } from './labels.pure.ts';
+import { learningsNotes } from './learnings-note.pure.ts';
 import { codeRuleNotes } from './lint-notes.impure.ts';
 import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
@@ -49,9 +48,17 @@ interface Noted extends Pick<Planned, 'command' | 'entries' | 'textOf'> {
   readonly locked: LockedState;
 }
 
-function lastingNotes({ command, setup, shipped, locked, ...seen }: Noted, { assets }: Ports): string[] {
+function lastingNotes(
+  { command, setup, shipped, locked, ...seen }: Noted,
+  { ports: { assets }, config }: Session,
+): string[] {
   const kept = command === 'update' ? keepNotes(shipped.filter(isDevDependency).map(installSpec), locked) : [];
-  return [...kept, ...codeRuleNotes({ command, answers: setup.answers, assets }, seen)];
+  const { answers } = setup;
+  return [
+    ...kept,
+    ...learningsNotes(seen.entries, { answers, config }),
+    ...codeRuleNotes({ command, answers, assets }, seen),
+  ];
 }
 
 const ALREADY_ADOPTED = `update: --adopt is for a repo with no ${MANIFEST_PATH}, and this one already has it. Run update without --adopt.`;
@@ -202,7 +209,7 @@ function readProject(
 }
 
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
-  const { ports, version } = session;
+  const { version } = session;
   const recorded = given === undefined ? recordedManifest(session) : undefined;
   const { command, setup, facts, labels, handedOff, shipped, bases, edits, locked } = await plannedBy(session, given);
   const { based, owned } = ownedBase(args, { recorded, command, handedOff }, session);
@@ -213,7 +220,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const { entries, notes } = reconcileSuites({ ...args, ...read }, setup.answers);
   const hooks = await hooksPlan(entries, hooksStateOf(args, session, facts), session);
   const skills = skillPlan(args, session, { command, parts, entries, lockText: textOf(LOCK_FILE), textOf });
-  const lasting = lastingNotes({ command, setup, shipped, locked, entries, textOf }, ports);
+  const lasting = lastingNotes({ command, setup, shipped, locked, entries, textOf }, session);
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const edited = editedConfig(session.config, [...configEditsIn(entries), ...edits]);
   const next = nextManifest(withOwnEdits(entries, edited, digest), manifest, { writer: version, labels: record });

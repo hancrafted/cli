@@ -1,0 +1,9 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: page
+        folders: [docs/]
+        intent: Our own rule
+        fields:
+          title:
+            presence: required

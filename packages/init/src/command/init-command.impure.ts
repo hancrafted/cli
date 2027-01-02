@@ -27,6 +27,7 @@ import { deselect, fullPreset } from '../plan/preset.pure.ts';
 import { registry } from '../plan/registry.pure.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
+import { learningsNotes } from '../update/learnings-note.pure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import type { Manifest } from '../update/manifest.types.ts';
 import { show } from '../update/print-report.impure.ts';
@@ -178,6 +179,8 @@ async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise
     io.out(`${note}\n`);
   const { proposal, left, conflicts } = await judge(session, { answers, keep: args.keep });
   assertNoConflicts([...gitSettingConflicts(chosen), ...conflicts]);
+  if (args.keep.length === 0)
+    for (const note of learningsNotes(proposal.entries, { answers, config: session.config })) io.out(`${note}\n`);
   const installing = lockedInstalls(judgedInstalls(plan, proposal.entries), locked);
   const actions = withConfigEdits(installing, proposal.config, session.config);
   const planned = { plan, actions, proposal, left };

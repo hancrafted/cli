@@ -11,6 +11,9 @@ export interface WrittenConfig {
   readonly init?: Partial<InitSettings>;
   readonly adr?: { readonly packs?: readonly string[] };
   readonly verify?: { readonly gitHooks?: Partial<NonNullable<InitConfig['gitHooks']>> };
+  readonly markdown?: {
+    readonly frontmatter?: { readonly rules?: readonly { readonly folders?: readonly string[] }[] };
+  };
   readonly slots?: unknown;
 }
 

@@ -41,6 +41,17 @@ export function markdownReadingOf(
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
+const listIn = (value: unknown, key: string): readonly unknown[] => {
+  const list = isRecord(value) ? value[key] : undefined;
+  return Array.isArray(list) ? list : [];
+};
+
+function governedFoldersIn({ markdown }: Readonly<Record<string, unknown>>): readonly string[] | undefined {
+  if (!isRecord(markdown)) return undefined;
+  const folders = listIn(markdown.frontmatter, 'rules').flatMap((rule) => listIn(rule, 'folders'));
+  return folders.filter((folder) => typeof folder === 'string');
+}
+
 function initConfigOf({ value, written }: Extract<Reading, { kind: 'resolved' }>): CallConfig['init'] {
   const { init, hancraftedVersion, project, adr, verify } = value;
   const setsGitHooks = isRecord(written.verify) && written.verify.gitHooks !== undefined;
@@ -51,6 +62,7 @@ function initConfigOf({ value, written }: Extract<Reading, { kind: 'resolved' }>
     zones: project.zones,
     packs: adr.packs,
     gitHooks: setsGitHooks ? verify.gitHooks : undefined,
+    governedFolders: governedFoldersIn(written),
   };
 }
 

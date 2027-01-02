@@ -1,4 +1,5 @@
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
+import { markdownSection } from '../integrations/markdown.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import type { Answers, GitHookPlans, HuskyHook } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
@@ -10,6 +11,7 @@ export const CONFIG_FILE = 'hancrafted.config.yaml';
 const INTEGRATIONS = '/init/integrations';
 const LINT_RULES = '/init/lintRules';
 const GIT_HOOKS = '/verify/gitHooks';
+export const DOCUMENT_RULES = '/markdown';
 export const PINNED_VERSION = '/hancraftedVersion';
 
 const PLAN_OF_HOOK: GitHookPlans = { 'pre-commit': 'commit', 'pre-push': 'push' };
@@ -21,20 +23,31 @@ export const plansFor = (hooks: readonly HuskyHook[]): GitHookPlans => ({
 
 export const hooksIn = (plans: GitHookPlans): HuskyHook[] => DEFAULT_HOOKS.filter((hook) => plans[hook] !== false);
 
-const hookPlansOf = ({ husky }: Answers): GitHookPlans => husky?.plans ?? plansFor(husky?.hooks ?? DEFAULT_HOOKS);
+export const hookPlansIn = (answers: Answers): Partial<GitHookPlans> =>
+  has({ answers }, 'husky') ? (answers.husky?.plans ?? plansFor(answers.husky?.hooks ?? DEFAULT_HOOKS)) : {};
+
+const documentRulesIn = (answers: Answers): ConfigChoice[] =>
+  has({ answers }, 'markdown') ? [{ pointer: DOCUMENT_RULES, value: markdownSection({ answers }) }] : [];
 
 export const choicesIn = (answers: Answers): ConfigChoice[] => [
   { pointer: INTEGRATIONS, value: answers.integrations },
   { pointer: LINT_RULES, value: answers.oxlint?.rules ?? ALL_CLEAN_CODE_RULES },
-  { pointer: GIT_HOOKS, value: has({ answers }, 'husky') ? { ...hookPlansOf(answers) } : {} },
+  { pointer: GIT_HOOKS, value: { ...hookPlansIn(answers) } },
+  ...documentRulesIn(answers),
 ];
 
-export function writtenChoices({ settings, gitHooks, pinnedVersion }: InitConfig): ReadonlyMap<string, string> {
+export function writtenChoices({
+  settings,
+  gitHooks,
+  pinnedVersion,
+  governedFolders,
+}: InitConfig): ReadonlyMap<string, string> {
   const values = [
     [INTEGRATIONS, settings.integrations],
     [LINT_RULES, settings.lintRules],
     [GIT_HOOKS, gitHooks],
     [PINNED_VERSION, pinnedVersion],
+    [DOCUMENT_RULES, governedFolders],
   ] as const;
   return new Map(
     values.flatMap(([pointer, value]) => (value === undefined ? [] : [[pointer, JSON.stringify(value)] as const])),
