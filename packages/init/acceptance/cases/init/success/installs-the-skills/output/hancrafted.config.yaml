@@ -1,0 +1,17 @@
+hancraftedVersion: '{{any}}'
+project:
+  baseBranch: main
+  documentFiles: ['*.md', docs/**/*.md, .agents/skills/**/*.md]
+  zones:
+    {}
+adr:
+  packs: []
+slots:
+  enabled: false
+init:
+  integrations: [skills]
+  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push

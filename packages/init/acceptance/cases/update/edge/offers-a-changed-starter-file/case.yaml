@@ -1,7 +1,7 @@
-title: offers the new text of a starter file and does not write it; eval changes tsconfig.json
+title: offers the new text of a starter file and does not write it; evals changes tsconfig.json
 run: hancrafted update
 exit: 0
-setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged), then the ignored paths of eval added to .gitignore
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and hancrafted.config.yaml merged), then the ignored paths of evals added to .gitignore
 output:
   projects:
   - evals

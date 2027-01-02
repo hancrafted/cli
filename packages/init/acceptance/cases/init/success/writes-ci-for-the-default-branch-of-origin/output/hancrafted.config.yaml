@@ -1,0 +1,17 @@
+hancraftedVersion: '{{any}}'
+project:
+  baseBranch: trunk
+  documentFiles: ['*.md', docs/**/*.md]
+  zones:
+    {}
+adr:
+  packs: []
+slots:
+  enabled: false
+init:
+  integrations: [github-ci]
+  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push

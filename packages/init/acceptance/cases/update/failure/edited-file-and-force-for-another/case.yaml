@@ -1,4 +1,4 @@
 title: refuses an edited file when --force names another file
 run: hancrafted update --force=.github/workflows/ci.yml
 exit: 1
-setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and hancrafted.config.yaml merged)

@@ -1,4 +1,4 @@
 title: names a due change under --check and writes nothing
 run: hancrafted update --check
 exit: 1
-setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and hancrafted.config.yaml merged)

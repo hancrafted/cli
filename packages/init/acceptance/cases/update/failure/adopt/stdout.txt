@@ -1,10 +1,10 @@
 adopt: no base from git history; each part is judged against what {{any}} writes
 match block:.npmrc#
 match file:.nvmrc
-match file:harness.config.json
-match json:harness.config.json#/integrations
-match json:harness.config.json#/oxlintRules
-match json:harness.config.json#/huskyHooks
+match file:hancrafted.config.yaml
+match yaml:hancrafted.config.yaml#/init/integrations
+match yaml:hancrafted.config.yaml#/init/lintRules
+match yaml:hancrafted.config.yaml#/verify/gitHooks
 match line:.gitignore#node_modules/
 match line:.gitignore#.env
 match file:tsconfig.json
@@ -58,5 +58,5 @@ match json:package.json#/devDependencies/@vitest~1coverage-v8
 match json:package.json#/devDependencies/vite
 match json:package.json#/devDependencies/husky
 match json:package.json#/devDependencies/lint-staged
-match json:harness.config.json#/hancraftedVersion
+match yaml:hancrafted.config.yaml#/hancraftedVersion
 adopt: 47 match, 1 differs, 1 missing; 1 to answer

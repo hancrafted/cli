@@ -2,7 +2,7 @@ Planned changes:
 block  .npmrc (harness:begin..harness:end)
 merge  package.json keys: type, engines
 write  .nvmrc (unless it exists)
-write  harness.config.json (unless it exists)
+write  hancrafted.config.yaml (unless it exists)
 install typescript@7
 append .gitignore += node_modules/, .env
 write  tsconfig.json (unless it exists)
@@ -47,5 +47,5 @@ write  .github/workflows/ci.yml
   label  create wayfinder:prototype
   label  create wayfinder:grilling
   label  create wayfinder:task
-The git hooks and npm scripts run `hancrafted` from your PATH. Check it with `command -v hancrafted` (`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in harness.config.json.
+The git hooks and npm scripts run `hancrafted` from your PATH. Check it with `command -v hancrafted` (`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in hancrafted.config.yaml.
 Done. Review the changes and commit when ready.

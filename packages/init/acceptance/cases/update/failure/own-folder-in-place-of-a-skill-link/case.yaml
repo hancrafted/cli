@@ -1,4 +1,4 @@
 title: refuses a folder of the project where the agent finds the skill, also when --force names the skill
 run: hancrafted update --force=.agents/skills/drive
 exit: 1
-setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and hancrafted.config.yaml merged)

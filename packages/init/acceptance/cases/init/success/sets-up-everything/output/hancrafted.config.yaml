@@ -1,0 +1,35 @@
+hancraftedVersion: '{{any}}'
+project:
+  baseBranch: main
+  documentFiles: ['*.md', docs/**/*.md, .agents/skills/**/*.md, skills/**/*.md]
+  zones: {}
+adr:
+  packs: []
+slots:
+  enabled: false
+init:
+  integrations:
+    - archgate
+    - oxlint
+    - oxfmt
+    - vitest
+    - knip
+    - fallow
+    - mutation
+    - markdown
+    - agent-docs
+    - verify
+    - claude-settings
+    - husky
+    - skills
+    - github-ci
+    - nightly
+    - trivy
+    - dependabot
+    - evals
+    - evals-manual
+  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push

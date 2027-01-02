@@ -1,7 +1,7 @@
 title: takes a kept file back that --force names
 run: hancrafted update --force=.oxfmtrc.json
 exit: 0
-setup: the project that the case update/success/keep leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case update/success/keep leaves, then the input on top (package.json and hancrafted.config.yaml merged)
 output:
   projects:
   - oxfmt
