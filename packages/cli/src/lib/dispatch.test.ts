@@ -40,7 +40,7 @@ describe('success cases', () => {
     // ACT
     const actual = argvs.map((argv) => route(argv));
     // ASSERT
-    expect(actual).toEqual(argvs.map(() => ({ kind: 'version' })));
+    expect(actual).toEqual(argvs.map(() => ({ kind: 'version', argv: [] })));
   });
 });
 

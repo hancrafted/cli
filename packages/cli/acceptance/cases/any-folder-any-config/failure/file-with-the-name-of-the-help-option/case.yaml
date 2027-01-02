@@ -1,0 +1,3 @@
+title: takes -h behind --config as the name of a file, and refuses it when it does not exist
+run: hancrafted verify --status --config -h
+exit: 2

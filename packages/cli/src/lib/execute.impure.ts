@@ -1,4 +1,4 @@
-import type { AbsolutePath, CallPlace, Outcome } from '@hancrafted/kernel';
+import type { AbsolutePath, CallPlace, Io, Outcome } from '@hancrafted/kernel';
 
 import { absoluteFrom } from './absolute-path.pure.ts';
 import { answersWithoutConfig, callOptionsOf } from './call-options.pure.ts';
@@ -68,20 +68,24 @@ async function runConfigured(call: Call | undefined, surroundings: Surroundings)
   return 'helpShown';
 }
 
+function showVersion(argv: readonly string[], io: Io): Outcome {
+  const { problem } = callOptionsOf(argv);
+  if (problem === undefined) io.out(`${HANCRAFTED_VERSION}\n`);
+  else io.err(callProblemText('version', problem));
+  return problem === undefined ? 'succeeded' : 'invalidCall';
+}
+
 export async function execute(argv: readonly string[], surroundings: Surroundings): Promise<Outcome> {
   const { io, commandsWith } = surroundings;
   const routed = route(argv);
-  if (routed.kind === 'version') {
-    io.out(`${HANCRAFTED_VERSION}\n`);
-    return 'succeeded';
-  }
+  if (routed.kind === 'version') return showVersion(routed.argv, io);
   if (routed.kind === 'usage') {
     if (!routed.asked) return runConfigured(undefined, surroundings);
     io.out(usageText(commandsWith({})));
     return 'succeeded';
   }
   const call = { name: routed.name, ...callOptionsOf(routed.argv) };
-  return answersWithoutConfig(routed.name, routed.argv)
+  return answersWithoutConfig(routed.name, call)
     ? runCommand(call, undefined, surroundings)
     : runConfigured(call, surroundings);
 }

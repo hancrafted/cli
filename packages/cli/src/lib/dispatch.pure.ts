@@ -25,7 +25,7 @@ export function route(argv: readonly string[]): Route {
   const [name, ...rest] = argv;
   if (name === undefined) return { kind: 'usage', asked: false };
   if (name === '--help' || name === '-h') return { kind: 'usage', asked: true };
-  if (VERSION_TOKENS.includes(name)) return { kind: 'version' };
+  if (VERSION_TOKENS.includes(name)) return { kind: 'version', argv: rest };
   return { kind: 'run', name, argv: rest };
 }
 
