@@ -1,19 +1,7 @@
-import { type Setup, type Support, SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
-import { runHancrafted, writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
+import type { Setup, Support } from '../../../../tooling/acceptance/cases.ts';
+import { writeFiles } from '../../../../tooling/acceptance/hancrafted.ts';
 import { observeRunRecords } from '../../../../tooling/acceptance/run-records.ts';
 import { support as shared } from './setups.ts';
-
-const EARLIER_RUNS = [
-  ['adr', 'check'],
-  ['adr', 'sync', '--check'],
-];
-
-function runEarlier(project: string): void {
-  for (const args of EARLIER_RUNS) {
-    const { status, stderr } = runHancrafted(args, { cwd: project, env: { PATH: SYSTEM_TOOLS } });
-    if (status !== 0) throw new Error(`hancrafted ${args.join(' ')} exited ${status}: ${stderr}`);
-  }
-}
 
 const FIRST_START = Date.UTC(2026, 0, 1);
 const SECOND_MILLISECONDS = 1000;
@@ -34,7 +22,7 @@ function leaveRecords(project: string, count: number): void {
 
 const setups: Readonly<Record<string, Setup>> = {
   ...shared.setups,
-  'adr check ran, then adr sync --check': runEarlier,
+  '2 earlier runs left a record': (project) => leaveRecords(project, 2),
   '1000 earlier runs left a record': (project) => leaveRecords(project, 1000),
 };
 
