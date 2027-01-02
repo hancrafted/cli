@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, writtenIn } from '../config/project-setup.testing.ts';
 import { relPath } from '../update/locator.pure.ts';
 import { cwd, startEachTestFromCurrent, useCopyOf } from '../update/testing/case-repository.impure.ts';
-import { commitAll, read, write } from '../update/testing/project-files.impure.ts';
+import { commitAll, read, snapshot, write } from '../update/testing/project-files.impure.ts';
 import { recordAs } from '../update/testing/recorded-parts.impure.ts';
 import { GRADER_FILE } from '../update/testing/shipped-paths.pure.ts';
 import { drive, NEXT, runUpdate } from '../update/testing/update-run.impure.ts';
@@ -22,6 +22,8 @@ function makeOlderWithoutConfig(): void {
   rmSync(join(cwd, CONFIG));
   commitAll(cwd);
 }
+
+const MANIFEST = '.hancrafted/manifest.json';
 
 const initYes = () => drive({ command: 'init', cwd, argv: ['--yes'] }, { version: NEXT });
 
@@ -70,14 +72,34 @@ describe('failure cases', () => {
   it('stops when a newer hancrafted wrote the project', async () => {
     // ARRANGE
     makeOlderWithoutConfig();
-    const manifest = '.hancrafted/manifest.json';
-    write(cwd, manifest, read(cwd, manifest).replace(/"writer": "[^"]+"/, '"writer": "99.0.0"'));
+    write(cwd, MANIFEST, read(cwd, MANIFEST).replace(/"writer": "[^"]+"/, '"writer": "99.0.0"'));
     commitAll(cwd);
     // ACT
     const outcome = await initYes();
     // ASSERT
     expect(outcome.code).toBe('invalidCall');
     expect(outcome.err).toContain('last updated by hancrafted 99.0.0');
+  });
+
+  it.each([
+    ['an unknown schema', '{ "schema": 99, "writer": "0.0.1", "parts": {} }\n', 'schema is not 1'],
+    ['no schema', '{ "parts": {} }\n', 'schema is not 1'],
+    ['a merge conflict in it', '<<<<<<< HEAD\n{ "schema": 1 }\n', 'not valid JSON'],
+    ['a part of no known kind', '{ "schema": 1, "writer": "0.0.1", "parts": { "a": 1 } }\n', 'not a part key'],
+  ])('refuses a manifest with %s, writes nothing and names the way out', async (_name, manifest, problem) => {
+    // ARRANGE
+    makeOlderWithoutConfig();
+    write(cwd, MANIFEST, manifest);
+    commitAll(cwd);
+    const before = snapshot(cwd);
+    // ACT
+    const outcome = await initYes();
+    // ASSERT
+    expect(outcome.code).toBe('invalidCall');
+    expect(outcome.err).toMatch(/^init: manifest: /);
+    expect(outcome.err).toContain(problem);
+    expect(outcome.err.match(/set aside only \.hancrafted\/manifest\.json/g)).toHaveLength(1);
+    expect(snapshot(cwd)).toEqual(before);
   });
 });
 
@@ -98,16 +120,16 @@ describe('edge cases', () => {
     expect(read(cwd, 'old-settings.json')).toBe(settings);
   });
 
-  it('reads a manifest it cannot use as no manifest', async () => {
+  it('sets a project up whose manifest records no part', async () => {
     // ARRANGE
     useCopyOf('current');
     rmSync(join(cwd, CONFIG));
-    write(cwd, '.hancrafted/manifest.json', '{ "schema": 1 }\n');
+    write(cwd, MANIFEST, '{ "schema": 1 }\n');
     commitAll(cwd);
     // ACT
     const outcome = await initYes();
     // ASSERT
     expect(outcome.code).toBe('succeeded');
-    expect(read(cwd, '.hancrafted/manifest.json')).toContain(`"file:${CONFIG}"`);
+    expect(read(cwd, MANIFEST)).toContain(`"file:${CONFIG}"`);
   });
 });

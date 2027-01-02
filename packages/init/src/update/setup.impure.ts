@@ -9,7 +9,7 @@ import type { Facts } from '../detect/facts.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import { answersOf } from './choices.pure.ts';
 import { inferChoices } from './infer.impure.ts';
-import { ManifestAheadError, MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
+import { MANIFEST_PATH, parseEarlierParts, parseManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 import { handedOffKeys, partsOf } from './parts.pure.ts';
@@ -33,10 +33,9 @@ export function recordedManifest({ ports, cwd, version }: Session): Manifest | u
 export function earlierParts({ ports, cwd, version }: Session): Manifest['parts'] {
   const text = readText(ports.fs, join(cwd, MANIFEST_PATH) as AbsolutePath);
   try {
-    return text === undefined ? {} : parseManifest(text, version).parts;
+    return text === undefined ? {} : parseEarlierParts(text, version);
   } catch (error) {
-    if (error instanceof ManifestAheadError) throw new UpdateStop(`init: ${error.message}`);
-    return {};
+    throw new UpdateStop(`init: ${messageOf(error)}`);
   }
 }
 

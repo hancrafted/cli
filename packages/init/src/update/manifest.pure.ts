@@ -130,6 +130,21 @@ export function parseManifest(text: string, binary: string): Manifest {
   return { schema: 1, writer, parts, ...(labels === undefined ? {} : { labels }) };
 }
 
+function earlierManifest(text: string, binary: string): Manifest['parts'] {
+  const raw = parseJson(text);
+  refuseAhead(raw, binary);
+  return raw.schema === SCHEMA && raw.parts === undefined ? {} : parseManifest(text, binary).parts;
+}
+
+export function parseEarlierParts(text: string, binary: string): Manifest['parts'] {
+  try {
+    return earlierManifest(text, binary);
+  } catch (error) {
+    if (!(error instanceof ManifestError) || error.message.endsWith(FRESH_SETUP)) throw error;
+    throw new Error(`${error.message}. ${FRESH_SETUP}`, { cause: error });
+  }
+}
+
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const ordered = (recorded: Recorded): Recorded =>
