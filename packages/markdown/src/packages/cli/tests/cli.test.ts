@@ -245,7 +245,7 @@ describe('failure cases', () => {
       expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
     });
 
-    it('puts a rejected config on stdout, nothing on stderr, and exits 2', () => {
+    it('puts a config that does not exist on stdout, nothing on stderr, and exits 2', () => {
       // ARRANGE
       const refused = 2;
       const empty = '';

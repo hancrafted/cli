@@ -12,6 +12,8 @@ interface Row {
 const VERSION_TOKENS: readonly string[] = ['version', '--version', '-V'];
 const VERSION_SUMMARY = 'Print the hancrafted version';
 const OPTIONS: readonly Row[] = [
+  { name: '--root <dir>', summary: 'Work in this folder; needs --config' },
+  { name: '--config <file>', summary: 'Read the settings from this file' },
   { name: '-h, --help', summary: 'Show this help' },
   { name: '-V, --version', summary: VERSION_SUMMARY },
 ];

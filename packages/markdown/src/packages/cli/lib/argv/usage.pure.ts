@@ -51,15 +51,16 @@ export const HELP = `${USAGE}
                    set that ships inside a folder governs that folder wherever it
                    is copied. Dot-folders are skipped and nothing is entered below
                    one level. A subfolder without the file is listed in
-                   \`ungoverned\` and does not fail. A folder whose config governs
-                   no file fails (\`governsNothing\`) and prints one stderr line
-                   naming the folder and the config. The answer is one JSON
-                   document, \`command: "each"\`: \`each\`, \`runs\` (root, config,
-                   exit and the response of each folder, as that folder would print
-                   it alone) and \`ungoverned\`. A <dir> that does not exist is a
-                   usage error. Exits 2 if any run cannot report, else 1 if any
-                   folder has a violation, else 0. Cannot be combined with --root
-                   or --config.
+                   \`ungoverned\` and does not fail, unless it holds an old config
+                   file: that run exits 2. A folder whose config governs no file
+                   fails (\`governsNothing\`) and prints one stderr line naming
+                   the folder and the config. The answer is one JSON document,
+                   \`command: "each"\`: \`each\`, \`runs\` (root, config, exit and the
+                   response of each folder, as that folder would print it alone)
+                   and \`ungoverned\`. A <dir> that does not exist is a usage
+                   error. Exits 2 if any run cannot report, else 1 if any folder
+                   has a violation, else 0. Cannot be combined with --root or
+                   --config.
   --batch          query only; accepts one or more paths. result.results[n]
                    answers the raw paths[n], retaining duplicates and order.
                    A rejected config occupies result directly.
@@ -162,12 +163,12 @@ Reading the output:
 
   Exit 2 has two flavours, told apart by the channel and never by the number: a
   usage error puts the synopsis above on stderr and nothing on stdout, while a
-  config it could not trust puts a CONFIG_REJECTED response on stdout and nothing
-  on stderr. Read the channel and you can always tell which happened. A usage
-  error about a Module — an unknown name, a name with no command, a command
-  the named Module does not implement, or a command no Module implements — adds
-  one line after the synopsis naming the Modules or commands that would have
-  worked.
+  config it could not trust puts a CONFIG_REJECTED response on stdout and one
+  line for each fault on stderr. Read stdout and you can always tell which
+  happened. A usage error about a Module — an unknown name, a name with no
+  command, a command the named Module does not implement, or a command no
+  Module implements — adds one line after the synopsis naming the Modules or
+  commands that would have worked.
 
 Authoring a config:
   Nothing generates a config for you, and only \`index\` writes to your tree.
