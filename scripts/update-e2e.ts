@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
@@ -16,7 +16,9 @@ import {
   WARM_STEP,
 } from './update-e2e-previous.ts';
 
+const CONFIG = 'hancrafted.config.yaml';
 const MANIFEST = '.hancrafted/manifest.json';
+const WAY_OUT = 'is not read any more; run hancrafted init and move your settings';
 const NETWORK_TIMEOUT_MILLISECONDS = 600_000;
 const options = process.argv.slice(2);
 const current = resolve(options.find((option) => !option.startsWith('--')) ?? 'dist/hancrafted');
@@ -83,17 +85,40 @@ function expectNoConflict(label: string, ran: Result): void {
   if (/^conflict\b/m.test(ran.stdout)) throw new Failure(`${label} reported a conflict: ${excerpt(ran.stdout)}`);
 }
 
+async function expectUntouched(project: Project, label: string): Promise<void> {
+  const untouched = await treeChanges(project);
+  if (untouched.length > 0) throw new Failure(`${label} wrote: ${untouched.join(', ')}`);
+}
+
+async function expectManifestChange(project: Project, label: string): Promise<void> {
+  const changed = await treeChanges(project);
+  if (!changed.some((line) => line.endsWith(MANIFEST))) throw new Failure(`${label} wrote no ${MANIFEST}`);
+}
+
+async function setUpAgain(project: Project): Promise<void> {
+  const refused = await run(project, current, ['update']);
+  expectCode('update of a project without the one config', refused, 2);
+  if (!refused.stderr.includes(WAY_OUT)) throw new Failure(`update names no way out: ${note('update', refused)}`);
+  await expectUntouched(project, 'the refused update');
+  const applied = await run(project, current, ['init', '--yes']);
+  expectCode('init --yes in a project of the previous binary', applied, 0);
+  await expectManifestChange(project, 'init');
+  await commit(project, 'init');
+  const cleaned = await run(project, current, ['update']);
+  expectCode('update after init', cleaned, 0);
+  expectNoConflict('update after init', cleaned);
+  await commit(project, 'update');
+}
+
 async function updateOnce(project: Project): Promise<void> {
   const drift = await run(project, current, ['update', '--check']);
   expectCode('update --check on the previous binary output', drift, 1);
-  const untouched = await treeChanges(project);
-  if (untouched.length > 0) throw new Failure(`update --check wrote: ${untouched.join(', ')}`);
+  await expectUntouched(project, 'update --check');
   const applied = await run(project, current, ['update']);
   expectCode('update', applied, 0);
   expectNoConflict('update', applied);
   console.log(`update e2e: ${applied.stdout.split('\n').find((line) => line.startsWith('update:')) ?? 'no summary'}`);
-  const changed = await treeChanges(project);
-  if (!changed.some((line) => line.endsWith(MANIFEST))) throw new Failure(`update wrote no ${MANIFEST}`);
+  await expectManifestChange(project, 'update');
   await commit(project, 'update');
 }
 
@@ -126,8 +151,9 @@ async function scenario(parent: string, release: string, network: Network): Prom
   expectInit(await run(project, previous, ['init', '--yes']));
   await commit(project, 'the project');
   await formatted(project, 'the previous init');
-  await updateOnce(project);
-  await formatted(project, 'update');
+  const bringUpToDate = existsSync(join(project.folder, CONFIG)) ? updateOnce : setUpAgain;
+  await bringUpToDate(project);
+  await formatted(project, 'the new binary');
   await converged(project);
 }
 
@@ -151,7 +177,7 @@ try {
   const release = await newestRelease(resolve('.'));
   const ran = await runScenario(parent, release, network);
   console.log(
-    `update e2e: ${current} updated a project made at ${release} in ${Math.round((Date.now() - started) / 1000)} s (${ran})`,
+    `update e2e: ${current} brought up to date a project made at ${release} in ${Math.round((Date.now() - started) / 1000)} s (${ran})`,
   );
 } catch (error) {
   console.error(`update e2e: ${error instanceof Error ? error.message : String(error)}`);

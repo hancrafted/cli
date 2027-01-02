@@ -82,6 +82,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('leaves a JSON file as it is when this release writes no value into it any more', async () => {
+    // ARRANGE
+    makeOlderWithoutConfig();
+    const settings = '{ "pinned": "1.0.0", "mine": true }\n';
+    write(cwd, 'old-settings.json', settings);
+    recordAs(cwd, { kind: 'json', path: relPath('old-settings.json'), pointer: '/pinned' }, '"1.0.0"');
+    commitAll(cwd);
+    await initYes();
+    commitAll(cwd);
+    // ACT
+    const outcome = await runUpdate(cwd, [], { version: NEXT });
+    // ASSERT
+    expect(outcome.code).toBe('succeeded');
+    expect(read(cwd, 'old-settings.json')).toBe(settings);
+  });
+
   it('reads a manifest it cannot use as no manifest', async () => {
     // ARRANGE
     useCopyOf('current');
