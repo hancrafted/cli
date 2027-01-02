@@ -21,11 +21,11 @@ import {
 const IDLE = { held: 0, holding: [], waiting: [] };
 
 function asksFor(machine: SharedMachine, sizes: Readonly<Record<string, readonly [number, number]>>): void {
-  const profiles = Object.entries({ ...sizes, one: [1, 1] as const }).map(([name, [testMinimum, testMaximum]]) => [
+  const profiles = Object.entries({ ...sizes, one: [1, 1] as const }).map(([name, [minTestSlots, maxTestSlots]]) => [
     name,
-    { testMinimum, testMaximum },
+    { minTestSlots, maxTestSlots },
   ]);
-  writeSettings(machine, JSON.stringify({ slotProfiles: Object.fromEntries(profiles) }));
+  writeSettings(machine, JSON.stringify({ slots: { profiles: Object.fromEntries(profiles) } }));
 }
 
 const poolOf = (slots: number, profile: string): Variables => ({
@@ -62,8 +62,8 @@ describe('success cases', () => {
       'holding:',
       `  3 cpu  verify:unit:test  ${project.folder}`,
       'waiting: nobody',
-      'slot profile: wanted: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 2, testMaximum 3',
-      `slot settings: ${machine.folder}/config/hancrafted/config.json`,
+      'slot profile: wanted: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 2, maxTestSlots 3',
+      `slot settings: ${machine.folder}/config/hancrafted/hancrafted.config.yaml`,
     ];
 
     // ACT
@@ -103,8 +103,8 @@ describe('success cases', () => {
       `  1 cpu  verify:push:test  ${push.folder}`,
       'waiting:',
       `  4 cpu  verify:unit:test  ${second.folder}`,
-      'slot profile: most: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 4, testMaximum 4',
-      `slot settings: ${machine.folder}/config/hancrafted/config.json`,
+      'slot profile: most: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 4, maxTestSlots 4',
+      `slot settings: ${machine.folder}/config/hancrafted/hancrafted.config.yaml`,
     ];
 
     // ASSERT

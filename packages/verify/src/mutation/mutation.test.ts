@@ -43,7 +43,7 @@ describe('success cases', () => {
       };
       const { ports } = setup({ cores: 16 });
       const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
-      const stepSizes = { toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
+      const stepSizes = { maxToolSlots: 2, minTestSlots: 3, maxTestSlots: 4 };
       // ACT
       await runMutation(true, { ports, pool: recording, cwd, io, stepSizes });
       // ASSERT

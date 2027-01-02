@@ -1,12 +1,14 @@
 import { memoryPorts, placeAt } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, EditConfig, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createSlotCommand } from '../index.ts';
+import type { UserSettings } from '../settings/slot-profile.types.ts';
+import { USER_FILE, userSettings, userSlots } from '../settings/user-settings.testing.ts';
 
-const FILE = '/config/config.json' as AbsolutePath;
-const AGENTS_CHOSEN = '{"slotProfile":"agents"}';
-const NUMBERS_AFTER_CPU_PERCENT = 'pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4';
+const AGENTS_CHOSEN = 'slots.profile: agents\n';
+const BROKEN = 'slots: [';
+const NUMBERS_AFTER_CPU_PERCENT = 'pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';
 const profiles = [
   { name: 'shared', numbers: `cpuPercent 75, ${NUMBERS_AFTER_CPU_PERCENT}` },
   { name: 'agents', numbers: `cpuPercent 100, ${NUMBERS_AFTER_CPU_PERCENT}` },
@@ -16,24 +18,41 @@ interface Terminal {
   readonly argv?: readonly string[];
   readonly before?: string;
   readonly after?: string;
+  readonly editConfig?: EditConfig;
 }
 
-async function init(answer: string | undefined, { argv = [], before = AGENTS_CHOSEN, after = before }: Terminal = {}) {
-  const ports = memoryPorts({ interactive: true, files: { [FILE]: before } });
+const withLine: EditConfig = (text, key, value) => `${text}${key.join('.')}: ${[value].flat().join(', ')}\n`;
+
+function settingsIn(text: string): UserSettings {
+  const kind = text === BROKEN ? 'unreadable' : 'read';
+  return userSettings({ text, kind, value: userSlots('agents'), lines: [`${USER_FILE}:1: broken`] });
+}
+
+async function init(
+  answer: string | undefined,
+  { argv = [], before = AGENTS_CHOSEN, after = before, editConfig = withLine }: Terminal = {},
+) {
+  const ports = memoryPorts({ interactive: true, files: { [USER_FILE]: before } });
+  const textOfFile = () => {
+    const file = ports.fs.read(USER_FILE);
+    return file.kind === 'text' ? file.text : '';
+  };
   const asked: unknown[][] = [];
-  const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+  let err = '';
+  const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const command = createSlotCommand(ports, {
     status: () => [],
-    file: FILE,
+    userSettings: () => settingsIn(textOfFile()),
+    editConfig,
     override: undefined,
     ask: async (...question) => {
       asked.push(question);
-      ports.fs.write(FILE, after);
+      ports.fs.write(USER_FILE, after);
       return answer;
     },
   });
   const code = await command.run(['init', ...argv], io, placeAt('/' as AbsolutePath));
-  return { code, asked, file: ports.fs.read(FILE) };
+  return { code, asked, err, file: textOfFile() };
 }
 
 describe('success cases', () => {
@@ -45,7 +64,7 @@ describe('success cases', () => {
       const actual = await init(answer);
       // ASSERT
       expect(actual.asked).toEqual([[profiles, 'agents']]);
-      expect(actual.file).toEqual({ kind: 'text', text: '{\n  "slotProfile": "shared"\n}\n' });
+      expect(actual.file).toBe('slots.profile: agents\nslots.profile: shared\n');
       expect(actual.code).toBe('succeeded');
     });
   });
@@ -59,17 +78,37 @@ describe('failure cases', () => {
       // ACT
       const actual = await init(cancelled);
       // ASSERT
-      expect(actual.file).toEqual({ kind: 'text', text: AGENTS_CHOSEN });
+      expect(actual.file).toBe(AGENTS_CHOSEN);
       expect(actual.code).toBe('succeeded');
     });
 
     it('asks nothing and refuses when the settings file is broken', async () => {
       // ARRANGE
-      const before = '{"slotProfile":';
+      const before = BROKEN;
       // ACT
       const actual = await init('shared', { before });
       // ASSERT
-      expect(actual).toEqual({ code: 'invalidCall', asked: [], file: { kind: 'text', text: before } });
+      expect(actual).toEqual({
+        code: 'invalidCall',
+        asked: [],
+        err: `slot init: ${USER_FILE}:1: broken; the file is left unchanged\n`,
+        file: before,
+      });
+    });
+
+    it('refuses and changes nothing when the profile cannot be set', async () => {
+      // ARRANGE
+      const editConfig = () => {
+        throw new Error('slots.profile cannot be set behind an alias');
+      };
+      // ACT
+      const actual = await init('shared', { editConfig });
+      // ASSERT
+      expect(actual).toMatchObject({
+        code: 'invalidCall',
+        err: `slot init: ${USER_FILE}: slots.profile cannot be set behind an alias. Nothing was changed.\n`,
+        file: AGENTS_CHOSEN,
+      });
     });
   });
 });
@@ -92,7 +131,7 @@ describe('edge cases', () => {
       // ACT
       const actual = await init('shared', { argv });
       // ASSERT
-      expect(actual).toEqual({ code: 'invalidCall', asked: [], file: { kind: 'text', text: AGENTS_CHOSEN } });
+      expect(actual).toMatchObject({ code: 'invalidCall', asked: [], file: AGENTS_CHOSEN });
     });
 
     it('writes nothing after the question when --check or --dry-run asked for a preview', async () => {
@@ -102,18 +141,18 @@ describe('edge cases', () => {
       const actual = await Promise.all(flags.map((flag) => init('shared', { argv: [flag] })));
       // ASSERT
       expect(actual.map(({ code, file }) => [code, file])).toEqual([
-        ['answeredNo', { kind: 'text', text: AGENTS_CHOSEN }],
-        ['succeeded', { kind: 'text', text: AGENTS_CHOSEN }],
+        ['answeredNo', AGENTS_CHOSEN],
+        ['succeeded', AGENTS_CHOSEN],
       ]);
     });
 
     it('keeps what another program wrote to the file while the question was open', async () => {
       // ARRANGE
-      const after = '{"added":1}';
+      const after = 'added: 1\n';
       // ACT
       const actual = await init('shared', { after });
       // ASSERT
-      expect(actual.file).toEqual({ kind: 'text', text: '{\n  "added": 1,\n  "slotProfile": "shared"\n}\n' });
+      expect(actual.file).toBe('added: 1\nslots.profile: shared\n');
     });
   });
 });

@@ -1,0 +1,1 @@
+no suites/greeter/promptfooconfig.yaml or packages/shop/suites/greeter/promptfooconfig.yaml in {{project}}

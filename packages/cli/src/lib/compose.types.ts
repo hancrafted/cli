@@ -1,6 +1,5 @@
-import type { MarkdownReading } from '@hancrafted/markdown';
+import type { CallConfig } from './project-config.types.ts';
 
-export interface CallSettings {
-  readonly markdown?: MarkdownReading | undefined;
+export interface CallSettings extends Partial<Omit<CallConfig, 'exitCodes' | 'refusal'>> {
   readonly mayStamp?: boolean;
 }

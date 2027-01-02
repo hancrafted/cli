@@ -70,7 +70,15 @@ EVALS_LIVE=1 EVALS_JUDGE_AGENT=copilot hancrafted evals refine   # the llm-rubri
 hancrafted evals fake-cli                     # runs evals/harness/smoke unless evals/skills/fake-cli has a config; the repo needs skills/sample-skill
 ```
 
-- `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder, which must hold `evals/skills` and `skills/<skill>`). The harness adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
+- `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder, which must hold the suite and `skills/<skill>`). The harness adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
+- **Suites in another folder.** `evals.suiteFolders` in `hancrafted.config.yaml` names the folders that hold suites, and each folder in them is one suite. Each name ends with a slash and takes no wildcard. The default is `[evals/skills/]`, and your list replaces it:
+
+  ```yaml
+  evals:
+    suiteFolders: [suites/, packages/shop/suites/]
+  ```
+
+  `hancrafted evals <skill>` and `hancrafted evals export <skill>` look for `<skill>` in each of them, and exit with 2 when two of them hold a suite of that name. The skill still comes from `skills/<skill>`. Add the `results/` folders of these suites to `.gitignore` yourself. The `evl` ADR pack finds such a suite by its `promptfooconfig.yaml`, so it does not see a suite there that lacks the file.
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
 - Exit code 2 means a wrong call or a wrong config, such as an unknown suite, ref, judge or stored run, or a real CLI without `EVALS_LIVE=1`. Exit code 3 means that promptfoo, Phoenix, git or the disk failed.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.

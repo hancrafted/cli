@@ -1,9 +1,14 @@
+adr:
+  packs: [hmod, evl, hdoc]
+slots:
+  enabled: true
+
 # Governs the knowledge folders of this repository. The first rule that matches a path wins, and folders
 # carry no recursion. HDOC-001 fails the gate when a folder that holds a document is missing here.
 #
-# To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`, and add its
-# documents to `docsGlobs` in harness.config.json. A domain also has a GLOSSARY.md, named in the glossary rule
-# and listed in GLOSSARY-MAP.md by `npm run gen:agents`. So has a skill with words of its own.
+# To add a domain, name its docs folders in the rules below and, once they exist, under `markdown.indexes.folders`,
+# and add its documents to `docsGlobs` in harness.config.json. A domain also has a GLOSSARY.md, named in the glossary
+# rule and listed in GLOSSARY-MAP.md by `npm run gen:agents`. So has a skill with words of its own.
 markdown:
   frontmatter:
     rules:

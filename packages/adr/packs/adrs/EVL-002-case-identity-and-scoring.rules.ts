@@ -1,7 +1,9 @@
 /// <reference path="../rules.d.ts" />
 
-const EVAL_ROOT = /^((?:.*?\/)??evals\/)(skills|harness\/smoke)\/(.+)$/;
-const EVAL_GLOBS = ['**/evals/skills/**', '**/evals/harness/smoke/**'];
+const SUITE_IN_A_DEFAULT_PLACE = /^(?:.*?\/)??evals\/(?:skills\/[^/]+|harness\/smoke)\//;
+const SUITE_WITH_A_CONFIG = /^.+\/(?=promptfooconfig\.yaml$)/;
+const NO_SUITE = /(?:^|\/)(?:acceptance\/.|evals\/skills\/$)/;
+const SUITE_DATA = /^(?:cases|fixtures|graders)\//;
 const SUITE_FILE = /^cases\/([^/]+)\/\1\.json$/;
 const ID_PATTERN = /^([A-Z]{2,4})[0-9]{2}$/;
 const ID_SEPARATOR = ' · ';
@@ -23,22 +25,29 @@ interface ParsedSuite extends SuiteFile {
 
 const isMap = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function locateSuiteFile(file: string): { folder: string; relative: string } | undefined {
-  const match = EVAL_ROOT.exec(file);
-  if (match === null) return undefined;
-  const [, base = '', place = '', rest = ''] = match;
-  if (place !== 'skills') return { folder: `${base}${place}/`, relative: rest };
-  const slash = rest.indexOf('/');
-  return slash < 0 ? undefined : { folder: `${base}skills/${rest.slice(0, slash)}/`, relative: rest.slice(slash + 1) };
+type Suite = { folder: string; files: string[] };
+
+function suitesIn(files: readonly string[]): Suite[] {
+  const found = files.flatMap(
+    (file) => (SUITE_IN_A_DEFAULT_PLACE.exec(file) ?? SUITE_WITH_A_CONFIG.exec(file))?.[0] ?? [],
+  );
+  const folders = [...new Set(found)].filter((folder) => !NO_SUITE.test(folder));
+  const isData = (folder: string): boolean =>
+    folders.some((suite) => folder.startsWith(suite) && SUITE_DATA.test(folder.slice(suite.length)));
+  const inside = (folder: string): string[] =>
+    files.filter((file) => file.startsWith(folder)).map((file) => file.slice(folder.length));
+  return folders.filter((folder) => !isData(folder)).map((folder) => ({ folder, files: inside(folder) }));
 }
 
+const filesOf = async (ctx: RuleContext): Promise<string[]> => (await ctx.glob('**/*')).sort();
+
 async function suiteFiles(ctx: RuleContext): Promise<SuiteFile[]> {
-  const found = new Set((await Promise.all(EVAL_GLOBS.map((glob) => ctx.glob(glob)))).flat());
-  return [...found].sort().flatMap((file) => {
-    const located = locateSuiteFile(file);
-    const suite = located === undefined ? undefined : SUITE_FILE.exec(located.relative)?.[1];
-    return located === undefined || suite === undefined ? [] : [{ evalFolder: located.folder, suite, file }];
-  });
+  return suitesIn(await filesOf(ctx)).flatMap(({ folder, files }) =>
+    files.flatMap((file) => {
+      const suite = SUITE_FILE.exec(file)?.[1];
+      return suite === undefined ? [] : [{ evalFolder: folder, suite, file: `${folder}${file}` }];
+    }),
+  );
 }
 
 function parse(text: string): unknown {
@@ -125,7 +134,7 @@ export default {
   rules: {
     'case-identity': {
       description:
-        'Each cases/<suite>/<suite>.json of a skill eval or the smoke suite is a JSON array of cases. Each case has a metadata.id of a two-to-four-letter suite code plus two digits, a description that opens with "<ID> · ", a metadata.suite equal to its folder and a one-sentence, one-line metadata.why of at most 200 characters. Within one eval no ID repeats, each suite uses one code and no two suites share a code.',
+        'Each cases/<suite>/<suite>.json of a suite is a JSON array of cases. Each case has a metadata.id of a two-to-four-letter suite code plus two digits, a description that opens with "<ID> · ", a metadata.suite equal to its folder and a one-sentence, one-line metadata.why of at most 200 characters. Within one eval no ID repeats, each suite uses one code and no two suites share a code.',
       severity: 'error',
       async check(ctx) {
         const parsed: ParsedSuite[] = [];

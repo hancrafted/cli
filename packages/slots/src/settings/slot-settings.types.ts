@@ -1,7 +1,7 @@
-import type { AbsolutePath, FsRead, Machine, PoolSnapshot } from '@hancrafted/kernel';
+import type { Machine, PoolSnapshot } from '@hancrafted/kernel';
 
 import type { PoolLimits } from '../pool/pool.types.ts';
-import type { SlotProfile } from './slot-profile.types.ts';
+import type { SlotProfile, UserSettings } from './slot-profile.types.ts';
 
 export interface SlotOverrides {
   readonly pool: string | undefined;
@@ -11,8 +11,8 @@ export interface SlotOverrides {
 
 export interface SlotSettingSources {
   readonly machine: Pick<Machine, 'cores' | 'platform' | 'continuousIntegration'>;
-  readonly projectConfig: unknown;
-  readonly userFile: { readonly path: AbsolutePath; readonly content: FsRead };
+  readonly configured: boolean;
+  readonly user: UserSettings;
   readonly overrides: SlotOverrides;
 }
 

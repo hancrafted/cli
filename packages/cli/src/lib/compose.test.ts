@@ -8,18 +8,19 @@ import type { AbsolutePath, Fs, Io, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { compose } from './compose.impure.ts';
+import type { CallSettings } from './compose.types.ts';
 
 const cwd = '/project' as AbsolutePath;
 const files = { '/project/package.json': '{}', '/project/node_modules/.bin/vitest': '#!/bin/sh' };
 const SLOTS_FOLDER = '/state/slots' as AbsolutePath;
-const USER_FILE = '/config/config.json';
-const SHARED_NUMBERS = 'cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4';
+const USER_FILE = '/config/hancrafted.config.yaml';
+const SHARED_NUMBERS = 'cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';
 
 const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
 
-async function runUnit(seed: MemorySeed = {}) {
+async function runUnit(seed: MemorySeed = {}, slots?: CallSettings['slots']) {
   const ports = memoryPorts({ files, cores: 8, directories: ['/project/node_modules'], ...seed });
-  const verify = compose(ports, cwd).find((command) => command.name === 'verify');
+  const verify = compose(ports, cwd, { slots }).find((command) => command.name === 'verify');
   await verify?.run(['unit'], io, placeAt(cwd));
   const vitest = ports.ran().find((request) => request.command === 'vitest');
   return {
@@ -70,13 +71,13 @@ describe('success cases', () => {
         'holding: nothing',
         'waiting: nobody',
         `slot profile: shared: ${SHARED_NUMBERS}`,
-        'slot settings: /config/config.json (not found, using defaults)',
+        'slot settings: /config/hancrafted.config.yaml (not found, using defaults)',
       ]);
     });
 
     it('takes the capacity and the step sizes of the profile HANCRAFTED_SLOT_PROFILE names', async () => {
       // ARRANGE
-      const config = '{"slotProfiles":{"agents":{"testMaximum":6}}}';
+      const config = 'slots: { profiles: { agents: { maxTestSlots: 6 } } }';
       const variables = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_SLOT_PROFILE: 'agents' };
       const seed: MemorySeed = { files: { ...files, [USER_FILE]: config }, cores: 16, variables };
       // ACT
@@ -86,13 +87,13 @@ describe('success cases', () => {
       expect(unit.workers).toBe('--maxWorkers=6');
     });
 
-    it('keeps the pushReserve of the profile free from a plan that is no push', async () => {
+    it('keeps the pushReserveSlots of the profile free from a plan that is no push', async () => {
       // ARRANGE
-      const configFor = (pushReserve: number) =>
-        `{"slotProfiles":{"shared":{"pushReserve":${pushReserve},"testMaximum":12}}}`;
+      const configFor = (reserve: number) =>
+        `slots: { profiles: { shared: { pushReserveSlots: ${reserve}, maxTestSlots: 12 } } }`;
       const variables = { HANCRAFTED_SLOTS: 'on' };
-      const seedFor = (pushReserve: number): MemorySeed => ({
-        files: { ...files, [USER_FILE]: configFor(pushReserve) },
+      const seedFor = (reserve: number): MemorySeed => ({
+        files: { ...files, [USER_FILE]: configFor(reserve) },
         cores: 16,
         variables,
       });
@@ -111,25 +112,6 @@ describe('success cases', () => {
       const actual = await runUnit(seed);
       // ASSERT
       expect(actual.workers).toBe('--maxWorkers=3');
-    });
-
-    it('gives two repositories that name different profiles the capacity of the user file', async () => {
-      // ARRANGE
-      const ports = memoryPorts({
-        files: {
-          ...files,
-          [USER_FILE]: '{"slotProfile":"agents"}',
-          '/project/harness.config.json': '{"slotProfile":"shared","slotProfiles":{"agents":{"cpuPercent":25}}}',
-          '/other/harness.config.json': '{"slotProfile":"agents","slotProfiles":{"agents":{"cpuPercent":50}}}',
-        },
-        cores: 16,
-        variables: { HANCRAFTED_SLOTS: 'on' },
-      });
-      // ACT
-      const actual = [await statusFrom(ports, cwd), await statusFrom(ports, '/other' as AbsolutePath)];
-      // ASSERT
-      const capacity = 'slot pool: 0 of 15 cpu slots held, 2 kept free for pushes';
-      expect(actual.map((status) => status[0])).toEqual([capacity, capacity]);
     });
   });
 });
@@ -222,17 +204,17 @@ describe('failure cases', () => {
 
     it('still runs and says why on status when the profile is unknown or holds a bad value', async () => {
       // ARRANGE
-      const config = '{"slotProfile":"typo","slotProfiles":{"shared":{"testMaximum":0}}}';
+      const config = 'slots: { profile: typo, profiles: { shared: { maxTestSlots: 0 } } }';
       const variables = { HANCRAFTED_SLOTS: 'off' };
       // ACT
       const actual = await statusOf(variables, config);
       // ASSERT
       expect(actual).toEqual([
         'slot pool: off, every request gets its maximum at once',
-        'slot profile: shared (not applied while the pool is off): cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
-        '  slotProfiles.shared.testMaximum ignored: 0 is not a whole number from 1',
-        '  slotProfile "typo" is not a slot profile, using shared',
-        'slot settings: /config/config.json',
+        'slot profile: shared (not applied while the pool is off): cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4',
+        '  slots.profiles.shared.maxTestSlots ignored: 0 is not a whole number from 1',
+        '  slots.profile "typo" is not a slot profile, using shared',
+        'slot settings: /config/hancrafted.config.yaml',
       ]);
     });
 
@@ -250,11 +232,13 @@ describe('failure cases', () => {
       const actual = await Promise.all(ports.map((each) => statusFrom(each, cwd)));
       // ASSERT
       expect(actual.map((status) => status.slice(3))).toEqual(
-        ['it is not valid JSON', 'it cannot be read (EACCES)', 'it cannot be read (EISDIR)'].map((reason) => [
-          `slot profile: shared: ${SHARED_NUMBERS}`,
-          `  ${USER_FILE} ignored: ${reason}`,
-          `slot settings: ${USER_FILE}`,
-        ]),
+        ['Flow map must end with a }; repair the YAML', 'cannot be read (EACCES)', 'cannot be read (EISDIR)'].map(
+          (reason) => [
+            `slot profile: shared: ${SHARED_NUMBERS}`,
+            `  ${USER_FILE}:1: ${reason}; the whole file is ignored`,
+            `slot settings: ${USER_FILE}`,
+          ],
+        ),
       );
     });
 
@@ -287,33 +271,22 @@ describe('failure cases', () => {
       expect(actual.touchedSlots).toBe(false);
     });
 
-    it('runs unbounded by default, touching no state directory', async () => {
+    it('follows slots.enabled of the project config', async () => {
+      // ARRANGE
+      const switches = [true, false];
+      // ACT
+      const actual = await Promise.all(switches.map((enabled) => runUnit({}, { enabled })));
+      // ASSERT
+      expect(actual.map((run) => run.touchedSlots)).toEqual(switches);
+    });
+
+    it('runs unbounded when the call has no config, touching no state directory', async () => {
       // ARRANGE
       const seed: MemorySeed = {};
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
       expect(actual.workers).toBe('--maxWorkers=7');
-      expect(actual.touchedSlots).toBe(false);
-    });
-
-    it('wires the machine pool when harness.config.json says slots on, as a word or as true', async () => {
-      // ARRANGE
-      const configs = ['{"slots":"on"}', '{"slots":true}'];
-      // ACT
-      const actual = await Promise.all(
-        configs.map((config) => runUnit({ files: { ...files, '/project/harness.config.json': config } })),
-      );
-      // ASSERT
-      expect(actual.map((run) => run.touchedSlots)).toEqual([true, true]);
-    });
-
-    it('runs unbounded when harness.config.json says slots off', async () => {
-      // ARRANGE
-      const seed: MemorySeed = { files: { ...files, '/project/harness.config.json': '{"slots":"off"}' } };
-      // ACT
-      const actual = await runUnit(seed);
-      // ASSERT
       expect(actual.touchedSlots).toBe(false);
     });
   });
@@ -333,12 +306,9 @@ describe('edge cases', () => {
 
     it('lets HANCRAFTED_SLOTS on win over a config that says off and over CI', async () => {
       // ARRANGE
-      const seed: MemorySeed = {
-        files: { ...files, '/project/harness.config.json': '{"slots":"off"}' },
-        variables: { HANCRAFTED_SLOTS: 'on', CI: '1' },
-      };
+      const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on', CI: '1' } };
       // ACT
-      const actual = await runUnit(seed);
+      const actual = await runUnit(seed, { enabled: false });
       // ASSERT
       expect(actual.touchedSlots).toBe(true);
     });

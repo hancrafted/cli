@@ -17,7 +17,8 @@ function answerOf(code, stdout, stderr) {
 export function exchange(subcommand, payload) {
   return new Promise((resolve) => {
     const [command, ...args] = run.self;
-    const child = spawn(command, [...args, 'evals', subcommand], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const config = run.namedConfig === undefined ? [] : ['--config', run.namedConfig];
+    const child = spawn(command, [...args, 'evals', subcommand, ...config], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));

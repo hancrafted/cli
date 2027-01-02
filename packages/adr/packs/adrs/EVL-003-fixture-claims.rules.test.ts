@@ -307,4 +307,23 @@ describe('edge cases', () => {
     expect(messages).toContain(uncovered);
     expect(messages).not.toContain(covered);
   });
+
+  it('checks a suite in any folder that has a promptfoo config, and no test data in acceptance/', async () => {
+    // ARRANGE
+    const config = { 'suites/shop/promptfooconfig.yaml': '', 'acceptance/a/suite/promptfooconfig.yaml': '' };
+    const { ctx, violations } = fakeRuleContext({
+      ...config,
+      ...tree('suites/shop', baseIndex(), { 'suites/shop/fixtures/spec-nfrs-stated/extra.md': 'x' }),
+      ...tree('acceptance/a/suite', {}),
+      ...suite('suites/shop', { SPC01: 'spec-nfrs-gone' }),
+    });
+    // ACT
+    await caseFixture.check(ctx);
+    await coverage.check(ctx);
+    // ASSERT
+    const messages = messagesOf(violations);
+    expect(messages).toContain('case SPC01 selects "spec-nfrs-gone", which is no fixture');
+    expect(messages).toContain('spec-nfrs-stated/extra.md is an input to no claim');
+    expect(violations.every(({ file }) => file?.startsWith('suites/shop/'))).toBe(true);
+  });
 });

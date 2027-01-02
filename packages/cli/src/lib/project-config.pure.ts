@@ -1,3 +1,4 @@
+import { ADR_SECTION } from '@hancrafted/adr';
 import {
   CONFIG_FILE,
   type ConfigReading,
@@ -6,18 +7,19 @@ import {
   type ResolvedConfig,
   shownKey,
 } from '@hancrafted/config';
+import { EVALS_SECTION } from '@hancrafted/evals';
 import { MARKDOWN_SECTION, type MarkdownReading } from '@hancrafted/markdown';
 
-import type { CallConfig } from './project-config.types.ts';
+import type { CallConfig, CalledConfig, Sections, SlotsSection } from './project-config.types.ts';
 
-export const SECTIONS = [MARKDOWN_SECTION] as const;
+export const sectionsWith = (slots: SlotsSection): Sections => [ADR_SECTION, EVALS_SECTION, MARKDOWN_SECTION, slots];
 
-type Reading = ConfigReading<ResolvedConfig<typeof SECTIONS>>;
+type Reading = ConfigReading<ResolvedConfig<Sections>>;
 
 const handedFault = ({ file, key, code }: PlacedFault) => ({ code, location: key.length === 0 ? file : shownKey(key) });
 
 export function markdownReadingOf(
-  reading: ConfigReading<Partial<ResolvedConfig<typeof SECTIONS>>>,
+  reading: ConfigReading<Partial<Pick<ResolvedConfig<Sections>, 'markdown'>>>,
   file: string,
 ): MarkdownReading {
   if (reading.kind === 'resolved') return { file, settings: reading.value.markdown, faults: [], lines: [] };
@@ -25,10 +27,21 @@ export function markdownReadingOf(
   return { file, faults: reading.faults.map(handedFault), lines: isMissing ? [] : reading.lines };
 }
 
-export function callConfigOf(reading: Reading, named: string | undefined): CallConfig {
+const sectionsIn = (reading: Reading): Pick<CallConfig, 'exitCodes' | 'adr' | 'evals' | 'slots'> =>
+  reading.kind === 'resolved'
+    ? {
+        exitCodes: reading.value.exitCodes,
+        adr: reading.value.adr,
+        evals: reading.value.evals,
+        slots: reading.value.slots,
+      }
+    : { exitCodes: DEFAULT_EXIT_CODES, adr: undefined, evals: undefined, slots: undefined };
+
+export function callConfigOf(reading: Reading, { named, configText }: CalledConfig): CallConfig {
   const file = reading.kind === 'resolved' ? reading.file : (named ?? CONFIG_FILE);
   return {
-    exitCodes: reading.kind === 'resolved' ? reading.value.exitCodes : DEFAULT_EXIT_CODES,
+    ...sectionsIn(reading),
+    configText,
     markdown: file === undefined ? undefined : markdownReadingOf(reading, file),
     refusal: reading.kind === 'refused' ? reading.lines : [],
   };

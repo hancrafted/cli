@@ -1,4 +1,4 @@
-title: gives a lone test step the testMaximum of the profile and the usual time limits
+title: gives a lone test step the maxTestSlots of the profile and the usual time limits
 # The stand-in for vitest in projects/recorded-test-step writes what a test step receives:
 #   workers.txt: how many tests may run at once
 #   time-limit-factor.txt: by how much a test multiplies its time limits

@@ -1,5 +1,5 @@
 slot pool: 0 of 5 cpu slots held
 holding: nothing
 waiting: nobody
-slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
-slot settings: {{project}}/config/hancrafted/config.json (not found, using defaults)
+slot profile: shared: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4
+slot settings: {{project}}/config/hancrafted/hancrafted.config.yaml (not found, using defaults)

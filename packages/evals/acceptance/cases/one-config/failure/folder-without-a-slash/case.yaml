@@ -1,0 +1,7 @@
+title: refuses a folder for suites without a slash at its end before it starts a run
+run: hancrafted evals greeter
+exit: 2
+setup: the suite is suites/greeter, all is committed
+input:
+  projects:
+    - greeter

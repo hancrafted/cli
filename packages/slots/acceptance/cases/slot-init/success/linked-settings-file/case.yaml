@@ -5,4 +5,4 @@ env:
   XDG_CONFIG_HOME: '{{project}}/config'
 input:
   links:
-    config/hancrafted/config.json: ../../dotfiles/hancrafted.json
+    config/hancrafted/hancrafted.config.yaml: ../../dotfiles/hancrafted.yaml

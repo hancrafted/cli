@@ -69,7 +69,7 @@ function makeRepository(seconds: string, steps: number): AbsolutePath {
     plans: ['unit'],
     phase: 1,
   }));
-  writeFileSync(join(root, 'harness.config.json'), JSON.stringify({ slots: 'on', extraVerifySteps }));
+  writeFileSync(join(root, 'harness.config.json'), JSON.stringify({ extraVerifySteps }));
   return root;
 }
 

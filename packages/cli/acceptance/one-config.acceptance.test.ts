@@ -4,16 +4,7 @@ import { support } from './support/words.ts';
 
 const cases = (block: Block) => casesOf('packages/cli/acceptance', block, 'one-config');
 
-const OPEN = [
-  'packs-come-from-the-config',
-  'new-config-beside-the-old-ones',
-  'misspelt-packs',
-  'only-the-old-config',
-  'only-the-old-markdown-config',
-  'shared-folder-without-a-slash',
-  'suite-folder-without-a-slash',
-  'wrong-type',
-];
+const OPEN = ['new-config-beside-the-old-ones', 'only-the-old-config', 'only-the-old-markdown-config'];
 const isOpen = ({ title }: { readonly title: string }): boolean => OPEN.includes(title.split(':')[0]);
 const builtCases = (block: Block) => cases(block).filter((testCase) => !isOpen(testCase));
 const openCases = (block: Block) => cases(block).filter(isOpen);

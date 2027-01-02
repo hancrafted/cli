@@ -28,7 +28,7 @@ flowchart LR
 
 ## Rules
 
-- **Size.** A tool step asks for 1 slot up to `toolMaximum`. A test step asks for `testMinimum` to `testMaximum`. An eval agent call asks for 1.
+- **Size.** A tool step asks for 1 slot up to `maxToolSlots`. A test step asks for `minTestSlots` to `maxTestSlots`. An eval agent call asks for 1.
 - **Start.** A step starts when its minimum fits into the free slots and into the idle cores. The idle cores include load from programs outside `hancrafted`. If nobody holds a slot, the first step in the queue starts even on a busy machine.
 - **Minimum above the capacity.** A pool with fewer slots than a step needs at least gives it the slots that exist, and the run names both numbers: `! test asks for at least 3 slots and runs with 2, because the pool has no more for it`.
 - **Grant.** A step that starts gets its maximum, or all slots that are free for it if there are fewer.

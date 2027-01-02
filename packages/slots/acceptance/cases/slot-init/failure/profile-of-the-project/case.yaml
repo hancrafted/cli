@@ -1,4 +1,4 @@
-title: refuses a profile that only the project config defines
+title: refuses a profile that the project config defines
 run: hancrafted slot init --profile=mine
 exit: 2
 env:

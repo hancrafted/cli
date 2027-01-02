@@ -2,6 +2,7 @@ import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { SECTIONS } from './compose.impure.ts';
 import { markdownReader } from './markdown-reader.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -9,7 +10,7 @@ const OLD = 'markdown-harness.config.yaml';
 const NEW = 'hancrafted.config.yaml';
 const OLD_RULES = 'frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] }\n';
 
-const readerOf = (files: Readonly<Record<string, string>>) => markdownReader(memoryPorts({ files }).fs, cwd);
+const readerOf = (files: Readonly<Record<string, string>>) => markdownReader(memoryPorts({ files }).fs, cwd, SECTIONS);
 
 describe('success cases', () => {
   it('finds the config of a folder, and the old one only where there is no new one', () => {

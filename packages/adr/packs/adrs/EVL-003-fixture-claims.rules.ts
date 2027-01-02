@@ -1,8 +1,10 @@
 /// <reference path="../rules.d.ts" />
 
-const EVAL_GLOBS = ['**/evals/skills/*/{cases,fixtures}/**', '**/evals/harness/smoke/{cases,fixtures}/**'];
-const EVAL_PATH = /^((?:.*?\/)??evals\/(?:skills\/[^/]+|harness\/smoke))\/(cases|fixtures)\/(.+)$/;
-const SUITE_CASE_FILE = /^[^/]+\/[^/]+\.json$/;
+const SUITE_IN_A_DEFAULT_PLACE = /^(?:.*?\/)??evals\/(?:skills\/[^/]+|harness\/smoke)\//;
+const SUITE_WITH_A_CONFIG = /^.+\/(?=promptfooconfig\.yaml$)/;
+const NO_SUITE = /(?:^|\/)(?:acceptance\/.|evals\/skills\/$)/;
+const SUITE_DATA = /^(?:cases|fixtures|graders)\//;
+const SUITE_CASE_FILE = /^cases\/[^/]+\/[^/]+\.json$/;
 const FIXTURE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
 const RESERVED_NAMES = new Set(['fresh', 'stale', 'salt', 'recorded']);
 const INDEX_FILE = 'fixtures.json';
@@ -11,13 +13,7 @@ const SUPPORTED_CHECKS = new Set(['scripts/phase.sh', 'scripts/coverage.sh']);
 const WILDCARD = /[*?[\]{}]/;
 
 type Fields = Record<string, unknown>;
-interface EvalTree {
-  readonly folder: string;
-  readonly fixtures: Map<string, Set<string>>;
-  readonly loose: string[];
-  readonly cases: string[];
-  hasIndex: boolean;
-}
+type EvalTree = ReturnType<typeof treeOf>;
 
 type Ruled = { ctx: RuleContext; tree: EvalTree; provenance: string };
 
@@ -31,30 +27,34 @@ function report(ruled: Ruled, message: string, file = `${ruled.tree.folder}/fixt
   ruled.ctx.report.violation({ message: `${message} ${ruled.provenance}.`, file });
 }
 
-function place(tree: EvalTree, section: string, rest: string): void {
-  const slash = rest.indexOf('/');
-  const name = rest.slice(0, slash);
-  if (section === 'cases') {
-    if (SUITE_CASE_FILE.test(rest)) tree.cases.push(`${tree.folder}/cases/${rest}`);
-  } else if (rest === INDEX_FILE) tree.hasIndex = true;
-  else if (slash < 0) tree.loose.push(rest);
-  else tree.fixtures.set(name, (tree.fixtures.get(name) ?? new Set()).add(rest.slice(slash + 1)));
+type Suite = { folder: string; files: string[] };
+
+function suitesIn(files: readonly string[]): Suite[] {
+  const found = files.flatMap(
+    (file) => (SUITE_IN_A_DEFAULT_PLACE.exec(file) ?? SUITE_WITH_A_CONFIG.exec(file))?.[0] ?? [],
+  );
+  const folders = [...new Set(found)].filter((folder) => !NO_SUITE.test(folder));
+  const isData = (folder: string): boolean =>
+    folders.some((suite) => folder.startsWith(suite) && SUITE_DATA.test(folder.slice(suite.length)));
+  const inside = (folder: string): string[] =>
+    files.filter((file) => file.startsWith(folder)).map((file) => file.slice(folder.length));
+  return folders.filter((folder) => !isData(folder)).map((folder) => ({ folder, files: inside(folder) }));
 }
 
-const newTree = (folder: string): EvalTree => ({ folder, fixtures: new Map(), loose: [], cases: [], hasIndex: false });
-
-async function evalTrees(ctx: RuleContext): Promise<EvalTree[]> {
-  const paths = new Set((await Promise.all(EVAL_GLOBS.map((glob) => ctx.glob(glob)))).flat());
-  const trees = new Map<string, EvalTree>();
-  for (const file of [...paths].sort()) {
-    const match = EVAL_PATH.exec(file);
-    if (match === null) continue;
-    const tree = trees.get(match[1]) ?? newTree(match[1]);
-    trees.set(match[1], tree);
-    place(tree, match[2], match[3]);
+function treeOf({ folder, files }: Suite) {
+  const indexPath = `fixtures/${INDEX_FILE}`;
+  const inFixtures = files.filter((file) => file.startsWith('fixtures/') && file !== indexPath);
+  const fixtures = new Map<string, Set<string>>();
+  for (const [, name, ...rest] of inFixtures.map((file) => file.split('/'))) {
+    if (rest.length > 0) fixtures.set(name, (fixtures.get(name) ?? new Set()).add(rest.join('/')));
   }
-  return [...trees.values()];
+  const loose = inFixtures.map((file) => file.slice('fixtures/'.length)).filter((file) => !file.includes('/'));
+  const cases = files.filter((file) => SUITE_CASE_FILE.test(file)).map((file) => `${folder}${file}`);
+  return { folder: folder.slice(0, -1), fixtures, loose, cases, hasIndex: files.includes(indexPath) };
 }
+
+const evalTrees = async (ctx: RuleContext): Promise<EvalTree[]> =>
+  suitesIn((await ctx.glob('**/*')).sort()).map(treeOf);
 
 async function indexOf(ruled: Ruled): Promise<Fields | undefined> {
   if (!ruled.tree.hasIndex) return undefined;

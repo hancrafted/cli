@@ -1,0 +1,4 @@
+project:
+  baseBranch: trunk
+adr:
+  packs: [evl, hmod]

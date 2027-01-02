@@ -69,7 +69,7 @@ hancrafted evals fake-cli                     # the fake CLI on evals/harness/sm
 npm run evals:view                           # promptfoo's viewer on this repo's saved runs
 ```
 
-- `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder). The CLI adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
+- `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder). `evals.suiteFolders` in `hancrafted.config.yaml` can name other folders, as the [README of the runner](../packages/evals/evals/README.md#run-it) says. The CLI adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
 - Exit code 2 means a wrong call or a wrong config, such as an unknown suite, ref, judge or stored run, or a real CLI without `EVALS_LIVE=1`. Exit code 3 means that promptfoo, Phoenix, git or the disk failed.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.

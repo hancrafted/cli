@@ -1,0 +1,7 @@
+title: runs the suite from the folder that evals.suiteFolders names
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is suites/greeter, all is committed
+input:
+  projects:
+    - greeter

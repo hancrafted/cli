@@ -1,1 +1,1 @@
-slot init: cannot write {{project}}/config/hancrafted/config.json: {{any}}
+slot init: cannot write {{project}}/config/hancrafted/hancrafted.config.yaml: {{any}}

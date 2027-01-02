@@ -1,36 +1,23 @@
-import { type ConfigSection, createConfig } from '@hancrafted/config';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { SECTIONS } from './compose.impure.ts';
 import { olderSections, readCallConfig } from './project-config.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const RULES = 'markdown: { frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] } }\n';
-
 const OLD_RULES = 'frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] }\n';
-
-const ADR: ConfigSection<'adr', readonly string[]> = {
-  name: 'adr',
-  defaults: { packs: [] },
-  check: (merged, shape) => {
-    const adr = shape.record(merged, [], ['packs']);
-    const packs = shape.list(adr.value.packs, ['packs'], (pack, key) => shape.text(pack, key));
-    return { value: packs.value, faults: [...adr.faults, ...packs.faults] };
-  },
-};
 
 const fsWith = (files: Readonly<Record<string, string>>) => memoryPorts({ files }).fs;
 
 const markdownCall = (files: Readonly<Record<string, string>>, named?: string) =>
-  readCallConfig({ fs: fsWith(files), cwd, command: 'markdown', named });
+  readCallConfig({ fs: fsWith(files), cwd, command: 'markdown', named }, SECTIONS);
 
 async function packsWith(files: Readonly<Record<string, string>>) {
-  const fs = fsWith(files);
-  const readAt = async (path: string) => fs.read(`/project/${path}` as AbsolutePath);
-  const reading = await createConfig([ADR]).read(undefined, readAt, olderSections(fs, cwd, ['adr']));
-  return reading.kind === 'resolved' ? reading.value.adr : reading.lines;
+  const { adr, refusal } = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: undefined }, SECTIONS);
+  return adr?.packs ?? refusal;
 }
 
 describe('success cases', () => {
@@ -46,6 +33,18 @@ describe('success cases', () => {
       faults: [],
       lines: [],
     });
+  });
+
+  it('hands on the text of the file that the call names, for a command that edits it', async () => {
+    // ARRANGE
+    const files = { '/project/shop.yaml': 'adr: { packs: [hmod] }', '/project/hancrafted.config.yaml': '' };
+    // ACT
+    const actual = await readCallConfig({ fs: fsWith(files), cwd, command: 'adr', named: 'shop.yaml' }, SECTIONS);
+    // ASSERT
+    expect([actual.adr, actual.configText]).toEqual([
+      { packs: ['hmod'] },
+      { file: 'shop.yaml', path: '/project/shop.yaml', text: 'adr: { packs: [hmod] }' },
+    ]);
   });
 
   it('takes a section from the old file when the new one has none', async () => {
@@ -67,7 +66,7 @@ describe('success cases', () => {
     // ACT
     const actual = olderSections(nodePorts().fs, sourceTreeRoot(), sections);
     // ASSERT
-    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'project', 'adr', 'init', 'slots', 'verify']);
+    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'project', 'init', 'verify']);
   });
 });
 

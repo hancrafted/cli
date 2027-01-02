@@ -1,0 +1,9 @@
+slots:
+  profile: own
+  profiles:
+    own:
+      cpuPercent: 50
+      pushReserveSlots: 1
+      maxToolSlots: 3
+      minTestSlots: 5
+      maxTestSlots: 6

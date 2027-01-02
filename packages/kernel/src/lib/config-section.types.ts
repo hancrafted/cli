@@ -43,3 +43,9 @@ export interface ConfigSection<Name extends string, Value> {
   readonly defaults: unknown;
   readonly check: (merged: unknown, shape: ShapeChecks) => Checked<Value>;
 }
+
+export type EditedKey = readonly [string, ...string[]];
+
+export type EditedValue = string | readonly string[];
+
+export type EditConfig = (text: string, key: EditedKey, value: EditedValue) => string;

@@ -5,7 +5,7 @@ import { support } from './support/setups.ts';
 const cases = (block: Block) => casesOf('packages/adr/acceptance', block, 'one-config');
 
 describe('success cases', () => {
-  it.fails.each(cases('success'))('$title', (testCase) => {
+  it.each(cases('success'))('$title', (testCase) => {
     // ARRANGE
     const prepared = prepare(testCase, support);
 
