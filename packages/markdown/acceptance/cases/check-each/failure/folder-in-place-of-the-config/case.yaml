@@ -1,0 +1,3 @@
+title: cannot report when a folder has the name of the config of a subfolder
+run: hancrafted markdown check --each parts
+exit: 2

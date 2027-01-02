@@ -1,0 +1,3 @@
+title: cannot report when a subfolder has only an old config file, and names the file and the way out
+run: hancrafted markdown check --each parts
+exit: 2

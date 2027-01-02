@@ -38,6 +38,12 @@ export function markdownReadingOf(
   return { file, faults: reading.faults.map(handedFault), lines: isMissing(reading) ? [] : reading.lines };
 }
 
+export function markdownReadingIn(reading: Reading, file: string): MarkdownReading | undefined {
+  if (reading.kind === 'resolved') return reading.file === undefined ? undefined : markdownReadingOf(reading, file);
+  const faults = reading.faults.map((fault) => handedFault({ ...fault, file }));
+  return { file, faults, lines: reading.lines };
+}
+
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 

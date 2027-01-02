@@ -56,6 +56,31 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('tells a folder without a config from one whose config nobody can read', async () => {
+    // ARRANGE
+    const reader = readerOf({
+      '/project/none/page.md': '',
+      [`/project/folder/${NEW}/page.md`]: '',
+      '/project/old/harness.config.json': '{}',
+    });
+    // ACT
+    const actual = await Promise.all(['none', 'folder', 'old'].map(reader.readIn));
+    // ASSERT
+    expect(actual).toEqual([
+      undefined,
+      {
+        file: `folder/${NEW}`,
+        faults: [{ code: 'CONFIG_UNREADABLE', location: `folder/${NEW}` }],
+        lines: [`${NEW}:1: cannot be read (EISDIR)`],
+      },
+      {
+        file: `old/${NEW}`,
+        faults: [{ code: 'CONFIG_NOT_FOUND', location: `old/${NEW}` }],
+        lines: [expect.stringMatching(/^harness\.config\.json is not read any more; run hancrafted init /)],
+      },
+    ]);
+  });
+
   it('takes a folder with the name of the config for no config', () => {
     // ARRANGE
     const reader = readerOf({ [`/project/skills/a/${NEW}/page.md`]: '' });
