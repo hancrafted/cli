@@ -7,13 +7,13 @@
       "body-structure"
     ],
     "root": ".",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "error": "CONFIG_REJECTED",
       "faults": [
         {
           "code": "CONFIG_NO_MODULE_SECTION",
-          "location": "indexes"
+          "location": "markdown.indexes"
         }
       ]
     }

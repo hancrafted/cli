@@ -69,7 +69,7 @@ const setups: Readonly<Record<string, Setup>> = {
   [`${SET_UP}, then ci.yml kept with --keep and still equal to the shipped text`]: keepingCi,
   [`${SET_UP}, then ci.yml kept, taken back with --force=${CI}, and baseBranch changed to develop`]: (project) => {
     runAndCommit(project, keepingCi(project), 'update', `--force=${CI}`);
-    editConfig(project, { baseBranch: 'develop' });
+    editConfig(project, { project: { baseBranch: 'develop' } });
     return standIns(project);
   },
   [`${HUSKY_IN_APP}, then the script prepare changed to "cd .. && node setup.js" and kept`]: (project) => {

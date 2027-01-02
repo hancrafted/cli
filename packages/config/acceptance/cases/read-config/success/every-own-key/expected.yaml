@@ -1,0 +1,21 @@
+file: hancrafted.config.yaml
+value:
+  hancraftedVersion: '0.4.0'
+  project:
+    baseBranch: main
+    documentFiles: ['*.md', 'docs/**/*.md']
+    documentFolders: [docs/, 'packages/*/docs/']
+    zones:
+      shop: { files: ['shop/**'], mayImport: [], mayUseNode: false, pure: false }
+      adapters: { files: ['adapters/**'], mayImport: [shop], mayUseNode: true, pure: true }
+  exitCodes:
+    succeeded: 0
+    helpShown: 2
+    answeredNo: 255
+    invalidCall: 2
+    environmentFailed: 3
+    interrupted: 130
+    terminated: 143
+  adr: { packs: [] }
+  markdown: { folders: [] }
+  slots: { enabled: true }

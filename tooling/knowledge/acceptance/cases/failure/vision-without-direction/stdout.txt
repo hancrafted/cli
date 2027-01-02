@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": {{any}},
@@ -33,7 +33,7 @@
                   "level": 2,
                   "allowed": [
                     {
-                      "title": "Direction",
+                      "value": "Direction",
                       "intent": "Where this is heading, in a few sentences."
                     }
                   ],
@@ -64,7 +64,7 @@
                   "level": 2,
                   "allowed": [
                     {
-                      "title": "Direction",
+                      "value": "Direction",
                       "intent": "Where this is heading, in a few sentences."
                     }
                   ],
@@ -95,7 +95,7 @@
                   "level": 2,
                   "allowed": [
                     {
-                      "title": "Direction",
+                      "value": "Direction",
                       "intent": "Where this is heading, in a few sentences."
                     }
                   ],

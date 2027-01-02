@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    uses-library:
+      command: grep
+      args: [sound, node_modules/@project/library/state.txt]
+      lane: code
+      runsIn:
+        - { plan: commit, phase: 2 }

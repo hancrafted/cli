@@ -1,0 +1,2 @@
+hancrafted.config.yaml:10: markdown.bodyStructure.rules[0].headings[0].headings[0].level 2 must be deeper than the level 2 of the heading above it
+hancrafted.config.yaml:18: markdown.bodyStructure.rules[1].headings[0].headings[0].headings[0].level 2 must be deeper than the level 3 of the heading above it

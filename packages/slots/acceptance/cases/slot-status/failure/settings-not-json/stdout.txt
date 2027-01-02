@@ -1,6 +1,6 @@
 slot pool: 0 of 12 cpu slots held, 2 kept free for pushes
 holding: nothing
 waiting: nobody
-slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
-  {{project}}/config/hancrafted/config.json ignored: it is not valid JSON
-slot settings: {{project}}/config/hancrafted/config.json
+slot profile: shared: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4
+  {{project}}/config/hancrafted/hancrafted.config.yaml:1: Flow map must end with a }; repair the YAML; the whole file is ignored
+slot settings: {{project}}/config/hancrafted/hancrafted.config.yaml

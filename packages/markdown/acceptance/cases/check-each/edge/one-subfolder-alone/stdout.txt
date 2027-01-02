@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": "parts/bad",
-  "config": "parts/bad/markdown-harness.config.yaml",
+  "config": "parts/bad/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 1,

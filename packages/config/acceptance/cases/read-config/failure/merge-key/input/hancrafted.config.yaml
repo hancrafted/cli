@@ -1,0 +1,4 @@
+project:
+  zones:
+    shop: &shop { files: ['shop/**'], mayImport: [] }
+    <<: *shop

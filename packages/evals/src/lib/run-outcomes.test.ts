@@ -1,5 +1,5 @@
 import { hostAgentHarness } from '@hancrafted/host';
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
@@ -62,8 +62,9 @@ async function evaluate(seed: MemorySeed, denied?: string): Promise<{ outcome: O
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const agentHarness = hostAgentHarness(ports, { binaries: {} });
   const settings = { live: false };
-  const command = createEvalCommand({ ...ports, fs: { ...ports.fs, read }, slots: NO_SLOTS, agentHarness }, settings);
-  return { outcome: await command.run(['greeter'], io, cwd), err };
+  const evalPorts = { ...ports, fs: { ...ports.fs, read }, slots: NO_SLOTS, agentHarness };
+  const command = createEvalCommand(evalPorts, settings, { suiteFolders: ['evals/skills/'] });
+  return { outcome: await command.run(['greeter'], io, placeAt(cwd)), err };
 }
 
 describe('success cases', () => {

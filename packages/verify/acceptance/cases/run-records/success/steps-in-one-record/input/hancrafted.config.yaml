@@ -1,0 +1,27 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    notes:
+      command: hancrafted
+      args: [markdown, check]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 1 }
+    spelling:
+      command: 'true'
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 1 }
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        folders: [notes/]
+        intent: Every note says what it is
+        fields:
+          type: { presence: required }

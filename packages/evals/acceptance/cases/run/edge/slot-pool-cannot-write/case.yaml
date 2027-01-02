@@ -1,0 +1,11 @@
+title: runs the suite and says once that the slot pool is off when the pool cannot write its folder
+# The state folder is a file here. Each agent call is a process of its own, and its stderr reaches nobody.
+run: hancrafted evals greeter
+exit: 0
+setup: the suite is evals/skills/greeter, all is committed, promptfoo itself says its version
+env:
+  LOG_LEVEL: info
+  HANCRAFTED_STATE_DIRECTORY: '{{project}}/skills/greeter/SKILL.md'
+input:
+  projects:
+    - greeter

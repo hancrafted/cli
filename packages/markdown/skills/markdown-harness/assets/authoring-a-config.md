@@ -54,13 +54,14 @@ one at a time and point at the one they want to change:
 The shape, at its smallest:
 
 ```yaml
-frontmatter:
-  rules:
-    - ruleId: research # mandatory, unique, and how reports refer to this rule
-      folders: [docs/research/]
-      intent: Research is only worth as much as the sources behind it, so it names them
-      fields:
-        sources: { minItems: 1 }
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: research # mandatory, unique, and how reports refer to this rule
+        folders: [docs/research/]
+        intent: Research is only worth as much as the sources behind it, so it names them
+        fields:
+          sources: { minItems: 1 }
 ```
 
 `ruleId` and `intent` are both mandatory on every rule. Reports name a rule by its id and never by its
@@ -79,7 +80,7 @@ as a placeholder is rejected before it checks anything.
 
 The full vocabulary is one worked example: read [`starter-config.yaml`](starter-config.yaml) when you
 need a key this file has not shown you — nested addresses like `generated.by` and `sources[].resource`,
-the named formats, `unknownKeys`, the `anyOf` / `allOf` / `exactlyOneOf` cross-field checks, or
+the named formats, `unknownFields`, the `anyOf` / `allOf` / `exactlyOneOf` cross-field checks, or
 `pattern`.
 
 _Done when_ one rule is fully specified from the user's answers, and nothing about it was guessed.
@@ -90,17 +91,16 @@ The one thing worth raising unprompted, because the user cannot discover it by l
 carry the sentence an agent hears when it opens a file that has gone stale.
 
 Ask whether this rule's files go out of date. If they do, the user writes the instruction —
-`assess.stale` — and the rule requires `stale_after` alongside it:
+`staleInstruction` — and the rule requires `stale_after` alongside it:
 
 ```yaml
-assess:
-  stale: Check this against the source before relying on it, then move stale_after.
+staleInstruction: Check this against the source before relying on it, then move stale_after.
 fields:
   stale_after: { presence: required, format: datetime }
 ```
 
-Keep the block on the rule rather than module-wide, and keep the two keys together — the config is
-rejected when they come apart. A module-wide `assess:` forces `stale_after` onto _every_ constraining
+Keep the sentence on the rule rather than module-wide, and keep the two keys together — the config is
+rejected when they come apart. A module-wide `staleInstruction:` forces `stale_after` onto _every_ constraining
 rule, which means rewriting the whole corpus to satisfy one key. The worked freshness rule in
 [`starter-config.yaml`](starter-config.yaml) says why.
 
@@ -114,7 +114,7 @@ _Done when_ each rule either carries both keys or neither.
 Run the query against a path the rule should govern. It needs no file to exist:
 
 ```sh
-hancrafted markdown query docs/research/anything.md --config markdown-harness.config.yaml
+hancrafted markdown query docs/research/anything.md --config hancrafted.config.yaml
 ```
 
 **Exit 0** returns the winning rule and the requirements it imposes. Read them back — a config that
@@ -154,7 +154,7 @@ _Done when_ the query exits 0 and the requirements it prints are the ones intend
 A rule that parses can still govern zero files. Run the audit over the real corpus:
 
 ```sh
-hancrafted markdown audit --config markdown-harness.config.yaml
+hancrafted markdown audit --config hancrafted.config.yaml
 ```
 
 Each rule reports `won`, `shadowed` and `shadowedBy`. **`won: 0` means the rule is dead** — and
@@ -190,7 +190,7 @@ currently reports.
 
 ## Index files
 
-The `indexes:` section names the folders whose `index.md` lists their documents, and
+The section `markdown.indexes` names the folders whose `index.md` lists their documents, and
 `hancrafted markdown index` writes those lists. [`starter-config.yaml`](starter-config.yaml) shows every key.
 A refusal comes back as a code, and stderr says what to change.
 Three points decide whether it works:
@@ -209,7 +209,7 @@ read a file the paths reach, and a check of one Module looks at none. The rest a
 ## A rule over headings
 
 The steps above write the `frontmatter:` section. A rule over a document's **headings** belongs to the
-`body-structure:` section, and [`authoring-body-structure.md`](authoring-body-structure.md) is its
+`bodyStructure:` section, and [`authoring-body-structure.md`](authoring-body-structure.md) is its
 workflow, entry by entry. One habit decides whether the rule says what the user meant: when a `pattern`
 names a fixed title, anchor it, `^Decision$`, with any metacharacter escaped, and drop the anchors only
 when the user asks for a substring match. A pattern is searched, so an unanchored `Decision` also

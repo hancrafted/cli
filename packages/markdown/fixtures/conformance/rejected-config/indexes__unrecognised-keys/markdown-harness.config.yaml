@@ -1,6 +1,0 @@
-indexes:
-  rules: []
-  directories:
-    docs/:
-      descriptionSource: README.md
-      excludeFiles: []

@@ -27,6 +27,8 @@ const COMMIT_MSG_HOOK_FILE = '.husky/commit-msg';
 
 const COMMENT_CHAR_COMMAND = { command: 'git', args: ['config', 'core.commentChar', ';'] };
 
+const SCRIPTS_THAT_DRIVE_CHANGES = ['check:docs'];
+
 const DRIVE_SETUP_WRITES = [
   'docs/drive/README.md',
   'docs/drive/binding.yml',
@@ -64,13 +66,11 @@ const GITIGNORE_LINES = ['.worktrees/', '/.scratch/'];
 
 export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
 
-const LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
+export const LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
 
 const LEARNINGS_STORE_KEEP = `${LEARNINGS_STORE}/.gitkeep`;
 
-export const LEARNINGS_CHECK =
-  `hancrafted markdown check --root ${LEARNINGS_STORE} --config .agents/skills/learnings/markdown-harness.config.yaml` +
-  ' && node .agents/skills/learnings/scripts/learnings.ts check';
+export const LEARNINGS_CHECK = 'node .agents/skills/learnings/scripts/learnings.ts check';
 
 function formatLock(lock: SkillsLock): string {
   const skills = Object.fromEntries(Object.entries(lock.skills).sort(([a], [b]) => a.localeCompare(b)));
@@ -97,7 +97,12 @@ export const skills: Integration = {
       { kind: 'appendLines', path: '.gitattributes', lines: ['* text=auto eol=lf'] },
       { kind: 'runCommand', ...INSTALL_COMMAND },
       { kind: 'normalizeLineEndings', dir: '.agents/skills' },
-      { kind: 'runCommand', ...driveSetupCommand(has(input, 'archgate')), writes: DRIVE_SETUP_WRITES },
+      {
+        kind: 'runCommand',
+        ...driveSetupCommand(has(input, 'archgate')),
+        writes: DRIVE_SETUP_WRITES,
+        keepsScripts: SCRIPTS_THAT_DRIVE_CHANGES,
+      },
       { kind: 'writeFile', path: COMMIT_MSG_HOOK_FILE, contents: COMMIT_MSG_HOOK, overwrite: true },
       ...commentCharActions(input),
     ];

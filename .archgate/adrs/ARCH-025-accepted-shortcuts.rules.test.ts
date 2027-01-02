@@ -10,13 +10,9 @@ function makeCtx(files: Record<string, unknown>) {
   return fakeRuleContext(Object.fromEntries(Object.entries(files).map(([path, value]) => [path, asText(value)])));
 }
 
-const CONFIG = 'harness.config.json';
 const TODO = '.audit/hancrafted-monorepo.todo.md';
-const SUFFIX = '(ARCH-025 [exemption-names-removing-unit])';
-const GLOBS = ['packages/markdown/src/*.ts'];
 const OPEN_TODO = ['- [x] U3e done', '  - [ ] U3f move the files', '- [ ] U4 adr'].join('\n');
 
-const rule = ruleSet.rules['exemption-names-removing-unit'];
 const debtRule = ruleSet.rules['debt-record-names-open-unit'];
 const DEBT = '.audit/hancrafted-monorepo.debt.md';
 const DEBT_SUFFIX = '(ARCH-025 [debt-record-names-open-unit])';
@@ -44,10 +40,6 @@ function debtRepo(debt: string | null, todo: string = OPEN_TODO) {
   return makeCtx({ [TODO]: todo, ...(debt === null ? {} : { [DEBT]: debt }) });
 }
 
-function repo(config: Record<string, unknown>, todo: string | null = OPEN_TODO) {
-  return makeCtx({ [CONFIG]: config, ...(todo === null ? {} : { [TODO]: todo }) });
-}
-
 describe('success cases', () => {
   describe('override-names-its-ticket', () => {
     it.each([
@@ -59,41 +51,6 @@ describe('success cases', () => {
       const { ctx, violations } = oxlintRepo(comment, severity);
       // ACT
       await overrideRule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-  });
-
-  describe('exemption-names-removing-unit', () => {
-    it('passes a config that exempts nothing, without reading the todo', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({ adrExemptions: {}, adrExemptionUnits: {} }, null);
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-
-    it('passes an exemption whose unit is open in the todo', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS },
-        adrExemptionUnits: { 'HMOD-001': 'U3f' },
-      });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-
-    it('passes two ADRs that name two different open units', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS, 'HMOD-002': ['packages/host/src/*.ts'] },
-        adrExemptionUnits: { 'HMOD-001': 'U3f', 'HMOD-002': 'U4' },
-      });
-      // ACT
-      await rule.check(ctx);
       // ASSERT
       expect(violations).toEqual([]);
     });
@@ -128,100 +85,6 @@ describe('failure cases', () => {
       expect(violations).toHaveLength(1);
       expect(violations[0]).toMatchObject({ file: '.oxlintrc.json', line: 5 });
       expect(violations[0].message).toContain(expected);
-    });
-  });
-
-  describe('exemption-names-removing-unit', () => {
-    it('fails an exemption that has no unit entry', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({ adrExemptions: { 'HMOD-001': GLOBS } });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([
-        {
-          message: `adrExemptions lists globs for 'HMOD-001' but adrExemptionUnits has no unit for it; name the unit that removes the exemption. ${SUFFIX}`,
-          file: CONFIG,
-        },
-      ]);
-    });
-
-    it('fails an exemption whose unit value is not a unit id', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS },
-        adrExemptionUnits: { 'HMOD-001': 'soon' },
-      });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits['HMOD-001'] is 'soon', not a unit id such as U3f. ${SUFFIX}`,
-      ]);
-    });
-
-    it('fails a unit that no line of the todo starts with', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS },
-        adrExemptionUnits: { 'HMOD-001': 'U9' },
-      });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits['HMOD-001'] names U9, which no line of ${TODO} starts with. ${SUFFIX}`,
-      ]);
-    });
-
-    it('fails a unit that is ticked while its exemption stays', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS },
-        adrExemptionUnits: { 'HMOD-001': 'U3e' },
-      });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits['HMOD-001'] names U3e, which is ticked while the exemption stays; remove the exemption or reopen the unit. ${SUFFIX}`,
-      ]);
-    });
-
-    it('fails a unit entry for an ADR that lists no glob', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({ adrExemptions: {}, adrExemptionUnits: { 'HMOD-001': 'U3f' } });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits has 'HMOD-001' but adrExemptions lists no glob for it; delete the entry. ${SUFFIX}`,
-      ]);
-    });
-
-    it('fails an exemption when the todo cannot be read', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo(
-        { adrExemptions: { 'HMOD-001': GLOBS }, adrExemptionUnits: { 'HMOD-001': 'U3f' } },
-        null,
-      );
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([
-        { message: `'${TODO}' is missing, so no exemption can name an open unit. ${SUFFIX}`, file: TODO },
-      ]);
-    });
-
-    it('fails when harness.config.json is missing', async () => {
-      // ARRANGE
-      const { ctx, violations } = makeCtx({});
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([
-        { message: `'${CONFIG}' is missing or is not a JSON object. ${SUFFIX}`, file: CONFIG },
-      ]);
     });
   });
 
@@ -275,77 +138,42 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('exemption-names-removing-unit', () => {
-    it('treats an empty glob list as no exemption', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({ adrExemptions: { 'HMOD-001': [] } });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-
-    it('does not let U3 stand for the open line of U3f', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo({
-        adrExemptions: { 'HMOD-001': GLOBS },
-        adrExemptionUnits: { 'HMOD-001': 'U3' },
-      });
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits['HMOD-001'] names U3, which no line of ${TODO} starts with. ${SUFFIX}`,
-      ]);
-    });
-
-    it('does not open a unit for a line that only starts like one, such as U3dd for U3d', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo(
-        { adrExemptions: { 'HMOD-001': GLOBS }, adrExemptionUnits: { 'HMOD-001': 'U3d' } },
-        '- [ ] U3dd a typo',
-      );
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations.map((reported) => reported.message)).toEqual([
-        `adrExemptionUnits['HMOD-001'] names U3d, which no line of ${TODO} starts with. ${SUFFIX}`,
-      ]);
-    });
-
-    it('reads the unit that leads a line of several, such as U2e/U2f', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo(
-        { adrExemptions: { 'HMOD-001': GLOBS }, adrExemptionUnits: { 'HMOD-001': 'U2e' } },
-        '- [ ] U2e/U2f fixes',
-      );
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-
-    it('counts a unit as open when any line that starts with it is unticked', async () => {
-      // ARRANGE
-      const { ctx, violations } = repo(
-        { adrExemptions: { 'HMOD-001': GLOBS }, adrExemptionUnits: { 'HMOD-001': 'U3f' } },
-        ['- [x] U3f first line', '- [ ] U3f second line'].join('\n'),
-      );
-      // ACT
-      await rule.check(ctx);
-      // ASSERT
-      expect(violations).toEqual([]);
-    });
-  });
-
   describe('debt-record-names-open-unit', () => {
+    it.each([
+      ['U3', OPEN_TODO],
+      ['U3d', '- [ ] U3dd a typo'],
+    ])('does not let %s stand for a line of the todo that only starts like it', async (unit, todo) => {
+      // ARRANGE
+      const { ctx, violations } = debtRepo(record('D1', unit), todo);
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations.map((violation) => violation.message)).toEqual([
+        `D1 names ${unit}, which no line of ${TODO} starts with. ${DEBT_SUFFIX}`,
+      ]);
+    });
+
+    it.each([
+      ['the unit that leads a line of several', 'U2e', '- [ ] U2e/U2f fixes'],
+      ['a unit with one ticked and one open line', 'U3f', '- [x] U3f first line\n- [ ] U3f second line'],
+    ])('counts %s as open', async (_, unit, todo) => {
+      // ARRANGE
+      const { ctx, violations } = debtRepo(record('D1', unit), todo);
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+
     it('fails when the todo is missing, since no unit can be open', async () => {
       // ARRANGE
       const { ctx, violations } = makeCtx({ [DEBT]: record('D1', 'U3f') });
       // ACT
       await debtRule.check(ctx);
       // ASSERT
-      expect(violations).toHaveLength(1);
+      expect(violations).toEqual([
+        { message: `'${TODO}' is missing, so no record can name an open unit. ${DEBT_SUFFIX}`, file: TODO },
+      ]);
     });
   });
 });

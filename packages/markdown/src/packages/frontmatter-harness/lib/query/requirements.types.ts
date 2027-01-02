@@ -9,7 +9,7 @@ export interface NoFrontmatterRequirements {
 export interface ConstrainingRequirements {
   frontmatter?: never;
   fields: readonly FieldRequirement[];
-  unknownKeys?: 'allowed' | 'forbidden';
+  unknownFields?: 'allowed' | 'forbidden';
   crossField?: {
     exactlyOneOf?: readonly string[];
     anyOf?: readonly string[];

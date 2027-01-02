@@ -1,0 +1,4 @@
+title: refuses a missing config with another name than hancrafted.config.yaml
+run: hancrafted init --root shop --config shop/other.yaml --integrations=knip
+exit: 2
+setup: committed

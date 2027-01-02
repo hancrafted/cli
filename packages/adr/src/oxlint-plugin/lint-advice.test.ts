@@ -1,6 +1,7 @@
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { settingsWith } from '../command/settings.testing.ts';
 import { createAdrCommand } from '../index.ts';
 import { AdvisedProject } from './advised-project.testing.ts';
 
@@ -11,7 +12,7 @@ const SUITE = ['success', 'failure', 'edge'].map((kind) => `describe('${kind} ca
 const PACKAGE_JSON = '{ "type": "module" }\n';
 const SOURCES = {
   'package.json': PACKAGE_JSON,
-  'harness.config.json': '{ "adrPacks": [] }\n',
+  'hancrafted.config.yaml': '',
   'src/clean.ts': 'export const answer = 42;\n',
   'src/clean.test.ts': SUITE,
 };
@@ -30,19 +31,10 @@ const PROJECTS: readonly (readonly [string, Readonly<Record<string, string>>])[]
   ['an oxlint.config.mts', { 'oxlint.config.mts': script(OWN_KEYS) }],
 ];
 
-const KEPT_KEYS = { adrPacks: ['hmod'], packageGlob: 'packages/*/src' };
-const UNREAD_KEYS = {
-  ...KEPT_KEYS,
-  sourceGlobs: ['packages/*/src/**/*.ts'],
-  jsdocGlobs: ['packages/api/src/**'],
-  adrExemptions: { 'HMOD-003': ['packages/old/src/**'], 'HDEP-002': ['package.json'], 'OWN-001': ['a/**'] },
-};
-const SHAPE = 'export interface Shape { readonly size: number }\n';
-
 let project: AdvisedProject;
 
 beforeEach(() => {
-  project = new AdvisedProject(REPOSITORY, createAdrCommand(nodePorts(treeAssets(REPOSITORY))));
+  project = new AdvisedProject(REPOSITORY, createAdrCommand(nodePorts(treeAssets(REPOSITORY)), settingsWith([])));
 });
 
 afterEach(() => project.remove());
@@ -63,34 +55,6 @@ describe('success cases', () => {
     expect(clean).toEqual({ exit: 0, output: '' });
     expect(faulty).toEqual({ exit: 1, output: expect.stringMatching(/^src\/fault\.ts:1:1: .*\n\n1 problem\n$/) });
     expect(project.filesAmong(CONFIG_NAMES)).toHaveLength(1);
-    expect(again).toEqual([]);
-  });
-
-  it.each(PROJECTS)('moves the keys that no rule reads, word for word, in a project with %s', async (_what, config) => {
-    // ARRANGE
-    project.write({
-      'package.json': PACKAGE_JSON,
-      'harness.config.json': json(UNREAD_KEYS),
-      'scripts/outside.ts': FAULT,
-      'packages/api/src/index.ts': '/** Gives the answer. */\nexport const answer = 42;\n',
-      'packages/old/src/index.ts': SHAPE,
-      ...config,
-    });
-    const notes = await project.notesOfSync();
-    // ACT
-    project.follow(notes);
-    const clean = project.lint();
-    project.write({ 'packages/new/src/index.ts': SHAPE });
-    const faulty = project.lint();
-    const again = await project.notesOfSync();
-    // ASSERT
-    expect(notes).toHaveLength(2);
-    expect(clean).toEqual({ exit: 0, output: '' });
-    expect(faulty.output).toMatch(/^packages\/new\/src\/index\.ts:1:1: .*HMOD-003.*\n\n1 problem\n$/);
-    expect(JSON.parse(project.read('harness.config.json'))).toEqual({
-      ...KEPT_KEYS,
-      adrExemptions: { 'OWN-001': ['a/**'] },
-    });
     expect(again).toEqual([]);
   });
 });

@@ -12,6 +12,8 @@ interface Row {
 const VERSION_TOKENS: readonly string[] = ['version', '--version', '-V'];
 const VERSION_SUMMARY = 'Print the hancrafted version';
 const OPTIONS: readonly Row[] = [
+  { name: '--root <dir>', summary: 'Work in this folder; needs --config' },
+  { name: '--config <file>', summary: 'Read the settings from this file' },
   { name: '-h, --help', summary: 'Show this help' },
   { name: '-V, --version', summary: VERSION_SUMMARY },
 ];
@@ -25,7 +27,7 @@ export function route(argv: readonly string[]): Route {
   const [name, ...rest] = argv;
   if (name === undefined) return { kind: 'usage', asked: false };
   if (name === '--help' || name === '-h') return { kind: 'usage', asked: true };
-  if (VERSION_TOKENS.includes(name)) return { kind: 'version' };
+  if (VERSION_TOKENS.includes(name)) return { kind: 'version', argv: rest };
   return { kind: 'run', name, argv: rest };
 }
 
@@ -46,6 +48,8 @@ export function usageText(commands: readonly Listed[]): string {
 export function unknownCommandText(name: string, commands: readonly Listed[]): string {
   return `hancrafted: unknown command '${name}'\n\n${usageText(commands)}`;
 }
+
+export const callProblemText = (name: string, problem: string): string => `hancrafted ${name}: ${problem}\n`;
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 

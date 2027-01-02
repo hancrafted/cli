@@ -1,0 +1,1 @@
+hancrafted.config.yaml:18: markdown.frontmatter.rules[0].fields.slug has a pattern and needs an intent that says it in words

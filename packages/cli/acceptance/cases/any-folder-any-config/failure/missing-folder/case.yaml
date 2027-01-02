@@ -1,3 +1,3 @@
 title: names a folder that does not exist
-run: hancrafted adr check --root nowhere
+run: hancrafted adr check --root nowhere --config hancrafted.config.yaml
 exit: 2

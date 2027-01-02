@@ -1,0 +1,9 @@
+title: says nothing about the folder when HANCRAFTED_SLOTS turns the pool off
+run: hancrafted verify unit
+exit: 0
+setup: the folder of the pool is read-only
+env:
+  HANCRAFTED_SLOTS: 'off'
+input:
+  projects:
+    - recorded-test-step

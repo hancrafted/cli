@@ -1,0 +1,4 @@
+slots:
+  enabled: true
+adr:
+  packs: *packs

@@ -1,0 +1,7 @@
+refused:
+  - 'hancrafted.config.yaml:2: adr.packs[1] must be one of hmod, evl, hdoc'
+  - 'hancrafted.config.yaml:3: slots must be a map of keys'
+  - 'hancrafted.config.yaml:5: project.baseBranch must be text'
+  - 'hancrafted.config.yaml:6: project.documentFiles must be a list'
+  - 'hancrafted.config.yaml:8: project.zones.shop.mayImport must be a list'
+  - 'hancrafted.config.yaml:10: project.zones.shop.allow is no key; known here: files, mayImport, mayUseNode, pure'

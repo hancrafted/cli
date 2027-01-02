@@ -56,22 +56,13 @@ const factsOf = (
     symlinks: layout.symlinks,
     respond: (request) => answered(gitAnswers(repository, request)),
   };
-  return detect(memoryPorts(seed), CWD);
+  return detect(memoryPorts(seed), CWD, { baseBranch: undefined, zones: {} });
 };
 
 const pkg = (value: object): Record<string, string> => ({ 'package.json': JSON.stringify(value) });
 
 describe('success cases', () => {
   describe('detect — git settings', () => {
-    it('reads the packageGlob that harness.config.json names', async () => {
-      // ARRANGE
-      const files = { 'harness.config.json': JSON.stringify({ packageGlob: ['packages/*/src'] }) };
-      // ACT
-      const actual = (await factsOf(files)).packageGlob;
-      // ASSERT
-      expect(actual).toEqual(['packages/*/src']);
-    });
-
     it('reads a core.hooksPath the repository sets as its own', async () => {
       // ARRANGE
       const repository = { localHooksPath: '.githooks', globalHooksPath: '/somewhere/.githooks' };
@@ -390,7 +381,7 @@ describe('edge cases', () => {
 
     it.each(['null', '[]', '"mine"', '5'])('treats a package.json of %s as having no dependencies', async (text) => {
       // ARRANGE
-      const files = { 'package.json': text, 'harness.config.json': text };
+      const files = { 'package.json': text };
       // ACT
       const actual = await factsOf(files);
       // ASSERT

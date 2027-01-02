@@ -1,0 +1,3 @@
+title: refuses --root without --config for version too, and names --config
+run: hancrafted version --root other
+exit: 2

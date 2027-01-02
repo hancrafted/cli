@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "body-structure.rules[0].types"
+      "location": "markdown.bodyStructure.rules[0].documentTypes"
     }
   ]
 }

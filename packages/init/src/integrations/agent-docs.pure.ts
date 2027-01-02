@@ -55,7 +55,7 @@ Installed: ${installed}. The core pack is always installed. Optional packs:
 
 ${choices}
 
-Add one with \`hancrafted adr sync --pack ${first}\`. The choice is recorded in \`harness.config.json\` under \`adrPacks\`, and every later \`hancrafted adr sync\` and \`hancrafted adr sync --check\` keeps the packs that list names. Remove a name from \`adrPacks\` and sync to drop that pack. \`hancrafted init --yes\` installs the core pack only. \`hancrafted adr packs list\` shows every pack and its ADRs.`;
+Add one with \`hancrafted adr sync --pack ${first}\`. The choice is recorded in \`hancrafted.config.yaml\` under \`adr.packs\`, and every later \`hancrafted adr sync\` and \`hancrafted adr sync --check\` keeps the packs that list names. Remove a name from \`adr.packs\` and sync to drop that pack. \`hancrafted init --yes\` installs the core pack only. \`hancrafted adr packs list\` shows every pack and its ADRs.`;
 }
 
 function codingStandardsBlock(packs: PackPlan): string {

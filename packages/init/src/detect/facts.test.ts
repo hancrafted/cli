@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { baseBranchOf, declaredBaseBranchOf, rootHuskyDeclarationOf } from './facts.pure.ts';
+import { baseBranchOf, rootHuskyDeclarationOf } from './facts.pure.ts';
 import type { BaseBranchSources } from './facts.types.ts';
 
 const FOLDER = 'app';
@@ -100,18 +100,6 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
   });
-
-  describe('declaredBaseBranchOf', () => {
-    it('reads the baseBranch harness.config.json declares', () => {
-      // ARRANGE
-      const config = { baseBranch: 'main', integrations: [] };
-      const expected = 'main';
-      // ACT
-      const actual = declaredBaseBranchOf(config);
-      // ASSERT
-      expect(actual).toBe(expected);
-    });
-  });
 });
 
 describe('failure cases', () => {
@@ -130,16 +118,6 @@ describe('failure cases', () => {
   });
 
   describe('baseBranchOf', () => {
-    it.each([[''], ['   '], [5], [['main']]])('reads the declared baseBranch %j as malformed', (declared) => {
-      // ARRANGE
-      const sources = { ...NOTHING_DECLARED, declared, declaredAcceptedByGit: true, originHead: 'origin/main' };
-      const expected = { kind: 'malformed', reason: 'not-a-branch-name', value: declared };
-      // ACT
-      const actual = baseBranchOf(sources);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
     it('reads a declared baseBranch git rejects as malformed, not as origin/HEAD', () => {
       // ARRANGE
       const sources = { ...NOTHING_DECLARED, declared: 'bad..name', originHead: 'origin/main' };
@@ -213,17 +191,5 @@ describe('edge cases', () => {
         expect(actual).toEqual(expected);
       },
     );
-  });
-
-  describe('declaredBaseBranchOf', () => {
-    it.each([[{}], [{ baseBranch: null }]])('reads %j as no declared baseBranch, as verify does', (config) => {
-      // ARRANGE
-      const sources = { ...NOTHING_DECLARED, originHead: 'origin/trunk' };
-      const expected = { kind: 'branch', branch: 'trunk' };
-      // ACT
-      const actual = baseBranchOf({ ...sources, declared: declaredBaseBranchOf(config) });
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
   });
 });

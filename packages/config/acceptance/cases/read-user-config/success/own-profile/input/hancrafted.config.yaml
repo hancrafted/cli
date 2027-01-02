@@ -1,0 +1,4 @@
+slots:
+  profile: night
+  profiles:
+    night: { cpuPercent: 100 }

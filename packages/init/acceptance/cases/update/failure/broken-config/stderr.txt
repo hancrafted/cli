@@ -1,1 +1,1 @@
-update: harness.config.json is not a JSON object
+hancrafted.config.yaml:3: a text starts with ' and does not end; add the '

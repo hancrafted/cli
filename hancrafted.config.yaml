@@ -1,0 +1,667 @@
+hancraftedVersion: '0.3.3'
+init:
+  integrations: [archgate, oxlint, oxfmt, vitest, knip, mutation, github-ci]
+  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
+  ciBinary:
+    command: npm run -s build:bin:linux-x64
+    path: dist/hancrafted-linux-x64
+adr:
+  packs: [hmod, evl, hdoc]
+slots:
+  enabled: true
+project:
+  baseBranch: main
+  documentFiles:
+    - '*.md'
+    - docs/**/*.md
+    - packages/markdown/docs/**/*.md
+    - packages/slots/docs/**/*.md
+    - packages/adr/docs/**/*.md
+    - packages/init/docs/*.md
+    - packages/init/docs/decision-records/**/*.md
+    - packages/verify/docs/**/*.md
+    - packages/evals/docs/**/*.md
+    - .audit/hancrafted-monorepo.*.md
+    - skills/principles/**/*.md
+    - skills/principles/hancrafted.config.yaml
+    - skills/playbook/**/*.md
+    - skills/playbook/hancrafted.config.yaml
+    - .agents/skills/principle-*
+    - .agents/skills/playbook-*
+    - .claude/skills/principle-*
+    - .claude/skills/playbook-*
+  documentFolders: [docs/, packages/*/docs/]
+  zones:
+    acceptance:
+      files: [packages/*/acceptance/**, tooling/*/acceptance/**, tooling/acceptance/**]
+      mayImport:
+        - kernel
+        - host
+        - config
+        - slots
+        - verify
+        - verify:contract
+        - adr
+        - adr:contract
+        - init
+        - evals
+        - markdown
+    kernel:
+      files: [packages/kernel/src/**/*.types.ts, packages/kernel/src/index.ts]
+      mayImport: []
+    host:
+      files: [packages/host/src/**]
+      mayImport: [kernel]
+      mayUseNode: true
+    config:
+      files: [packages/config/src/**]
+      mayImport: [kernel]
+    slots:test:
+      files: [packages/slots/src/**/*.test.ts]
+      mayImport: [kernel, host, slots]
+    slots:
+      files: [packages/slots/src/**]
+      mayImport: [kernel]
+    verify:test:
+      files: [packages/verify/src/**/*.test.ts]
+      mayImport: [kernel, host, verify, verify:contract]
+    verify:contract:
+      files:
+        - packages/verify/src/contract.ts
+        - packages/verify/src/plan/plan.types.ts
+        - packages/verify/src/plan/plan-names.pure.ts
+        - packages/verify/src/skipped-hook/skipped-hook.pure.ts
+        - packages/verify/src/skipped-hook/skipped-hook.types.ts
+      mayImport: [kernel, verify]
+      pure: true
+    verify:
+      files: [packages/verify/src/**]
+      mayImport: [kernel, verify:contract]
+    markdown:contract:
+      files: [packages/markdown/src/packages/response-contract/**]
+      mayImport: [kernel]
+    markdown:foundation:
+      files: [packages/markdown/src/packages/foundation/**]
+      mayImport: [kernel, markdown:contract]
+      mayUseNode: true
+    markdown:frontmatter:
+      files: [packages/markdown/src/packages/frontmatter-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    markdown:body-structure:
+      files: [packages/markdown/src/packages/body-structure-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    markdown:indexes:
+      files: [packages/markdown/src/packages/indexes-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    adr:test:
+      files: [packages/adr/src/**/*.test.ts]
+      mayImport: [kernel, host, adr, adr:contract, adr:packs]
+    adr:contract:
+      files:
+        - packages/adr/src/contract.ts
+        - packages/adr/src/catalog/catalog.types.ts
+        - packages/adr/src/catalog/pack-ids.pure.ts
+        - packages/adr/src/catalog/pack-sources.pure.ts
+        - packages/adr/src/catalog/pack-ids.types.ts
+        - packages/adr/src/sync/sync.types.ts
+        - packages/adr/src/sync/pack-plan.impure.ts
+        - packages/adr/src/sync/observe.impure.ts
+        - packages/adr/src/sync/plan.pure.ts
+        - packages/adr/src/sync/lint-rules.pure.ts
+        - packages/adr/src/sync/retire.pure.ts
+      mayImport: [kernel, adr]
+      pure: true
+    adr:
+      files: [packages/adr/src/**]
+      mayImport: [kernel, adr:contract]
+    adr:packs:
+      files: [packages/adr/packs/**]
+      mayImport: []
+    init:test:
+      files: [packages/init/src/**/*.test.ts, packages/init/src/**/testing/**]
+      mayImport: [kernel, host, adr:contract, verify:contract, init]
+    init:
+      files: [packages/init/src/**]
+      mayImport: [kernel, adr:contract, verify:contract]
+    markdown:
+      files: [packages/markdown/src/**]
+      mayImport:
+        - kernel
+        - markdown:contract
+        - markdown:foundation
+        - markdown:frontmatter
+        - markdown:body-structure
+        - markdown:indexes
+    evals:src:test:
+      files: [packages/evals/src/**/*.test.ts]
+      mayImport: [kernel, host, evals]
+    evals:input-skills:
+      files: [packages/evals/evals/harness/testing/skills/**]
+      mayImport: []
+    evals:smoke:
+      files: [packages/evals/evals/harness/smoke/**]
+      mayImport: [evals:core, evals:edge]
+    evals:test:
+      files: [packages/evals/evals/harness/**/*.test.ts, packages/evals/evals/harness/testing/**]
+      mayImport: [kernel, host, evals:core, evals:edge]
+    evals:
+      files: [packages/evals/src/**]
+      mayImport: [kernel, evals:core, evals:edge]
+    evals:edge:
+      files: [packages/evals/evals/harness/promptfoo/**, packages/evals/evals/harness/phoenix/**]
+      mayImport: [kernel, evals:core]
+    evals:core:
+      files: [packages/evals/evals/harness/**]
+      mayImport: [kernel]
+    evals:assets:
+      files: [packages/evals/assets/**]
+      mayImport: []
+    skill:claude-project-context:
+      files: [skills/claude-project-context/**]
+      mayImport: []
+    skill:drive:
+      files: [skills/drive/**]
+      mayImport: []
+    skill:learnings:
+      files: [skills/learnings/**]
+      mayImport: []
+    skill:refine:
+      files: [skills/refine/**]
+      mayImport: []
+    skill:to-mental-model:
+      files: [skills/to-mental-model/**]
+      mayImport: []
+    skill:to-review:
+      files: [skills/to-review/**]
+      mayImport: []
+    suites:harness:
+      files: [evals/harness/**]
+      mayImport: []
+    suites:refine:
+      files: [evals/skills/refine/**]
+      mayImport: [suites:harness]
+    cli:
+      files: [packages/cli/src/**]
+      mayImport:
+        - kernel
+        - host
+        - config
+        - markdown
+        - adr
+        - init
+        - slots
+        - verify
+        - adr:packs
+        - evals
+        - evals:core
+        - evals:assets
+    tooling:
+      files:
+        - scripts/**
+        - vitest.config.ts
+        - vitest.live.config.ts
+        - vitest.live.setup.ts
+        - vitest.slow.config.ts
+        - vitest.acceptance.config.ts
+        - vitest.setup.ts
+      mayImport: []
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push
+  testBudgetMilliseconds: 10000
+  steps:
+    acceptance:
+      command: npm
+      args: [run, -s, test:acceptance]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: acceptance, phase: 3 }
+        - { plan: push, phase: 4 }
+    acceptance-lock:
+      command: npm
+      args: [run, -s, check:acceptance-lock]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    browser:
+      command: npm
+      args: [run, -s, install:browser]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 1 }
+    slow:
+      command: npm
+      args: [run, -s, test:slow]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 2 }
+    fallow-dead-code:
+      command: fallow
+      args: [dead-code]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 2 }
+        - { plan: push, phase: 2 }
+    format:
+      command: npm
+      args: [run, -s, format:check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 2 }
+    lint:
+      command: npm
+      args: [run, -s, lint]
+      lane: code
+      runsIn:
+        - { plan: commit, phase: 2 }
+    adr-sync:
+      command: npm
+      args: [run, -s, adr:sync-check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 1 }
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-grader-kit:
+      command: npm
+      args: [run, -s, gen:grader-kit:check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    check-skills:
+      command: npm
+      args: [run, -s, check:skills]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-embedded:
+      command: npm
+      args: [run, -s, gen:embedded:check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-fallowrc:
+      command: npm
+      args: [run, -s, gen:fallowrc:check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 1 }
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    build-bin:
+      command: npm
+      args: [run, -s, build:bin]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: push, phase: 5 }
+        - { plan: build, phase: 1 }
+      outputFiles: [dist/hancrafted]
+    build-bin-linux-x64:
+      command: npm
+      args: [run, -s, build:bin:linux-x64]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+      outputFiles: [dist/hancrafted-linux-x64]
+    linux-asset:
+      command: npm
+      args: [run, -s, check:linux-asset]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }
+    locale-parity:
+      command: npm
+      args: [run, -s, check:locale-parity]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    binary-smoke:
+      command: npm
+      args: [run, -s, smoke:bin]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 4 }
+        - { plan: push, phase: 6 }
+        - { plan: build, phase: 2 }
+    adopter-eval:
+      command: npm
+      args: [run, -s, smoke:adopter]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }
+    template-fixed-point:
+      command: npm
+      args: [run, -s, check:templates]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    update-previous-binary:
+      command: npm
+      args: [run, -s, smoke:update]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 4 }
+      showOutput: true
+    parity-init:
+      command: npm
+      args: [run, -s, parity:init]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    eval-strip:
+      command: node
+      args: [scripts/eval-strip/eval-strip.mjs, check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    fake-cli-baseline:
+      command: env
+      args: [sh, scripts/fake-cli-baseline/fake-cli-baseline.sh, cli]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 4 }
+        - plan: push
+          phase: 6
+          args: [U5D_RUNS=1, sh, scripts/fake-cli-baseline/fake-cli-baseline.sh, cli]
+    fake-cli-baseline-binary:
+      command: sh
+      args: [scripts/fake-cli-baseline/fake-cli-baseline.sh, cli, dist/hancrafted]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }
+
+# Governs the knowledge folders of this repository. The first rule that matches a path wins, and folders
+# carry no recursion. HDOC-001 fails the gate when a folder that holds a document is missing here.
+#
+# To add a domain, name its docs folders in the rules below and, once they exist, under `markdown.indexes.folders`,
+# and add its documents to `project.documentFiles` above. A domain also has a GLOSSARY.md, named in the glossary
+# rule and listed in GLOSSARY-MAP.md by `npm run gen:agents`. So has a skill with words of its own.
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: index
+        folders:
+          - docs/
+          - docs/product/
+          - docs/decision-records/
+          - docs/reports/
+          - docs/reports/architecture-arena/
+          - packages/markdown/docs/
+          - packages/markdown/docs/product/
+          - packages/markdown/docs/decision-records/
+          - packages/markdown/docs/reports/
+          - packages/slots/docs/
+          - packages/slots/docs/product/
+          - packages/slots/docs/decision-records/
+          - packages/slots/docs/reports/
+          - packages/adr/docs/
+          - packages/adr/docs/product/
+          - packages/adr/docs/decision-records/
+          - packages/adr/docs/reports/
+          - packages/init/docs/
+          - packages/init/docs/product/
+          - packages/init/docs/decision-records/
+          - packages/init/docs/reports/
+          - packages/verify/docs/
+          - packages/verify/docs/product/
+          - packages/verify/docs/decision-records/
+          - packages/verify/docs/reports/
+          - packages/evals/docs/
+          - packages/evals/docs/product/
+          - packages/evals/docs/decision-records/
+          - packages/evals/docs/reports/
+        fileNames: [index.md]
+        intent: >-
+          An index is one step on the way from AGENTS.md to a document. Write its title, its description and any
+          text outside the markers by hand, and let `hancrafted markdown index` write the list.
+        fields:
+          title:
+            presence: required
+            intent: Name what the folder is about in words that differ from its neighbours. The index above copies it.
+          description:
+            presence: required
+            intent: >-
+              Say what the folder holds and when to open it, so that an agent can decide without opening it.
+              The index above, or AGENTS.md, copies it word for word.
+          type:
+            presence: required
+            allowed:
+              - { value: index, intent: The entry page of a folder. It lists documents and decides nothing. }
+
+      - ruleId: product
+        folders:
+          - docs/product/
+          - packages/markdown/docs/product/
+          - packages/slots/docs/product/
+          - packages/adr/docs/product/
+          - packages/init/docs/product/
+          - packages/verify/docs/product/
+          - packages/evals/docs/product/
+        intent: >-
+          A product document says what something does today, for whom, why, and how to use it. Correct it when the
+          product changes. Put measurements in reports/ and the choice between options in decision-records/.
+        fields:
+          title: &title
+            presence: required
+            intent: Name the subject the way someone who looks for it would. The index copies it.
+          description: &description
+            presence: required
+            intent: >-
+              Say which question the document answers, or when to read it. The index copies it word for word, and an
+              agent decides from it alone whether to open the document.
+          type:
+            presence: required
+            allowed:
+              - { value: product, intent: 'What it does, for whom, why, and how to use it.' }
+
+      - ruleId: decision-record
+        folders:
+          - docs/decision-records/
+          - packages/markdown/docs/decision-records/
+          - packages/slots/docs/decision-records/
+          - packages/adr/docs/decision-records/
+          - packages/init/docs/decision-records/
+          - packages/verify/docs/decision-records/
+          - packages/evals/docs/decision-records/
+        intent: >-
+          A decision record says what was decided and why. Write an ADR instead when a rule can
+          enforce the decision or the decision is meant to ship. Change the record when the decision changes, and
+          delete it when the decision no longer holds.
+        fields:
+          title: *title
+          description: *description
+          type:
+            presence: required
+            allowed:
+              - { value: product-decision, intent: A choice about what users of the product get. }
+              - { value: technical-decision, intent: A choice about how it is built that no rule can enforce. }
+          status:
+            presence: required
+            intent: Only a decision that holds today is kept, so there is no value for a replaced or obsolete one.
+            allowed:
+              - { value: accepted, intent: The decision was made and holds today. }
+          verified:
+            presence: optional
+            minItems: 1
+            intent: >-
+              Which person approved the decision, and when, as a list of `{ by, at }`. Add an entry only for an
+              approval that the person gave, and remove the field when the decision changes.
+          'verified[].by':
+            presence: required
+            pattern: ^human:[a-z0-9-]+$
+            intent: 'The person who approved, as human:<id>.'
+          'verified[].at':
+            presence: required
+            format: datetime
+            intent: The time of the approval as an ISO 8601 datetime, taken from the approval and not invented.
+
+      - ruleId: report
+        folders:
+          - docs/reports/
+          - docs/reports/architecture-arena/
+          - packages/markdown/docs/reports/
+          - packages/slots/docs/reports/
+          - packages/adr/docs/reports/
+          - packages/init/docs/reports/
+          - packages/verify/docs/reports/
+          - packages/evals/docs/reports/
+        intent: >-
+          A report says what was measured or tried, and with what result. It stays true for its date only, so nobody
+          corrects it when the product changes. Put what holds today in product/.
+        fields:
+          title: *title
+          description: *description
+          type:
+            presence: required
+            allowed:
+              - { value: report, intent: 'What was measured or tried, with a date.' }
+          date:
+            presence: required
+            pattern: ^\d{4}-\d{2}-\d{2}$
+            intent: The day of the last measurement or trial in the report, as YYYY-MM-DD.
+
+      - ruleId: glossary
+        folders:
+          - ./
+          - packages/markdown/
+          - packages/adr/
+          - packages/init/
+          - packages/verify/
+          - packages/evals/
+          - packages/slots/
+          - skills/drive/
+          - skills/learnings/
+          - skills/refine/
+        fileNames: [GLOSSARY.md, GLOSSARY-MAP.md]
+        intent: >-
+          A glossary names the words of its area, and the map says where each one is. Write a term only
+          after the Maintainer accepted it; IA-07 says when it is proposed.
+        fields:
+          title: *title
+          description: *description
+          type:
+            presence: required
+            allowed:
+              - { value: glossary, intent: 'The accepted words of one area, or the map of these glossaries.' }
+
+      - ruleId: vision
+        folders: [docs/vision/]
+        intent: >-
+          A document that every agent reads in full in every session. AGENTS.md lists each one, so run
+          `npm run gen:agents` after a change to its title or description.
+        fields:
+          title: *title
+          description: *description
+          type:
+            presence: required
+            allowed:
+              - { value: vision, intent: 'Tenets or principles that hold in every session.' }
+          verified: &foundationVerified
+            presence: required
+            minItems: 1
+            intent: >-
+              Which person verified the document, and when, as a list of `{ by, at }`. Add an entry only for a
+              verification that the person gave.
+          'verified[].by': &foundationVerifiedBy
+            presence: required
+            pattern: ^human:hancrafted$
+            intent: 'The Maintainer who verified, as human:hancrafted.'
+          'verified[].at': &foundationVerifiedAt
+            presence: required
+            format: datetime
+            intent: The time of the verification as an ISO 8601 datetime, taken from the verification and not invented.
+          stale_after: &foundationStaleAfter
+            presence: required
+            format: datetime
+            intent: The time after which the verification no longer holds, as an ISO 8601 datetime.
+
+      - ruleId: agent-guide
+        folders: [./]
+        fileNames: [AGENTS.md]
+        intent: >-
+          The guide that every agent reads first, in every session. It is a foundation document, so the Maintainer's
+          verification must be visible on it.
+        fields:
+          verified: *foundationVerified
+          'verified[].by': *foundationVerifiedBy
+          'verified[].at': *foundationVerifiedAt
+          stale_after: *foundationStaleAfter
+
+  bodyStructure:
+    rules:
+      - ruleId: vision
+        folders: [docs/vision/]
+        fileNames: [product.md, software-architecture.md, information-architecture.md]
+        unknownHeadings: forbidden
+        intent: >-
+          A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or
+          breaks. Every agent reads the whole text in every session, so keep it short.
+        headings:
+          - { purpose: heading, level: 1, pattern: ' Vision$', intent: 'The name of the vision, such as Product Vision.' }
+          - purpose: heading
+            level: 2
+            allowed: [{ value: Direction, intent: 'Where this is heading, in a few sentences.' }]
+            mayHold: [prose]
+          - purpose: enumeration
+            level: 2
+            minCount: 1
+            intent: A group of tenets.
+            mayHold: [prose]
+            headings:
+              - purpose: enumeration
+                level: 3
+                pattern: '^(PV|SA|IA)-[0-9]{2} · \S'
+                minCount: 1
+                mayHold: [prose, ordered-list]
+                intent: >-
+                  One tenet: its ID, a middle dot between spaces, and its name. Below it the rule in plain words, then
+                  an example where it helps. `npm run gen:agents` refuses an ID that two tenets share.
+
+  indexes:
+    folders:
+      docs/:
+      docs/product/:
+      docs/decision-records/:
+        entryFields: [type]
+      docs/reports/:
+        entryFields: [date]
+      docs/reports/architecture-arena/:
+      packages/markdown/docs/:
+      packages/markdown/docs/product/:
+      packages/markdown/docs/decision-records/:
+        entryFields: [type]
+      packages/markdown/docs/reports/:
+        entryFields: [date]
+      packages/slots/docs/:
+      packages/slots/docs/product/:
+      packages/slots/docs/decision-records/:
+        entryFields: [type]
+      packages/slots/docs/reports/:
+        entryFields: [date]
+      packages/adr/docs/:
+      packages/init/docs/:
+      packages/init/docs/decision-records/:
+        entryFields: [type]
+      packages/init/docs/reports/:
+        entryFields: [date]
+      packages/verify/docs/:
+      packages/verify/docs/decision-records/:
+        entryFields: [type]
+      packages/evals/docs/:
+      packages/evals/docs/reports/:
+        entryFields: [date]

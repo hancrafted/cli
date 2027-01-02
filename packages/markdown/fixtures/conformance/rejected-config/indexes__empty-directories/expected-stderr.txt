@@ -1,0 +1,1 @@
+hancrafted.config.yaml:3: markdown.indexes.folders must be a map with at least one folder, such as docs/: {}

@@ -1,0 +1,16 @@
+# The version that wrote the files.
+hancraftedVersion: '0.4.0'
+project:
+  baseBranch: main
+  documentFiles: ['*.md', 'docs/**/*.md']
+  documentFolders: [docs/, 'packages/*/docs/']
+  zones:
+    shop: { files: ['shop/**'], mayImport: [] }
+    adapters:
+      files: ['adapters/**']
+      mayImport: [shop]
+      mayUseNode: true
+      pure: true
+exitCodes:
+  helpShown: 2
+  answeredNo: 255

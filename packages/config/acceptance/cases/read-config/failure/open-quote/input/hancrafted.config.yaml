@@ -1,0 +1,4 @@
+project:
+  baseBranch: "main
+  documentFolders: [docs/]
+slots: { enabled: true }

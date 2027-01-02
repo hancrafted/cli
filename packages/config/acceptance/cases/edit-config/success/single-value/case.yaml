@@ -1,0 +1,3 @@
+title: changes one value and keeps its quotes
+set: [slots, profile]
+to: night

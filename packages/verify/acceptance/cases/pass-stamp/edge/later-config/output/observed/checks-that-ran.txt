@@ -8,5 +8,5 @@ knip
 mutation-check
 oxfmt --check .
 oxlint .
-slow tests since main: harness.config.json src/sum.ts, passes without a test
+slow tests since main: hancrafted.config.yaml src/sum.ts, passes without a test
 tsc --noEmit

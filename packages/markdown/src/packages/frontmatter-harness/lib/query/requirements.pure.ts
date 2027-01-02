@@ -30,7 +30,7 @@ export function requirementsForRule(rule: FrontmatterRule): Requirements {
 
   return {
     fields: fieldsOf(rule.fields),
-    ...(rule.unknownKeys === undefined ? {} : { unknownKeys: rule.unknownKeys }),
+    ...(rule.unknownFields === undefined ? {} : { unknownFields: rule.unknownFields }),
     ...crossFieldOf(rule),
   };
 }

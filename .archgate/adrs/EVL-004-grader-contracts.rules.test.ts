@@ -233,4 +233,50 @@ describe('edge cases', () => {
     // ASSERT
     expect(filesOf(violations)).toEqual(expected);
   });
+
+  it('checks the graders of a suite in any folder and the shared ones in evals/shared/', async () => {
+    // ARRANGE
+    const own = 'suites/shop/graders/code/saw-note/';
+    const shared = 'evals/shared/graders/';
+    const { ctx, violations } = fakeRuleContext({
+      'suites/shop/promptfooconfig.yaml': 'tests: []',
+      ...codeGrader(own, 'saw-note'),
+      [`${own}grade.test.ts`]: codeTest('another-name'),
+      [`${own}notes.md`]: 'x',
+      [`${shared}verdict.pure.ts`]: 'export {};',
+      [`${shared}helpers.ts`]: 'x',
+      'acceptance/a/suite/promptfooconfig.yaml': 'tests: []',
+      'acceptance/a/suite/graders/helpers.ts': 'x',
+      'acceptance/a/evals/shared/graders/helpers.ts': 'x',
+    });
+    // ACT
+    await folders.check(ctx);
+    await examples.check(ctx);
+    // ASSERT
+    expect(filesOf(violations)).toEqual([own, `${own}grade.test.ts`, `${shared}helpers.ts`].sort());
+  });
+
+  it('accepts a grader in the graders/ of any shared folder, and none of another suite or outside graders/', async () => {
+    // ARRANGE
+    const readable = ['../../evals/shared/graders/code/a/grade.ts', '../../kit/graders/code/a/grade.ts'];
+    const refused = ['../other/graders/code/a/grade.ts', '../../kit/lib/a.ts'];
+    const targets = [
+      'evals/shared/graders/code/a/grade.ts',
+      'kit/graders/code/a/grade.ts',
+      'suites/other/graders/code/a/grade.ts',
+      'kit/lib/a.ts',
+    ];
+    const assert = [...readable, ...refused].map((path) => ({ type: 'javascript', value: `file://${path}` }));
+    const { ctx, violations } = fakeRuleContext({
+      ...Object.fromEntries(targets.map((path) => [path, 'x'])),
+      'suites/other/promptfooconfig.yaml': 'tests: []',
+      'suites/shop/promptfooconfig.yaml': 'tests: []',
+      'suites/shop/cases/echo/echo.json': suite(assert),
+    });
+    // ACT
+    await references.check(ctx);
+    // ASSERT
+    const named = violations.map(({ message }) => refused.find((path) => message.includes(path)));
+    expect(named).toEqual(refused);
+  });
 });

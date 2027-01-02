@@ -4,7 +4,7 @@ id: HMOD-006
 title: 'Package Boundaries'
 domain: harness-module
 rules: false
-files: ['**/src/**', '.fallowrc.json', 'harness.config.json', 'hancrafted.config.yaml']
+files: ['**/src/**', '.fallowrc.json', 'hancrafted.config.yaml']
 paths: ['**/src/**']
 description: 'Packages import each other only through entry points, never through private internals or tests/, the allowed directions come from project.zones in hancrafted.config.yaml, and only a Package with mayUseNode: true reaches Node builtins.'
 ---
@@ -63,7 +63,7 @@ A Package, a folder that the options of the hancrafted plugin in `.oxlintrc.json
 
 ## Compliance and Enforcement
 
-**Not built yet:** the key `project.zones`, and the check of tools and test support (§1.1). The Story `one-config` builds the first and the Story `adapters-agree` the second. Until then, the zones are `zoneGlobs` in `harness.config.json`, with `allow` for `mayImport` and `gate` for `mayUseNode`, and the Package folders are `packageGlob` in the same file.
+**Not built yet:** the check of tools and test support (§1.1). The Story `adapters-agree` builds it.
 
 1. **Graph tool** (HDEP-003): one zone per Package from `project.zones`, entry points as public files, `tests` folders unreachable, and a builtin ban outside zones with `mayUseNode: true`.
 2. **Review:** new directions in `project.zones`.

@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { CONFIG_FILE } from '@hancrafted/config';
 import { afterEach, describe, expect, inject, it } from 'vitest';
 
 const ENTRY = join(process.cwd(), 'src', 'main.ts');
@@ -57,15 +58,17 @@ function makeRepository(exitCodes: readonly string[]): Repository {
   writeFileSync(writer, WRITER);
   chmodSync(writer, 0o755);
   writeFileSync(join(root, 'package.json'), '{}');
-  const extraVerifySteps = exitCodes.map((code, index) => ({
-    name: `bin-${index + 1}`,
-    command: 'writer',
-    args: [log, sentinel, code],
-    plans: [index === 0 ? 'unit' : 'nightly'],
-    phase: 1,
-    outputs: ['dist/app'],
-  }));
-  writeFileSync(join(root, 'harness.config.json'), JSON.stringify({ extraVerifySteps }));
+  const steps = exitCodes.map((code, index) => [
+    `bin-${index + 1}`,
+    {
+      command: 'writer',
+      args: [log, sentinel, code],
+      lane: 'code',
+      runsIn: [{ plan: index === 0 ? 'unit' : 'nightly', phase: 1 }],
+      outputFiles: ['dist/app'],
+    },
+  ]);
+  writeFileSync(join(root, CONFIG_FILE), JSON.stringify({ verify: { steps: Object.fromEntries(steps) } }));
   cleanups.push(() => {
     if (existsSync(root)) go();
   });
@@ -80,7 +83,13 @@ interface Running {
 }
 
 function startVerify({ root, state }: Repository, plan: string, extra: readonly string[] = []): Running {
-  const environment = { PATH: SYSTEM_PATH, HANCRAFTED_STATE_DIRECTORY: state, HANCRAFTED_LEASE: '', HOME: state };
+  const environment = {
+    PATH: SYSTEM_PATH,
+    HANCRAFTED_STATE_DIRECTORY: state,
+    HANCRAFTED_LEASE: '',
+    HOME: state,
+    HANCRAFTED_SLOTS: 'off',
+  };
   const child = spawn(process.execPath, [ENTRY, 'verify', plan, ...extra], { cwd: root, env: environment });
   let output = '';
   child.stdout.on('data', (chunk: Buffer) => {

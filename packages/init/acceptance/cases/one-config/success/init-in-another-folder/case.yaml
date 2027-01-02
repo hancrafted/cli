@@ -1,0 +1,10 @@
+title: sets up the folder that --root names and creates the config there
+run: hancrafted init --root shop --config shop/hancrafted.config.yaml --integrations=knip
+exit: 0
+setup: committed
+output:
+  copies:
+    shop/.npmrc: packages/init/acceptance/projects/every-setup/files/.npmrc
+    shop/.nvmrc: packages/init/acceptance/projects/every-setup/files/.nvmrc
+    shop/.gitignore: packages/init/acceptance/projects/every-setup/files/.gitignore
+    shop/tsconfig.json: packages/init/acceptance/projects/every-setup/files/tsconfig.json

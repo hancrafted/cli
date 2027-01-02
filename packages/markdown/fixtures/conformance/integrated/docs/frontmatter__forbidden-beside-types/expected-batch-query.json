@@ -9,7 +9,7 @@
       "batch": true,
       "modules": ["frontmatter", "body-structure"],
       "paths": ["docs/sealed/new.md"],
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "results": [
           {
@@ -24,7 +24,7 @@
               {
                 "module": "body-structure",
                 "rule": { "ruleId": "sealed-title", "intent": "A sealed page has exactly one title." },
-                "requirements": { "types": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
+                "requirements": { "documentTypes": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
               }
             ]
           }
@@ -42,7 +42,7 @@
       "batch": true,
       "modules": ["frontmatter", "body-structure"],
       "paths": ["./docs/absent.md"],
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": { "results": [{ "governance": "invisible", "path": "docs/absent.md" }] }
     }
   },
@@ -56,7 +56,7 @@
       "batch": true,
       "modules": ["frontmatter"],
       "paths": ["docs/sealed/new.md", "docs/absent.md"],
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "results": [
           {
@@ -84,7 +84,7 @@
       "command": "query",
       "modules": ["frontmatter", "body-structure"],
       "path": "./docs/absent.md",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": { "governance": "invisible", "path": "docs/absent.md" }
     }
   },
@@ -98,7 +98,7 @@
       "batch": true,
       "modules": ["frontmatter", "body-structure"],
       "paths": ["docs/sealed/new.md", "./docs/absent.md", "docs\\sealed\\new.md", "docs/sealed/new.md"],
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "results": [
           {
@@ -113,7 +113,7 @@
               {
                 "module": "body-structure",
                 "rule": { "ruleId": "sealed-title", "intent": "A sealed page has exactly one title." },
-                "requirements": { "types": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
+                "requirements": { "documentTypes": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
               }
             ]
           },
@@ -130,7 +130,7 @@
               {
                 "module": "body-structure",
                 "rule": { "ruleId": "sealed-title", "intent": "A sealed page has exactly one title." },
-                "requirements": { "types": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
+                "requirements": { "documentTypes": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
               }
             ]
           },
@@ -146,7 +146,7 @@
               {
                 "module": "body-structure",
                 "rule": { "ruleId": "sealed-title", "intent": "A sealed page has exactly one title." },
-                "requirements": { "types": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
+                "requirements": { "documentTypes": ["sealed"], "headings": [{ "purpose": "heading", "level": 1 }] }
               }
             ]
           }

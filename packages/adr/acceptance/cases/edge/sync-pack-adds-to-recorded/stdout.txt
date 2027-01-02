@@ -11,5 +11,5 @@ linked .claude/rules/hmod-003-types-classifier.md -> ../../.archgate/adrs/HMOD-0
 linked .claude/rules/hmod-004-pure-classifier.md -> ../../.archgate/adrs/HMOD-004-pure-classifier.md (it was missing)
 linked .claude/rules/hmod-005-impure-classifier.md -> ../../.archgate/adrs/HMOD-005-impure-classifier.md (it was missing)
 linked .claude/rules/hmod-006-package-boundaries.md -> ../../.archgate/adrs/HMOD-006-package-boundaries.md (it was missing)
-recorded the pack choice (hmod) in harness.config.json
+recorded the pack choice (hmod) in hancrafted.config.yaml
 adr sync: 14 change(s) (core, hmod, evl)

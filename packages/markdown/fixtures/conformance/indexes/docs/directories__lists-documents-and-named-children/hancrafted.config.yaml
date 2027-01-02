@@ -1,0 +1,19 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: documents
+        folders: [docs/, docs/research/, docs/research/drafts/]
+        intent: Documents are listed in the index of their folder
+  bodyStructure:
+    rules:
+      - ruleId: bodies
+        folders: [docs/decision-records/]
+        intent: A rule of any Module makes a document governed
+        maxLevel: 3
+  indexes:
+    folders:
+      ./:
+      docs/:
+      docs/decision-records/:
+        entryFields: [type, status]
+      docs/research/:

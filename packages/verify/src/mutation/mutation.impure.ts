@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { AbsolutePath, LeaseOwner, Outcome } from '@hancrafted/kernel';
+import type { AbsolutePath, LeaseOwner, Outcome, SlotRequest } from '@hancrafted/kernel';
 
 import { readConfig } from '../facts/config.impure.ts';
 import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
@@ -18,16 +18,18 @@ async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Prom
   return (await changesSinceBase(ports, cwd, { baseBranch: config.baseBranch })).mergeBase;
 }
 
+const requestOf = ({ ports, stepSizes }: MutationContext): SlotRequest =>
+  cpuRequest('test', 'other', { cores: ports.machine.cores, stepSizes: stepSizes?.() });
+
 async function runFallow(args: string[], context: MutationContext): Promise<number> {
-  const { ports, pool, cwd, io, stepSizes } = context;
+  const { ports, pool, cwd, io } = context;
   const launcher = ports.proc.which('fallow', cwd);
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
   const commonDir = await gitCommonDir(ports, cwd);
   const cache = cacheDirectory(commonDir, ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
   const owner: LeaseOwner = { repo: commonDir ?? cwd, worktree: cwd, label: 'mutation' };
-  const request = cpuRequest('test', 'other', { cores: ports.machine.cores, stepSizes });
-  const lease = await pool.acquire(request, owner);
+  const lease = await pool.acquire(requestOf(context), owner);
   const note = loweredMinimumNote(owner.label, lease);
   try {
     if (note !== undefined) io.out(note);
@@ -44,7 +46,7 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
 
 async function execute(mode: MutationMode, context: MutationContext): Promise<Outcome> {
   const { ports, cwd, io } = context;
-  const config = await readConfig(ports, cwd);
+  const config = await readConfig(context);
   const run = invocation(mode, config.mutation, {
     mergeBase: mode === 'advisory' ? await mergeBaseOf(config, context) : null,
     hasRunnerConfig: ports.fs.kindOf(join(cwd, RUNNER_CONFIG) as AbsolutePath, true) === 'file',

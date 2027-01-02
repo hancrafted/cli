@@ -1,6 +1,6 @@
 import type { GovernedPath, IntentRequirements, QueryResult } from './query.types.ts';
 
-const PLACING_KEYS: ReadonlySet<string> = new Set(['field', 'presence', 'level', 'pattern', 'value', 'title']);
+const PLACING_KEYS: ReadonlySet<string> = new Set(['field', 'presence', 'level', 'pattern', 'value']);
 
 const INTENT_KEY = 'intent';
 

@@ -24,8 +24,10 @@ describe('success cases', () => {
       '  version   Print the hancrafted version',
       '',
       'Options:',
-      '  -h, --help     Show this help',
-      '  -V, --version  Print the hancrafted version',
+      '  --root <dir>     Work in this folder; needs --config',
+      '  --config <file>  Read the settings from this file',
+      '  -h, --help       Show this help',
+      '  -V, --version    Print the hancrafted version',
       '',
     ].join('\n');
     // ACT
@@ -40,7 +42,7 @@ describe('success cases', () => {
     // ACT
     const actual = argvs.map((argv) => route(argv));
     // ASSERT
-    expect(actual).toEqual(argvs.map(() => ({ kind: 'version' })));
+    expect(actual).toEqual(argvs.map(() => ({ kind: 'version', argv: [] })));
   });
 });
 

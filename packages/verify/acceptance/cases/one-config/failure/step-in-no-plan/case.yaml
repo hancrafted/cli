@@ -1,0 +1,4 @@
+title: refuses a step that names no plan, and says how to run it or to remove it
+run: hancrafted verify quick
+exit: 2
+setup: branch topic

@@ -1,4 +1,4 @@
-title: answers run when the name of the changed file goes on after the part that docsGlobs names
+title: answers run when the name of the changed file goes on after the part that project.documentFiles names
 run: hancrafted verify unit --skippable
 exit: 0
 setup: branch topic

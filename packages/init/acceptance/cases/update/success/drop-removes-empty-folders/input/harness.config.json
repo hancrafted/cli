@@ -1,9 +1,0 @@
-{
-  "integrations": [
-    "oxfmt",
-    "vitest",
-    "agent-docs",
-    "verify",
-    "husky"
-  ]
-}

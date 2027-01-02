@@ -60,6 +60,14 @@
         "patterns": ["packages/host/src/**"]
       },
       {
+        "name": "config:pure",
+        "patterns": ["packages/config/src/**/*.pure.ts"]
+      },
+      {
+        "name": "config",
+        "patterns": ["packages/config/src/**"]
+      },
+      {
         "name": "slots:test",
         "patterns": ["packages/slots/src/**/*.test.ts"]
       },
@@ -285,6 +293,8 @@
           "kernel",
           "host",
           "host:pure",
+          "config",
+          "config:pure",
           "slots",
           "slots:pure",
           "verify",
@@ -312,6 +322,14 @@
       {
         "from": "host",
         "allow": ["kernel", "host:pure"]
+      },
+      {
+        "from": "config:pure",
+        "allow": ["kernel", "config"]
+      },
+      {
+        "from": "config",
+        "allow": ["kernel", "config:pure"]
       },
       {
         "from": "slots:test",
@@ -576,6 +594,8 @@
           "kernel",
           "host",
           "host:pure",
+          "config",
+          "config:pure",
           "markdown",
           "markdown:pure",
           "adr",
@@ -600,6 +620,8 @@
           "kernel",
           "host",
           "host:pure",
+          "config",
+          "config:pure",
           "markdown",
           "markdown:pure",
           "adr",
@@ -631,6 +653,14 @@
         {
           "from": "host:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "config:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "config",
+          "callee": ["process.*"]
         },
         {
           "from": "slots:pure",

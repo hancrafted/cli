@@ -1,0 +1,3 @@
+kind: read
+value: { profile: night, profiles: { shared: 75, night: 100 } }
+ignored: []

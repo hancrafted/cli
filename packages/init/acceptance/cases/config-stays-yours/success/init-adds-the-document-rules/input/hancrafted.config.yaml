@@ -1,0 +1,5 @@
+# Written by hand before the setup.
+project:
+  baseBranch: main # protected
+slots:
+  enabled: false

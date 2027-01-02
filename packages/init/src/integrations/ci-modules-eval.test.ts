@@ -302,10 +302,10 @@ describe('edge cases', () => {
       // ARRANGE
       const ports = recordingPorts(nodePorts(assets), [], () => SILENT);
       // ACT
-      const { actions } = await runHarness(ports, { integrations: ['eval-manual'] }, { cwd, facts: GREENFIELD });
+      const { actions } = await runHarness(ports, { integrations: ['evals-manual'] }, { cwd, facts: GREENFIELD });
       // ASSERT
       expect(actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : [])).join('\n')).toContain(
-        'eval-manual runs `hancrafted evals`, which needs promptfoo and an evals/ folder: select the eval integration with it.',
+        'evals-manual runs `hancrafted evals`, which needs promptfoo and an evals/ folder: select the evals integration with it.',
       );
     });
 
@@ -315,12 +315,12 @@ describe('edge cases', () => {
       // ACT
       const { actions } = await runHarness(
         ports,
-        { integrations: ['eval', 'eval-manual'] },
+        { integrations: ['evals', 'evals-manual'] },
         { cwd, facts: GREENFIELD },
       );
       // ASSERT
       expect(actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : [])).join('\n')).not.toContain(
-        'select the eval integration',
+        'select the evals integration',
       );
     });
   });

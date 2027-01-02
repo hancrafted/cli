@@ -9,6 +9,7 @@ export type InFileLocator =
   | { kind: 'json'; path: RelPath; pointer: string }
   | { kind: 'jsonItem'; path: RelPath; pointer: string; item: string }
   | { kind: 'line'; path: RelPath; line: string }
+  | { kind: 'yaml'; path: RelPath; pointer: string }
   | { kind: 'skill'; name: string };
 
 export type Locator =
@@ -19,6 +20,8 @@ export type Locator =
 export type Policy = 'tool' | 'seed' | 'union';
 
 export type Shipped = { readonly text: string } | { readonly retired: true };
+
+export type TextLocator = Exclude<Locator, { kind: 'yaml' }>;
 
 export interface Part {
   readonly key: PartKey;

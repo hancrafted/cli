@@ -1,0 +1,4 @@
+refused:
+  - 'hancrafted.config.yaml:2: project.documentFiles[1] must be text'
+  - 'hancrafted.config.yaml:2: project.documentFolders[0] "docs/a.md" must end with a slash: docs/a.md/'
+  - 'hancrafted.config.yaml:2: project.documentFolders[1] must be a folder with a slash at its end, such as docs/'

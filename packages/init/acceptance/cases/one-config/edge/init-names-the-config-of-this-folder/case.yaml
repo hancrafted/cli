@@ -1,0 +1,4 @@
+title: creates the config of the current folder when --config names it
+run: hancrafted init --config hancrafted.config.yaml --integrations=knip --dry-run
+exit: 0
+setup: committed

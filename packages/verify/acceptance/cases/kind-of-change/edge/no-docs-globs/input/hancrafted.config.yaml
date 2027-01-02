@@ -1,0 +1,6 @@
+project:
+  baseBranch: main
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]

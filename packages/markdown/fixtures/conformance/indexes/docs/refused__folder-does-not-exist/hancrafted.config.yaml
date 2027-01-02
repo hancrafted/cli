@@ -1,0 +1,12 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: documents
+        folders: [docs/]
+        intent: Documents are listed in the index of their folder
+  indexes:
+    folders:
+      docs/:
+      docs/gone/:
+      docs/note.txt/:
+      Docs/:

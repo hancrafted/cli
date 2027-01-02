@@ -1,6 +1,8 @@
 import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
+import { at, readText } from './file-access.impure.ts';
+import { withKeptScripts } from './kept-scripts.pure.ts';
 import { foldersPresent, normalizeLineEndings } from './line-endings.impure.ts';
 import { lockedSpecs } from './locked-specs.pure.ts';
 import { lockedState } from './locked-state.impure.ts';
@@ -53,6 +55,17 @@ export async function installStep(actions: Action[], session: ApplyContext): Pro
   });
 }
 
+async function runStep(session: ApplyContext, action: Extract<Action, { kind: 'runCommand' }>): Promise<void> {
+  const { fs } = session.ports;
+  const manifest = at(session, 'package.json');
+  const before = readText(fs, manifest);
+  await execute(session, { line: describeAction(action), command: action.command, args: action.args });
+  const after = readText(fs, manifest);
+  if (after === undefined) return;
+  const kept = withKeptScripts(before, after, action.keepsScripts ?? []);
+  if (kept !== after) fs.write(manifest, kept);
+}
+
 export async function commandStep(actions: Action[], session: ApplyContext): Promise<void> {
   const { fs } = session.ports;
   const present = ofKind(actions, 'normalizeLineEndings').map(
@@ -60,7 +73,7 @@ export async function commandStep(actions: Action[], session: ApplyContext): Pro
   );
   for (const action of actions) {
     if (action.kind === 'runCommand') {
-      await execute(session, { line: describeAction(action), command: action.command, args: action.args });
+      await runStep(session, action);
     } else if (action.kind === 'normalizeLineEndings') {
       session.log(describeAction(action));
       normalizeLineEndings(fs, session.cwd, {

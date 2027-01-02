@@ -1,5 +1,5 @@
-archgate check, ADRs of changed files: harness.config.json
+archgate check, ADRs of changed files: hancrafted.config.yaml
 docs-check
-fast tests of changed files: harness.config.json
+fast tests of changed files: hancrafted.config.yaml
 lint-staged
 tsc --noEmit

@@ -1,0 +1,4 @@
+title: refuses a missing config that is not in the folder of --root
+run: hancrafted init --root shop --config hancrafted.config.yaml --integrations=knip
+exit: 2
+setup: committed

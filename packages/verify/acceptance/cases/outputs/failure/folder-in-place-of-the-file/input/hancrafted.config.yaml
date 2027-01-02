@@ -1,0 +1,15 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    bundle:
+      command: mkdir
+      args: [-p, bundle.js]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }
+      outputFiles: [bundle.js]

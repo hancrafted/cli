@@ -1,9 +1,8 @@
 /// <reference path="../rules.d.ts" />
 
-const HARNESS_CONFIG = 'harness.config.json';
-const FOLDERS_KEY = 'docsFolders';
+const CONFIG = 'hancrafted.config.yaml';
+const FOLDERS_KEY = 'project.documentFolders';
 const ROOT_DOCS = ['docs/'];
-const MARKDOWN_CONFIG = 'markdown-harness.config.yaml';
 const INDEX = 'index.md';
 
 type YamlMapping = Record<string, YamlValue>;
@@ -16,12 +15,13 @@ function listOf(value: YamlValue | undefined): YamlValue[] {
   return Array.isArray(value) ? value : [];
 }
 
-async function docsFolders(ctx: RuleContext): Promise<string[]> {
-  if ((await ctx.glob(HARNESS_CONFIG)).length === 0) return ROOT_DOCS;
-  const folders = (await ctx.readJSON(HARNESS_CONFIG)) as Record<string, unknown>;
-  const value = folders[FOLDERS_KEY] ?? ROOT_DOCS;
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string' && item.endsWith('/'))) return value;
-  throw new Error(`${HARNESS_CONFIG}: "${FOLDERS_KEY}" must be a list of folders, each with a trailing slash`);
+async function documentFolders(ctx: RuleContext): Promise<string[]> {
+  if ((await ctx.glob(CONFIG)).length === 0) return ROOT_DOCS;
+  const config = mappingOf((await ctx.readYAML(CONFIG)).content);
+  const value = mappingOf(config.project).documentFolders ?? ROOT_DOCS;
+  const isFolder = (item: YamlValue): item is string => typeof item === 'string' && item.endsWith('/');
+  if (Array.isArray(value) && value.every(isFolder)) return value;
+  throw new Error(`${CONFIG}: "${FOLDERS_KEY}" must be a list of folders, each with a trailing slash`);
 }
 
 const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
@@ -45,7 +45,7 @@ interface KindFolder {
 }
 
 async function kindFolders(ctx: RuleContext): Promise<Map<string, KindFolder>> {
-  const roots = await docsFolders(ctx);
+  const roots = await documentFolders(ctx);
   const pattern = kindFolderPattern(roots);
   const found = (await Promise.all(roots.map((root) => ctx.glob(`${root}**/*.md`)))).flat();
   const folders = new Map<string, KindFolder>();
@@ -74,9 +74,9 @@ interface Configured {
 }
 
 async function configuredFolders(ctx: RuleContext): Promise<Configured> {
-  if ((await ctx.glob(MARKDOWN_CONFIG)).length === 0)
+  if ((await ctx.glob(CONFIG)).length === 0)
     return { documents: new Set(), indexes: new Set(), indexed: new Set() };
-  const config = mappingOf((await ctx.readYAML(MARKDOWN_CONFIG)).content);
+  const config = mappingOf(mappingOf((await ctx.readYAML(CONFIG)).content).markdown);
   const rules = listOf(mappingOf(config.frontmatter).rules).map(mappingOf);
   const reaches = (rule: YamlMapping): boolean =>
     rule.fileNames === undefined || listOf(rule.fileNames).includes(INDEX);
@@ -85,7 +85,7 @@ async function configuredFolders(ctx: RuleContext): Promise<Configured> {
   return {
     documents: foldersOf(rules.filter((rule) => rule.fileNames === undefined)),
     indexes: foldersOf(rules.filter(reaches)),
-    indexed: new Set(Object.keys(mappingOf(mappingOf(config.indexes).directories))),
+    indexed: new Set(Object.keys(mappingOf(mappingOf(config.indexes).folders))),
   };
 }
 
@@ -109,15 +109,15 @@ export default {
     },
     'doc-folder-configured': {
       description:
-        'Once the root markdown config names a docs/ folder or anything below it, it names every folder there that holds a document of a kind in a frontmatter rule for documents, and names it and every folder above it, up to docs/, under indexes: and in a rule that reaches index.md. docsFolders covers every docs folder that the config names.',
+        'Once the root markdown config names a docs/ folder or anything below it, it names every folder there that holds a document of a kind in a frontmatter rule for documents, and names it and every folder above it, up to docs/, under indexes: and in a rule that reaches index.md. project.documentFolders covers every docs folder that the config names.',
       severity: 'error',
       async check(ctx) {
         const { documents, indexes, indexed } = await configuredFolders(ctx);
         const named = [...indexes, ...documents, ...indexed].map(String);
-        for (const folder of uncoveredFolders(named, await docsFolders(ctx))) {
+        for (const folder of uncoveredFolders(named, await documentFolders(ctx))) {
           ctx.report.violation({
-            message: `${folder} is named here, but no entry of "${FOLDERS_KEY}" in ${HARNESS_CONFIG} covers it, so its documents are not checked (HDOC-001 [doc-folder-configured]).`,
-            file: MARKDOWN_CONFIG,
+            message: `${folder} is named here, but no entry of "${FOLDERS_KEY}" in ${CONFIG} covers it, so its documents are not checked (HDOC-001 [doc-folder-configured]).`,
+            file: CONFIG,
           });
         }
         for (const [folder, { names, root }] of await kindFolders(ctx)) {
@@ -132,7 +132,7 @@ export default {
           ];
           if (missing.length === 0) continue;
           ctx.report.violation({
-            message: `${folder}${document} is not checked or not found from the index: ${MARKDOWN_CONFIG} does not name ${missing.join(', ')} (HDOC-001 [doc-folder-configured]).`,
+            message: `${folder}${document} is not checked or not found from the index: ${CONFIG} does not name ${missing.join(', ')} (HDOC-001 [doc-folder-configured]).`,
             file: `${folder}${document}`,
           });
         }

@@ -1,5 +1,5 @@
 title: refuses a path outside the root
-run: hancrafted markdown check README.md --root docs
+run: hancrafted markdown check README.md --root docs --config hancrafted.config.yaml
 exit: 2
 input:
   projects:

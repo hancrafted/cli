@@ -1,0 +1,7 @@
+refused:
+  - 'hancrafted.config.yaml:2: exitCodes.succeeded must be 0'
+  - 'hancrafted.config.yaml:3: exitCodes.answeredNo must be a whole number from 1 to 255'
+  - 'hancrafted.config.yaml:4: exitCodes.invalidCall must be a whole number from 1 to 255'
+  - 'hancrafted.config.yaml:5: exitCodes.interrupted must be a whole number from 1 to 255'
+  - 'hancrafted.config.yaml:6: exitCodes.helpShown must be a whole number from 0 to 255'
+  - 'hancrafted.config.yaml:7: exitCodes.failed is no key; known here: answeredNo, environmentFailed, helpShown, interrupted, invalidCall, succeeded, terminated'

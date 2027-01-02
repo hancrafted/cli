@@ -1,0 +1,3 @@
+refused:
+  - 'hancrafted.config.yaml:2: the key "slots" is there twice; remove one of the two'
+  - 'hancrafted.config.yaml:6: the key "1" is there twice; remove one of the two'

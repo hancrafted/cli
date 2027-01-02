@@ -1,9 +1,0 @@
-{
-  "integrations": [
-    "oxfmt",
-    "vitest",
-    "verify",
-    "husky",
-    "github-ci"
-  ]
-}

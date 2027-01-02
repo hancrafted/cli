@@ -1,4 +1,4 @@
-import type { ZoneGlobs, ZoneSpec } from '../detect/facts.types.ts';
+import type { Zones, ZoneSpec } from '../detect/facts.types.ts';
 import type { JsonObject } from '../plan/plan.types.ts';
 
 interface Zone extends JsonObject {
@@ -30,7 +30,7 @@ const ruleOf = (from: string, allow: string[], allowTypeOnly: string[] = []): Zo
   allowTypeOnly,
 });
 
-const DEFAULT_ZONE_GLOBS: ZoneGlobs = { source: { globs: ['src/**'], allow: [] } };
+const DEFAULT_ZONES: Zones = { source: { files: ['src/**'], mayImport: [], mayUseNode: false } };
 
 const TEST_ZONE = 'tests';
 export const TEST_GLOBS = ['**/*.test.{ts,tsx,mts,cts}', '**/*.spec.{ts,tsx,mts,cts}'];
@@ -38,30 +38,26 @@ export const TEST_GLOBS = ['**/*.test.{ts,tsx,mts,cts}', '**/*.spec.{ts,tsx,mts,
 const EXT = '{ts,tsx,mts,cts}';
 const CLASSIFIERS = ['pure', 'impure', 'types'] as const;
 
-const orEmpty = (list: string[] | undefined): string[] => list ?? [];
+const plainRule = ([name, { mayImport }]: [string, ZoneSpec]): ZoneRule => ruleOf(name, [name, ...mayImport]);
 
-function plainRule(name: string, spec: ZoneSpec): ZoneRule {
-  return ruleOf(name, [name, ...orEmpty(spec.allow)], orEmpty(spec.allowTypeOnly));
-}
-
-function plainModel(zoneGlobs: ZoneGlobs): ZoneModel {
-  const names = Object.keys(zoneGlobs);
-  const zones = [zoneOf(TEST_ZONE, TEST_GLOBS), ...names.map((name) => zoneOf(name, orEmpty(zoneGlobs[name]?.globs)))];
-  const rules = [ruleOf(TEST_ZONE, names), ...names.map((name) => plainRule(name, zoneGlobs[name] ?? {}))];
+function plainModel(given: Zones): ZoneModel {
+  const named = Object.entries(given);
+  const zones = [zoneOf(TEST_ZONE, TEST_GLOBS), ...named.map(([name, { files }]) => zoneOf(name, [...files]))];
+  const rules = [ruleOf(TEST_ZONE, Object.keys(given)), ...named.map(plainRule)];
   return { zones, rules, noBuiltinZones: [] };
 }
 
-function packageModel(zoneGlobs: ZoneGlobs): ZoneModel {
+function packageModel(given: Zones): ZoneModel {
   const model: ZoneModel = { zones: [], rules: [], noBuiltinZones: [] };
-  for (const [pkg, spec] of Object.entries(zoneGlobs)) {
+  for (const [pkg, spec] of Object.entries(given)) {
     const root = `src/packages/${pkg}`;
-    const allowed = [pkg, ...orEmpty(spec.allow)];
+    const allowed = [pkg, ...spec.mayImport];
     model.zones.push(
       zoneOf(`${pkg}/scenarios`, [`${root}/tests/**`]),
       zoneOf(pkg, [`${root}/**`], [`${root}/*.${EXT}`]),
     );
     model.rules.push(ruleOf(`${pkg}/scenarios`, allowed), ruleOf(pkg, allowed));
-    if (!spec.gate) model.noBuiltinZones.push(pkg);
+    if (!spec.mayUseNode) model.noBuiltinZones.push(pkg);
   }
   return model;
 }
@@ -85,8 +81,8 @@ export function classifierModel(): ZoneModel {
   };
 }
 
-export function zoneModel(zoneGlobs: ZoneGlobs | undefined, hmod: boolean): ZoneModel {
-  const given = zoneGlobs && Object.keys(zoneGlobs).length ? zoneGlobs : undefined;
+export function zoneModel(zones: Zones | undefined, hmod: boolean): ZoneModel {
+  const given = zones && Object.keys(zones).length ? zones : undefined;
   if (hmod) return packageModel(given ?? {});
-  return plainModel(given ?? DEFAULT_ZONE_GLOBS);
+  return plainModel(given ?? DEFAULT_ZONES);
 }

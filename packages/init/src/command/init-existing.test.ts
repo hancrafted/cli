@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, writtenIn } from '../config/project-setup.testing.ts';
 import {
   commitAll,
   committedRepository,
@@ -120,12 +121,12 @@ describe('success cases', () => {
       expect(read('knip.json')).toBe(MINE);
       const manifest = JSON.parse(read('.hancrafted/manifest.json')) as { parts: Record<string, { policy: string }> };
       expect(manifest.parts['file:knip.json']?.policy).toBe('kept');
-      expect(JSON.parse(read('harness.config.json'))).toMatchObject({ integrations: ['knip'] });
+      expect(writtenIn(read(CONFIG)).init?.integrations).toEqual(['knip']);
       expect(ran.join('\n')).toContain('npm install');
       expect(ran.join('\n')).not.toContain('husky');
     });
 
-    it('records the harness.config.json parts it created, so the next update has nothing to record', async () => {
+    it('records the hancrafted.config.yaml parts it created, so the next update has nothing to record', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
       // ACT
@@ -134,9 +135,9 @@ describe('success cases', () => {
       const manifest = JSON.parse(read('.hancrafted/manifest.json')) as { parts: Record<string, unknown> };
       expect(Object.keys(manifest.parts)).toEqual(
         expect.arrayContaining([
-          'json:harness.config.json#/hancraftedVersion',
-          'json:harness.config.json#/integrations',
-          'json:harness.config.json#/huskyHooks',
+          'yaml:hancrafted.config.yaml#/hancraftedVersion',
+          'yaml:hancrafted.config.yaml#/init/integrations',
+          'yaml:hancrafted.config.yaml#/verify/gitHooks',
         ]),
       );
     });
@@ -348,7 +349,7 @@ describe('failure cases', () => {
       committedRepository({ 'package.json': packageDeclaring('devDependencies', { promptfoo: '~0.127.0' }) });
       const conflict = 'conflict unknown json:package.json#/devDependencies/promptfoo';
       // ACT
-      const { code, err, ran } = await init(['--check', '--integrations=eval']);
+      const { code, err, ran } = await init(['--check', '--integrations=evals']);
       // ASSERT
       expect(code).toBe('answeredNo');
       expect(err).toContain(conflict);
@@ -441,7 +442,7 @@ describe('failure cases', () => {
 
     it('stops on a project that already holds a manifest', async () => {
       // ARRANGE
-      committedRepository({ 'package.json': PACKAGE_JSON, '.hancrafted/manifest.json': '{}\n' });
+      committedRepository({ 'package.json': PACKAGE_JSON, '.hancrafted/manifest.json': '{}\n', [CONFIG]: '{}\n' });
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT

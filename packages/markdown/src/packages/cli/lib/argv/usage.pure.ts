@@ -1,4 +1,4 @@
-export const DEFAULT_CONFIG = 'markdown-harness.config.yaml';
+export const DEFAULT_CONFIG = 'hancrafted.config.yaml';
 
 export const DEFAULT_ROOT = '.';
 
@@ -11,7 +11,7 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
        ${PROGRAM} [<module>]  query  --intents <path> [--config <file>]
        ${PROGRAM} [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
        ${PROGRAM} [<module>]  audit  [--root <dir>]  [--config <file>]
-       ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--config <file>]
+       ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--root <dir>] [--config <file>]
        ${PROGRAM} index  [--root <dir>]  [--config <file>]
        ${PROGRAM} --help
 
@@ -42,6 +42,7 @@ export function usageRefusal(reason: string): string {
 
 export const HELP = `${USAGE}
   --root <dir>     the directory whose markdown files form the corpus. Default \`.\`.
+                   It needs --config. query takes no --root.
   --config <file>  the config file, resolved from the current directory and never
                    from --root. Default \`${DEFAULT_CONFIG}\`.
   --each <dir>     check or audit only, with no path. Runs the command once for
@@ -50,15 +51,16 @@ export const HELP = `${USAGE}
                    set that ships inside a folder governs that folder wherever it
                    is copied. Dot-folders are skipped and nothing is entered below
                    one level. A subfolder without the file is listed in
-                   \`ungoverned\` and does not fail. A folder whose config governs
-                   no file fails (\`governsNothing\`) and prints one stderr line
-                   naming the folder and the config. The answer is one JSON
-                   document, \`command: "each"\`: \`each\`, \`runs\` (root, config,
-                   exit and the response of each folder, as that folder would print
-                   it alone) and \`ungoverned\`. A <dir> that does not exist is a
-                   usage error. Exits 2 if any run cannot report, else 1 if any
-                   folder has a violation, else 0. Cannot be combined with --root
-                   or --config.
+                   \`ungoverned\` and does not fail, unless it holds an old config
+                   file: that run exits 2. A folder whose config governs no file
+                   fails (\`governsNothing\`) and prints one stderr line naming
+                   the folder and the config. The answer is one JSON document,
+                   \`command: "each"\`: \`each\`, \`runs\` (root, config, exit and the
+                   response of each folder, as that folder would print it alone)
+                   and \`ungoverned\`. A <dir> that does not exist is a usage
+                   error. Exits 2 if any run cannot report, else 1 if any folder
+                   has a violation, else 0. Cannot be combined with --root or
+                   --config.
   --batch          query only; accepts one or more paths. result.results[n]
                    answers the raw paths[n], retaining duplicates and order.
                    A rejected config occupies result directly.
@@ -89,19 +91,20 @@ Assessing one file:
 Writing indexes:
   \`${PROGRAM} index\` takes the folders from the config and nothing else:
 
-    indexes:
-      descriptionSource: index.md   # optional, this is the default
-      directories:
-        docs/:                      # trailing slash; \`./\` is the root
-        docs/decision-records/:
-          entryFields: [type, status]
+    markdown:
+      indexes:
+        descriptionFile: index.md   # optional, this is the default
+        folders:
+          docs/:                    # trailing slash; \`./\` is the root
+          docs/decision-records/:
+            entryFields: [type, status]
 
   Each named folder gets an index.md listing the governed documents directly in
   it and the named folders directly below it, ordered by name. Link text is the
   frontmatter \`title\`, else \`name\`, else the file name. Title, description and
   \`entryFields\` are copied word for word, without the line break that ends a
   YAML block scalar. A folder's own title and description come from its
-  descriptionSource file.
+  descriptionFile file.
   Only the lines between these two markers change, and a missing index.md is
   created with both:
 
@@ -131,7 +134,7 @@ Checking indexes:
   stderr says each finding in a sentence, then the command that updates the
   lists. Paths check the index of a folder when they reach a file that it reads:
   its index.md, a governed document directly in the folder, or the
-  descriptionSource file of a named folder directly below it. A check
+  descriptionFile file of a named folder directly below it. A check
   scoped to one Module looks at no index, because a list holds the documents
   that any Module governs. --each checks the indexes of each folder's config.
 
@@ -160,12 +163,12 @@ Reading the output:
 
   Exit 2 has two flavours, told apart by the channel and never by the number: a
   usage error puts the synopsis above on stderr and nothing on stdout, while a
-  config it could not trust puts a CONFIG_REJECTED response on stdout and nothing
-  on stderr. Read the channel and you can always tell which happened. A usage
-  error about a Module — an unknown name, a name with no command, a command
-  the named Module does not implement, or a command no Module implements — adds
-  one line after the synopsis naming the Modules or commands that would have
-  worked.
+  config it could not trust puts a CONFIG_REJECTED response on stdout and one
+  line for each fault on stderr. Read stdout and you can always tell which
+  happened. A usage error about a Module — an unknown name, a name with no
+  command, a command the named Module does not implement, or a command no
+  Module implements — adds one line after the synopsis naming the Modules or
+  commands that would have worked.
 
 Authoring a config:
   Nothing generates a config for you, and only \`index\` writes to your tree.

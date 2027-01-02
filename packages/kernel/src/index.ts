@@ -1,5 +1,16 @@
 export type { AbsolutePath, AssetId, EpochMilliseconds } from './lib/brand.types.ts';
-export type { Command, CommandName, Io, Outcome } from './lib/command.types.ts';
+export type { CallPlace, Command, CommandName, Io, NamedPlaces, Outcome } from './lib/command.types.ts';
+export type {
+  Checked,
+  ConfigFault,
+  ConfigKey,
+  ConfigSection,
+  EditConfig,
+  EditedKey,
+  EditedValue,
+  NumberRange,
+  ShapeChecks,
+} from './lib/config-section.types.ts';
 export type {
   Assets,
   Clock,

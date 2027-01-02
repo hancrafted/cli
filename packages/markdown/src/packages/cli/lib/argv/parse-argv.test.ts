@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseArgv } from './parse-argv.pure';
 
-const DEFAULT_CONFIG = 'markdown-harness.config.yaml';
+const DEFAULT_CONFIG = 'hancrafted.config.yaml';
 const DEFAULT_ROOT = '.';
 const QUERY = 'query';
 const ASSESS = 'assess';
@@ -231,15 +231,6 @@ describe('failure cases', () => {
     it('refuses help beside a real command rather than letting help win', () => {
       // ARRANGE
       const argv = [CHECK, '--help'];
-      // ACT
-      const actual = parseArgv(argv, MODULES);
-      // ASSERT
-      expect(actual).toEqual(REFUSED);
-    });
-
-    it('refuses a root beside an assessment, which answers about one path', () => {
-      // ARRANGE
-      const argv = [ASSESS, 'docs/a.md', '--root', 'fixtures'];
       // ACT
       const actual = parseArgv(argv, MODULES);
       // ASSERT

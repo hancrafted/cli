@@ -6,6 +6,7 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, withValue, writtenIn } from '../config/project-setup.testing.ts';
 import { fakeInstalls } from '../testing.ts';
 import { cwd, startEachTestFromCurrent, useEmptyRepository } from './testing/case-repository.impure.ts';
 import { editFolder, lockOf, missingFolder, MY_EDIT, userSkill } from './testing/installed-skills.impure.ts';
@@ -42,8 +43,9 @@ function commitLock(text: string): void {
 }
 
 function setIntegrations(change: (integrations: string[]) => string[]): void {
-  const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
-  write(cwd, 'harness.config.json', printed({ ...config, integrations: change(config.integrations) }));
+  const text = read(cwd, CONFIG);
+  const chosen = [...(writtenIn(text).init?.integrations ?? [])];
+  write(cwd, CONFIG, withValue(text, ['init', 'integrations'], change(chosen)));
 }
 
 const dropSkills = (): void => setIntegrations((integrations) => integrations.filter((id) => id !== 'skills'));

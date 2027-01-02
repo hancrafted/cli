@@ -111,7 +111,7 @@ A test runs under the project's test runner, so it imports one shared stand-in.
 
 ## Compliance and Enforcement
 
-**Not built yet:** §4.2 for HDOC-001 document-folders, whose archgate rule reads `harness.config.json`. The Story `document-folders` moves it into `hancrafted markdown check`.
+**Not built yet:** §4.2 for HDOC-001 document-folders, whose archgate rule reads `hancrafted.config.yaml`. The Story `document-folders` moves it into `hancrafted markdown check`.
 
 1. **Rules** (archgate, error): `adr-rules-test-sibling`, `adr-message-provenance`, `adr-error-tier`.
 2. **archgate security scan:** rejects an import in a rules file (§4).

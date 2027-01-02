@@ -1,0 +1,4 @@
+hancrafted.config.yaml:8: markdown.bodyStructure.rules[0].documentTypes must name at least one document type, such as report
+hancrafted.config.yaml:10: markdown.bodyStructure.rules[0].extra is no key; known here: documentTypes, exclude, fileNames, folders, headings, intent, maxLevel, ruleId, unknownHeadings
+hancrafted.config.yaml:11: markdown.bodyStructure.rules[0].maxLevel says nothing beside unknownHeadings: forbidden; remove it
+hancrafted.config.yaml:14: markdown.bodyStructure.rules[0].headings[0].intent is empty; write one sentence, or remove the key

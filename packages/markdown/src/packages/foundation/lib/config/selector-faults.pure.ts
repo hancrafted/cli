@@ -1,88 +1,90 @@
-import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
-import { isFileNameToken, isFolderToken } from '../tree/selector-grammar.pure.ts';
+import type { ConfigKey } from '@hancrafted/kernel';
+
+import type { KeyFault } from '../../../response-contract/lib/config-fault.types.ts';
+import { fileNameWayOut, folderWayOut } from '../tree/selector-grammar.pure.ts';
 import { isMapping } from '../yaml/yaml-mapping.pure.ts';
+import { invalidValue, keyFault, seenAt, unrecognisedKeys } from './key-faults.pure.ts';
+import type { Axes, ListCheck, WayOutOf } from './selector-faults.types.ts';
 
-type ExtraAxes = Readonly<Record<string, (tokens: readonly string[]) => boolean>>;
+const itemAt = (key: ConfigKey, index: number, wayOut: string): KeyFault => ({
+  ...invalidValue(key, wayOut),
+  foundAt: [...key, index],
+});
 
-const PATH_AXES: readonly string[] = ['folders', 'fileNames'];
+const anyText: WayOutOf = () => undefined;
 
-export function invalidValue(location: string): ConfigFault {
-  return { code: 'CONFIG_INVALID_VALUE', location };
-}
+export const textListFaults: ListCheck = (written, key, wayOutOf = anyText) => {
+  if (!Array.isArray(written)) return [invalidValue(key, 'must be a list of texts')];
+  return written.flatMap((item: unknown, index) => {
+    const wayOut = typeof item === 'string' ? wayOutOf(item) : `${JSON.stringify(item)} must be text`;
+    return wayOut === undefined ? [] : [itemAt(key, index, wayOut)];
+  });
+};
 
-export function unrecognisedKeys(written: Record<string, unknown>, known: object, at: string): readonly ConfigFault[] {
-  return Object.keys(written)
-    .filter((key) => !Object.hasOwn(known, key))
-    .map((key): ConfigFault => ({ code: 'CONFIG_UNRECOGNISED_KEY', location: `${at}.${key}` }));
-}
+export const tokensBy =
+  (wayOutOf: WayOutOf, whenEmpty: string): ListCheck =>
+  (written, key) =>
+    Array.isArray(written) && written.length === 0
+      ? [invalidValue(key, whenEmpty)]
+      : textListFaults(written, key, wayOutOf);
 
-export function isStringList(value: unknown): value is readonly string[] {
-  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
-}
+const PATH_AXES: Axes = {
+  folders: tokensBy(folderWayOut, 'must name at least one folder, such as docs/'),
+  fileNames: tokensBy(fileNameWayOut, 'must name at least one file, such as index.md'),
+};
 
-function wellFormed(axis: string, tokens: readonly string[], extraAxes: ExtraAxes): boolean {
-  if (axis === 'folders') return tokens.length > 0 && tokens.every(isFolderToken);
-  if (axis === 'fileNames') return tokens.length > 0 && tokens.every(isFileNameToken);
-  return extraAxes[axis](tokens);
-}
+const withoutSelector = (key: ConfigKey, axes: Axes): KeyFault =>
+  seenAt(
+    'folders',
+    keyFault('CONFIG_SELECTOR_MISSING', key, `must choose files; add ${Object.keys(axes).join(' or ')}`),
+  );
 
 export function selectorMissingFaults(
   rule: Record<string, unknown>,
-  at: string,
-  extraAxes: ExtraAxes = {},
-): readonly ConfigFault[] {
-  const axes = [...PATH_AXES, ...Object.keys(extraAxes)];
-  return axes.some((axis) => axis in rule) ? [] : [{ code: 'CONFIG_SELECTOR_MISSING', location: at }];
-}
-
-export function tokenFaults(
-  selector: Record<string, unknown>,
-  at: string,
-  extraAxes: ExtraAxes = {},
-): readonly ConfigFault[] {
-  return [...PATH_AXES, ...Object.keys(extraAxes)]
-    .filter((axis) => {
-      const written = selector[axis];
-      return isStringList(written) && !wellFormed(axis, written, extraAxes);
-    })
-    .map((axis) => invalidValue(`${at}.${axis}`));
+  at: ConfigKey,
+  extraAxes: Axes = {},
+): readonly KeyFault[] {
+  const axes = { ...PATH_AXES, ...extraAxes };
+  return Object.keys(axes).some((axis) => axis in rule) ? [] : [withoutSelector(at, axes)];
 }
 
 // spec: packages/markdown/docs/decision-records/0007-selector-is-two-literal-axes.md#a-selector-is-two-literal-axes--folders-and-file-names--and-carries-no-glob
 export function axisFaults(
   selector: Record<string, unknown>,
-  at: string,
-  extraAxes: ExtraAxes = {},
-): readonly ConfigFault[] {
-  return [...PATH_AXES, ...Object.keys(extraAxes)]
-    .filter((axis) => {
-      if (!(axis in selector)) return false;
-      const written = selector[axis];
-      return !isStringList(written) || !wellFormed(axis, written, extraAxes);
-    })
-    .map((axis) => invalidValue(`${at}.${axis}`));
+  at: ConfigKey,
+  extraAxes: Axes = {},
+): readonly KeyFault[] {
+  return Object.entries({ ...PATH_AXES, ...extraAxes }).flatMap(([axis, check]) =>
+    axis in selector ? check(selector[axis], [...at, axis]) : [],
+  );
 }
 
-function entryFaults(entries: readonly Record<string, unknown>[], location: string): readonly ConfigFault[] {
-  const unknownKeys = [
-    ...new Set(entries.flatMap((entry) => Object.keys(entry).filter((key) => !PATH_AXES.includes(key)))),
+type Entry = Readonly<Record<string, unknown>>;
+
+const NO_ENTRY = 'must be a list of maps with folders or fileNames';
+
+const withinExclude = (fault: KeyFault, key: ConfigKey): KeyFault => ({
+  ...fault,
+  key,
+  foundAt: fault.foundAt ?? fault.key,
+});
+
+function entryFaults(entry: Entry, key: ConfigKey, index: number): readonly KeyFault[] {
+  const at = [...key, index];
+  const unknown = unrecognisedKeys(entry, PATH_AXES, at);
+  const missing = unknown.length > 0 ? [] : selectorMissingFaults(entry, at);
+  return [
+    ...unknown.map((fault) => withinExclude(fault, [...key, ...fault.key.slice(at.length)])),
+    ...[...axisFaults(entry, at), ...missing].map((fault) => withinExclude(fault, key)),
   ];
-  if (unknownKeys.length > 0) {
-    return unknownKeys.map((key): ConfigFault => ({ code: 'CONFIG_UNRECOGNISED_KEY', location: `${location}.${key}` }));
-  }
-  if (entries.some((entry) => PATH_AXES.some((axis) => axis in entry && !isStringList(entry[axis])))) {
-    return [invalidValue(location)];
-  }
-  if (entries.some((entry) => !PATH_AXES.some((axis) => axis in entry))) {
-    return [{ code: 'CONFIG_SELECTOR_MISSING', location }];
-  }
-  return entries.some((entry) => tokenFaults(entry, location).length > 0) ? [invalidValue(location)] : [];
 }
 
-export function exclusionFaults(rule: Record<string, unknown>, at: string): readonly ConfigFault[] {
-  if (!('excludeFiles' in rule)) return [];
-  const location = `${at}.excludeFiles`;
-  const written = rule.excludeFiles;
-  if (!Array.isArray(written) || !written.every(isMapping)) return [invalidValue(location)];
-  return entryFaults(written, location);
+export function exclusionFaults(rule: Record<string, unknown>, at: ConfigKey): readonly KeyFault[] {
+  if (!('exclude' in rule)) return [];
+  const key = [...at, 'exclude'];
+  const written = rule.exclude;
+  if (!Array.isArray(written)) return [invalidValue(key, NO_ENTRY)];
+  return written.flatMap((entry: unknown, index) =>
+    isMapping(entry) ? entryFaults(entry, key, index) : [itemAt(key, index, NO_ENTRY)],
+  );
 }

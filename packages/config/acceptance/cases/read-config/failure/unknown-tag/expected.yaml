@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:2: Unresolved tag: !bool; repair the YAML'

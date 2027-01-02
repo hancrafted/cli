@@ -14,7 +14,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/a.md"
       ],
@@ -56,7 +56,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/sub/index.md"
       ],
@@ -97,7 +97,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/sub/b.md"
       ],
@@ -134,7 +134,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/index.md"
       ],
@@ -176,7 +176,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/"
       ],
@@ -217,7 +217,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": [
         "docs/sub"
       ],
@@ -257,7 +257,7 @@
         "frontmatter"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "summary": {
           "governedFiles": 5,
@@ -290,7 +290,7 @@
         "body-structure"
       ],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "summary": {
           "governedFiles": 0,

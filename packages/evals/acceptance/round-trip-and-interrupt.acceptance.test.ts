@@ -7,7 +7,7 @@ import { ALL_COMMITTED, support } from './support/setups.ts';
 const SUITE = 'evals/skills/greeter';
 const GRADER = 'graders/code/is-polite/grade.ts';
 const AGENT = 'stand-ins/claude';
-const RUNS = ['--', '--repeat', '3', '--max-concurrency', '1'];
+const RUNS = ['--repeat', '3', '--max-concurrency', '1'];
 
 const graderThatSays = (pass: boolean): string => `
 export default (output: string, { metadata }: { metadata: { files?: object } }) => ({

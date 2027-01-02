@@ -16,7 +16,7 @@
         "body-structure"
       ],
       "path": "docs/notes/new.md",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "governance": "governed",
         "path": "docs/notes/new.md",
@@ -61,7 +61,7 @@
                   "presence": "optional",
                   "allowed": [
                     {
-                      "title": "Outcome",
+                      "value": "Outcome",
                       "intent": "What was decided."
                     }
                   ],
@@ -97,7 +97,7 @@
         "body-structure"
       ],
       "path": "./docs/elsewhere/new.md",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "governance": "invisible",
         "path": "docs/elsewhere/new.md"
@@ -129,7 +129,7 @@
         "./docs/elsewhere/new.md",
         "docs/notes/new.md"
       ],
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "results": [
           {
@@ -176,7 +176,7 @@
                       "presence": "optional",
                       "allowed": [
                         {
-                          "title": "Outcome",
+                          "value": "Outcome",
                           "intent": "What was decided."
                         }
                       ],
@@ -241,7 +241,7 @@
                       "presence": "optional",
                       "allowed": [
                         {
-                          "title": "Outcome",
+                          "value": "Outcome",
                           "intent": "What was decided."
                         }
                       ],
@@ -279,7 +279,7 @@
         "body-structure"
       ],
       "path": "docs/notes/new.md",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "governance": "governed",
         "path": "docs/notes/new.md",
@@ -302,7 +302,7 @@
                   "presence": "optional",
                   "allowed": [
                     {
-                      "title": "Outcome",
+                      "value": "Outcome",
                       "intent": "What was decided."
                     }
                   ],

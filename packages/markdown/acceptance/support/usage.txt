@@ -5,7 +5,7 @@ usage: hancrafted markdown [[<module>] check [<path> ...]] [--root <dir>] [--con
        hancrafted markdown [<module>]  query  --intents <path> [--config <file>]
        hancrafted markdown [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
        hancrafted markdown [<module>]  audit  [--root <dir>]  [--config <file>]
-       hancrafted markdown [<module>]  assess <path> [--now <iso>] [--config <file>]
+       hancrafted markdown [<module>]  assess <path> [--now <iso>] [--root <dir>] [--config <file>]
        hancrafted markdown index  [--root <dir>]  [--config <file>]
        hancrafted markdown --help
 

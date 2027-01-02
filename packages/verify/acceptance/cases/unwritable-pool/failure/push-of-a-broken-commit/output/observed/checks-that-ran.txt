@@ -1,0 +1,11 @@
+archgate check, every ADR
+archgate check, every ADR
+boundaries-check
+docs-check
+docs-check
+fast tests
+knip
+oxfmt --check .
+oxfmt --check .
+oxlint .
+tsc --noEmit

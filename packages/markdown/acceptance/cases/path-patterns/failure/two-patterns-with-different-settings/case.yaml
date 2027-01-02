@@ -6,6 +6,6 @@ run:
   - |
     answer=$({{hancrafted}} markdown index 2>&1)
     code=$?
-    printf '%s\n' "$answer" | grep -o -F -e 'docs/*/' -e '*/reports/' | sort -u
+    printf '%s\n' "$answer" | grep -o -F -e 'docs/*/' -e '*/reports/' -e 'docs/reports/' | sort -u
     exit $code
 exit: 2

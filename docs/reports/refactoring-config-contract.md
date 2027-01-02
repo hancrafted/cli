@@ -7,7 +7,7 @@ date: 2027-01-01
 
 # The contract of the new project config
 
-`hancrafted.config.yaml` replaces `harness.config.json` and `markdown-harness.config.yaml` during the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved this contract on 31 December 2026. No code reads it yet. The gap tests in the Acceptance suites are written against it.
+`hancrafted.config.yaml` replaces `harness.config.json` and `markdown-harness.config.yaml` during the refactoring that [ticket 98](https://github.com/hancrafted/cli/issues/98) plans. The Maintainer approved this contract on 31 December 2026. The Story `one-config` builds it part by part. A gap test in the Acceptance suites marks each key that no code reads yet.
 
 The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) changed these keys on 1 January 2027. [The proposed ADR texts](refactoring-adr-texts.md) give the reasons:
 
@@ -31,7 +31,7 @@ The review of [pull request 127](https://github.com/hancrafted/cli/pull/127) cha
 8. Only `succeeded` and `helpShown` may be 0. A broken config uses the default exit codes.
 9. Every chosen integration with a check needs a step in the plan that `verify.gitHooks` names for `pre-push`, and in the plan `push` when that hook is `false`. Otherwise the config is refused.
 10. An agent may change the config, also `safety`. `hancrafted verify` compares the resolved config with the one at the merge base with the target branch, and refuses a weakening without an approval in `.hancrafted/approvals.json`. ARCH-022 agent-permissions §4 lists the weakenings and says which branch and which approval count.
-11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`.
+11. A step with the id of a shipped one may leave out any key, and keeps the shipped value there. A new step needs `command`, `lane` and `runsIn`. `runsIn` names at least one plan: delete a step that must not run.
 12. Every folder ends with a slash. One without it is a wrong config, and the message names the right spelling.
 13. A project that has only `harness.config.json` or `markdown-harness.config.yaml` is refused. The message names the file and `hancrafted init`. With both an old file and the new one, only the new one counts. ARCH-019 one-config §4 says when this check goes.
 

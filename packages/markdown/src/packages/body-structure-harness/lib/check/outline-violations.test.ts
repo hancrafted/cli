@@ -26,7 +26,7 @@ const undefinedHeading = (level: number, content: string) => ({
   violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
   level,
   content,
-  requirement: { undefinedHeadings: 'forbid' },
+  requirement: { unknownHeadings: 'forbidden' },
 });
 
 describe('success cases', () => {

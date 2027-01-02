@@ -1,0 +1,1 @@
+hancrafted.config.yaml:1: markdown is missing; add the section with at least one of frontmatter, bodyStructure, indexes

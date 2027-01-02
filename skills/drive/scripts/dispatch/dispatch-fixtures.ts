@@ -37,7 +37,7 @@ export const EPIC_BODIES: Readonly<Record<number, string>> = {
   101: ticketBody({
     skills: 'tdd, writing-for-agents · Review after: yes: new on-disk format every later ticket writes',
     files:
-      'skills/drive/markdown-harness.config.yaml, skills/drive/scripts/learnings/**, skills/drive/scripts/setup/**, skills/drive/scripts/drive.ts, package.json, docs/drive/learnings/README.md',
+      'skills/drive/hancrafted.config.yaml, skills/drive/scripts/learnings/**, skills/drive/scripts/setup/**, skills/drive/scripts/drive.ts, package.json, docs/drive/learnings/README.md',
     describes: 'none',
     adrs: CODE_RULES,
     evidence: 'decisions.md Q2, Q9',

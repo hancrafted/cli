@@ -1,0 +1,17 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    bundle:
+      command: sh
+      args:
+        - -c
+        - echo attempt >> attempts.txt; if [ -e tried.txt ]; then echo done > bundle.js; fi; touch tried.txt
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }
+      outputFiles: [bundle.js]

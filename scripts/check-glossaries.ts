@@ -1,8 +1,8 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
-const CONFIG = 'markdown-harness.config.yaml';
-const TECHNICAL_PACKAGES = new Set(['cli', 'host', 'kernel']);
+const CONFIG = 'hancrafted.config.yaml';
+const TECHNICAL_PACKAGES = new Set(['cli', 'config', 'host', 'kernel']);
 
 const domains = globSync('packages/*/package.json')
   .map((path) => basename(dirname(path)))

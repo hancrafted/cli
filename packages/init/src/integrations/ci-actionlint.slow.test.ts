@@ -17,7 +17,7 @@ const WORKFLOW_MODULES: Record<string, string> = {
   'github-ci': 'ci.yml',
   nightly: 'nightly.yml',
   trivy: 'security.yml',
-  'eval-manual': 'eval.yml',
+  'evals-manual': 'eval.yml',
 };
 
 let cwd: AbsolutePath;
@@ -94,7 +94,7 @@ describe('edge cases', () => {
   describe('actionlint', () => {
     it('reports nothing for the eval workflow when the eval integration is not selected', async () => {
       // ARRANGE
-      const integrations: IntegrationId[] = ['eval-manual'];
+      const integrations: IntegrationId[] = ['evals-manual'];
       // ACT
       const problems = await lint(integrations, 'eval.yml');
       // ASSERT

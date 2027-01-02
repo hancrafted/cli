@@ -1,1 +1,1 @@
-adr: {{project}} is not a project: it has no .git, .archgate or harness.config.json. Run adr sync from the root of a project checkout, or run 'hancrafted init' to set one up. Nothing was changed.
+adr: {{project}} is not a project: it has no .git, .archgate or hancrafted.config.yaml. Run adr sync from the root of a project checkout, or run 'hancrafted init' to set one up. Nothing was changed.

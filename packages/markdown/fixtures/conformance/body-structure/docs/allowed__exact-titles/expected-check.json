@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 6,
@@ -31,11 +31,11 @@
                   "level": 1,
                   "allowed": [
                     {
-                      "title": "Notes",
+                      "value": "Notes",
                       "intent": "A shared journal."
                     },
                     {
-                      "title": "Journal"
+                      "value": "Journal"
                     }
                   ]
                 }
@@ -64,7 +64,7 @@
                   "minCount": 1,
                   "allowed": [
                     {
-                      "title": "Entry"
+                      "value": "Entry"
                     }
                   ]
                 }
@@ -91,11 +91,11 @@
                   "level": 1,
                   "allowed": [
                     {
-                      "title": "Notes",
+                      "value": "Notes",
                       "intent": "A shared journal."
                     },
                     {
-                      "title": "Journal"
+                      "value": "Journal"
                     }
                   ]
                 }
@@ -122,11 +122,11 @@
                   "level": 1,
                   "allowed": [
                     {
-                      "title": "Notes",
+                      "value": "Notes",
                       "intent": "A shared journal."
                     },
                     {
-                      "title": "Journal"
+                      "value": "Journal"
                     }
                   ]
                 }

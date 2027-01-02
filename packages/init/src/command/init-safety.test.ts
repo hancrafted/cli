@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, InterruptSignal, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { CONFIG, setupAt, writtenIn } from '../config/project-setup.testing.ts';
 import { createInitCommand } from '../index.ts';
 import { gitTestEnvironment, withPinnedGitConfig } from '../testing.ts';
 
@@ -79,7 +81,7 @@ async function init(argv: string[], scenario: Scenario = {}): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, cwd);
+  const code = await createInitCommand(ports, setupAt(ports, cwd, '9.9.9')).run(argv, io, placeAt(cwd));
   return { code, out, err };
 }
 
@@ -369,16 +371,30 @@ describe('edge cases', () => {
     });
   });
 
-  describe('init --yes on a project that already has a harness.config.json', () => {
-    it('keeps the file as it is, recorded version included, and goes on', async () => {
+  describe('init --yes on a project that already has a hancrafted.config.yaml', () => {
+    it('adds the integrations that were chosen and are not listed, and keeps the order and the comments', async () => {
       // ARRANGE
-      const config = `${JSON.stringify({ hancraftedVersion: '0.0.1', baseBranch: 'trunk' }, null, 2)}\n`;
-      committedRepository({ 'package.json': PACKAGE_JSON, 'harness.config.json': config });
+      const config = '# ours\ninit:\n  integrations: [oxfmt] # first\n  lintRules: []\n';
+      committedRepository({ 'package.json': PACKAGE_JSON, [CONFIG]: config });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect({ code, err }).toEqual({ code: 'succeeded', err: '' });
+      expect(writtenIn(read(CONFIG)).init?.integrations).toEqual(['oxfmt', 'knip']);
+      expect(read(CONFIG)).toContain('# ours');
+      expect(listing()).toContain('.oxfmtrc.json');
+    });
+
+    it('adds the choices that are missing and keeps the rest, recorded version included', async () => {
+      // ARRANGE
+      const config = 'hancraftedVersion: 0.0.1\nproject:\n  baseBranch: trunk # ours\n';
+      committedRepository({ 'package.json': PACKAGE_JSON, 'hancrafted.config.yaml': config });
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
       expect({ code, err }).toEqual({ code: 'succeeded', err: '' });
-      expect(read('harness.config.json')).toBe(config);
+      expect(read(CONFIG).startsWith(config)).toBe(true);
+      expect(writtenIn(read(CONFIG)).init?.integrations).toContain('archgate');
     });
   });
 

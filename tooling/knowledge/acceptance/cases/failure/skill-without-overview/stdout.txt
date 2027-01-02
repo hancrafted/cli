@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "packages/evals/evals/harness/testing/skills/sample",
-      "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
+      "config": "packages/evals/evals/harness/testing/skills/sample/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "packages/evals/evals/harness/testing/skills/sample",
-        "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
+        "config": "packages/evals/evals/harness/testing/skills/sample/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,
@@ -34,7 +34,7 @@
     "body-structure"
   ],
   "root": "skills/principles",
-  "config": "skills/principles/markdown-harness.config.yaml",
+  "config": "skills/principles/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 1,
@@ -51,7 +51,7 @@
     "body-structure"
   ],
   "root": "skills/playbook",
-  "config": "skills/playbook/markdown-harness.config.yaml",
+  "config": "skills/playbook/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 1,
@@ -68,7 +68,7 @@
     "body-structure"
   ],
   "root": "skills/pool",
-  "config": "skills/markdown-harness.config.yaml",
+  "config": "skills/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 1,
@@ -98,7 +98,7 @@
                   ],
                   "allowed": [
                     {
-                      "title": "Overview",
+                      "value": "Overview",
                       "intent": "One or two sentences: what the skill does and why an agent should follow it. Nothing nested."
                     }
                   ]

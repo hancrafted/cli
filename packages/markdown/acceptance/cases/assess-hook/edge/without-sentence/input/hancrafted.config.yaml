@@ -1,0 +1,8 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: runbooks
+        folders: [docs/]
+        intent: A drifted runbook is worse than none
+        fields:
+          stale_after: { presence: required, format: datetime }

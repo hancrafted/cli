@@ -1,0 +1,3 @@
+title: adds an item below the last one and leaves its comment where it is
+set: [adr, packs]
+to: [hmod, evl]

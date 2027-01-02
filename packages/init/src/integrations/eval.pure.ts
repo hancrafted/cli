@@ -1,11 +1,12 @@
 import type { Action, Integration } from '../plan/plan.types.ts';
 import { TEMPLATE_FILES } from './eval-template.pure.ts';
+import { ignoredResults } from './suite-folders.pure.ts';
 
 export const PROMPTFOO_VERSION = '0.128.0';
 
 const GRADER_KIT_FOLDER = 'evals/harness';
 
-const EVAL_GITIGNORE_LINES = ['evals/.promptfoo/', 'evals/skills/*/results/'];
+const PROMPTFOO_STATE = 'evals/.promptfoo/';
 
 const PINNED_NOTICE = `promptfoo is pinned to ~${PROMPTFOO_VERSION}, the version \`hancrafted evals\` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.`;
 
@@ -24,8 +25,8 @@ promptfoo is pinned to ~${PROMPTFOO_VERSION}. npm warns that its esbuild and fse
 `;
 
 export const evalSuites: Integration = {
-  id: 'eval',
-  label: 'eval — promptfoo skill evals, the grader kit and an example suite',
+  id: 'evals',
+  label: 'evals — promptfoo skill evals, the grader kit and an example suite',
 
   plan(input) {
     const kit = Object.entries(input.bundle.graderKit).map(([path, contents]): Action => ({
@@ -43,7 +44,7 @@ export const evalSuites: Integration = {
     return [
       { kind: 'installDeps', dev: [`promptfoo@${PROMPTFOO_VERSION}`] },
       { kind: 'mergePackageJson', patch: { scripts: { eval: 'hancrafted evals' } } },
-      { kind: 'appendLines', path: '.gitignore', lines: EVAL_GITIGNORE_LINES },
+      { kind: 'appendLines', path: '.gitignore', lines: [PROMPTFOO_STATE, ...ignoredResults(input.answers)] },
       ...kit,
       { kind: 'writeFile', path: `${GRADER_KIT_FOLDER}/README.md`, contents: KIT_README, overwrite: true },
       ...template,

@@ -7,7 +7,7 @@
       "body-structure"
     ],
     "root": ".",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "written": [],
       "unchanged": [],
@@ -31,5 +31,5 @@
       ]
     }
   },
-  "stderr": "hancrafted markdown index: Docs: differs only in case from a name that exists; rename one of the two to match\nhancrafted markdown index: docs/note.txt/index.md: its frontmatter cannot be read\nhancrafted markdown index: docs/gone: this folder does not exist; create it or take it out of indexes.directories\nhancrafted markdown index: docs/note.txt: is not a folder\nhancrafted markdown index: no file was written\n"
+  "stderr": "hancrafted markdown index: Docs: differs only in case from a name that exists; rename one of the two to match\nhancrafted markdown index: docs/note.txt/index.md: its frontmatter cannot be read\nhancrafted markdown index: docs/gone: this folder does not exist; create it or take it out of markdown.indexes.folders\nhancrafted markdown index: docs/note.txt: is not a folder\nhancrafted markdown index: no file was written\n"
 }

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const CONFIG = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
+const CONFIG = 'fixtures/conformance/frontmatter/hancrafted.config.yaml';
 
 const CORPUS_ROOT = 'fixtures/conformance/frontmatter';
 
@@ -35,7 +35,7 @@ function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
-const LOCAL_CONFIG = 'markdown-harness.config.yaml';
+const LOCAL_CONFIG = 'hancrafted.config.yaml';
 
 const STALE_CASE = 'docs/freshness/stale.md';
 
@@ -45,7 +45,7 @@ const BOTH_MODULES = ['frontmatter', 'body-structure'];
 
 const INTEGRATED_ROOT = 'fixtures/conformance/integrated/docs/headings__nested-spine-beside-frontmatter';
 
-const INTEGRATED_CONFIG = `${INTEGRATED_ROOT}/markdown-harness.config.yaml`;
+const INTEGRATED_CONFIG = `${INTEGRATED_ROOT}/hancrafted.config.yaml`;
 
 beforeAll(() => {
   planted = mkdtempSync(join(tmpdir(), 'mh-cli-audit-'));
@@ -63,14 +63,15 @@ beforeAll(() => {
   writeFileSync(
     plantedConfig,
     [
-      'frontmatter:',
-      '  rules:',
-      '    - ruleId: every-markdown-file',
-      "      folders: ['./', 'node_modules/', 'node_modules/pkg/', '.git/']",
-      '      intent: Governs every markdown file the walker enumerates',
-      '      fields:',
-      '        type:',
-      '          presence: required',
+      'markdown:',
+      '  frontmatter:',
+      '    rules:',
+      '      - ruleId: every-markdown-file',
+      "        folders: ['./', 'node_modules/', 'node_modules/pkg/', '.git/']",
+      '        intent: Governs every markdown file the walker enumerates',
+      '        fields:',
+      '          type:',
+      '            presence: required',
       '',
     ].join('\n'),
   );
@@ -244,7 +245,7 @@ describe('failure cases', () => {
       expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
     });
 
-    it('puts a rejected config on stdout, nothing on stderr, and exits 2', () => {
+    it('puts a config that does not exist on stdout, nothing on stderr, and exits 2', () => {
       // ARRANGE
       const refused = 2;
       const empty = '';

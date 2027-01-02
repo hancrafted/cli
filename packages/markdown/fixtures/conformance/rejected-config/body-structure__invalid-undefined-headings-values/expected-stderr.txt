@@ -1,0 +1,4 @@
+hancrafted.config.yaml:6: markdown.bodyStructure.rules[0].unknownHeadings must be one of allowed, forbidden
+hancrafted.config.yaml:7: markdown.bodyStructure.rules[1].unknownHeadings must be one of allowed, forbidden
+hancrafted.config.yaml:8: markdown.bodyStructure.rules[2].unknownHeadings must be one of allowed, forbidden
+hancrafted.config.yaml:9: markdown.bodyStructure.rules[3].unknownHeadings must be one of allowed, forbidden

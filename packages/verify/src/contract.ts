@@ -1,5 +1,5 @@
-export { PLAN_NAMES } from './plan/plan-names.pure.ts';
-export type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan/plan.types.ts';
+export { PLAN_NAMES, PLAN_OF_HOOK } from './plan/plan-names.pure.ts';
+export type { LaneId, PlanName } from './plan/plan.types.ts';
 export {
   SKIPPED_HOOK_NAMES,
   SKIPPED_HOOKS_GIT_PATH,

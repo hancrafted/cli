@@ -5,29 +5,29 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_UNRECOGNISED_KEY",
-        "location": "not-a-module"
+        "location": "markdown.not-a-module"
       },
       {
         "code": "CONFIG_UNRECOGNISED_KEY",
-        "location": "frontmatter.not-a-section-key"
+        "location": "markdown.frontmatter.not-a-section-key"
       },
       {
         "code": "CONFIG_DUPLICATE_RULE_ID",
-        "location": "frontmatter.rules[1].ruleId"
+        "location": "markdown.frontmatter.rules[1].ruleId"
       },
       {
         "code": "CONFIG_EMPTY_INTENT",
-        "location": "frontmatter.rules[0].intent"
+        "location": "markdown.frontmatter.rules[0].intent"
       },
       {
         "code": "CONFIG_MISSING_PATTERN_INTENT",
-        "location": "frontmatter.rules[1].fields.slug"
+        "location": "markdown.frontmatter.rules[1].fields.slug"
       }
     ]
   }

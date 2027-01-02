@@ -1,0 +1,6 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  gitHooks:
+    pre-push: static

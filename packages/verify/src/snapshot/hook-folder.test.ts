@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, ownStep, settingsReader, settingsText } from '../testing/project-settings.testing.ts';
 
 let root: string;
 let main: AbsolutePath;
@@ -34,22 +36,21 @@ const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim(
 async function verify(argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
-  const code = await createVerifyCommand({ ...testPorts(), slots: grantingPool() }).run(argv, io, folder);
+  const readSettings = settingsReader(testPorts().fs, () => folder);
+  const command = createVerifyCommand({ ...testPorts(), slots: grantingPool() }, { readSettings });
+  const code = await command.run(argv, io, placeAt(folder));
   return { code, out: printed.join('') };
 }
 
-const GUARD = {
-  name: 'guard',
-  command: 'sh',
-  args: ['-c', 'pwd -P >> "$0"; test ! -e broken.txt && test -e node_modules/dep/index.js', '${LOG}'],
-  plans: ['commit', 'push'],
-  phase: 1,
-};
+const GUARD = 'pwd -P >> "$0"; test ! -e broken.txt && test -e node_modules/dep/index.js';
 
 function configureGuard(): void {
-  const args = GUARD.args.map((arg) => arg.replace('${LOG}', log));
-  const config = { extraVerifySteps: [{ ...GUARD, args }], docsGlobs: ['docs/**'] };
-  write('app/harness.config.json', `${JSON.stringify(config)}\n`);
+  const runsIn = [
+    { plan: 'commit' as const, phase: 1 },
+    { plan: 'push' as const, phase: 1 },
+  ];
+  const guard = ownStep({ command: 'sh', args: ['-c', GUARD, log], runsIn });
+  write(`app/${CONFIG_FILE}`, settingsText({ steps: { guard }, documentFiles: ['docs/**'] }));
 }
 
 beforeEach(async () => {
@@ -86,7 +87,7 @@ describe('success cases', () => {
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
     });
 
-    it('reads the docs globs of the folder against paths inside the folder for a staged change', async () => {
+    it('reads the document files of the folder against paths inside the folder for a staged change', async () => {
       // ARRANGE
       write('app/docs/guide.txt', 'staged\n');
       await git('add', 'app/docs/guide.txt');
@@ -109,7 +110,7 @@ describe('success cases', () => {
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
     });
 
-    it('reads the docs globs of the folder against paths inside the folder for the pushed commits since the base', async () => {
+    it('reads the document files of the folder against paths inside the folder for the pushed commits since the base', async () => {
       // ARRANGE
       await git('checkout', '--quiet', '-b', 'feature');
       write('app/docs/guide.txt', 'committed\n');
@@ -128,7 +129,7 @@ describe('success cases', () => {
       // ARRANGE
       write('app/.husky/pre-push', 'true\n');
       mkdirSync(path.join(folder, '.husky', '_'), { recursive: true });
-      write('app/harness.config.json', `${JSON.stringify({ hooks: ['pre-push'] })}\n`);
+      write(`app/${CONFIG_FILE}`, settingsText({ requiredHooks: ['pre-push'] }));
       await git('add', '.');
       await git('commit', '--quiet', '-m', 'hooks');
       await git('config', 'core.hooksPath', 'app/.husky/_');
@@ -175,7 +176,7 @@ describe('edge cases', () => {
   describe('verify commit from the pre-commit hook at the root of the repository', () => {
     it('keeps running the steps at the root of the temporary worktree', async () => {
       // ARRANGE
-      write('harness.config.json', `${readFileSync(path.join(folder, 'harness.config.json'), 'utf8')}`);
+      write(CONFIG_FILE, readFileSync(path.join(folder, CONFIG_FILE), 'utf8'));
       write('node_modules/dep/index.js', 'export {};\n');
       await git('add', '.');
       await git('commit', '--quiet', '-m', 'root config');

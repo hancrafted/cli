@@ -270,11 +270,11 @@ describe('edge cases', () => {
     expect(violations.map((reported) => reported.file)).toEqual(['skills/tools/package.json']);
   });
 
-  it('reads no exemption from harness.config.json and reports invalid JSON', async () => {
+  it('reads no exemption from a config and reports invalid JSON', async () => {
     // ARRANGE
     const exempt = ['package.json', '.npmrc', 'packages/a/package.json'];
     const { ctx, violations } = fakeRuleContext({
-      'harness.config.json': JSON.stringify({ adrExemptions: { 'HDEP-002': exempt } }),
+      'hancrafted.config.yaml': JSON.stringify({ exemptions: { 'HDEP-002': exempt } }),
       'package.json': root(['packages/*']),
       'packages/a/package.json': member('a', { left: '^1.0.0' }),
       'packages/b/package.json': '{ nope',

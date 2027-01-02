@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 39,
@@ -302,7 +302,7 @@
                 "value": "nobody",
                 "violation": "FRONTMATTER__UNKNOWN_KEY_FORBIDDEN",
                 "requirement": {
-                  "unknownKeys": "forbidden",
+                  "unknownFields": "forbidden",
                   "allowedKeys": [
                     "type",
                     "description",
@@ -377,7 +377,7 @@
                 "requirement": {
                   "minItems": 1,
                   "maxItems": 5,
-                  "itemMaxLength": 20
+                  "maxItemLength": 20
                 }
               }
             ]
@@ -401,7 +401,7 @@
                 "requirement": {
                   "minItems": 1,
                   "maxItems": 5,
-                  "itemMaxLength": 20
+                  "maxItemLength": 20
                 }
               }
             ]
@@ -448,7 +448,7 @@
                 "requirement": {
                   "minItems": 1,
                   "maxItems": 5,
-                  "itemMaxLength": 20
+                  "maxItemLength": 20
                 }
               }
             ]

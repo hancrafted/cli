@@ -5,4 +5,4 @@ exit: 2
 setup: branch topic
 input:
   projects: [project]
-  removes: [harness.config.json]
+  removes: [hancrafted.config.yaml]

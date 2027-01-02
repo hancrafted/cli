@@ -7,22 +7,14 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Plan, VerifyConfig } from '../plan/plan.types.ts';
+import type { Plan } from '../plan/plan.types.ts';
 import { planFor } from '../plan/plans.pure.ts';
 import { gitRunner } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { verifyConfig } from '../testing/project-settings.testing.ts';
 import { runPlan } from './run-plan.impure.ts';
 
-const CONFIG: VerifyConfig = {
-  baseBranch: 'main',
-  buildScript: null,
-  buildGlobs: [],
-  extraSteps: [],
-  hooks: [],
-  docsGlobs: [],
-  testBudgetMilliseconds: 3_000,
-  mutation: { minScore: 60, timeBudgetSeconds: 300 },
-};
+const CONFIG = verifyConfig();
 const TSC = realpathSync(fileURLToPath(new URL('../../../../node_modules/typescript/bin/tsc', import.meta.url)));
 const SKIPPED = '○ typecheck skipped (tsc is not installed or found no TypeScript input to check)\n';
 const RAN = /[✔✖] typecheck/;

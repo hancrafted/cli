@@ -8,6 +8,7 @@ const plan: Plan = {
   label: 'verify:push',
   preflight: true,
   audience: 'developer',
+  priority: 'other',
   phases: [
     [
       { name: 'lint', command: 'oxlint', args: [], lane: 'code' },
@@ -39,7 +40,14 @@ describe('failure cases', () => {
   describe('describePlan', () => {
     it('describes a plan with no phase as its label alone', () => {
       // ARRANGE
-      const empty: Plan = { name: 'build', label: 'verify:build', preflight: false, audience: 'ci', phases: [] };
+      const empty: Plan = {
+        name: 'build',
+        label: 'verify:build',
+        preflight: false,
+        audience: 'ci',
+        priority: 'other',
+        phases: [],
+      };
       // ACT
       const actual = describePlan(empty, []);
       // ASSERT

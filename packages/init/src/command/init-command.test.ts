@@ -1,8 +1,9 @@
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, configFrom, writtenIn } from '../config/project-setup.testing.ts';
 import { createInitCommand } from '../index.ts';
 
 const CWD = '/project' as AbsolutePath;
@@ -27,7 +28,11 @@ async function run(argv: string[], seed: MemorySeed = {}): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, CWD);
+  const code = await createInitCommand(ports, { version: '9.9.9', config: configFrom(text(ports, CONFIG)) }).run(
+    argv,
+    io,
+    placeAt(CWD),
+  );
   return { code, out, err, ports };
 }
 
@@ -54,44 +59,50 @@ describe('success cases', () => {
       expect(gitInit?.args).toEqual(['init', '--quiet', '-b', 'main']);
     });
 
-    it('pins the binary version and the slots default in the seeded harness.config.json', async () => {
+    it('pins the binary version and leaves the slot pool on in the seeded hancrafted.config.yaml', async () => {
       // ARRANGE
       // ACT
       const { ports } = await run(['--yes']);
       // ASSERT
-      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as Record<string, unknown>;
-      expect(config).toMatchObject({ slots: 'off', hancraftedVersion: '9.9.9', baseBranch: 'main' });
+      const config = writtenIn(text(ports, CONFIG) ?? '');
+      expect(config).toMatchObject({ hancraftedVersion: '9.9.9', project: { baseBranch: 'main' } });
+      expect(config.slots).toBeUndefined();
     });
 
-    it('seeds adrPacks, the field adr sync reads the pack choice from, even when no optional pack is chosen', async () => {
+    it('seeds adr.packs, the key adr sync reads the pack choice from, even when no optional pack is chosen', async () => {
       // ARRANGE
       // ACT
       const { ports } = await run(['--yes']);
       // ASSERT
-      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as Record<string, unknown>;
-      expect(config.adrPacks).toEqual([]);
+      const config = writtenIn(text(ports, CONFIG) ?? '');
+      expect(config.adr?.packs).toEqual([]);
     });
 
-    it('seeds docsGlobs with the markdown and skill folders of the generated project, and not the ADR folder', async () => {
+    it('seeds project.documentFiles with the markdown and skill folders of the generated project, and not the ADR folder', async () => {
       // ARRANGE
       // ACT
       const { ports } = await run(['--yes']);
       // ASSERT
-      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
-      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md', '.agents/skills/**/*.md', 'skills/**/*.md']);
+      const config = writtenIn(text(ports, CONFIG) ?? '');
+      expect(config.project?.documentFiles).toEqual([
+        '*.md',
+        'docs/**/*.md',
+        '.agents/skills/**/*.md',
+        'skills/**/*.md',
+      ]);
     });
 
     it.each([
       ['skills', '.agents/skills/**/*.md'],
-      ['eval', 'skills/**/*.md'],
-    ])('seeds docsGlobs with the skill folder the %s integration creates', async (id, glob) => {
+      ['evals', 'skills/**/*.md'],
+    ])('seeds project.documentFiles with the skill folder the %s integration creates', async (id, glob) => {
       // ARRANGE
       const argv = ['--yes', `--integrations=${id}`];
       // ACT
       const { ports } = await run(argv);
       // ASSERT
-      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
-      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md', glob]);
+      const config = writtenIn(text(ports, CONFIG) ?? '');
+      expect(config.project?.documentFiles).toEqual(['*.md', 'docs/**/*.md', glob]);
     });
 
     it('names the planned changes and the follow-up before it reports done', async () => {
@@ -128,8 +139,8 @@ describe('success cases', () => {
         'init --yes installs',
         'archgate — deterministic ADR governance',
         'core ADR pack only',
-        'adrPacks',
-        'harness.config.json',
+        'adr.packs',
+        'hancrafted.config.yaml',
         'hancrafted adr sync --pack',
         'hancrafted adr packs list',
       ];
@@ -216,7 +227,9 @@ describe('failure cases', () => {
 
     it('stops on a project a hancrafted run already set up and points to hancrafted update', async () => {
       // ARRANGE
-      const seed: MemorySeed = { files: { [`${CWD}/.hancrafted/manifest.json`]: '{}\n' } };
+      const seed: MemorySeed = {
+        files: { [`${CWD}/.hancrafted/manifest.json`]: '{}\n', [`${CWD}/${CONFIG}`]: '{}\n' },
+      };
       // ACT
       const { code, err, ports } = await run(['--yes'], seed);
       // ASSERT

@@ -6,7 +6,7 @@ const ARCHGATE_PLUGIN = 'Run `npx archgate plugin install` to enable the archgat
 
 const BINARY_ON_PATH =
   'The git hooks and npm scripts run `hancrafted` from your PATH. Check it with `command -v hancrafted` ' +
-  '(`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in harness.config.json.';
+  '(`where hancrafted` on Windows). CI installs the version pinned as hancraftedVersion in hancrafted.config.yaml.';
 
 export function closingNotes(answers: Answers): string[] {
   const notes: string[] = [];

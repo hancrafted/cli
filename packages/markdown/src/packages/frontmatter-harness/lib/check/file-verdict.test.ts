@@ -132,7 +132,7 @@ describe('edge cases', () => {
         ruleId: 'everything',
         intent: 'A rule that breaks in all three tiers at once',
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         allOf: ['title', 'description'],
         fields: { type: { presence: 'required' }, slug: { pattern: '^[a-z]+$', intent: 'lowercase' } },
       };

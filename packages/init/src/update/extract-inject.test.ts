@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { extract } from './extract.pure.ts';
 import { inject } from './inject.pure.ts';
 import { relPath } from './locator.pure.ts';
-import type { Locator } from './part.types.ts';
+import type { TextLocator } from './part.types.ts';
 
-const file: Locator = { kind: 'file', path: relPath('ci.yml') };
-const htmlBlock: Locator = { kind: 'block', path: relPath('AGENTS.md'), name: 'docs', comment: 'html' };
-const hashBlock: Locator = { kind: 'block', path: relPath('.husky/pre-commit'), name: '', comment: 'hash' };
-const script: Locator = { kind: 'json', path: relPath('package.json'), pointer: '/scripts/verify' };
-const item: Locator = { kind: 'jsonItem', path: relPath('s.json'), pointer: '/permissions/allow', item: 'Bash(a)' };
-const line: Locator = { kind: 'line', path: relPath('.gitignore'), line: 'dist/' };
-const link: Locator = { kind: 'link', path: relPath('.claude/rules/a.md') };
-const skill: Locator = { kind: 'skill', name: 'drive' };
+const file: TextLocator = { kind: 'file', path: relPath('ci.yml') };
+const htmlBlock: TextLocator = { kind: 'block', path: relPath('AGENTS.md'), name: 'docs', comment: 'html' };
+const hashBlock: TextLocator = { kind: 'block', path: relPath('.husky/pre-commit'), name: '', comment: 'hash' };
+const script: TextLocator = { kind: 'json', path: relPath('package.json'), pointer: '/scripts/verify' };
+const item: TextLocator = { kind: 'jsonItem', path: relPath('s.json'), pointer: '/permissions/allow', item: 'Bash(a)' };
+const line: TextLocator = { kind: 'line', path: relPath('.gitignore'), line: 'dist/' };
+const link: TextLocator = { kind: 'link', path: relPath('.claude/rules/a.md') };
+const skill: TextLocator = { kind: 'skill', name: 'drive' };
 
 const lock = (names: readonly string[]): string =>
   `${JSON.stringify({ version: 2, skills: Object.fromEntries(names.map((name) => [name, { source: `s/${name}` }])) }, null, 2)}\n`;
@@ -144,7 +144,7 @@ describe('success cases', () => {
 
     it('reads and writes a non-string value', () => {
       // ARRANGE
-      const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/mutation/enabled' };
+      const locator: TextLocator = { kind: 'json', path: relPath('c.json'), pointer: '/mutation/enabled' };
       // ACT
       const written = inject(locator, '{}', 'true');
       const read = extract(locator, written);
@@ -154,7 +154,7 @@ describe('success cases', () => {
 
     it('unescapes pointer segments', () => {
       // ARRANGE
-      const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/a~1b/c~0d' };
+      const locator: TextLocator = { kind: 'json', path: relPath('c.json'), pointer: '/a~1b/c~0d' };
       const existing = JSON.stringify({ 'a/b': { 'c~d': 1 } });
       // ACT
       const actual = extract(locator, existing);
@@ -284,7 +284,7 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('extract', () => {
     it.each(
-      typed<[string, Locator]>([
+      typed<[string, TextLocator]>([
         ['a file that is missing', file],
         ['a block that is missing', htmlBlock],
         ['a json value that is missing', script],
@@ -302,7 +302,7 @@ describe('failure cases', () => {
     });
 
     it.each(
-      typed<[string, Locator]>([
+      typed<[string, TextLocator]>([
         ['a block with no markers', htmlBlock],
         ['a json value in a file with other content', script],
         ['an item in an unrelated array', item],
@@ -470,7 +470,7 @@ describe('edge cases', () => {
 
     it('does not read block ab as block a', () => {
       // ARRANGE
-      const shortName: Locator = { kind: 'block', path: relPath('x'), name: 'a', comment: 'hash' };
+      const shortName: TextLocator = { kind: 'block', path: relPath('x'), name: 'a', comment: 'hash' };
       const existing = '# harness:begin ab\nB\n# harness:end ab\n';
       // ACT
       const actual = extract(shortName, existing);
@@ -522,7 +522,7 @@ describe('edge cases', () => {
 
   describe('removal', () => {
     it.each(
-      typed<[string, Locator]>([
+      typed<[string, TextLocator]>([
         ['a link', link],
         ['a block', htmlBlock],
         ['a line', line],
@@ -578,19 +578,8 @@ describe('edge cases', () => {
       expect(actual).toBe(expected);
     });
 
-    it('keeps the init layout of a seeded config when it sets one key', () => {
-      // ARRANGE
-      const version: Locator = { kind: 'json', path: relPath('harness.config.json'), pointer: '/hancraftedVersion' };
-      const existing = '{\n  "sourceGlobs": ["src/**/*.ts"],\n  "zoneGlobs": {},\n  "hancraftedVersion": "0.2.0"\n}\n';
-      const expected = '{\n  "sourceGlobs": ["src/**/*.ts"],\n  "zoneGlobs": {},\n  "hancraftedVersion": "0.3.0"\n}\n';
-      // ACT
-      const actual = inject(version, existing, '"0.3.0"');
-      // ASSERT
-      expect(actual).toBe(expected);
-    });
-
     it.each(
-      typed<{ name: string; locator: Locator; existing: string; text: string | undefined }>([
+      typed<{ name: string; locator: TextLocator; existing: string; text: string | undefined }>([
         {
           name: 'a value that is already set',
           locator: script,
@@ -641,7 +630,7 @@ describe('edge cases', () => {
 
     it('does not read the prototype through __proto__', () => {
       // ARRANGE
-      const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/__proto__' };
+      const locator: TextLocator = { kind: 'json', path: relPath('c.json'), pointer: '/__proto__' };
       // ACT
       const actual = extract(locator, '{}');
       // ASSERT
@@ -650,7 +639,7 @@ describe('edge cases', () => {
 
     it('does not read an inherited property', () => {
       // ARRANGE
-      const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/constructor' };
+      const locator: TextLocator = { kind: 'json', path: relPath('c.json'), pointer: '/constructor' };
       // ACT
       const actual = extract(locator, '{}');
       // ASSERT

@@ -3,7 +3,7 @@ first
 A	.archgate/adrs/README.md
 A	.gitignore
 A	docs/guide.md
-A	harness.config.json
+A	hancrafted.config.yaml
 A	package-lock.json
 A	package.json
 A	src/sum.ts

@@ -1,0 +1,6 @@
+refused:
+  - 'hancrafted.config.yaml:2: project.baseBranch must be the name of a branch, such as main'
+  - 'hancrafted.config.yaml:3: project.documentFiles[1] must be a path or a pattern, such as docs/**/*.md'
+  - 'hancrafted.config.yaml:4: project.documentFolders[0] "/" is the whole disk; name a folder of the project, such as docs/'
+  - 'hancrafted.config.yaml:7: project.zones.shop.files[0] must be a path or a pattern, such as docs/**/*.md'
+  - 'hancrafted.config.yaml:8: project.zones.shop.mayImport[1] "krenel" is no zone; known here: shop'

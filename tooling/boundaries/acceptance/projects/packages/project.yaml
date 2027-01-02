@@ -11,6 +11,6 @@ copies:
   .fallowrc.json: .fallowrc.json
   .oxlintrc.json: .oxlintrc.json
   .oxfmtrc.json: .oxfmtrc.json
-  harness.config.json: harness.config.json
+  hancrafted.config.yaml: hancrafted.config.yaml
   tsconfig.base.json: tsconfig.base.json
   tsconfig.json: tsconfig.json

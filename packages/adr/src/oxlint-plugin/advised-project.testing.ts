@@ -9,14 +9,12 @@ import type { createAdrCommand } from '../index.ts';
 import { parseJsonc } from '../sync/jsonc.pure.ts';
 
 const OXLINT = 'node_modules/oxlint/bin/oxlint';
-const HARNESS_CONFIG = 'harness.config.json';
 const COMMENT_LINE = /^\s*\/\/.*$/gm;
 const SCRIPT_EXPORT = /export default ([\s\S]*);/;
 const NOTE_START = /^(?=note: )/m;
 const BLOCK = /^\{\n[\s\S]*?^\}$/m;
 const CREATED_FILE = /create (\S+) with this text/;
 const CHANGED_FILE = /add these entries to (\S*\w)/;
-const DELETED_KEYS = /^(?:.* )?Then delete (.*) from harness\.config\.json\.$/m;
 
 type Json = Record<string, unknown>;
 
@@ -40,16 +38,6 @@ function withEntries(text: string, entries: unknown): string {
   return [...(text.match(COMMENT_LINE) ?? []), exported === undefined ? config : `export default ${config};`, ''].join(
     '\n',
   );
-}
-
-function withoutKeys(text: string, list: string): string {
-  const config = JSON.parse(text) as Json;
-  for (const path of list.split(', ')) {
-    const [key, entry] = path.split('.');
-    if (entry === undefined) delete config[key];
-    else delete (config[key] as Json)[entry];
-  }
-  return JSON.stringify(config);
 }
 
 export class AdvisedProject {
@@ -82,15 +70,13 @@ export class AdvisedProject {
     let out = '';
     const print = (text: string): void => void (out += text);
     const io: Io = { out: print, err: print, readStdin: async () => '' };
-    await this.#command.run(['sync'], io, this.#root);
+    await this.#command.run(['sync'], io, { cwd: this.#root, root: this.#root, named: {} });
     return out.split(NOTE_START).filter((part) => part.startsWith('note: '));
   }
 
   follow(notes: readonly string[]): void {
     for (const note of notes) {
       this.#applyEntries(note, BLOCK.exec(note)?.[0] ?? '');
-      const [, keys] = DELETED_KEYS.exec(note) ?? [];
-      if (keys !== undefined) this.write({ [HARNESS_CONFIG]: withoutKeys(this.read(HARNESS_CONFIG), keys) });
     }
   }
 

@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    killed:
+      command: sh
+      args: [-c, kill -9 $$]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }

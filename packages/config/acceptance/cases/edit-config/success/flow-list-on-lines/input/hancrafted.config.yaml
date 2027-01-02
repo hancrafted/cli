@@ -1,0 +1,4 @@
+adr:
+  packs: [
+    hmod # the modules
+  ]

@@ -1,2 +1,2 @@
 Rendered the greenfield harness {{any}} into {{project}}-rendered/target
-Report: {{project}}-rendered/report.json (158 files, 15 dev dependencies, 5 commands)
+Report: {{project}}-rendered/report.json (157 files, 15 dev dependencies, 5 commands)

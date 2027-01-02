@@ -37,7 +37,7 @@ function summary(report: RenderReport, out: string): string {
 
 async function render(out: AbsolutePath, packs: string[], session: Session): Promise<RenderReport> {
   const { ports, cwd, version } = session;
-  const facts: Facts = { ...(await detect(ports, cwd)), gitFolder: '', packSource: 'binary' };
+  const facts: Facts = { ...(await detect(ports, cwd, session.config)), gitFolder: '', packSource: 'binary' };
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };

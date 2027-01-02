@@ -1,1 +1,2 @@
-slot init: "mine" is not a slot profile; known: shared, agents
+hancrafted.config.yaml:3: slots.profile is a setting of the user, not of a project; delete it here, and hancrafted slot names the file of the user
+hancrafted.config.yaml:4: slots.profiles is a setting of the user, not of a project; delete it here, and hancrafted slot names the file of the user

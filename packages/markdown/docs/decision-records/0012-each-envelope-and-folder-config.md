@@ -13,9 +13,8 @@ every immediate subfolder of `<dir>` that holds `hancrafted.config.yaml`, with t
 its file as the config. The first cut answered a document with no `command` and no type in
 `response-contract`, and it let the corpus pick the config. This record amends 0003 for that flag.
 
-**Not built yet:** the file name `hancrafted.config.yaml`, and discover-then-resolve for a run without `--each`. The
-Stories `one-config` and `nested-config` build them. Until then, the file is `markdown-harness.config.yaml`, and a run
-without `--each` reads one config from the current directory, never from `--root`.
+**Not built yet:** discover-then-resolve for a run without `--each`. The Story `nested-config` builds it. Until then,
+a run without `--each` reads one config from the current directory, never from `--root`.
 
 ## Considered options
 
@@ -50,10 +49,13 @@ wrong.
    case-sensitive `fileNames` selector matches. `audit` does not apply it.
    Its stderr carries one line, `<root>: <config> governs no file (design-ADR 0012 §5); move or scope the
    config`, so the failure is not silent; the exit code and the envelope are unchanged.
-6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `.
+6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `. A line about a fault of
+   the config is the one that the call in that folder prints, and it starts with the path of the config.
 7. **Discovery is one level.** A subfolder holding no config is listed in `ungoverned` and never entered,
    so `skills/group/inner/` is not run and `skills/group` appears in `ungoverned`. Nesting is not
-   discovered because a folder is a unit that travels with its config, and a group is not.
+   discovered because a folder is a unit that travels with its config, and a group is not. A subfolder with only an
+   old config file, or with something at the path of its config that cannot be read, holds a config that nobody can
+   apply. It is a run that cannot report, as the call in that folder is (ARCH-019 one-config §4.3).
 
 ## Known limits of the config language
 

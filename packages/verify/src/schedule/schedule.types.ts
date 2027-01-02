@@ -1,5 +1,6 @@
 import type { AbsolutePath, Io, LeaseOwner, Ports, SlotPool } from '@hancrafted/kernel';
 
+import type { ReadSettings } from '../facts/project-settings.types.ts';
 import type { Step, StepRun } from '../plan/plan.types.ts';
 
 export type SchedulePorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'hash'>;
@@ -7,14 +8,18 @@ export type SchedulePorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'h
 export type VerifyPorts = SchedulePorts & { readonly slots: SlotPool };
 
 export interface StepSizes {
-  readonly toolMaximum: number;
-  readonly testMinimum: number;
-  readonly testMaximum: number;
+  readonly maxToolSlots: number;
+  readonly minTestSlots: number;
+  readonly maxTestSlots: number;
 }
 
-export interface VerifySettings {
-  readonly stepSizes?: StepSizes | undefined;
+export type ReadStepSizes = () => StepSizes | undefined;
+
+export interface VerifyCommandSettings {
+  readonly readSettings: ReadSettings;
+  readonly stepSizes?: ReadStepSizes;
   readonly status?: () => readonly string[];
+  readonly mayStamp?: boolean | undefined;
 }
 
 export interface CpuBasis {
@@ -26,7 +31,9 @@ export interface Session {
   readonly ports: VerifyPorts;
   readonly cwd: AbsolutePath;
   readonly io: Io;
-  readonly stepSizes?: StepSizes | undefined;
+  readonly readSettings: ReadSettings;
+  readonly stepSizes?: ReadStepSizes;
+  readonly mayStamp?: boolean | undefined;
 }
 
 export interface RunContext {
@@ -36,7 +43,7 @@ export interface RunContext {
   readonly checkout: AbsolutePath;
   readonly owner: Omit<LeaseOwner, 'label'>;
   readonly testBudgetMilliseconds: number;
-  readonly stepSizes?: StepSizes | undefined;
+  readonly stepSizes?: ReadStepSizes;
 }
 
 export interface StepResult {

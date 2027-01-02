@@ -2,7 +2,7 @@ Planned changes:
 block  .npmrc (harness:begin..harness:end)
 merge  package.json keys: type "commonjs" -> "module", engines, main "index.js" -> removed
 write  .nvmrc (unless it exists)
-write  harness.config.json (unless it exists)
+write  hancrafted.config.yaml (unless it exists)
 install typescript@7
 append .gitignore += node_modules/, .env
 write  tsconfig.json (unless it exists)

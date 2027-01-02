@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { configText, setupAt } from '../config/project-setup.testing.ts';
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
@@ -88,7 +90,11 @@ async function update(cwd: string, argv: string[] = [], running: Running = {}): 
     );
   const variables = { ...machine.variables, HUSKY: huskyOff ? '0' : undefined };
   const ports = { ...REAL, machine: { ...machine, variables, baseEnvironment }, proc: { ...REAL.proc, run } };
-  const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(argv, io, cwd as AbsolutePath);
+  const code = await createUpdateCommand(ports, setupAt(ports, cwd, '9.9.9')).run(
+    argv,
+    io,
+    placeAt(cwd as AbsolutePath),
+  );
   return { code, out, npm };
 }
 
@@ -121,14 +127,9 @@ function seedBeforeFolderPattern(cwd: string): void {
 function baseAdopter(folder: string, manifest: object = PACKAGE_JSON): string {
   const cwd = join(repo, folder);
   mkdirSync(cwd, { recursive: true });
-  const config = {
-    baseBranch: 'main',
-    adrPacks: [],
-    integrations: ['husky', 'verify'],
-    huskyHooks: ['pre-commit', 'pre-push'],
-  };
+  const config = configText({ integrations: ['husky', 'verify'], lintRules: [], hooks: ['pre-commit', 'pre-push'] });
   writeFileSync(join(cwd, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  writeFileSync(join(cwd, 'harness.config.json'), `${JSON.stringify({ ...config, oxlintRules: [] }, null, 2)}\n`);
+  writeFileSync(join(cwd, 'hancrafted.config.yaml'), config);
   commitAll(`base ${folder}`);
   return cwd;
 }

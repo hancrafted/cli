@@ -1,42 +1,24 @@
-import { join } from 'node:path';
+import type { FsRead } from '@hancrafted/kernel';
 
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-
-import { errorText } from '../lib/error-text.pure.ts';
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
-import { parseVerifyConfig } from '../plan/config.pure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
-import { detectBaseBranch, runGit } from './git-facts.impure.ts';
+import { detectBaseBranch, mustGit, runGitUntrimmed } from './git-facts.impure.ts';
+import type { ConfigCall, ReadAt } from './project-settings.types.ts';
 
-const CONFIG_FILE = 'harness.config.json';
-
-export async function readConfig(
-  ports: Pick<Ports, 'fs' | 'proc' | 'machine'>,
-  cwd: AbsolutePath,
-): Promise<VerifyConfig> {
-  const file = ports.fs.read(join(cwd, CONFIG_FILE) as AbsolutePath);
-  if (file.kind === 'failed')
-    throw new InvalidCall(`${CONFIG_FILE}: cannot be read (${file.code}); repair it and run again`);
-  return configFrom(file.kind === 'text' ? file.text : undefined, await detectBaseBranch(ports, cwd));
+export async function readConfig({ ports, cwd, readSettings }: ConfigCall, readAt?: ReadAt): Promise<VerifyConfig> {
+  const answer = await readSettings(readAt);
+  if (answer.kind === 'refused') throw new InvalidCall(answer.lines.join('\n'));
+  const { verify, baseBranch, documentFiles } = answer.value;
+  return { ...verify, baseBranch: baseBranch ?? (await detectBaseBranch(ports, cwd)), documentFiles };
 }
 
-export async function configAt(
-  ports: Pick<Ports, 'proc' | 'machine'>,
-  cwd: AbsolutePath,
-  treeish: string,
-): Promise<VerifyConfig> {
-  const shown = await runGit(ports, cwd, ['show', `${treeish}:./${CONFIG_FILE}`]);
-  return configFrom(shown.status === 0 ? shown.stdout : undefined, await detectBaseBranch(ports, cwd));
+async function readIn({ ports, cwd }: ConfigCall, treeish: string, path: string): Promise<FsRead> {
+  const shown = await runGitUntrimmed(ports, cwd, ['show', `${treeish}:./${path}`]);
+  if (shown.status === 0) return { kind: 'text', text: shown.stdout };
+  const listed = await mustGit(ports, cwd, ['ls-tree', '--name-only', treeish, '--', path]);
+  if (listed.stdout === '') return { kind: 'missing' };
+  throw new Error(`git cannot show ${path} of ${treeish}: ${shown.stderr}`);
 }
 
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new InvalidCall(`${CONFIG_FILE}: not valid JSON (${errorText(error)})`);
-  }
-}
-
-function configFrom(text: string | undefined, baseBranch: string): VerifyConfig {
-  return parseVerifyConfig(text === undefined ? {} : parsedJson(text), baseBranch);
-}
+export const configAt = (call: ConfigCall, treeish: string): Promise<VerifyConfig> =>
+  readConfig(call, (path) => readIn(call, treeish, path));

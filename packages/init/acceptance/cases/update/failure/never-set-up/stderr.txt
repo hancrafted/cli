@@ -1,1 +1,1 @@
-update: harness.config.json is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.
+update: hancrafted.config.yaml is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.

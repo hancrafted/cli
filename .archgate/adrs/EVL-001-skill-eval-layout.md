@@ -4,8 +4,8 @@ id: EVL-001
 title: 'Skill Eval Layout'
 domain: harness-eval
 rules: true
-files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'harness.config.json', 'hancrafted.config.yaml']
-paths: ['**/evals/skills/**', '**/evals/shared/**', '**/evals/harness/smoke/**']
+files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'hancrafted.config.yaml']
+paths: ['**/promptfooconfig.yaml', '**/evals/skills/**', '**/evals/shared/**', '**/evals/harness/smoke/**']
 description: 'A skill eval contains only the promptfoo config, cases, fixtures and graders. Each suite has one case file named for its folder, and what several suites use is in one shared folder.'
 ---
 
@@ -74,7 +74,7 @@ Keeping an allowlist per skill makes every new skill a config change. Looking on
 
 ## Compliance and Enforcement
 
-**Not built yet:** the keys `evals.suiteFolders` and `evals.sharedFolder`, the shared folder, and the smoke suite inside the Acceptance suite. The Story `one-config` builds the keys and the search of §1.5, and the Story `eval-evidence` the rest. Until then, the suites are in `evals/skills/`, the shared graders in `evals/harness/graders/` and the smoke suite in `evals/harness/smoke/`, and both rules read these fixed folders.
+**Not built yet:** the shared folder, and the smoke suite inside the Acceptance suite. The Story `eval-evidence` builds both. Until then, the shared graders are in `evals/harness/graders/` and the smoke suite is in `evals/harness/smoke/`, where the rules look too. `hancrafted` checks the value of `evals.sharedFolder`, and no command uses it yet.
 
 1. **Archgate:** `eval-parts` and `suite-files` report errors on the authored tree. Neither runs promptfoo.
 2. **Review:** in a folder that a project chose itself, a suite without `promptfooconfig.yaml`, which no rule finds. Check the subject of each moved test. Run the smoke suite with a stand-in CLI.

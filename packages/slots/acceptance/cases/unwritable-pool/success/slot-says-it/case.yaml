@@ -1,0 +1,6 @@
+title: says in the state of the pool that it is off, and why
+run: hancrafted slot
+exit: 0
+setup: the folder of the pool is read-only
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

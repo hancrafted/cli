@@ -1,0 +1,2 @@
+! the slot pool is off for this call, because it cannot write {{project}}/.git/state/slots (ENOTDIR: not a directory)
+error: failed to push some refs to '{{project}}/.git/remote.git'

@@ -7,15 +7,17 @@ const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'opti
 const SKETCH_EDGES: Readonly<Record<string, readonly string[]>> = {
   kernel: [],
   host: ['kernel'],
+  config: ['kernel'],
   slots: ['kernel'],
   markdown: ['kernel'],
   adr: ['kernel'],
   verify: ['kernel'],
   evals: ['kernel'],
   init: ['kernel', 'adr', 'verify'],
-  cli: ['kernel', 'host', 'slots', 'markdown', 'adr', 'init', 'verify', 'evals'],
+  cli: ['kernel', 'host', 'config', 'slots', 'markdown', 'adr', 'init', 'verify', 'evals'],
 };
 
+const CONFIG_FILE = 'hancrafted.config.yaml';
 const SUFFIX = '(ARCH-003 [workspace-edges])';
 
 const TEST_ZONE = ':test';
@@ -37,6 +39,21 @@ async function readJsonObject(ctx: RuleContext, path: string): Promise<Json | un
   const raw: unknown = await ctx.readJSON(path).catch(() => undefined);
   if (isJsonObject(raw)) return raw;
   ctx.report.violation({ message: `'${path}' is missing or is not a JSON object. ${SUFFIX}`, file: path });
+  return undefined;
+}
+
+async function readZones(ctx: RuleContext): Promise<Json | undefined> {
+  const config: unknown = await ctx.readYAML(CONFIG_FILE).then(
+    ({ content }) => content,
+    () => undefined,
+  );
+  const project = isJsonObject(config) ? config.project : undefined;
+  const zones = isJsonObject(project) ? project.zones : undefined;
+  if (isJsonObject(zones)) return zones;
+  ctx.report.violation({
+    message: `'${CONFIG_FILE}' is missing or holds no zones under project.zones. ${SUFFIX}`,
+    file: CONFIG_FILE,
+  });
   return undefined;
 }
 
@@ -69,16 +86,16 @@ function packageOf(zone: unknown): string {
   return String(zone).split(':')[0];
 }
 
-function zoneAllow(value: unknown): unknown[] {
-  return isJsonObject(value) && Array.isArray(value.allow) ? value.allow : [];
+function mayImportOf(value: unknown): unknown[] {
+  return isJsonObject(value) && Array.isArray(value.mayImport) ? value.mayImport : [];
 }
 
-function collectEdges(zoneGlobs: unknown, testZones: boolean): Map<string, Set<string>> {
+function collectEdges(zones: Json, testZones: boolean): Map<string, Set<string>> {
   const edges = new Map<string, Set<string>>();
-  for (const [zone, value] of Object.entries(isJsonObject(zoneGlobs) ? zoneGlobs : {})) {
+  for (const [zone, value] of Object.entries(zones)) {
     const owner = packageOf(zone);
     const targets = edges.get(owner) ?? new Set<string>();
-    if (zone.endsWith(TEST_ZONE) === testZones) for (const target of zoneAllow(value)) targets.add(packageOf(target));
+    if (zone.endsWith(TEST_ZONE) === testZones) for (const target of mayImportOf(value)) targets.add(packageOf(target));
     targets.delete(owner);
     edges.set(owner, targets);
   }
@@ -100,8 +117,8 @@ function reportZonesBeyondSketch(ctx: RuleContext, graph: Graph): void {
   for (const owner of owners) {
     for (const target of forbiddenTargets(owner, graph)) {
       ctx.report.violation({
-        message: `zoneGlobs lets '${owner}' reach '${target}', an edge the ARCH-003 edge list forbids. ${SUFFIX}`,
-        file: 'harness.config.json',
+        message: `project.zones lets '${owner}' reach '${target}', an edge the ARCH-003 edge list forbids. ${SUFFIX}`,
+        file: CONFIG_FILE,
       });
     }
   }
@@ -118,7 +135,7 @@ function memberProblem(key: string, edges: Map<string, Set<string>>): string | u
     return `Workspace '${key}' is not in the ARCH-003 edge list. Add it to ARCH-003 and this rule first ${SUFFIX}.`;
   }
   if (!edges.has(key)) {
-    return `Workspace '${key}' has no zone in harness.config.json zoneGlobs. Add one with its allow list ${SUFFIX}.`;
+    return `Workspace '${key}' has no zone in project.zones of hancrafted.config.yaml. Add one with its mayImport list ${SUFFIX}.`;
   }
   return undefined;
 }
@@ -169,16 +186,16 @@ export default {
   rules: {
     'workspace-edges': {
       description:
-        'Every workspace package listed in the root package.json is in the ARCH-003 edge list and has a zone in harness.config.json zoneGlobs, zoneGlobs allows no edge the list forbids, and each workspace package a manifest depends on is an edge both allow.',
+        'Every workspace package listed in the root package.json is in the ARCH-003 edge list and has a zone in project.zones of hancrafted.config.yaml, the zones allow no edge the list forbids, and each workspace package a manifest depends on is an edge both allow.',
       severity: 'error',
       async check(ctx) {
         const root = await readJsonObject(ctx, 'package.json');
-        const config = await readJsonObject(ctx, 'harness.config.json');
-        if (root === undefined || config === undefined) return;
+        const zones = await readZones(ctx);
+        if (root === undefined || zones === undefined) return;
         const members = await workspaces(ctx, root);
-        const edges = collectEdges(config.zoneGlobs, false);
+        const edges = collectEdges(zones, false);
         const keyByName = new Map(members.map((member) => [String(member.pkg.name), member.key]));
-        const graph = { edges, testEdges: collectEdges(config.zoneGlobs, true), keyByName };
+        const graph = { edges, testEdges: collectEdges(zones, true), keyByName };
         reportZonesBeyondSketch(ctx, graph);
         for (const member of members) reportMember(ctx, member, graph);
       },

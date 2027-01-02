@@ -2,6 +2,7 @@ import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { configFrom } from '../config/project-setup.testing.ts';
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { hooksOffWarnings } from './hooks-off.impure.ts';
 
@@ -25,7 +26,7 @@ function warningsIn({ hooksPath, integrations = ['husky'], variables = {} }: Pro
       return answer(args.includes('--show-toplevel') ? CWD : '');
     },
   });
-  const session = { ports, cwd: CWD, io: SILENT_IO, version: '9.9.9' };
+  const session = { ports, cwd: CWD, io: SILENT_IO, version: '9.9.9', config: configFrom(undefined) };
   return hooksOffWarnings({ answers: { integrations }, facts: { gitFolder: '' } }, session);
 }
 

@@ -1,0 +1,3 @@
+title: keeps a file without a line break at its end
+set: [adr, packs]
+to: [hmod]

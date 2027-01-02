@@ -1,14 +1,16 @@
 import { posix } from 'node:path';
 
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { withWrittenChoices, writtenChoices } from '../config/config-choices.pure.ts';
+import { CONFIG, configFrom, writtenIn } from '../config/project-setup.testing.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { createInitCommand } from '../index.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import { registry } from '../plan/registry.pure.ts';
 import { fakeInstalls, SILENT, withFakeHashes } from '../testing.ts';
 import { decide } from './decide.pure.ts';
 import { digester } from './digest.pure.ts';
@@ -54,7 +56,11 @@ async function initProject({ ghFails = false }: { ghFails?: boolean } = {}): Pro
         ? GH_FAILS
         : (acceptedBranchName(request) ?? fakeInstalls(ports)(request) ?? SILENT),
   });
-  const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
+  const code = await createInitCommand(ports, { version: VERSION, config: configFrom(undefined) }).run(
+    ['--yes'],
+    io,
+    placeAt(CWD),
+  );
   if (code !== 'succeeded') throw new Error(`init exited ${code}`);
   return ports;
 }
@@ -66,20 +72,6 @@ function textOf(ports: Ports, relative: string): string | undefined {
   return read.kind === 'text' ? read.text : undefined;
 }
 
-interface Config {
-  integrations: IntegrationId[];
-  adrPacks: string[];
-  oxlintRules: CleanCodeRuleId[];
-  huskyHooks: HuskyHook[];
-}
-
-const answersOf = (config: Config): Answers => ({
-  integrations: config.integrations,
-  archgate: { packs: config.adrPacks },
-  oxlint: { rules: config.oxlintRules },
-  husky: { hooks: config.huskyHooks },
-});
-
 function linkText(ports: Ports, relative: string, target: string): string | undefined {
   if (ports.fs.kindOf(absolute(relative), false) !== 'symlink') return undefined;
   const linked = ports.fs.realPath(absolute(relative));
@@ -88,19 +80,37 @@ function linkText(ports: Ports, relative: string, target: string): string | unde
 }
 
 function currentOf(ports: Ports, { locator, shipped }: Part): string | undefined {
+  if (locator.kind === 'yaml') return undefined;
   if (locator.kind !== 'link') return extract(locator, textOf(ports, pathOf(locator)));
   return 'text' in shipped ? linkText(ports, locator.path, shipped.text) : undefined;
 }
 
 async function stubCheck(ports: Ports): Promise<string[]> {
-  const config = JSON.parse(textOf(ports, 'harness.config.json') ?? '{}') as Config;
+  const config = configFrom(textOf(ports, CONFIG));
+  const choices = writtenChoices(config);
   const manifest: Manifest = parseManifest(textOf(ports, '.hancrafted/manifest.json') ?? '', VERSION);
-  const facts = await detect(ports, CWD);
-  const parts = partsOf(planHarness(ports, CWD, { answers: answersOf(config), facts, version: VERSION }), VERSION);
+  const facts = await detect(ports, CWD, config);
+  const parts = partsOf(
+    planHarness(ports, CWD, {
+      answers: withWrittenChoices(
+        { integrations: [] },
+        config,
+        registry.map(({ id }) => id),
+      ),
+      facts,
+      version: VERSION,
+    }),
+    VERSION,
+  );
   const digest = digester(ports.hash);
   return parts.flatMap((part) => {
     const base = manifest.parts[part.key];
-    const decision = decide(part, { current: currentOf(ports, part), base, force: 'off', digest });
+    const decision = decide(part, {
+      current: part.locator.kind === 'yaml' ? choices.get(part.locator.pointer) : currentOf(ports, part),
+      base,
+      force: 'off',
+      digest,
+    });
     const recorded = record(part, decision, { base, digest });
     const drift = decision.do === 'none' || decision.do === 'leave' ? [] : [`${decision.do} ${part.key}`];
     const unrecorded = JSON.stringify(recorded) === JSON.stringify(base) ? [] : [`unrecorded ${part.key}`];
@@ -181,8 +191,8 @@ describe('success cases', () => {
       // ASSERT
       expect(policyOf(manifest, 'file:evals/harness/graders/verdict.pure.ts')).toBe('tool');
       expect(policyOf(manifest, 'file:evals/harness/graders/grader.types.ts')).toBe('tool');
-      expect(policyOf(manifest, 'file:harness.config.json')).toBe('seed');
-      expect(policyOf(manifest, 'json:harness.config.json#/hancraftedVersion')).toBe('tool');
+      expect(policyOf(manifest, 'file:hancrafted.config.yaml')).toBe('seed');
+      expect(policyOf(manifest, 'yaml:hancrafted.config.yaml#/hancraftedVersion')).toBe('tool');
     });
 
     it('records blocks, scripts, links, union lines and array items', async () => {
@@ -199,22 +209,16 @@ describe('success cases', () => {
     });
   });
 
-  describe('harness.config.json', () => {
+  describe('hancrafted.config.yaml', () => {
     it('keeps the three setup choices the update plan needs', async () => {
       // ARRANGE
       const ports = await initProject();
       // ACT
-      const config = JSON.parse(textOf(ports, 'harness.config.json') ?? '{}') as Config;
+      const { init, verify } = writtenIn(textOf(ports, CONFIG) ?? '');
       // ASSERT
-      expect(config.integrations).toContain('archgate');
-      expect(config.oxlintRules).toEqual([
-        'complexity',
-        'max-lines-per-function',
-        'max-params',
-        'max-depth',
-        'max-lines',
-      ]);
-      expect(config.huskyHooks).toEqual(['pre-commit', 'pre-push']);
+      expect(init?.integrations).toContain('archgate');
+      expect(init?.lintRules).toEqual(['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines']);
+      expect(verify?.gitHooks).toEqual({ 'pre-commit': 'commit', 'pre-push': 'push' });
     });
   });
 });

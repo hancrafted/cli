@@ -1,85 +1,101 @@
-import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import type { ConfigKey } from '@hancrafted/kernel';
+
+import { intentFaults, RULE_INTENT } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
-  exclusionFaults,
-  invalidValue,
-  isStringList,
-  selectorMissingFaults,
-  tokenFaults,
+  keyFault,
+  noMap,
+  noneOf,
+  noRuleId,
+  ruleWithoutIntent,
+  seenAt,
   unrecognisedKeys,
+} from '../../../foundation/lib/config/key-faults.pure.ts';
+import {
+  axisFaults,
+  exclusionFaults,
+  selectorMissingFaults,
+  textListFaults,
 } from '../../../foundation/lib/config/selector-faults.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
-import type { FrontmatterRule, NoFrontmatterPayload, UnknownKeys } from '../../section.ts';
-import { assessBlockFaults, unfireableAssessFaults } from './assess-faults.pure.ts';
+import type { FrontmatterRule, NoFrontmatterPayload, UnknownFields } from '../../section.ts';
 import { constraintFaults } from './constraint-faults.pure.ts';
 import type { FrontmatterFault } from './fault.types.ts';
+import { ruleInstructionFaults, unusedInstructionFaults } from './stale-instruction-faults.pure.ts';
 
 const RULE_KEYS: Record<keyof FrontmatterRule, true> = {
   ruleId: true,
   folders: true,
   fileNames: true,
-  excludeFiles: true,
+  exclude: true,
   intent: true,
   frontmatter: true,
   fields: true,
-  unknownKeys: true,
+  unknownFields: true,
   exactlyOneOf: true,
   anyOf: true,
   allOf: true,
-  assess: true,
+  staleInstruction: true,
 };
 
 const PAYLOAD_KEYS: Record<Exclude<keyof NoFrontmatterPayload, 'frontmatter'>, true> = {
   fields: true,
-  unknownKeys: true,
+  unknownFields: true,
   exactlyOneOf: true,
   anyOf: true,
   allOf: true,
-  assess: true,
+  staleInstruction: true,
 };
 
-const LIST_KEYS: readonly string[] = ['folders', 'fileNames', 'exactlyOneOf', 'anyOf', 'allOf'];
+const LIST_KEYS: readonly string[] = ['exactlyOneOf', 'anyOf', 'allOf'];
 
-const UNKNOWN_KEYS_STATES: Record<UnknownKeys, true> = { allowed: true, forbidden: true };
+const UNKNOWN_FIELDS_STATES: Record<UnknownFields, true> = { allowed: true, forbidden: true };
 
-function identityFaults(rule: Record<string, unknown>, at: string): readonly FrontmatterFault[] {
-  const faults: FrontmatterFault[] = [];
-  if (typeof rule.ruleId !== 'string' || rule.ruleId === '') faults.push(invalidValue(`${at}.ruleId`));
-  if (!('intent' in rule)) faults.push({ code: 'CONFIG_MISSING_RULE_INTENT', location: at });
-  return [...faults, ...intentFaults(rule, at)];
+function identityFaults(rule: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
+  const isNamed = typeof rule.ruleId === 'string' && rule.ruleId !== '';
+  return [
+    ...(isNamed ? [] : [noRuleId([...at, 'ruleId'])]),
+    ...('intent' in rule ? intentFaults(rule, at, RULE_INTENT) : [ruleWithoutIntent(at)]),
+  ];
 }
 
-function misnamesUnknownKeys(rule: Record<string, unknown>): boolean {
-  if (!('unknownKeys' in rule)) return false;
-  const written = rule.unknownKeys;
-  return typeof written !== 'string' || !Object.hasOwn(UNKNOWN_KEYS_STATES, written);
+function choiceFaults(
+  rule: Record<string, unknown>,
+  [key, options]: readonly [string, object],
+  at: ConfigKey,
+): readonly FrontmatterFault[] {
+  if (!(key in rule)) return [];
+  const written = rule[key];
+  return typeof written === 'string' && Object.hasOwn(options, written) ? [] : [noneOf([...at, key], options)];
 }
 
-function shapeFaults(rule: Record<string, unknown>, at: string): readonly FrontmatterFault[] {
-  const lists = LIST_KEYS.filter((key) => key in rule && !isStringList(rule[key])).map((key) =>
-    invalidValue(`${at}.${key}`),
-  );
-  const frontmatter =
-    'frontmatter' in rule && rule.frontmatter !== 'forbidden' ? [invalidValue(`${at}.frontmatter`)] : [];
-  const unknownKeys = misnamesUnknownKeys(rule) ? [invalidValue(`${at}.unknownKeys`)] : [];
-  return [...lists, ...tokenFaults(rule, at), ...frontmatter, ...unknownKeys];
+function shapeFaults(rule: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
+  return [
+    ...axisFaults(rule, at),
+    ...LIST_KEYS.flatMap((key) => (key in rule ? textListFaults(rule[key], [...at, key]) : [])),
+    ...choiceFaults(rule, ['frontmatter', { forbidden: true }], at),
+    ...choiceFaults(rule, ['unknownFields', UNKNOWN_FIELDS_STATES], at),
+  ];
 }
 
-function payloadFaults(rule: Record<string, unknown>, at: string): readonly FrontmatterFault[] {
+function payloadFaults(rule: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
   if (rule.frontmatter !== 'forbidden') return [];
-  if (!Object.keys(PAYLOAD_KEYS).some((key) => key in rule)) return [];
-  return [{ code: 'CONFIG_FRONTMATTER_FORBIDDEN_WITH_PAYLOAD', location: at }];
+  const payload = Object.keys(PAYLOAD_KEYS).filter((key) => key in rule);
+  if (payload.length === 0) return [];
+  const wayOut = `forbids frontmatter and asks for it with ${payload.join(', ')}; keep one of the two`;
+  return [seenAt('frontmatter', keyFault('CONFIG_FRONTMATTER_FORBIDDEN_WITH_PAYLOAD', at, wayOut))];
 }
 
-function fieldsFaults(rule: Record<string, unknown>, at: string): readonly FrontmatterFault[] {
+function fieldsFaults(rule: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
   if (!('fields' in rule)) return [];
-  if (!isMapping(rule.fields)) return [invalidValue(`${at}.fields`)];
+  const key = [...at, 'fields'];
+  if (!isMapping(rule.fields)) return [noMap(key)];
   return Object.entries(rule.fields).flatMap(([address, constraint]) =>
-    constraintFaults(constraint, `${at}.fields.${address}`),
+    constraintFaults(constraint, [...key, address]),
   );
 }
 
-export function ruleFaults(rule: unknown, at: string, moduleAssess: unknown): readonly FrontmatterFault[] {
-  if (!isMapping(rule)) return [invalidValue(at)];
+export function ruleFaults(rule: unknown, at: ConfigKey, moduleInstruction: unknown): readonly FrontmatterFault[] {
+  if (!isMapping(rule)) return [noMap(at)];
 
   return [
     ...unrecognisedKeys(rule, RULE_KEYS, at),
@@ -89,7 +105,7 @@ export function ruleFaults(rule: unknown, at: string, moduleAssess: unknown): re
     ...exclusionFaults(rule, at),
     ...payloadFaults(rule, at),
     ...fieldsFaults(rule, at),
-    ...assessBlockFaults(rule.assess, `${at}.assess`),
-    ...unfireableAssessFaults(rule, at, moduleAssess),
+    ...ruleInstructionFaults(rule, at),
+    ...unusedInstructionFaults(rule, at, moduleInstruction),
   ];
 }

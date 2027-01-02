@@ -1,2 +1,2 @@
 zone differs: slots
-.fallowrc.json is out of date with zoneGlobs: run npm run gen:fallowrc
+.fallowrc.json is out of date with project.zones: run npm run gen:fallowrc

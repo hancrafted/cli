@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "scripts": {
+    "knip": "knip"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.0",
+    "knip": "~1.0.0"
+  }
+}

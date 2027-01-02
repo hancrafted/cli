@@ -25,7 +25,7 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)`, `createSlotCommand(ports, settings)` for the `slot` command, and `slotSettings(sources)` for the settings of the pool, made from what `cli` read. It MAY export the schema and the defaults of its config section too. The rules of the pool, its profiles and its settings MUST be in `slots`; `cli` only connects them.
+1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits, withoutPool)`, `createSlotCommand(ports, settings)` for the `slot` command, and `slotSettings(sources)` for the settings of the pool, made from what `cli` read. It MAY export the schema and the defaults of its config section too. The rules of the pool, its profiles and its settings MUST be in `slots`; `cli` only connects them.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
@@ -33,6 +33,7 @@ Options:
 1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `slots.enabled` of the project config decide, default on.
 2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
 3. The slot profile MUST come from the user's `hancrafted.config.yaml`. A project config that names one MUST be refused. A bad profile MUST NOT fail a run. A broken user config MUST be named and ignored, because it must not fail the run of a project; `slot init` MUST refuse to write into it.
+4. When the pool cannot write its state folder (access denied, or a file in its place), the call MUST go on as with the pool off, also in the middle of a run, and stderr MUST get exactly one line with the folder and the reason.
 
 ### 3. Nesting
 
@@ -97,8 +98,6 @@ Options:
 7. **The pool is unproven on Windows.** The mutex generations and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
-
-**Not built yet:** `slots.enabled`, the refusal of a project config that names a profile, and the user's `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, the key is `slots` in `harness.config.json`, default off, and the user file is `config.json`.
 
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every value export of its `index.ts` but the three of §1.1.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.

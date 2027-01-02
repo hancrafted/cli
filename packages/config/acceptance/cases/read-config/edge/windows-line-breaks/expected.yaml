@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:3: verfy is no key; known here: adr, exitCodes, hancraftedVersion, markdown, project, slots'

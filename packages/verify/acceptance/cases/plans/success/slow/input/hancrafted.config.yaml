@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    slow:
+      command: sh
+      args: [-c, echo checked >> slow.txt]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 1 }

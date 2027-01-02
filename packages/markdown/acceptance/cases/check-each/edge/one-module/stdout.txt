@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "parts/one",
-      "config": "parts/one/markdown-harness.config.yaml",
+      "config": "parts/one/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -12,7 +12,7 @@
           "body-structure"
         ],
         "root": "parts/one",
-        "config": "parts/one/markdown-harness.config.yaml",
+        "config": "parts/one/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,

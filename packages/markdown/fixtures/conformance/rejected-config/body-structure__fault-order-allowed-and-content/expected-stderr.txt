@@ -1,0 +1,7 @@
+hancrafted.config.yaml:8: markdown.bodyStructure.rules[0].documentTypes must name at least one document type, such as report
+hancrafted.config.yaml:10: markdown.bodyStructure.rules[0].extra is no key; known here: documentTypes, exclude, fileNames, folders, headings, intent, maxLevel, ruleId, unknownHeadings
+hancrafted.config.yaml:16: markdown.bodyStructure.rules[0].headings[0].allowed and pattern both limit the heading text; keep one of the two
+hancrafted.config.yaml:17: markdown.bodyStructure.rules[0].headings[0].intent is empty; write one sentence, or remove the key
+hancrafted.config.yaml:18: markdown.bodyStructure.rules[0].headings[0].mayHold must name at least one kind; remove the key to allow all
+hancrafted.config.yaml:20: markdown.bodyStructure.rules[0].headings[0].headings[0].level 1 must be deeper than the level 1 of the heading above it
+hancrafted.config.yaml:21: markdown.bodyStructure.rules[0].headings[0].headings[1].level 3 is deeper than maxLevel 2; change one of the two

@@ -10,7 +10,7 @@ export interface FolderMember extends Omit<EntrySource, 'frontmatter'> {
 export interface FolderQuestion {
   readonly folder: string;
   readonly named: readonly string[];
-  readonly descriptionSource: string;
+  readonly descriptionFile: string;
 }
 
 export interface FolderReading {

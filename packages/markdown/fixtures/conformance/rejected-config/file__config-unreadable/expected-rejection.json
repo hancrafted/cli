@@ -1,4 +1,4 @@
 {
   "error": "CONFIG_REJECTED",
-  "faults": [{ "code": "CONFIG_UNREADABLE", "location": "markdown-harness.config.yaml" }]
+  "faults": [{ "code": "CONFIG_UNREADABLE", "location": "hancrafted.config.yaml" }]
 }

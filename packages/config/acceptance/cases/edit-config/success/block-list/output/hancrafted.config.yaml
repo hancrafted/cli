@@ -1,0 +1,7 @@
+adr:
+  packs:
+    # Modules first.
+    - hmod # the modules
+    - evl
+
+slots: { enabled: true }

@@ -1,0 +1,4 @@
+title: names the missing folder and not the config in it with update too
+run: hancrafted update --root shop --config shop/hancrafted.config.yaml
+exit: 2
+setup: committed

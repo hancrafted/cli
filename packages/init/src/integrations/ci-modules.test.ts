@@ -15,10 +15,10 @@ const MODULE_FILES: Record<string, string> = {
   nightly: '.github/workflows/nightly.yml',
   trivy: '.github/workflows/security.yml',
   dependabot: '.github/dependabot.yml',
-  'eval-manual': '.github/workflows/eval.yml',
+  'evals-manual': '.github/workflows/eval.yml',
 };
 
-const SUPPORT: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'eval'];
+const SUPPORT: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'evals'];
 
 const MODULE_WORKFLOWS = ['ci', 'nightly', 'security', 'eval'];
 
@@ -269,7 +269,7 @@ describe('failure cases', () => {
       'refuses the hancraftedVersion %j without a download',
       (version) => {
         // ARRANGE
-        writeFileSync(join(cwd, 'harness.config.json'), JSON.stringify({ hancraftedVersion: version }));
+        writeFileSync(join(cwd, 'hancrafted.config.yaml'), `hancraftedVersion: ${JSON.stringify(version)}\n`);
         // ACT
         const run = installRun({ FETCH_MODE: 'present' });
         // ASSERT

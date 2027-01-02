@@ -4,8 +4,8 @@ id: ARCH-003
 title: 'Workspace Package Graph'
 domain: architecture
 rules: true
-files: ['package.json', 'packages/*/package.json', 'hancrafted.config.yaml', 'harness.config.json']
-paths: ['package.json', 'packages/*/package.json', 'hancrafted.config.yaml', 'harness.config.json', '.fallowrc.json']
+files: ['package.json', 'packages/*/package.json', 'hancrafted.config.yaml']
+paths: ['package.json', 'packages/*/package.json', 'hancrafted.config.yaml', '.fallowrc.json']
 description: 'The workspace packages and the only dependency edges allowed between them, carried by project.zones, enforced on imports by fallow zones and on manifests by a rule.'
 ---
 
@@ -67,8 +67,6 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 1. **A hand edit of `.fallowrc.json` slips in.** **Mitigation:** the `gen-fallowrc` step fails in the commit, static, all and push plans.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the package `config` and the key `project.zones`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the zones, with `allow` for `mayImport`, and the rule reads it there.
 
 **Not built yet:** the package `eject`. The Story `eject` builds it after the Epic.
 

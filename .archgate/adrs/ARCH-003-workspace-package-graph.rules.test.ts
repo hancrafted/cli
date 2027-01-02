@@ -13,18 +13,19 @@ function makeCtx(files: Record<string, unknown>) {
 
 const edges = ruleSet.rules['workspace-edges'];
 const root = { workspaces: ['packages/kernel', 'packages/host', 'packages/cli'] };
-const zoneGlobs = {
-  kernel: { globs: ['packages/kernel/src/**'], allow: [] },
-  host: { globs: ['packages/host/src/**'], allow: ['kernel'] },
-  'cli:pure': { globs: ['packages/cli/src/**/*.pure.ts'], allow: ['kernel', 'cli'] },
-  cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'cli:pure'] },
+const zones = {
+  kernel: { files: ['packages/kernel/src/**'], mayImport: [] },
+  host: { files: ['packages/host/src/**'], mayImport: ['kernel'] },
+  'cli:pure': { files: ['packages/cli/src/**/*.pure.ts'], mayImport: ['kernel', 'cli'] },
+  cli: { files: ['packages/cli/src/**'], mayImport: ['kernel', 'host', 'cli:pure'] },
 };
+const configOf = (zones: unknown) => ({ project: { zones } });
 const manifest = (name: string, dependencies: Record<string, string> = {}) => ({ name, dependencies });
 
 function repo(overrides: Record<string, unknown> = {}) {
   return makeCtx({
     'package.json': root,
-    'harness.config.json': { zoneGlobs },
+    'hancrafted.config.yaml': configOf(zones),
     'packages/kernel/package.json': manifest('@x/kernel'),
     'packages/host/package.json': manifest('@x/host', { '@x/kernel': '*' }),
     'packages/cli/package.json': manifest('@x/cli', { '@x/kernel': '*', '@x/host': '*', chalk: '~5.0.0' }),
@@ -46,13 +47,11 @@ describe('success cases', () => {
     // ARRANGE
     const { ctx, violations } = repo({
       'package.json': { workspaces: [...root.workspaces, 'packages/slots'] },
-      'harness.config.json': {
-        zoneGlobs: {
-          ...zoneGlobs,
-          slots: { globs: ['packages/slots/src/**'], allow: ['kernel'] },
-          cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'slots'] },
-        },
-      },
+      'hancrafted.config.yaml': configOf({
+        ...zones,
+        slots: { files: ['packages/slots/src/**'], mayImport: ['kernel'] },
+        cli: { files: ['packages/cli/src/**'], mayImport: ['kernel', 'host', 'slots'] },
+      }),
       'packages/slots/package.json': manifest('@x/slots', { '@x/kernel': '*' }),
       'packages/cli/package.json': manifest('@x/cli', { '@x/kernel': '*', '@x/host': '*', '@x/slots': '*' }),
     });
@@ -63,14 +62,13 @@ describe('success cases', () => {
   });
 });
 
-const withTestZone = (allow: string[]) => ({
-  zoneGlobs: { ...zoneGlobs, 'host:test': { globs: ['packages/host/src/**/*.test.ts'], allow } },
-});
+const withTestZone = (mayImport: string[]) =>
+  configOf({ ...zones, 'host:test': { files: ['packages/host/src/**/*.test.ts'], mayImport } });
 
 describe('failure cases', () => {
   it('fails a test zone that reaches a package outside its package edges, other than host', async () => {
     // ARRANGE
-    const { ctx, violations } = repo({ 'harness.config.json': withTestZone(['kernel', 'cli']) });
+    const { ctx, violations } = repo({ 'hancrafted.config.yaml': withTestZone(['kernel', 'cli']) });
     // ACT
     await edges.check(ctx);
     // ASSERT
@@ -80,13 +78,11 @@ describe('failure cases', () => {
   it('fails a non-test zone that allows host even when the package has a test zone that does', async () => {
     // ARRANGE
     const { ctx, violations } = repo({
-      'harness.config.json': {
-        zoneGlobs: {
-          ...zoneGlobs,
-          kernel: { globs: ['packages/kernel/src/**'], allow: ['host'] },
-          'kernel:test': { globs: ['packages/kernel/src/**/*.test.ts'], allow: ['host'] },
-        },
-      },
+      'hancrafted.config.yaml': configOf({
+        ...zones,
+        kernel: { files: ['packages/kernel/src/**'], mayImport: ['host'] },
+        'kernel:test': { files: ['packages/kernel/src/**/*.test.ts'], mayImport: ['host'] },
+      }),
     });
     // ACT
     await edges.check(ctx);
@@ -101,9 +97,10 @@ describe('failure cases', () => {
     const verify = { name: '@x/verify', devDependencies: { '@x/host': '*' } };
     const { ctx, violations } = repo({
       'package.json': { workspaces: ['packages/kernel', 'packages/host', 'packages/cli', 'packages/verify'] },
-      'harness.config.json': {
-        zoneGlobs: { ...zoneGlobs, verify: { globs: ['packages/verify/src/**'], allow: ['kernel'] } },
-      },
+      'hancrafted.config.yaml': configOf({
+        ...zones,
+        verify: { files: ['packages/verify/src/**'], mayImport: ['kernel'] },
+      }),
       'packages/verify/package.json': verify,
     });
     // ACT
@@ -137,16 +134,19 @@ describe('failure cases', () => {
 
   it('fails an edge the zones allow but the ARCH-003 edge list forbids', async () => {
     // ARRANGE
-    const widened = { ...zoneGlobs, host: { globs: ['packages/host/src/**'], allow: ['kernel', 'cli'] } };
+    const widened = { ...zones, host: { files: ['packages/host/src/**'], mayImport: ['kernel', 'cli'] } };
     const { ctx, violations } = repo({
-      'harness.config.json': { zoneGlobs: widened },
+      'hancrafted.config.yaml': configOf(widened),
       'packages/host/package.json': manifest('@x/host', { '@x/cli': '*' }),
     });
     // ACT
     await edges.check(ctx);
     // ASSERT
     expect(violations).toEqual([
-      expect.objectContaining({ file: 'harness.config.json', message: expect.stringContaining("'host' reach 'cli'") }),
+      expect.objectContaining({
+        file: 'hancrafted.config.yaml',
+        message: expect.stringContaining("'host' reach 'cli'"),
+      }),
       expect.objectContaining({ file: 'packages/host/package.json', message: expect.stringContaining("'@x/cli'") }),
     ]);
   });
@@ -154,13 +154,13 @@ describe('failure cases', () => {
   it('fails a domain that reaches slots, which only cli may, in its zone and in its manifest', async () => {
     // ARRANGE
     const slotted = {
-      ...zoneGlobs,
-      slots: { globs: ['packages/slots/src/**'], allow: ['kernel'] },
-      verify: { globs: ['packages/verify/src/**'], allow: ['kernel', 'slots'] },
+      ...zones,
+      slots: { files: ['packages/slots/src/**'], mayImport: ['kernel'] },
+      verify: { files: ['packages/verify/src/**'], mayImport: ['kernel', 'slots'] },
     };
     const { ctx, violations } = repo({
       'package.json': { workspaces: [...root.workspaces, 'packages/slots', 'packages/verify'] },
-      'harness.config.json': { zoneGlobs: slotted },
+      'hancrafted.config.yaml': configOf(slotted),
       'packages/slots/package.json': manifest('@x/slots', { '@x/kernel': '*' }),
       'packages/verify/package.json': manifest('@x/verify', { '@x/kernel': '*', '@x/slots': '*' }),
     });
@@ -169,7 +169,7 @@ describe('failure cases', () => {
     // ASSERT
     expect(violations).toEqual([
       expect.objectContaining({
-        file: 'harness.config.json',
+        file: 'hancrafted.config.yaml',
         message: expect.stringContaining("'verify' reach 'slots'"),
       }),
       expect.objectContaining({ file: 'packages/verify/package.json', message: expect.stringContaining("'@x/slots'") }),
@@ -180,7 +180,7 @@ describe('failure cases', () => {
     // ARRANGE
     const { ctx, violations } = repo({
       'package.json': { workspaces: [...root.workspaces, 'packages/stray'] },
-      'harness.config.json': { zoneGlobs: { ...zoneGlobs, stray: { globs: ['packages/stray/src/**'], allow: [] } } },
+      'hancrafted.config.yaml': configOf({ ...zones, stray: { files: ['packages/stray/src/**'], mayImport: [] } }),
       'packages/stray/package.json': manifest('@x/stray'),
     });
     // ACT
@@ -211,9 +211,33 @@ describe('failure cases', () => {
     expect(violations.map((v) => v.file)).toEqual(['packages/host/package.json']);
   });
 
+  it.each([
+    ['another key for the zones', { project: { zone: zones } }],
+    ['no project section', { adr: {} }],
+    ['an empty file', null],
+  ])('fails a config with %s', async (_, config) => {
+    // ARRANGE
+    const { ctx, violations } = repo({ 'hancrafted.config.yaml': config });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({ file: 'hancrafted.config.yaml', message: expect.stringContaining('project.zones') }),
+    ]);
+  });
+
+  it('fails when hancrafted.config.yaml is missing', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({ 'package.json': { workspaces: [] } });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.file)).toEqual(['hancrafted.config.yaml']);
+  });
+
   it('fails when the root package.json cannot be read', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx({ 'harness.config.json': { zoneGlobs } });
+    const { ctx, violations } = makeCtx({ 'hancrafted.config.yaml': configOf(zones) });
     // ACT
     await edges.check(ctx);
     // ASSERT
@@ -227,13 +251,11 @@ describe('edge cases', () => {
     const verify = { name: '@x/verify', dependencies: { '@x/kernel': '*' }, devDependencies: { '@x/host': '*' } };
     const { ctx, violations } = repo({
       'package.json': { workspaces: ['packages/kernel', 'packages/host', 'packages/cli', 'packages/verify'] },
-      'harness.config.json': {
-        zoneGlobs: {
-          ...zoneGlobs,
-          verify: { globs: ['packages/verify/src/**'], allow: ['kernel'] },
-          'verify:test': { globs: ['packages/verify/src/**/*.test.ts'], allow: ['kernel', 'host', 'verify'] },
-        },
-      },
+      'hancrafted.config.yaml': configOf({
+        ...zones,
+        verify: { files: ['packages/verify/src/**'], mayImport: ['kernel'] },
+        'verify:test': { files: ['packages/verify/src/**/*.test.ts'], mayImport: ['kernel', 'host', 'verify'] },
+      }),
       'packages/verify/package.json': verify,
     });
     // ACT

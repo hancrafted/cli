@@ -41,6 +41,7 @@ const plan = (...phases: Step[][]): Plan => ({
   label: 'verify:build',
   preflight: false,
   audience: 'ci',
+  priority: 'other',
   phases,
 });
 

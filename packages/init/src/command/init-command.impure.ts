@@ -4,6 +4,10 @@ import { apply } from '../apply/apply.impure.ts';
 import { keepNotes, lockedInstalls } from '../apply/locked-specs.pure.ts';
 import { lockedState } from '../apply/locked-state.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
+import { CONFIG_FILE, withWrittenChoices } from '../config/config-choices.pure.ts';
+import type { EditedConfig } from '../config/config-choices.types.ts';
+import { assertOwnConfig } from '../config/config-edits.pure.ts';
+import type { InitConfig } from '../config/init-config.types.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import {
@@ -23,9 +27,12 @@ import { deselect, fullPreset } from '../plan/preset.pure.ts';
 import { registry } from '../plan/registry.pure.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
+import { learningsNotes } from '../update/learnings-note.pure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
+import type { Manifest } from '../update/manifest.types.ts';
 import { show } from '../update/print-report.impure.ts';
 import type { Proposal } from '../update/proposal.types.ts';
+import { shippedOf } from '../update/setup.impure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
 import type { InitArgs } from './args.types.ts';
@@ -57,7 +64,7 @@ async function gatherAnswers(args: InitRun, session: Session): Promise<Answers |
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-async function applyOrRestore({ plan, actions }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
+async function applyOrRestore({ actions, left }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
   const restore = await checkpoint(ports, cwd, { tree, actions: [...actions] });
@@ -73,7 +80,7 @@ async function applyOrRestore({ plan, actions }: Planned, chosen: Chosen, sessio
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
-    writeManifest(plan, session, { labelsCreated: report.notices.length === 0 });
+    writeManifest(shippedOf(chosen, facts, session), session, { labelsCreated: report.notices.length === 0, left });
     return report.notices;
   } catch (error) {
     throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);
@@ -144,9 +151,9 @@ function previewPlan(args: InitRun, actions: readonly Action[], session: Session
 }
 
 interface Planned {
-  readonly plan: readonly Action[];
   readonly actions: readonly Action[];
   readonly proposal: Proposal;
+  readonly left: Manifest['parts'];
 }
 
 async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, session: Session): Promise<Outcome> {
@@ -170,11 +177,31 @@ async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise
     ...keepNotes(installs, locked),
   ])
     io.out(`${note}\n`);
-  const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
+  const { proposal, left, conflicts } = await judge(session, { answers, keep: args.keep });
   assertNoConflicts([...gitSettingConflicts(chosen), ...conflicts]);
-  const actions = lockedInstalls(judgedInstalls(plan, proposal.entries), locked);
-  if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
-  return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);
+  if (args.keep.length === 0)
+    for (const note of learningsNotes(proposal.entries, { answers, config: session.config })) io.out(`${note}\n`);
+  const installing = lockedInstalls(judgedInstalls(plan, proposal.entries), locked);
+  const actions = withConfigEdits(installing, proposal.config, session.config);
+  const planned = { actions, proposal, left };
+  if (!args.dryRun && !args.check) return writeOut(args, { ...planned, chosen }, session);
+  return args.keep.length > 0 ? previewKept(planned, session) : previewPlan(args, actions, session);
+}
+
+function withConfigEdits(
+  actions: readonly Action[],
+  edited: EditedConfig | undefined,
+  { text }: InitConfig,
+): readonly Action[] {
+  if (edited === undefined || text === undefined) return actions;
+  const adding: Action = {
+    kind: 'writeFile',
+    path: CONFIG_FILE,
+    contents: edited.text,
+    overwrite: true,
+    adds: edited.keys,
+  };
+  return actions.map((action) => (action.kind === 'writeFile' && action.path === CONFIG_FILE ? adding : action));
 }
 
 const NO_TERMINAL =
@@ -182,9 +209,11 @@ const NO_TERMINAL =
 
 async function ready(args: InitRun, session: Session): Promise<{ facts: Facts; tree: TreeState }> {
   const { ports, cwd } = session;
-  const facts = await detect(ports, cwd);
+  assertOwnConfig(session.config, cwd);
+  const facts = await detect(ports, cwd, session.config);
   assertCanApply(facts);
-  assertNotInitialised(MANIFEST_PATH, ports.fs.kindOf(`${cwd}/${MANIFEST_PATH}` as AbsolutePath, false) !== undefined);
+  const hasManifest = ports.fs.kindOf(`${cwd}/${MANIFEST_PATH}` as AbsolutePath, false) !== undefined;
+  assertNotInitialised(MANIFEST_PATH, hasManifest && session.config.text !== undefined);
   const tree = await treeState(ports, cwd);
   if (!args.check) assertSafeTree(tree);
   return { facts, tree };
@@ -206,8 +235,10 @@ export async function runInit(args: InitRun, session: Session): Promise<Outcome>
   }
   try {
     const { facts, tree } = await ready(args, session);
-    const answers = await gatherAnswers(args, session);
-    return answers === undefined ? 'succeeded' : await proceed(args, { answers, facts, tree }, session);
+    const chosen = await gatherAnswers(args, session);
+    if (chosen === undefined) return 'succeeded';
+    const ids = registry.map(({ id }) => id);
+    return await proceed(args, { answers: withWrittenChoices(chosen, session.config, ids), facts, tree }, session);
   } catch (error) {
     return outcomeOf(error, session);
   }

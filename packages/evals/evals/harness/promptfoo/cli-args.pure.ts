@@ -1,14 +1,32 @@
+export const PROMPTFOO_OPTIONS = [
+  '--filter-metadata',
+  '--filter-providers',
+  '--filter-pattern',
+  '--filter-first-n',
+  '--filter-failing',
+  '--repeat',
+  '--max-concurrency',
+] as const;
+
+export type PromptfooOption = (typeof PROMPTFOO_OPTIONS)[number];
+
+type PromptfooSetting = readonly [PromptfooOption, string];
+
+export const REPEATABLE_OPTION: PromptfooOption = '--filter-metadata';
+
+export const PROMPTFOO_OPTIONS_TEXT = `${PROMPTFOO_OPTIONS.slice(0, -1).join(', ')} and ${PROMPTFOO_OPTIONS.at(-1)}`;
+
 export interface Args {
   readonly skill: string;
   readonly ref: string;
   readonly regrade: boolean;
   readonly traceContent: boolean;
   readonly repo?: string;
-  readonly passthrough: readonly string[];
+  readonly promptfooOptions: readonly PromptfooSetting[];
 }
 
 export const USAGE =
-  'usage: hancrafted evals <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
+  'usage: hancrafted evals <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [promptfoo option]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
@@ -47,9 +65,39 @@ function single(taken: Taken, flag: string, hint: string): string | undefined {
   return taken.values[0];
 }
 
-function withoutSeparator(rest: readonly string[]): string[] {
-  const at = rest.indexOf('--');
-  return at === -1 ? [...rest] : [...rest.slice(0, at), ...rest.slice(at + 1)];
+const nameOf = (word: string): string => word.split('=', 1)[0] ?? word;
+
+const isPromptfooOption = (name: string): name is PromptfooOption =>
+  PROMPTFOO_OPTIONS.some((allowed) => allowed === name);
+
+function promptfooValueOf(
+  name: PromptfooOption,
+  word: string,
+  next: string | undefined,
+): { value: string; consumed: number } {
+  const found = valueOf(name, word, next?.startsWith('--') ? undefined : next);
+  if (found === undefined || found.value === '') throw new Error(`${name} needs a value. ${USAGE}`);
+  return found;
+}
+
+const refusalOf = (word: string): string =>
+  `hancrafted evals refuses '${word}'. promptfoo gets only ${PROMPTFOO_OPTIONS_TEXT}; put a lasting setting into the promptfooconfig.yaml of the suite`;
+
+const isGivenTwice = (name: PromptfooOption, options: readonly PromptfooSetting[]): boolean =>
+  name !== REPEATABLE_OPTION && options.some(([given]) => given === name);
+
+function promptfooOptionsOf(words: readonly string[]): readonly PromptfooSetting[] {
+  const options: PromptfooSetting[] = [];
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index] ?? '';
+    const name = nameOf(word);
+    if (!isPromptfooOption(name)) throw new Error(refusalOf(word));
+    if (isGivenTwice(name, options)) throw new Error(`${name} is given twice; keep one`);
+    const { value, consumed } = promptfooValueOf(name, word, words[index + 1]);
+    options.push([name, value]);
+    index += consumed;
+  }
+  return options;
 }
 
 export function parseArgs(argv: readonly string[]): Args {
@@ -57,7 +105,7 @@ export function parseArgs(argv: readonly string[]): Args {
   if (!isSkillName(skill)) throw new Error(USAGE);
   const refs = takeFlag(others, '--ref');
   const repos = takeFlag(refs.rest, '--repo');
-  const rest = withoutSeparator(repos.rest);
+  const { rest } = repos;
   const repo = single(repos, '--repo', 'folder');
   const regrade = rest.includes('--regrade');
   const traceContent = rest.includes('--trace-content');
@@ -68,6 +116,6 @@ export function parseArgs(argv: readonly string[]): Args {
     regrade,
     traceContent,
     ...(repo === undefined ? {} : { repo }),
-    passthrough: rest.filter((argument) => argument !== '--regrade' && argument !== '--trace-content'),
+    promptfooOptions: promptfooOptionsOf(rest.filter((word) => word !== '--regrade' && word !== '--trace-content')),
   };
 }

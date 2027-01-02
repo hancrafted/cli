@@ -1,0 +1,1 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].unknownHeadings must be one of allowed, forbidden

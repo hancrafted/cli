@@ -3,10 +3,11 @@ import { blockBody, blockSpan } from './block.pure.ts';
 import { inject } from './inject.pure.ts';
 import { parseJsonObject, readPointer, skillPointer } from './json-pointer.pure.ts';
 import { LOCK_FILE } from './locator.pure.ts';
-import type { Locator } from './part.types.ts';
+import type { Locator, TextLocator } from './part.types.ts';
 import { splitLayout } from './text-layout.pure.ts';
+import { withoutTopLevelText } from './yaml-text.pure.ts';
 
-type InFile = Exclude<Locator, { kind: 'file' | 'link' }>;
+type InFile = Exclude<TextLocator, { kind: 'file' | 'link' }>;
 type FileLocator = Extract<Locator, { kind: 'file' }>;
 type Structured = Extract<Locator, { kind: 'json' | 'jsonItem' | 'skill' }>;
 
@@ -53,13 +54,17 @@ function extractInFile(locator: InFile, body: string): string | undefined {
 
 function withoutNested({ nested = [] }: FileLocator, fileText: string): string {
   try {
-    return nested.reduce((text, inner) => inject(inner, text, undefined) ?? '', fileText);
+    return nested.reduce(
+      (text, inner) =>
+        inner.kind === 'yaml' ? withoutTopLevelText(text, inner.pointer) : (inject(inner, text, undefined) ?? ''),
+      fileText,
+    );
   } catch {
     return fileText;
   }
 }
 
-export function extract(locator: Locator, fileText: string | undefined): string | undefined {
+export function extract(locator: TextLocator, fileText: string | undefined): string | undefined {
   if (fileText === undefined) return undefined;
   if (locator.kind === 'file') return withoutNested(locator, fileText);
   if (locator.kind === 'link') return fileText;

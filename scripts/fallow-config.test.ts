@@ -1,31 +1,23 @@
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
-import {
-  describeDrift,
-  fallowConfigOf,
-  packageGlobsOf,
-  zoneGlobsOf,
-  type FallowConfig,
-  type ZoneGlobs,
-} from './fallow-config.ts';
+import { describeDrift, fallowConfigOf, zonesOf, type FallowConfig, type Zones } from './fallow-config.ts';
 
-const ZONES: ZoneGlobs = {
-  kernel: { globs: ['packages/kernel/src/**/*.types.ts', 'packages/kernel/src/index.ts'], allow: [] },
-  host: { globs: ['packages/host/src/**'], allow: ['kernel'], gate: true },
-  'slots:test': { globs: ['packages/slots/src/**/*.test.ts'], allow: ['kernel', 'host', 'slots'] },
-  'slots:contract': { globs: ['packages/slots/src/contract.ts'], allow: ['kernel'], pure: true },
-  slots: { globs: ['packages/slots/src/**'], allow: ['kernel', 'slots:contract'] },
-  cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'slots'] },
-  tooling: { globs: ['scripts/**', 'vitest.config.ts'], allow: [] },
+const ZONES: Zones = {
+  kernel: { files: ['packages/kernel/src/**/*.types.ts', 'packages/kernel/src/index.ts'], mayImport: [] },
+  host: { files: ['packages/host/src/**'], mayImport: ['kernel'], mayUseNode: true },
+  'slots:test': { files: ['packages/slots/src/**/*.test.ts'], mayImport: ['kernel', 'host', 'slots'] },
+  'slots:contract': { files: ['packages/slots/src/contract.ts'], mayImport: ['kernel'], pure: true },
+  slots: { files: ['packages/slots/src/**'], mayImport: ['kernel', 'slots:contract'] },
+  cli: { files: ['packages/cli/src/**'], mayImport: ['kernel', 'host', 'slots'] },
+  tooling: { files: ['scripts/**', 'vitest.config.ts'], mayImport: [] },
 };
-const PACKAGES = ['packages/kernel/src', 'packages/host/src', 'packages/slots/src', 'packages/cli/src'];
 const PURE_BANS = ['Date', 'Date.now', 'Math.random', 'process.*'];
 const PROCESS_BAN = ['process.*'];
 
-const generated = (zones: ZoneGlobs = ZONES, packages: readonly string[] = PACKAGES): FallowConfig =>
-  fallowConfigOf(zones, packages);
+const generated = (zones: Zones = ZONES): FallowConfig => fallowConfigOf(zones);
 const zoneNames = (config: FallowConfig): string[] => config.boundaries.zones.map((zone) => zone.name);
 const allowOf = (config: FallowConfig, from: string): string[] | undefined =>
   config.boundaries.rules.find((rule) => rule.from === from)?.allow;
@@ -34,7 +26,7 @@ const calleesOf = (config: FallowConfig, from: string): string[] | undefined =>
 
 describe('success cases', () => {
   describe('zones', () => {
-    it('lists the zones of zoneGlobs in order, each pure zone just before its parent', () => {
+    it('lists the zones of project.zones in order, each pure zone just before its parent', () => {
       // ARRANGE
       const expected = [
         'kernel',
@@ -54,7 +46,7 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('takes a zone patterns from its globs and derives the pure patterns from each deep glob', () => {
+    it('takes a zone patterns from its files and derives the pure patterns from each deep glob', () => {
       // ARRANGE
       const config = generated();
       // ACT
@@ -64,7 +56,7 @@ describe('success cases', () => {
       expect(patterns['slots:pure']).toEqual(['packages/slots/src/**/*.pure.ts']);
     });
 
-    it('gives no pure zone to a file list, a typed glob or a folder outside every Package', () => {
+    it('gives no pure zone to a file list, a typed glob or a folder outside every src folder', () => {
       // ARRANGE
       const config = generated();
       // ACT
@@ -76,18 +68,18 @@ describe('success cases', () => {
       expect(names).not.toContain('tooling:pure');
     });
 
-    it('gives a zone that is the parent folder of a Package its own pure zone', () => {
+    it('gives a zone below a src folder its own pure zone', () => {
       // ARRANGE
-      const zones: ZoneGlobs = { tool: { globs: ['packages/tool/src/**'], allow: [] } };
+      const zones: Zones = { tool: { files: ['packages/tool/src/packages/rules/**'], mayImport: [] } };
       // ACT
-      const actual = zoneNames(generated(zones, ['packages/tool/src/packages/*']));
+      const actual = zoneNames(generated(zones));
       // ASSERT
       expect(actual).toEqual(['tool:pure', 'tool']);
     });
   });
 
   describe('rules', () => {
-    it('allows the zones zoneGlobs names, each with its pure zone, and no zone itself', () => {
+    it('allows the zones mayImport names, each with its pure zone, and no zone itself', () => {
       // ARRANGE
       const config = generated();
       // ACT
@@ -137,7 +129,7 @@ describe('success cases', () => {
       expect(actual).toEqual(PROCESS_BAN);
     });
 
-    it('leaves a gate, a zone that imports another package gate, and the zones outside Packages free', () => {
+    it('leaves a gate, a zone that imports another package gate, and the zones outside a src folder free', () => {
       // ARRANGE
       const config = generated();
       // ACT
@@ -148,43 +140,43 @@ describe('success cases', () => {
 
     it('forbids Date, Date.now, Math.random and process.* in a wildcard gate zone that declares itself pure', () => {
       // ARRANGE
-      const zones: ZoneGlobs = {
-        'md:scripts': { globs: ['packages/md/skills/*/scripts/**'], allow: [], gate: true, pure: true },
+      const zones: Zones = {
+        'md:scripts': { files: ['packages/md/skills/*/scripts/**'], mayImport: [], mayUseNode: true, pure: true },
       };
       // ACT
-      const config = generated(zones, ['packages/md/src/packages/*']);
+      const config = generated(zones);
       // ASSERT
       expect(calleesOf(config, 'md:scripts')).toEqual(PURE_BANS);
     });
 
     it('leaves a file-list zone free of bans unless it declares itself pure', () => {
       // ARRANGE
-      const zones: ZoneGlobs = { 'md:list': { globs: ['packages/md/src/contract.ts'], allow: [] } };
+      const zones: Zones = { 'md:list': { files: ['packages/md/src/contract.ts'], mayImport: [] } };
       // ACT
-      const config = generated(zones, ['packages/md/src/packages/*']);
+      const config = generated(zones);
       // ASSERT
       expect(calleesOf(config, 'md:list')).toBeUndefined();
     });
 
     it('bans process.* in a Package zone that imports a gate of its own package', () => {
       // ARRANGE
-      const zones: ZoneGlobs = {
-        'md:platform': { globs: ['packages/md/src/packages/platform/**'], allow: [], gate: true },
-        'md:rules': { globs: ['packages/md/src/packages/rules/**'], allow: ['md:platform'] },
+      const zones: Zones = {
+        'md:platform': { files: ['packages/md/src/packages/platform/**'], mayImport: [], mayUseNode: true },
+        'md:rules': { files: ['packages/md/src/packages/rules/**'], mayImport: ['md:platform'] },
       };
       // ACT
-      const config = generated(zones, ['packages/md/src/packages/*']);
+      const config = generated(zones);
       // ASSERT
       expect([calleesOf(config, 'md:platform'), calleesOf(config, 'md:rules')]).toEqual([undefined, PROCESS_BAN]);
     });
   });
 
   describe('this repository', () => {
-    it('regenerates the committed .fallowrc.json from harness.config.json with no drift', () => {
+    it('regenerates the committed .fallowrc.json from hancrafted.config.yaml with no drift', () => {
       // ARRANGE
-      const harness = JSON.parse(readFileSync('harness.config.json', 'utf8')) as Record<string, unknown>;
+      const config = parse(readFileSync('hancrafted.config.yaml', 'utf8')) as { project: { zones: unknown } };
       const committed: unknown = JSON.parse(readFileSync('.fallowrc.json', 'utf8'));
-      const expected = fallowConfigOf(zoneGlobsOf(harness.zoneGlobs), packageGlobsOf(harness.packageGlob));
+      const expected = fallowConfigOf(zonesOf(config.project.zones));
       // ACT
       const actual = describeDrift(committed, expected);
       // ASSERT
@@ -198,70 +190,78 @@ describe('failure cases', () => {
     it('refuses a zone listed after a broader zone that already matches every file it names', () => {
       // ARRANGE
       const { 'slots:test': test, slots, ...rest } = ZONES;
-      const shadowed: ZoneGlobs = { ...rest, slots, 'slots:test': test };
+      const shadowed: Zones = { ...rest, slots, 'slots:test': test };
       // ACT
       const act = () => generated(shadowed);
       // ASSERT
       expect(act).toThrow(
-        "zoneGlobs: zone 'slots:test' is listed after 'slots', which already matches every file it names; list the narrower zone first",
+        "project.zones: zone 'slots:test' is listed after 'slots', which already matches every file it names; list the narrower zone first",
       );
     });
 
-    it('refuses an allow entry that names no zone', () => {
+    it('refuses a mayImport entry that names no zone', () => {
       // ARRANGE
-      const zones: ZoneGlobs = { host: { globs: ['packages/host/src/**'], allow: ['kernal'] } };
+      const zones: Zones = { host: { files: ['packages/host/src/**'], mayImport: ['kernal'] } };
       // ACT
       const act = () => generated(zones);
       // ASSERT
-      expect(act).toThrow("zoneGlobs.host.allow: 'kernal' is no zone in zoneGlobs");
+      expect(act).toThrow("project.zones.host.mayImport: 'kernal' is no zone in project.zones");
     });
   });
 
   describe('input', () => {
-    it('refuses a zone with no globs', () => {
+    it('refuses a zone with no files', () => {
       // ARRANGE
-      const raw = { a: { allow: [] } };
+      const raw = { a: { mayImport: [] } };
       // ACT
-      const act = () => zoneGlobsOf(raw);
+      const act = () => zonesOf(raw);
       // ASSERT
-      expect(act).toThrow('zoneGlobs.a.globs must be a non-empty list of globs');
+      expect(act).toThrow('project.zones.a.files must be a non-empty list of path patterns');
     });
 
-    it('refuses an allow that is not a list of zone names', () => {
+    it('refuses a zone without mayImport', () => {
       // ARRANGE
-      const raw = { a: { globs: ['x/**'], allow: 'b' } };
+      const raw = { a: { files: ['x/**'] } };
       // ACT
-      const act = () => zoneGlobsOf(raw);
+      const act = () => zonesOf(raw);
       // ASSERT
-      expect(act).toThrow('zoneGlobs.a.allow must be a list of zone names');
+      expect(act).toThrow('project.zones.a.mayImport must be a list of zone names');
     });
 
-    it('refuses a gate that is not true or false', () => {
+    it('refuses a mayImport that is not a list of zone names', () => {
       // ARRANGE
-      const raw = { a: { globs: ['x/**'], allow: [], gate: 1 } };
+      const raw = { a: { files: ['x/**'], mayImport: 'b' } };
       // ACT
-      const act = () => zoneGlobsOf(raw);
+      const act = () => zonesOf(raw);
       // ASSERT
-      expect(act).toThrow('zoneGlobs.a.gate must be true or false');
+      expect(act).toThrow('project.zones.a.mayImport must be a list of zone names');
+    });
+
+    it('refuses a mayUseNode that is not true or false', () => {
+      // ARRANGE
+      const raw = { a: { files: ['x/**'], mayImport: [], mayUseNode: 1 } };
+      // ACT
+      const act = () => zonesOf(raw);
+      // ASSERT
+      expect(act).toThrow('project.zones.a.mayUseNode must be true or false');
     });
 
     it('refuses a pure that is not true or false', () => {
       // ARRANGE
-      const raw = { a: { globs: ['x/**'], allow: [], pure: 'yes' } };
+      const raw = { a: { files: ['x/**'], mayImport: [], pure: 'yes' } };
       // ACT
-      const act = () => zoneGlobsOf(raw);
+      const act = () => zonesOf(raw);
       // ASSERT
-      expect(act).toThrow('zoneGlobs.a.pure must be true or false');
+      expect(act).toThrow('project.zones.a.pure must be true or false');
     });
 
-    it('refuses a missing zoneGlobs and a missing packageGlob', () => {
+    it('refuses a missing project.zones', () => {
       // ARRANGE
       const missing = undefined;
       // ACT
-      const acts = [() => zoneGlobsOf(missing), () => packageGlobsOf(missing)];
+      const act = () => zonesOf(missing);
       // ASSERT
-      expect(acts[0]).toThrow('zoneGlobs must be an object of zones');
-      expect(acts[1]).toThrow('packageGlob must be a folder glob or a list of them');
+      expect(act).toThrow('project.zones must be an object of zones');
     });
   });
 
@@ -282,7 +282,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual).toEqual([
         'zone missing from .fallowrc.json: cli',
-        'zone not in zoneGlobs: stray',
+        'zone not in project.zones: stray',
         'zone differs: kernel',
       ]);
     });
@@ -323,31 +323,12 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('packageGlobsOf', () => {
-    it('reads one glob given as a string and a list given as an array', () => {
+  describe('pure zones', () => {
+    it('gives no pure zone to a folder of a Package outside its src folder', () => {
       // ARRANGE
-      const one = 'packages/a/src';
-      const many = ['packages/a/src', 'packages/b/src'];
+      const zones: Zones = { docs: { files: ['packages/docs/**'], mayImport: [] } };
       // ACT
-      const actual = [packageGlobsOf(one), packageGlobsOf(many)];
-      // ASSERT
-      expect(actual).toEqual([[one], many]);
-    });
-
-    it('lets * stand for one whole folder name when it places a zone in a Package', () => {
-      // ARRANGE
-      const zones: ZoneGlobs = { platform: { globs: ['packages/md/src/packages/platform/**'], allow: [] } };
-      // ACT
-      const actual = zoneNames(generated(zones, ['packages/md/src/packages/*']));
-      // ASSERT
-      expect(actual).toEqual(['platform:pure', 'platform']);
-    });
-
-    it('keeps a zone out of the Package area when only its first folder matches', () => {
-      // ARRANGE
-      const zones: ZoneGlobs = { docs: { globs: ['packages/docs/**'], allow: [] } };
-      // ACT
-      const actual = zoneNames(generated(zones, ['packages/a/src']));
+      const actual = zoneNames(generated(zones));
       // ASSERT
       expect(actual).toEqual(['docs']);
     });
@@ -356,12 +337,12 @@ describe('edge cases', () => {
   describe('order', () => {
     it('accepts a narrower zone listed before the broader one', () => {
       // ARRANGE
-      const zones: ZoneGlobs = {
-        'a:test': { globs: ['packages/a/src/**/*.test.ts'], allow: [] },
-        a: { globs: ['packages/a/src/**'], allow: [] },
+      const zones: Zones = {
+        'a:test': { files: ['packages/a/src/**/*.test.ts'], mayImport: [] },
+        a: { files: ['packages/a/src/**'], mayImport: [] },
       };
       // ACT
-      const actual = zoneNames(generated(zones, ['packages/a/src']));
+      const actual = zoneNames(generated(zones));
       // ASSERT
       expect(actual).toEqual(['a:test', 'a:pure', 'a']);
     });

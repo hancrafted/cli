@@ -1,0 +1,7 @@
+exitCodes:
+  succeeded: 1
+  answeredNo: 0
+  invalidCall: 256
+  interrupted: 1.5
+  helpShown: -1
+  failed: 1

@@ -6,18 +6,19 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const entry = resolve('../cli/src/main.ts');
-const config = 'markdown-harness.config.yaml';
+const config = 'hancrafted.config.yaml';
 const GOOD = '---\ntype: note\n---\n\n# Good\n';
 const BAD = '# Missing frontmatter\n';
 const TYPED = [
-  'frontmatter:',
-  '  rules:',
-  '    - ruleId: typed',
-  '      fileNames: [NOTE.md]',
-  '      intent: Every note says what it is',
-  '      fields:',
-  '        type:',
-  '          presence: required',
+  'markdown:',
+  '  frontmatter:',
+  '    rules:',
+  '      - ruleId: typed',
+  '        fileNames: [NOTE.md]',
+  '        intent: Every note says what it is',
+  '        fields:',
+  '          type:',
+  '            presence: required',
   '',
 ].join('\n');
 const FAULTY = 'unknown-module: {}\n';
@@ -120,13 +121,15 @@ describe('failure cases', () => {
       expect(body.runs.map((run: { exit: number }) => run.exit)).toEqual([0, 1]);
     });
 
-    it('exits 2 when a folder config is rejected', () => {
+    it('exits 2 when a folder config is rejected, and names its faults in the JSON answer and on stderr', () => {
       // ARRANGE
       const args = ['check', '--each', 'faulty'];
       // ACT
       const answer = mh(args);
       // ASSERT
       expect(answer.code).toBe(2);
+      expect(answer.stderr).toMatch(/^faulty\/one\/hancrafted\.config\.yaml:1: unknown-module is no key; [^\n]*\n$/);
+      expect(JSON.parse(answer.stdout).runs[0].response.result.error).toBe('CONFIG_REJECTED');
     });
 
     it('fails a governed folder that holds no SKILL-style file its config governs', () => {
@@ -186,7 +189,7 @@ describe('failure cases', () => {
 
     it.each([
       ['a file for the folder', ['check', '--each', 'skills/README.md']],
-      ['--root', ['check', '--each', 'skills', '--root', 'skills']],
+      ['--root', ['check', '--each', 'skills', '--root', 'skills', '--config', config]],
       ['--config', ['check', '--each', 'skills', '--config', config]],
       ['no folder', ['check', '--each']],
     ])('exits 2 with usage for %s', (_label, args) => {

@@ -1,0 +1,1 @@
+slot init: {{project}}/config/hancrafted/hancrafted.config.yaml:4: slots.profiels {{any}}; the file is left unchanged

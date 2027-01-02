@@ -5,9 +5,9 @@ import type { BodyStructureRequirements } from './requirements.types.ts';
 
 function requirementsOf(rule: BodyStructureRule): BodyStructureRequirements {
   return {
-    ...(rule.types === undefined ? {} : { types: rule.types }),
+    ...(rule.documentTypes === undefined ? {} : { documentTypes: rule.documentTypes }),
     ...(rule.maxLevel === undefined ? {} : { maxLevel: rule.maxLevel }),
-    ...(rule.undefinedHeadings === undefined ? {} : { undefinedHeadings: rule.undefinedHeadings }),
+    ...(rule.unknownHeadings === undefined ? {} : { unknownHeadings: rule.unknownHeadings }),
     ...(rule.headings === undefined ? {} : { headings: rule.headings }),
   };
 }

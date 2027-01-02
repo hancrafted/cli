@@ -61,7 +61,7 @@ const WORKFLOWS: [string, string, IntegrationId[]][] = [
   ['ci', 'ci.yml', ['github-ci']],
   ['nightly', 'nightly.yml', ['github-ci', 'nightly']],
   ['security', 'security.yml', ['trivy']],
-  ['eval', 'eval.yml', ['github-ci', 'eval-manual']],
+  ['evals', 'eval.yml', ['github-ci', 'evals-manual']],
 ];
 
 describe('success cases', () => {

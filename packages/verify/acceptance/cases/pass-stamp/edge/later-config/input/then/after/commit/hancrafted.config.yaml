@@ -1,0 +1,8 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  testBudgetMilliseconds: 4000
+  build:
+    script: build
+    inputFiles: [src/**]

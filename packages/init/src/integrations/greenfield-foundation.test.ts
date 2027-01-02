@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { writtenIn } from '../config/project-setup.testing.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import type { Answers } from '../plan/plan.types.ts';
@@ -156,23 +157,23 @@ describe('edge cases', () => {
 
     const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
 
-    it('seeds harness.config.json from detected facts', async () => {
+    it('seeds hancrafted.config.yaml from detected facts', async () => {
       // ARRANGE
       // ACT
       await run(FOUNDATION, { detect });
       // ASSERT
-      const actual = JSON.parse(read('harness.config.json')).baseBranch;
+      const actual = writtenIn(read('hancrafted.config.yaml')).project?.baseBranch;
       expect(actual).toBe('trunk');
     });
 
-    it('never overwrites harness.config.json on a later run', async () => {
+    it('never overwrites hancrafted.config.yaml on a later run', async () => {
       // ARRANGE
-      const mine = '{"baseBranch":"mine"}';
-      writeFileSync(join(cwd, 'harness.config.json'), mine);
+      const mine = 'project: { baseBranch: mine }\n';
+      writeFileSync(join(cwd, 'hancrafted.config.yaml'), mine);
       // ACT
       await run(FOUNDATION, { detect });
       // ASSERT
-      expect(read('harness.config.json')).toBe(mine);
+      expect(read('hancrafted.config.yaml')).toBe(mine);
     });
 
     it('generates npm scripts without POSIX shell code', async () => {

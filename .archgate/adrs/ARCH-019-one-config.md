@@ -49,9 +49,10 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 ### 5. `--root` and `--config`
 
-1. Every command MUST accept `--root` and `--config`. Only `markdown query` MUST refuse `--root`, because it reads no documents.
+1. Every command MUST accept `--root` and `--config`. Only `markdown query` MUST refuse `--root`, because it reads no documents. `init` and `update` are an exception: they MUST accept a `--config` only when it names `hancrafted.config.yaml` of the project, because the git hooks and CI read only that file.
 2. `--root` without `--config` MUST be refused as an invalid call, and the message MUST name `--config`. `--config` alone stays allowed.
 3. A config named by `--config` MUST be used alone, with its `extends`, and that run MUST NOT write a pass stamp.
+4. `init` MUST accept a `--config` that does not exist yet when it names `hancrafted.config.yaml` of the folder that it sets up, and MUST create it there. The folder MUST exist. Every other missing config MUST be refused, also for `update` and `init render`. When the folder of `--root` is missing, the message MUST name the folder and not the config; only `markdown` answers a missing folder in its own words.
 
 ### 6. Defaults
 
@@ -108,9 +109,9 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 ## Compliance and Enforcement
 
-**Not built yet:** `hancrafted.config.yaml`, the package `config`, and `--root` and `--config` on every command, with the refusal of `--root` alone and of a project that has only an old file. The Story `one-config` builds them. Until then, `harness.config.json` and `markdown-harness.config.yaml` hold the settings of a project, and `config.json` in the config folder of the user holds the slot profile. It also builds `verify.gitHooks` and §8 for the shipped plans. The Story `own-defaults` builds §6 and §7, so that a plan of the project counts too. Until then, the hooks run the plans `commit` and `push`. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent. Of the two functions of §2.5, the Story `path-patterns` builds the one for paths and the Story `nested-config` the one for the config of a file. Until then, a command gets one resolved section for all files.
+**Not built yet:** plans of the project, parents, and settings for each file. The Story `own-defaults` builds §6 and §7, so that a plan of the project counts too. Until then, `verify.gitHooks` names only shipped plans. The Story `nested-config` builds `extends` and with it §9. Until then, no config has a parent. Of the two functions of §2.5, the Story `path-patterns` builds the one for paths and the Story `nested-config` the one for the config of a file. Until then, a command gets one resolved section for all files.
 
-1. **Acceptance suites:** the groups `one-config`, `own-defaults`, `nested-config` and `any-folder-any-config` state the wanted answers as gap tests.
+1. **Acceptance suites:** the groups `exit-codes` and `any-folder-any-config` hold the answers of `cli`. The groups `one-config`, `own-defaults` and `nested-config` state the wanted answers, and a gap test marks each one that is still open.
 2. **Review:** no command reads the config by itself, no code names a shipped default, and no key comes before the code that reads it.
 
 **Exceptions:** raise a separate ADR; human approval required.

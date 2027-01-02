@@ -1,8 +1,10 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createAdrCommand } from '../index.ts';
+import type { AdrCommandSettings } from '../sync/adr-settings.types.ts';
+import { settingsWith } from './settings.testing.ts';
 
 const CWD = '/project' as AbsolutePath;
 const ROOT = 'packages/adr/packs';
@@ -19,6 +21,13 @@ const MANIFEST = {
   history: ['GEN-001-adr', 'HADR-001-old', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
   supportingFiles: [],
   seededFiles: ['rules.d.ts'],
+};
+
+const WITH_EVALS = {
+  ...MANIFEST,
+  history: [...MANIFEST.history, 'EVL-001-cases'],
+  domains: { ...MANIFEST.domains, 'harness-eval': 'EVL' },
+  packs: [...MANIFEST.packs, { id: 'evl', label: 'Eval ADRs', optional: true, adrs: ['EVL-001'] }],
 };
 
 const PACKS: Readonly<Record<string, string>> = {
@@ -47,20 +56,30 @@ interface Answer {
   ports: ReturnType<typeof memoryPorts>;
 }
 
-async function runAt(ports: Answer['ports'], cwd: AbsolutePath, argv: string[]): Promise<Answer> {
+interface Seed extends MemorySeed {
+  readonly packs?: readonly string[];
+  readonly config?: string;
+}
+
+async function runAt(
+  { ports, settings = settingsWith() }: { ports: Answer['ports']; settings?: AdrCommandSettings },
+  cwd: AbsolutePath,
+  argv: string[],
+): Promise<Answer> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(ports).run(argv, io, cwd);
+  const code = await createAdrCommand(ports, settings).run(argv, io, placeAt(cwd));
   return { code, out, err, ports };
 }
 
 const GIT_MARKER = { '/project/.git': 'gitdir: elsewhere' };
 
-const projectPorts = (seed: MemorySeed = {}) =>
+const projectPorts = ({ packs: _packs, config: _config, ...seed }: Seed) =>
   memoryPorts({ assets: PACKS, ...seed, files: { ...GIT_MARKER, ...seed.files } });
 
-const run = (argv: string[], seed: MemorySeed = {}, ports = projectPorts(seed)) => runAt(ports, CWD, argv);
+const run = (argv: string[], seed: Seed = {}, ports = projectPorts(seed)) =>
+  runAt({ ports, settings: settingsWith(seed.packs, seed.config) }, CWD, argv);
 
 const WITH_PROJECT = { '/project/.archgate/adrs/ARCH-001-ours.md': 'our decision' };
 
@@ -112,65 +131,56 @@ describe('success cases', () => {
       expect(actual.ports.fs.kindOf(`${CWD}/.claude/rules/hmod-001-layout.md` as AbsolutePath, false)).toBe('symlink');
     });
 
-    it('adds an optional pack named by adrPacks in harness.config.json', async () => {
+    it('adds an optional pack that the config lists', async () => {
       // ARRANGE
-      const seed = { files: { '/project/harness.config.json': '{ "adrPacks": ["hmod"] }' } };
+      const seed = { packs: ['hmod'] };
       // ACT
       const actual = await run(['sync'], seed);
       // ASSERT
       expect(textAt(actual, '.archgate/adrs/HMOD-001-layout.md')).toBeDefined();
     });
 
-    it('records a pack named by --pack in adrPacks, keeping the rest of harness.config.json as it was', async () => {
+    it('records a pack named by --pack behind the recorded ones, in the text of the config', async () => {
       // ARRANGE
-      const config = '{\n  "baseBranch": "main",\n  "adrPacks": [],\n  "slots": "off"\n}\n';
-      const seed = { files: { '/project/harness.config.json': config } };
+      const seed = { packs: ['evl'], config: 'slots.enabled: false\n' };
+      const assets = {
+        ...PACKS,
+        [`${ROOT}/packs.json`]: JSON.stringify(WITH_EVALS),
+        [`${ROOT}/adrs/EVL-001-cases.md`]: markdown('EVL-001', 'Cases', '[]'),
+      };
       // ACT
-      const actual = await run(['sync', '--pack', 'hmod'], seed);
+      const actual = await run(['sync', '--pack', 'hmod'], {
+        ...seed,
+        assets,
+        files: { '/project/hancrafted.config.yaml': seed.config },
+      });
       // ASSERT
-      expect(textAt(actual, 'harness.config.json')).toBe(
-        '{\n  "baseBranch": "main",\n  "adrPacks": ["hmod"],\n  "slots": "off"\n}\n',
-      );
-      expect(actual.out).toContain('recorded the pack choice (hmod) in harness.config.json');
+      expect(textAt(actual, 'hancrafted.config.yaml')).toBe('slots.enabled: false\nadr.packs: evl, hmod\n');
+      expect(actual.out).toContain('recorded the pack choice (hmod) in hancrafted.config.yaml');
     });
 
-    it('adds adrPacks to a harness.config.json without it, and writes one where there is none', async () => {
-      // ARRANGE
-      const seeds = [{ files: { '/project/harness.config.json': '{\n  "slots": "off"\n}\n' } }, {}];
-      // ACT
-      const actual = await Promise.all(seeds.map((seed) => run(['sync', '--pack', 'hmod'], seed)));
-      // ASSERT
-      expect(actual.map((outcome) => textAt(outcome, 'harness.config.json'))).toEqual([
-        '{\n  "slots": "off",\n  "adrPacks": ["hmod"]\n}\n',
-        '{\n  "adrPacks": ["hmod"]\n}\n',
-      ]);
-    });
-
-    it('keeps a pack named once by --pack: the next --check passes and a bare sync keeps its ADR', async () => {
+    it('keeps a pack that the config lists since --pack named it: --check passes and a bare sync keeps its ADR', async () => {
       // ARRANGE
       const first = await run(['sync', '--pack', 'hmod']);
       // ACT
-      const check = await run(['sync', '--check'], {}, first.ports);
-      const bare = await run(['sync'], {}, first.ports);
+      const check = await run(['sync', '--check'], { packs: ['hmod'] }, first.ports);
+      const bare = await run(['sync'], { packs: ['hmod'] }, first.ports);
       // ASSERT
       expect([check.code, check.err]).toEqual(['succeeded', '']);
       expect(bare.out).toContain('already in sync (core, hmod)');
       expect(textAt(bare, '.archgate/adrs/HMOD-001-layout.md')).toBe(PACKS[`${ROOT}/adrs/HMOD-001-layout.md`]);
     });
 
-    it('drops the domain of a pack adrPacks no longer lists, and keeps every other domain', async () => {
+    it('drops the domain of a pack that the config no longer lists, and keeps every other domain', async () => {
       // ARRANGE
       const seed = {
-        files: {
-          '/project/harness.config.json': '{"adrPacks":["hmod"]}',
-          '/project/.archgate/config.json': '{ "domains": { "architecture": "ARCH" } }',
-        },
+        packs: ['hmod'],
+        files: { '/project/.archgate/config.json': '{ "domains": { "architecture": "ARCH" } }' },
       };
       const first = await run(['sync'], seed);
-      first.ports.fs.write('/project/harness.config.json' as AbsolutePath, '{"adrPacks":[]}');
       // ACT
-      const actual = await run(['sync'], {}, first.ports);
-      const check = await run(['sync', '--check'], {}, first.ports);
+      const actual = await run(['sync'], { packs: [] }, first.ports);
+      const check = await run(['sync', '--check'], { packs: [] }, first.ports);
       // ASSERT
       expect(JSON.parse(textAt(actual, '.archgate/config.json') ?? '').domains).toEqual({
         architecture: 'ARCH',
@@ -192,13 +202,11 @@ describe('success cases', () => {
       );
     });
 
-    it('removes the ADR and link of an optional pack once adrPacks no longer lists it', async () => {
+    it('removes the ADR and link of an optional pack once the config no longer lists it', async () => {
       // ARRANGE
-      const config = { files: { '/project/harness.config.json': '{"adrPacks":["hmod"]}' } };
-      const first = await run(['sync'], config);
-      first.ports.fs.write('/project/harness.config.json' as AbsolutePath, '{"adrPacks":[]}');
+      const first = await run(['sync'], { packs: ['hmod'] });
       // ACT
-      const actual = await run(['sync'], {}, first.ports);
+      const actual = await run(['sync'], { packs: [] }, first.ports);
       // ASSERT
       expect(textAt(actual, '.archgate/adrs/HMOD-001-layout.md')).toBeUndefined();
       expect(
@@ -363,16 +371,16 @@ describe('failure cases', () => {
       expect(textAt(actual, '.archgate/adrs/HADR-001-content.md')).toBeUndefined();
     });
 
-    it('exits 1 and names harness.config.json when --pack names a pack adrPacks does not record', async () => {
+    it('exits 1 and names the config when --pack names a pack that it does not record', async () => {
       // ARRANGE
       const synced = await run(['sync', '--pack', 'hmod']);
-      synced.ports.fs.write('/project/harness.config.json' as AbsolutePath, '{"adrPacks":[]}');
+      const before = textAt(synced, 'hancrafted.config.yaml');
       // ACT
-      const actual = await run(['sync', '--check', '--pack', 'hmod'], {}, synced.ports);
+      const actual = await run(['sync', '--check', '--pack', 'hmod'], { packs: [] }, synced.ports);
       // ASSERT
       expect(actual.code).toBe('answeredNo');
-      expect(actual.err).toContain('harness.config.json does not record the pack choice (hmod)');
-      expect(textAt(actual, 'harness.config.json')).toBe('{"adrPacks":[]}');
+      expect(actual.err).toContain('hancrafted.config.yaml does not record the pack choice (hmod)');
+      expect(textAt(actual, 'hancrafted.config.yaml')).toBe(before);
     });
 
     it('exits 1 on a hand-edited ADR', async () => {
@@ -421,14 +429,20 @@ describe('failure cases', () => {
       expect(actual.err).toContain('.archgate/config.json is not a JSON object');
     });
 
-    it('ends as invalidCall on an adrPacks that is not a list of strings', async () => {
+    it('ends as invalidCall and writes nothing when the choice cannot be recorded', async () => {
       // ARRANGE
-      const seed = { files: { '/project/harness.config.json': '{ "adrPacks": "hmod" }' } };
+      const editConfig = () => {
+        throw new Error('adr.packs cannot be set; edit the config by hand');
+      };
+      const settings = { ...settingsWith(), editConfig };
       // ACT
-      const actual = await run(['sync'], seed);
+      const actual = await runAt({ ports: projectPorts({}), settings }, CWD, ['sync', '--pack', 'hmod']);
       // ASSERT
       expect(actual.code).toBe('invalidCall');
-      expect(actual.err).toContain('adrPacks must be a list of pack ids');
+      expect(actual.err).toBe(
+        'adr: hancrafted.config.yaml: adr.packs cannot be set; edit the config by hand. Nothing was changed.\n',
+      );
+      expect(textAt(actual, '.archgate/adrs/HADR-001-content.md')).toBeUndefined();
     });
 
     it('exits 3 when a pack folder holds a file that no pack lists', async () => {
@@ -512,7 +526,7 @@ describe('failure cases', () => {
         // ARRANGE
         const ports = memoryPorts({ assets: PACKS, ...PROJECT });
         // ACT
-        const actual = await runAt(ports, INSIDE, argv);
+        const actual = await runAt({ ports }, INSIDE, argv);
         // ASSERT
         expect(actual.code).toBe('invalidCall');
         expect(actual.err).toContain('is inside the project at /project');
@@ -529,10 +543,10 @@ describe('failure cases', () => {
         // ARRANGE
         const ports = memoryPorts({ assets: PACKS });
         // ACT
-        const actual = await runAt(ports, CWD, argv);
+        const actual = await runAt({ ports }, CWD, argv);
         // ASSERT
         expect(actual.code).toBe('invalidCall');
-        expect(actual.err).toContain('/project is not a project: it has no .git, .archgate or harness.config.json');
+        expect(actual.err).toContain('/project is not a project: it has no .git, .archgate or hancrafted.config.yaml');
         expect(actual.err).toContain("run 'hancrafted init'");
         expect(ports.fs.list(CWD)).toBeUndefined();
       },
@@ -563,14 +577,14 @@ describe('edge cases', () => {
         const actual = await run(argv);
         // ASSERT
         expect([actual.code, actual.err, actual.out.startsWith(expected)]).toEqual(['succeeded', '', true]);
-        expect(actual.out).toContain('adrPacks');
+        expect(actual.out).toContain('adr.packs');
         expect(actual.out).toContain('--base <ref> judges an ADR only when a file in its scope changed since that ref');
       },
     );
   });
 
   describe('adr sync in a folder that is a project of its own', () => {
-    it.each(['.archgate/config.json', '.git', 'harness.config.json'])(
+    it.each(['.archgate/config.json', '.git', 'hancrafted.config.yaml'])(
       'runs where the folder holds %s',
       async (path) => {
         // ARRANGE
@@ -578,7 +592,7 @@ describe('edge cases', () => {
         const files = { '/project/.git': 'gitdir: elsewhere', [`${inside}/${path}`]: '{}' };
         const ports = memoryPorts({ assets: PACKS, files });
         // ACT
-        const actual = await runAt(ports, inside, ['sync']);
+        const actual = await runAt({ ports }, inside, ['sync']);
         // ASSERT
         expect(actual.code).toBe('succeeded');
       },
@@ -600,29 +614,25 @@ describe('edge cases', () => {
     it('keeps the domain of a dropped pack while an ADR of the project still carries its prefix', async () => {
       // ARRANGE
       const seed = {
-        files: {
-          '/project/harness.config.json': '{"adrPacks":["hmod"]}',
-          '/project/.archgate/adrs/HMOD-009-ours.md': 'ours',
-        },
+        packs: ['hmod'],
+        files: { '/project/.archgate/adrs/HMOD-009-ours.md': 'ours' },
       };
       const first = await run(['sync'], seed);
-      first.ports.fs.write('/project/harness.config.json' as AbsolutePath, '{"adrPacks":[]}');
       // ACT
-      const actual = await run(['sync'], {}, first.ports);
+      const actual = await run(['sync'], { packs: [] }, first.ports);
       // ASSERT
       expect(JSON.parse(textAt(actual, '.archgate/config.json') ?? '').domains).toEqual(MANIFEST.domains);
       expect(textAt(actual, '.archgate/adrs/HMOD-009-ours.md')).toBe('ours');
     });
 
-    it('leaves harness.config.json alone when adrPacks already lists the pack --pack names', async () => {
+    it('leaves the config alone when it lists the pack that --pack names', async () => {
       // ARRANGE
-      const config = '{ "adrPacks": [ "hmod" ] }';
-      const seed = { files: { '/project/harness.config.json': config } };
+      const seed = { packs: ['hmod'] };
       // ACT
       const actual = await run(['sync', '--pack', 'hmod'], seed);
       // ASSERT
-      expect(textAt(actual, 'harness.config.json')).toBe(config);
-      expect(actual.out).not.toContain('harness.config.json');
+      expect(textAt(actual, 'hancrafted.config.yaml')).toBeUndefined();
+      expect(actual.out).not.toContain('hancrafted.config.yaml');
     });
 
     it('replaces a link that points at another ADR', async () => {

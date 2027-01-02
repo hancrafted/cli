@@ -1,0 +1,13 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    spelling:
+      command: spelling-check
+      lane: code
+      runsIn:
+        - { plan: al, phase: 1 }

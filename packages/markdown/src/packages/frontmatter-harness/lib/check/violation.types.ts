@@ -23,7 +23,7 @@ export interface UnknownKeyViolation {
   field: string;
   value?: FieldValue;
   violation: 'FRONTMATTER__UNKNOWN_KEY_FORBIDDEN';
-  requirement: { unknownKeys: 'forbidden'; allowedKeys: readonly string[] };
+  requirement: { unknownFields: 'forbidden'; allowedKeys: readonly string[] };
 }
 
 export interface FrontmatterForbiddenViolation {

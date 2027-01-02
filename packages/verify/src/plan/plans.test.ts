@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Changes, Plan, VerifyConfig } from './plan.types.ts';
+import { ownStep, verifyConfig } from '../testing/project-settings.testing.ts';
+import type { Changes, Plan, PlanPosition } from './plan.types.ts';
 import { planFor } from './plans.pure.ts';
 
-const config: VerifyConfig = {
-  baseBranch: 'main',
-  buildScript: null,
-  buildGlobs: [],
-  extraSteps: [],
-  hooks: [],
-  docsGlobs: ['**/*.md'],
-  testBudgetMilliseconds: 3_000,
-  mutation: { minScore: 60, timeBudgetSeconds: 300 },
-};
+const config = verifyConfig({ documentFiles: ['**/*.md'] });
 
 const staged = (paths: string[]): Changes => ({ kind: 'staged', paths });
 const sinceBase = (paths: string[], mergeBase: string | null, pushedRefs: string[] = []): Changes => ({
@@ -115,7 +107,7 @@ describe('success cases', () => {
   describe('CI plans', () => {
     it('build runs the build script, then the build-lane tests', () => {
       // ARRANGE
-      const withBuild = { ...config, buildScript: 'build' };
+      const withBuild = { ...config, build: { script: 'build', inputFiles: [] } };
       // ACT
       const { plan } = planFor('build', withBuild);
       // ASSERT
@@ -136,16 +128,16 @@ describe('success cases', () => {
 
     it('push runs the docs lane only and skips slow, mutation and build', () => {
       // ARRANGE
-      const withBuild = { ...config, buildScript: 'build' };
+      const withBuild = { ...config, build: { script: 'build', inputFiles: [] } };
       // ACT
       const { plan } = planFor('push', withBuild, sinceBase(['README.md'], 'abc', ['refs/heads/main']));
       // ASSERT
       expect(names(plan)).toEqual([['archgate', 'docs', 'format']]);
     });
 
-    it('push runs every lane for a Markdown change outside the docs globs, since tests may read it', () => {
+    it('push runs every lane for a Markdown change outside project.documentFiles, since tests may read it', () => {
       // ARRANGE
-      const docsOutsidePackages = { ...config, docsGlobs: ['docs/**/*.md'] };
+      const docsOutsidePackages = { ...config, documentFiles: ['docs/**/*.md'] };
       // ACT
       const { plan, notes } = planFor(
         'push',
@@ -167,7 +159,7 @@ describe('success cases', () => {
 
     it('static runs the docs lane only, unit and build run nothing', () => {
       // ARRANGE
-      const withBuild = { ...config, buildScript: 'build' };
+      const withBuild = { ...config, build: { script: 'build', inputFiles: [] } };
       const changes = sinceBase(['README.md', 'docs/a.md'], 'abc');
       // ACT
       const actual = (['static', 'unit', 'build'] as const).map((name) => planFor(name, withBuild, changes));
@@ -214,7 +206,7 @@ describe('success cases', () => {
   });
 
   describe('push plan build', () => {
-    const withBuild = { ...config, buildScript: 'build', buildGlobs: ['src/**'] };
+    const withBuild = { ...config, build: { script: 'build', inputFiles: ['src/**'] } };
 
     const buildOf = (plan: Plan): boolean => plan.phases.flat().some((step) => step.name === 'build');
 
@@ -227,70 +219,75 @@ describe('success cases', () => {
     });
   });
 
-  describe('extra steps', () => {
-    const extra = {
+  describe('steps of the project', () => {
+    const spellIn = (...runsIn: PlanPosition[]) => ({
       ...config,
-      extraSteps: [{ name: 'spell', command: 'cspell', args: ['.'], plans: ['all' as const], lane: 'code' as const }],
-    };
-
-    it('joins the last phase of the plans it names', () => {
-      // ARRANGE
-      // ACT
-      const actual = names(planFor('all', extra).plan)[1];
-      // ASSERT
-      expect(actual).toContain('spell');
-      expect(names(planFor('quick', extra).plan).flat()).not.toContain('spell');
+      steps: { spell: ownStep({ command: 'cspell', args: ['.'], runsIn }) },
     });
 
-    it('carries the files an extra step declares it writes onto its plan step', () => {
+    const spell = (plan: Plan) => plan.phases.flat().find((step) => step.name === 'spell');
+
+    it('runs in the phase and the plans it names, and in no other plan', () => {
       // ARRANGE
-      const built = { ...config, extraSteps: [{ ...extra.extraSteps[0], outputs: ['dist/app'] }] };
+      const own = spellIn({ plan: 'all', phase: 2 }, { plan: 'push', phase: 1 });
       // ACT
-      const actual = planFor('all', built)
-        .plan.phases.flat()
-        .find((step) => step.name === 'spell');
+      const actual = (['all', 'push', 'quick'] as const).map((name) =>
+        names(planFor(name, own).plan).findIndex((phase) => phase.includes('spell')),
+      );
       // ASSERT
-      expect(actual?.outputs).toEqual(['dist/app']);
+      expect(actual).toEqual([1, 0, -1]);
     });
 
-    it('carries showOutput onto the plan step, so a passing step prints its output', () => {
+    it('takes the arguments of a plan in place of its own', () => {
       // ARRANGE
-      const built = { ...config, extraSteps: [{ ...extra.extraSteps[0], showOutput: true as const }] };
+      const own = spellIn({ plan: 'all', phase: 1 }, { plan: 'push', phase: 1, args: ['--fast'] });
       // ACT
-      const actual = planFor('all', built)
-        .plan.phases.flat()
-        .find((step) => step.name === 'spell');
+      const actual = (['all', 'push'] as const).map((name) => spell(planFor(name, own).plan)?.args);
       // ASSERT
-      expect(actual?.showOutput).toBe(true);
+      expect(actual).toEqual([['.'], ['--fast']]);
     });
 
-    it('runs in the phase it names, appending phases when it names a later one', () => {
+    it('hands on the files it writes and that its output is shown, only when the config says so', () => {
       // ARRANGE
-      const later = {
-        ...config,
-        extraSteps: [
-          { name: 'first', command: 'a', args: [], plans: ['all' as const], lane: 'code' as const, phase: 1 },
-          { name: 'build', command: 'b', args: [], plans: ['all' as const], lane: 'code' as const, phase: 3 },
-          { name: 'check', command: 'c', args: [], plans: ['all' as const], lane: 'code' as const, phase: 4 },
-        ],
+      const own = spellIn({ plan: 'all', phase: 1 });
+      const loud = { ...own.steps.spell, outputFiles: ['dist/app'], showOutput: true };
+      // ACT
+      const actual = [own, { ...own, steps: { spell: loud } }].map((settings) => spell(planFor('all', settings).plan));
+      // ASSERT
+      expect(actual.map((step) => [step?.outputs, step?.showOutput])).toEqual([
+        [undefined, undefined],
+        [['dist/app'], true],
+      ]);
+    });
+
+    it('adds a phase when it names a later one than the plan has', () => {
+      // ARRANGE
+      const runsIn = (phase: number) => [{ plan: 'all' as const, phase }];
+      const steps = {
+        first: ownStep({ command: 'a', runsIn: runsIn(1) }),
+        build: ownStep({ command: 'b', runsIn: runsIn(3) }),
+        last: ownStep({ command: 'd', runsIn: runsIn(4_294_967_296) }),
+        check: ownStep({ command: 'c', runsIn: runsIn(5) }),
       };
       // ACT
-      const actual = names(planFor('all', later).plan);
+      const actual = names(planFor('all', { ...config, steps }).plan);
       // ASSERT
       expect(actual).toEqual([
         ['archgate', 'docs', 'format', 'first'],
         ['lint', 'typecheck', 'test', 'knip', 'boundaries'],
         ['build'],
         ['check'],
+        ['last'],
       ]);
     });
 
     it('is dropped with its lane on a docs-only change', () => {
       // ARRANGE
+      const own = spellIn({ plan: 'commit', phase: 2 });
       // ACT
-      const docsExtra = { ...extra, extraSteps: [{ ...extra.extraSteps[0], plans: ['commit' as const] }] };
+      const actual = names(planFor('commit', own, staged(['a.md'])).plan).flat();
       // ASSERT
-      expect(names(planFor('commit', docsExtra, staged(['a.md'])).plan).flat()).not.toContain('spell');
+      expect(actual).not.toContain('spell');
     });
   });
 });
@@ -333,7 +330,7 @@ describe('edge cases', () => {
   });
 
   describe('push plan build', () => {
-    const withBuild = { ...config, buildScript: 'build', buildGlobs: ['src/**'] };
+    const withBuild = { ...config, build: { script: 'build', inputFiles: ['src/**'] } };
 
     const buildOf = (plan: Plan): boolean => plan.phases.flat().some((step) => step.name === 'build');
 

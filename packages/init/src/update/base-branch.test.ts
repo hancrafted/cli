@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { configText, setupAt } from '../config/project-setup.testing.ts';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
 import { gitTestEnvironment, SILENT, withPinnedGitConfig } from '../testing.ts';
 
@@ -48,9 +50,9 @@ function cloneWithOriginHead(originHead: string | undefined): void {
 }
 
 function declaring(baseBranch: unknown): void {
-  const config = { baseBranch, adrPacks: [], integrations: ['archgate', 'github-ci'], oxlintRules: [], huskyHooks: [] };
+  const config = configText({ baseBranch, integrations: ['archgate', 'github-ci'], lintRules: [], hooks: [] });
   writeFileSync(join(repo, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
-  writeFileSync(join(repo, 'harness.config.json'), `${JSON.stringify(config, null, 2)}\n`);
+  writeFileSync(join(repo, 'hancrafted.config.yaml'), config);
   git('add', '-A');
   git('commit', '--quiet', '-m', 'base');
 }
@@ -60,7 +62,7 @@ async function running(create: typeof createInitCommand, args: string[]): Promis
   const ports = withPinnedGitConfig({ ...REAL, proc: { ...REAL.proc, run } }, globalConfig);
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
-  const code = await create(ports, { version: '9.9.9' }).run(args, io, repo as AbsolutePath);
+  const code = await create(ports, setupAt(ports, repo, '9.9.9')).run(args, io, placeAt(repo as AbsolutePath));
   return { code, out };
 }
 
@@ -85,7 +87,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe('success cases', () => {
   describe('update --adopt in a clone whose origin/HEAD names another branch', () => {
-    it('ships the baseBranch harness.config.json declares to CI and archgate', async () => {
+    it('ships the baseBranch hancrafted.config.yaml declares to CI and archgate', async () => {
       // ARRANGE
       const declared = 'main';
       cloneWithOriginHead('feature/x');

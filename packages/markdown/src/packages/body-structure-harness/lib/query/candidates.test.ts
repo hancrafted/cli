@@ -7,8 +7,8 @@ const REPORTS: BodyStructureRule = {
   ruleId: 'reports',
   intent: 'Reports read the same way.',
   folders: ['docs/research/'],
-  types: ['research'],
-  excludeFiles: [{ fileNames: ['scratch.md'] }],
+  documentTypes: ['research'],
+  exclude: [{ fileNames: ['scratch.md'] }],
   maxLevel: 2,
   headings: [{ purpose: 'heading', level: 2, pattern: '^Findings$', intent: 'What was measured.' }],
 };
@@ -23,7 +23,7 @@ const UNTYPED: BodyStructureRule = {
 const GUIDES: BodyStructureRule = {
   ruleId: 'guides',
   intent: 'A guide has sections.',
-  types: ['guide'],
+  documentTypes: ['guide'],
   headings: [{ purpose: 'enumeration', level: 2, minCount: 2 }],
 };
 
@@ -37,7 +37,7 @@ describe('success cases', () => {
         {
           rule: { ruleId: 'reports', intent: 'Reports read the same way.' },
           requirements: {
-            types: ['research'],
+            documentTypes: ['research'],
             maxLevel: 2,
             headings: [{ purpose: 'heading', level: 2, pattern: '^Findings$', intent: 'What was measured.' }],
           },
@@ -53,24 +53,24 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('copies undefinedHeadings verbatim, so a written allow is echoed and forbid is told', () => {
+    it('copies unknownHeadings verbatim, so a written allow is echoed and forbid is told', () => {
       // ARRANGE
       const closed: BodyStructureRule = {
         ruleId: 'closed',
         intent: 'Closed.',
         folders: ['docs/closed/'],
-        undefinedHeadings: 'forbid',
+        unknownHeadings: 'forbidden',
         headings: [{ purpose: 'heading', level: 1 }],
       };
       const open: BodyStructureRule = {
         ...closed,
         ruleId: 'open',
         folders: ['docs/open/'],
-        undefinedHeadings: 'allow',
+        unknownHeadings: 'allowed',
       };
       const expected = [
-        [{ undefinedHeadings: 'forbid', headings: [{ purpose: 'heading', level: 1 }] }],
-        [{ undefinedHeadings: 'allow', headings: [{ purpose: 'heading', level: 1 }] }],
+        [{ unknownHeadings: 'forbidden', headings: [{ purpose: 'heading', level: 1 }] }],
+        [{ unknownHeadings: 'allowed', headings: [{ purpose: 'heading', level: 1 }] }],
       ];
       // ACT
       const actual = [
@@ -84,13 +84,13 @@ describe('success cases', () => {
     it('copies nested lists and allowed titles verbatim, and every entry mayHold rides inside its entry', () => {
       // ARRANGE
       const headings = [
-        { purpose: 'heading', level: 2, allowed: [{ title: 'Context', intent: 'Why.' }], mayHold: ['prose'] },
+        { purpose: 'heading', level: 2, allowed: [{ value: 'Context', intent: 'Why.' }], mayHold: ['prose'] },
         {
           purpose: 'enumeration',
           level: 2,
           pattern: '^\\[',
           minCount: 1,
-          headings: [{ purpose: 'heading', level: 3, presence: 'optional', allowed: [{ title: 'Added' }] }],
+          headings: [{ purpose: 'heading', level: 3, presence: 'optional', allowed: [{ value: 'Added' }] }],
         },
       ] as const;
       const rule: BodyStructureRule = { ruleId: 'v', intent: 'V.', folders: ['docs/'], headings };
@@ -118,24 +118,24 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('candidateClaims', () => {
-    it('writes every key in the order the wire has it in: types, maxLevel, undefinedHeadings, headings', () => {
+    it('writes every key in the order the wire has it in: types, maxLevel, unknownHeadings, headings', () => {
       // ARRANGE
       const rule: BodyStructureRule = {
         ruleId: 'all',
         intent: 'All keys.',
-        types: ['t'],
+        documentTypes: ['t'],
         maxLevel: 2,
-        undefinedHeadings: 'allow',
+        unknownHeadings: 'allowed',
         headings: [{ purpose: 'heading', level: 1 }],
       };
-      const expected = ['types', 'maxLevel', 'undefinedHeadings', 'headings'];
+      const expected = ['documentTypes', 'maxLevel', 'unknownHeadings', 'headings'];
       // ACT
       const actual = candidateClaims('a.md', [rule]).map((claim) => Object.keys(claim.requirements));
       // ASSERT
       expect(actual).toEqual([expected]);
     });
 
-    it('leaves undefinedHeadings out of the claim of a Rule that never wrote it', () => {
+    it('leaves unknownHeadings out of the claim of a Rule that never wrote it', () => {
       // ARRANGE
       const expected = [{ rule: { ruleId: 'bare', intent: 'Bare.' }, requirements: { maxLevel: 2 } }];
       // ACT

@@ -68,7 +68,7 @@ Pattern: one matcher for one syntax. Price: hancrafted does not use the matcher 
 
 ## Compliance and Enforcement
 
-**Not built yet:** the one matcher, and wildcards in every key. The Story `path-patterns` builds them. Until then, only some keys of `harness.config.json` take patterns (those whose names end in `Globs` or `Glob`, `docsFolders`, `adrExemptions` and the zones), and the folders and file names in `markdown-harness.config.yaml` are literal, as the decision record 0007-selector-is-two-literal-axes says. The Story replaces that record: a selector keeps the two axes `folders` and `fileNames`, and both accept wildcards. Without them, a new package needs an entry in several lists.
+**Not built yet:** the one matcher, and wildcards in every key. The Story `path-patterns` builds them. Until then, only some keys of `hancrafted.config.yaml` take patterns (`project.documentFiles`, `project.documentFolders`, `project.zones` and `verify.build.inputFiles`), and the folders and file names below `markdown` are literal, as the decision record 0007-selector-is-two-literal-axes says. The Story replaces that record: a selector keeps the two axes `folders` and `fileNames`, and both accept wildcards. Without them, a new package needs an entry in several lists.
 
 1. **Acceptance suite** of `markdown`, group `path-patterns`: the wanted answers as gap tests.
 2. **Review:** no second matcher in another package.

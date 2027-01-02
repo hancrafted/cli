@@ -3,9 +3,9 @@
 Reference for the `Apply a preset` row of `SKILL.md`.
 
 A **preset** is a ready-made set of rules for a kind of document that many repositories share. It
-lives in `assets/preset/` as a config fragment: `frontmatter:` and `body-structure:` sections whose
+lives in `assets/preset/` as a config fragment: `frontmatter:` and `bodyStructure:` sections whose
 rules all share one `ruleId`. Applying it copies those rules into the project's
-`markdown-harness.config.yaml`. Applying it again **updates** them: each rule with the preset's
+`hancrafted.config.yaml`. Applying it again **updates** them: each rule with the preset's
 `ruleId` is replaced whole.
 
 | Preset                         | Governs                                          | Default location  |
@@ -63,7 +63,7 @@ cannot clash with the project's own. Leave every rule the preset does not own un
 Then run:
 
 ```sh
-hancrafted markdown query <path> --config markdown-harness.config.yaml
+hancrafted markdown query <path> --config hancrafted.config.yaml
 ```
 
 on one path at the location. Exit 2 names the key to fix in its `location`. Exit 0 should name the

@@ -7,6 +7,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { setupAt } from '../config/project-setup.testing.ts';
 import { renderCommand } from './render.impure.ts';
 import type { RenderReport } from './report.types.ts';
 
@@ -24,7 +25,12 @@ const io = (): Io => ({
 });
 
 const render = (args: string[]) =>
-  renderCommand(args, { ports: nodePorts(treeAssets(sourceTreeRoot())), cwd: project, io: io(), version: VERSION });
+  renderCommand(args, {
+    ports: nodePorts(treeAssets(sourceTreeRoot())),
+    cwd: project,
+    io: io(),
+    ...setupAt(nodePorts(), project, VERSION),
+  });
 
 const touch = (relative: string, contents: string): void => {
   mkdirSync(path.join(project, relative, '..'), { recursive: true });
@@ -83,7 +89,7 @@ describe('success cases', () => {
     // ASSERT
     const owners = Object.fromEntries(report().files.map((file) => [file.path, file.owner]));
     expect(owners).toMatchObject({
-      'harness.config.json': { kind: 'file', policy: 'seed' },
+      'hancrafted.config.yaml': { kind: 'file', policy: 'seed' },
       '.oxlintrc.json': { kind: 'file', policy: 'tool' },
       '.claude/settings.json': { kind: 'json', policy: 'tool' },
       'AGENTS.md': { kind: 'block', policy: 'tool' },
@@ -117,7 +123,7 @@ describe('success cases', () => {
     touch('app/package.json', '{"name":"app"}\n');
     const inFolder = { ports: nodePorts(treeAssets(sourceTreeRoot())), cwd: path.join(project, 'app') as AbsolutePath };
     // ACT
-    await renderCommand([out], { ...inFolder, io: io(), version: VERSION });
+    await renderCommand([out], { ...inFolder, io: io(), ...setupAt(nodePorts(), project, VERSION) });
     // ASSERT
     expect(report().scripts.prepare).toBe('husky');
     expect(report().commands).toContain('npx husky');
@@ -142,8 +148,8 @@ describe('success cases', () => {
     git('init', '--quiet');
     git('remote', 'add', 'origin', 'git@github.com:acme/app.git');
     git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
-    const zoneGlobs = { core: { globs: ['src/core/**'] } };
-    touch('harness.config.json', JSON.stringify({ zoneGlobs }));
+    const zones = { core: { files: ['src/core/**'], mayImport: [], mayUseNode: false } };
+    touch('hancrafted.config.yaml', JSON.stringify({ project: { zones } }));
     // ACT
     await render([out]);
     // ASSERT
@@ -191,12 +197,14 @@ describe('failure cases', () => {
     const refused = 'invalidCall';
     const declared = 'bad..x';
     git('init', '--quiet');
-    touch('harness.config.json', JSON.stringify({ baseBranch: declared }));
+    touch('hancrafted.config.yaml', JSON.stringify({ project: { baseBranch: declared } }));
     // ACT
     const code = await render([out]);
     // ASSERT
     expect(code).toBe(refused);
-    expect(errors.join('\n')).toContain(`harness.config.json sets baseBranch to ${JSON.stringify(declared)}`);
+    expect(errors.join('\n')).toContain(
+      `hancrafted.config.yaml sets project.baseBranch to ${JSON.stringify(declared)}`,
+    );
     expect(existsSync(path.join(out, 'report.json'))).toBe(false);
   });
 

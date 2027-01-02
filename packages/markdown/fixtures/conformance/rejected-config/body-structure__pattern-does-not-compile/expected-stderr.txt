@@ -1,0 +1,1 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].pattern does not compile as a JavaScript regular expression with the flag u; look for an open bracket or a needless backslash, such as \-

@@ -1,0 +1,2 @@
+hancrafted.config.yaml:6: markdown.bodyStructure.rules[0].headings[0].allowed must be a list
+hancrafted.config.yaml:7: markdown.bodyStructure.rules[1].headings[0].allowed must be a list

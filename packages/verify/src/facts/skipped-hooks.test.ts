@@ -3,12 +3,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { nodePorts } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, settingsReader } from '../testing/project-settings.testing.ts';
 
 const MARKER_TEXT = (hook: string, tool: string, command: string): string =>
   `hook=${hook}\ntool=${tool}\ncommand=${command}\nskipped_at=2026-12-18T09:00:00Z\nhead=abc123\n`;
@@ -36,7 +38,9 @@ async function verify(argv: string[], cwd: AbsolutePath = main): Promise<{ code:
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
-  const code = await createVerifyCommand({ ...ports(), slots: grantingPool() }).run(argv, io, cwd);
+  const readSettings = settingsReader(ports().fs, () => cwd);
+  const command = createVerifyCommand({ ...ports(), slots: grantingPool() }, { readSettings });
+  const code = await command.run(argv, io, placeAt(cwd));
   return { code, out: out.join(''), err: err.join('') };
 }
 
@@ -130,7 +134,7 @@ describe('failure cases', () => {
   describe('verify with a marker present', () => {
     it('keeps a failing exit code failing and still warns', async () => {
       // ARRANGE
-      writeFileSync(path.join(main, 'harness.config.json'), '{ not json');
+      writeFileSync(path.join(main, CONFIG_FILE), '{ not json');
       plant(path.join(main, '.git'), 'pre-commit', MARKER_TEXT('pre-commit', 'hancrafted', 'c'));
       // ACT
       const run = await verify(['commit', '--dry-run']);

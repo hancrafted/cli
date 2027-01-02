@@ -1,0 +1,13 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    absent:
+      command: no-such-tool
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }

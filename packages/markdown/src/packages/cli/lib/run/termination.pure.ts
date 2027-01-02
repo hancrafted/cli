@@ -71,7 +71,9 @@ function fromConfigOutcome<Result>(
   onRejected: (faults: readonly ConfigFault<string>[]) => Termination,
   onAnswered: (result: Result) => Termination,
 ): Termination {
-  return outcome.kind === 'rejected' ? onRejected(outcome.faults) : onAnswered(outcome.result);
+  if (outcome.kind === 'answered') return onAnswered(outcome.result);
+  const { faults, lines = [] } = outcome;
+  return { ...onRejected(faults), stderr: lines.map((line) => `${line}\n`).join('') };
 }
 
 function queryTermination(gathered: QueryGathered): Termination {

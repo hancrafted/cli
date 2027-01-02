@@ -10,12 +10,13 @@ import {
   update,
   write,
 } from '../command/testing/existing-project.impure.ts';
+import { CONFIG, configFrom } from '../config/project-setup.testing.ts';
 
 const OWN_LINT = '{ "rules": { "no-console": "error" } }\n';
 const NOTE = 'note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets';
 const KEPT = ['--integrations=archgate,oxlint', '--keep=.oxlintrc.json'];
 
-const CODE_RULE_NOTE = /^note: (?:nothing checks|no rule reads)/;
+const CODE_RULE_NOTE = /^note: nothing checks/;
 const BLOCK = /^\{\n[\s\S]*?^\}$/m;
 
 const notesIn = (out: string): string[] => out.split(/^(?=note: )/m).filter((part) => CODE_RULE_NOTE.test(part));
@@ -50,24 +51,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('names the keys that no rule reads, and leaves them out after the project deleted them', async () => {
-    // ARRANGE
-    committedRepository({ 'package.json': PACKAGE_JSON });
-    await init(['--yes', '--integrations=archgate,oxlint']);
-    const { jsdocGlobs: _unread, ...kept } = JSON.parse(read('harness.config.json')) as Record<string, unknown>;
-    write('harness.config.json', JSON.stringify({ ...kept, jsdocGlobs: ['src/api/**'] }));
-    commitAll();
-    // ACT
-    const before = await update([]);
-    write('harness.config.json', JSON.stringify(kept));
-    commitAll();
-    const after = await update([]);
-    // ASSERT
-    expect(notesIn(before.out)).toEqual([expect.stringContaining('no rule reads jsdocGlobs of harness.config.json')]);
-    expect(notesIn(after.out)).toEqual([]);
-    expect(JSON.parse(read('harness.config.json'))).toEqual(kept);
-  });
-
   it.each([[KEPT], [['--check', ...KEPT]]])(
     'names the code rules that a kept config leaves off, with %j',
     async (argv) => {
@@ -117,8 +100,8 @@ describe('edge cases', () => {
     // ARRANGE
     committedRepository({ 'package.json': PACKAGE_JSON });
     await init(['--yes', '--integrations=archgate']);
-    const config = JSON.parse(read('harness.config.json')) as { integrations: string[] };
-    write('harness.config.json', JSON.stringify({ ...config, integrations: ['archgate', 'oxlint'] }));
+    const { editConfig } = configFrom(undefined);
+    write(CONFIG, editConfig(read(CONFIG), ['init', 'integrations'], ['archgate', 'oxlint']));
     commitAll();
     // ACT
     const { out } = await update(['--check']);

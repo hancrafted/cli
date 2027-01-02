@@ -1,0 +1,4 @@
+kind: read
+value: { profile: night, profiles: { shared: 75, night: 50 } }
+ignored:
+  - 'hancrafted.config.yaml:5: slots.profiles.shared.cpuPercent must be a whole number from 1 to 100'

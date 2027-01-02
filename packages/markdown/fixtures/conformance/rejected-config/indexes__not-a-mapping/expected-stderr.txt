@@ -1,0 +1,1 @@
+hancrafted.config.yaml:2: markdown.indexes must be a map of keys

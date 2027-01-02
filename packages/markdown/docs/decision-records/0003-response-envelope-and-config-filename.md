@@ -19,8 +19,8 @@ what was asked alongside what was answered, discriminated on `command`. The conf
 `hancrafted.config.yaml`. The command first discovers the nearest one above each file and then resolves
 it, as [ARCH-020 nested-config](../../../../.archgate/adrs/ARCH-020-nested-config.md) decides.
 
-**Not built yet:** the file name `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the file is
-`markdown-harness.config.yaml`.
+`check` takes its paths from the current directory, as `--config` is taken. `assess` takes its path below `--root`:
+`assess a.md --root docs --config <file>` judges `docs/a.md`.
 
 **Not built yet:** discover, then resolve. The Story `nested-config` builds it. Until then, the command reads exactly one
 file, at the repo root, resolved from the current directory and never from `--root`.
@@ -69,8 +69,8 @@ file the Operator can open, rather than naming whichever of four candidates happ
    rejection ever arrives with no faults listed. Keying on the `CONFIG_REJECTED` literal instead
    would make the guard disagree with its own doc comment in that case.
 3. **Exit code 2 has two flavours and the envelope is what tells them apart.** A usage error puts
-   text on stderr and nothing on stdout; a rejected config puts a response on stdout and nothing on
-   stderr. A caller reading only the exit code cannot distinguish them and does not need to; a caller
+   text on stderr and nothing on stdout; a rejected config puts a response on stdout and one line for
+   each fault on stderr. A caller reading only the exit code cannot distinguish them and does not need to; a caller
    reading stdout always can. This is why one function decides both channels rather than each write
    site deciding its own.
 4. **`path` and `config` travel exactly as the caller wrote them.** A stored response must compare

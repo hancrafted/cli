@@ -1,9 +1,9 @@
-import type { ConfigFault } from './config-fault.types.ts';
+import type { KeyFault } from './config-fault.types.ts';
 
 export interface SectionValidation<TSection, TFaultCode extends string = string> {
   section?: TSection;
 
-  faults: readonly ConfigFault<TFaultCode>[];
+  faults: readonly KeyFault<TFaultCode>[];
 }
 
 export interface ModuleDescriptor<
@@ -15,6 +15,8 @@ export interface ModuleDescriptor<
   TFaultCode extends string = string,
 > {
   key: string;
+
+  configKey: string;
 
   validateSection(raw: unknown): SectionValidation<TSection, TFaultCode>;
 

@@ -4,13 +4,13 @@ import { blockSpan, renderBlock } from './block.pure.ts';
 import type { BlockLocator } from './block.types.ts';
 import { jsonPrinter, parseJsonObject, readPointer, skillPointer, writePointer } from './json-pointer.pure.ts';
 import { LOCK_FILE } from './locator.pure.ts';
-import type { Locator } from './part.types.ts';
+import type { Locator, TextLocator } from './part.types.ts';
 import { splitLayout, withLayout } from './text-layout.pure.ts';
 
 const TRAILING_NEWLINES = /\n*$/;
 const LEADING_NEWLINES = /^\n+/;
 
-type InFile = Exclude<Locator, { kind: 'file' | 'link' }>;
+type InFile = Exclude<TextLocator, { kind: 'file' | 'link' }>;
 type Structured = Extract<Locator, { kind: 'json' | 'jsonItem' | 'skill' }>;
 type JsonItem = Extract<Locator, { kind: 'jsonItem' }>;
 
@@ -97,7 +97,11 @@ function injectExisting(locator: InFile, fileText: string, text: string | undefi
   return next === undefined ? undefined : withLayout(next, layout);
 }
 
-export function inject(locator: Locator, fileText: string | undefined, text: string | undefined): string | undefined {
+export function inject(
+  locator: TextLocator,
+  fileText: string | undefined,
+  text: string | undefined,
+): string | undefined {
   if (locator.kind === 'file' || locator.kind === 'link') return text;
   if (fileText !== undefined) return injectExisting(locator, fileText, text);
   return text === undefined ? undefined : injectInFile(locator, undefined, text);

@@ -74,7 +74,7 @@ the range.
 ### 2. Get a config
 
 Nothing generates one for you, and only [`mh index`](#index-files) writes to your tree. Either write
-`markdown-harness.config.yaml` at the repo root by hand — [the shape is below](#how-it-works) — or
+`hancrafted.config.yaml` at the repo root by hand — [the shape is below](#how-it-works) — or
 install the skill and let your Agent harness write it with you:
 
 ```bash
@@ -84,6 +84,10 @@ npx skills add hancrafted/markdown-harness
 Then ask for `markdown-harness` in a session. It probes the repo, says where you stand in one line,
 and offers numbered options: set it up, watch it work on throwaway files first, or author the first
 rule.
+
+Every setting of the command is in the section `markdown` of that file. A config with a mistake exits 2: stdout holds
+the JSON answer with a code and the key for each fault, and stderr one line for each, such as
+`hancrafted.config.yaml:7: markdown.frontmatter.rules[0].folders "docs" must end with a slash: docs/`.
 
 ### 3. Ask what a rule expects, before the file exists
 
@@ -130,10 +134,11 @@ mh check --each skills
 ```
 
 Runs `check` (or `audit`) once for every immediate subfolder of `skills/` that holds its own
-`markdown-harness.config.yaml`, with that folder as the root and that file as the config, so a rule set
+`hancrafted.config.yaml`, with that folder as the root and that file as the config, so a rule set
 that ships inside a folder governs it wherever it is copied. One JSON document answers, `command: "each"`:
 `runs` holds each folder's own response, `ungoverned` lists subfolders with no config. A folder whose
-config governs no file fails and prints one stderr line naming it, and a `<dir>` that does not exist exits 2. Only `check` and `audit` accept
+config governs no file fails and prints one stderr line naming it, and a `<dir>` that does not exist exits 2. A subfolder
+with only an old config file, or with a config that is broken or cannot be read, exits 2, and stderr holds one line for each fault. Only `check` and `audit` accept
 the flag, and it cannot be combined with `--root` or `--config`. The scope and its limits are recorded in
 [design-ADR 0012](docs/decision-records/0012-each-envelope-and-folder-config.md).
 
@@ -150,14 +155,14 @@ Five commands, and a `--help` that is the only one not answering in JSON.
 | `mh query --intents <path>`            | only the Steering content: every node that carries an `intent`    |
 | `mh audit`                             | how every rule fared, so a rule that governs nothing is visible   |
 | `mh assess <path>`                     | what one file is worth believing, at one instant                  |
-| `mh index`                             | writes the document lists of the folders `indexes:` names         |
+| `mh index`                             | writes the document lists of the folders `markdown.indexes` names |
 | `mh --help`                            | the commands, the flag defaults and the exit-code contract        |
 
 The exit codes are the contract: **0** nothing wrong, **1** the corpus is wrong — only
 `check` and a refusing `index` ever exit this — and **2** it could not report at all, which is either a usage error on stderr or a
-rejected config on stdout.
+rejected config on stdout, with one line for each fault on stderr.
 
-Put a Module's config key in front of a command to run that Module alone — `mh body-structure check`,
+Put a Module, `frontmatter` or `body-structure`, in front of a command to run that Module alone — `mh body-structure check`,
 `mh frontmatter assess docs/x.md`. Without one, every Module that implements the command runs. `mh index` takes no Module. Every
 response names the Modules that ran in a top-level `modules` list, so a clean run scoped to one
 Module is never read as a clean full run, and a scoped `check` exits 1 only for that Module's
@@ -195,15 +200,16 @@ mh check docs/research/new.md
 mh check docs/research/
 mh check docs/research/new.md docs/decisions/
 mh frontmatter check docs/research/new.md
-mh check skills/research/ --root skills
+mh check skills/research/ --root skills --config configs/skills.yaml
 mh frontmatter check skills/research/SKILL.md --root skills --config configs/skills.yaml
 ```
 
 Path arguments resolve from the current working directory, like `--config`, not from the config's
 directory or from `--root`. The corpus root defaults to the current working directory; `--root`
-selects a different corpus root. In the last example, run from the repo root, the input is
+selects a different corpus root and needs `--config`, so that the call says which config applies. In the last example, run from the repo root, the input is
 `skills/research/SKILL.md`, the corpus root is `skills`, and the config is `configs/skills.yaml`.
-Module and path filters compose: `mh frontmatter check <path>` reports only that Module's findings
+`mh assess` is the exception: it takes its path below `--root`, so `mh assess a.md --root docs --config <file>` judges
+`docs/a.md`. Module and path filters compose: `mh frontmatter check <path>` reports only that Module's findings
 within the requested paths.
 
 Scoping narrows the report, not evaluation. The config loads and validates once, the full corpus is
@@ -240,12 +246,13 @@ retain their own behaviour.
 text comes from the frontmatter of the documents, so nobody maintains the list by hand.
 
 ```yaml
-indexes:
-  descriptionSource: index.md # optional, this is the default
-  directories: # each folder once, with a trailing slash; `./` is the repo root
-    docs/:
-    docs/decision-records/:
-      entryFields: [type, status]
+markdown:
+  indexes:
+    descriptionFile: index.md # optional, this is the default
+    folders: # each folder once, with a trailing slash; `./` is the repo root
+      docs/:
+      docs/decision-records/:
+        entryFields: [type, status]
 ```
 
 ```markdown
@@ -262,7 +269,7 @@ indexes:
 - **What an entry says**: the `title`, else the `name`, else the file name; then the `description`; then the
   folder's `entryFields` as `(type: adr, status: accepted)`. All of it is copied word for word, except the line
   break that ends a YAML block scalar. A folder's own
-  title and description are read from its `descriptionSource` file.
+  title and description are read from the file that `descriptionFile` names.
 - **What changes**: only the lines between the two markers. A missing `index.md` is created with both
   markers. An existing one without them is refused.
 - **Exit 1**: nothing was written. The answer lists each cause under `refused` as `{ path, refusal, field? }`,
@@ -271,12 +278,12 @@ indexes:
   that differs only in case, a file that is not UTF-8 or whose frontmatter cannot be read, a file that changed
   since it was read, and a named folder that does not exist. If the file system fails between two files,
   `written` names the files that were written.
-- **Exit 2**: the config is rejected. This includes a config with no `indexes:` section, and a named folder that
+- **Exit 2**: the config is rejected. This includes a config with no section `markdown.indexes`, and a named folder that
   the corpus skips: a dot folder or `node_modules`.
 
 #### Checking the indexes
 
-With an `indexes:` section, `mh check` compares each named folder's `index.md` with what `mh index` would write
+With the section `markdown.indexes`, `mh check` compares each named folder's `index.md` with what `mh index` would write
 now. It never writes, not even a temporary file. A folder with a finding makes it exit 1:
 
 ```json
@@ -311,12 +318,12 @@ now. It never writes, not even a temporary file. A folder with a finding makes i
 - **`uncheckedIndexes`**: the named folders whose index this run did not look at. Read it before you treat a
   scoped exit 0 as proof that every index is current.
 - **With paths**: an index is checked when a path reaches a file that it reads: its `index.md`, a governed
-  document directly in the folder, or the `descriptionSource` file of a named folder directly below it. So
+  document directly in the folder, or the description file of a named folder directly below it. So
   `mh check docs/new.md` checks the index of `docs/`, and leaves the folders beside it unchecked.
 - **With one Module**: no index is checked, because a list holds the documents that any Module governs.
 - **With `--each`**: each folder's own config names its indexes, and they are checked in that folder's run.
 
-Without an `indexes:` section, the answer has none of these keys.
+Without the section `markdown.indexes`, the answer has none of these keys.
 
 ## How it works
 
@@ -325,16 +332,17 @@ match is the complete set of constraints. A file no rule names is ungoverned: it
 full-corpus checks, while scoped checks identify explicit inputs that reach no governed file.
 
 ```yaml
-# markdown-harness.config.yaml
-frontmatter:
-  rules:
-    - ruleId: research
-      folders: [docs/research/]
-      intent: Research is indexed, and an index entry copies the description
-      fields:
-        type: { presence: required, allowed: [{ value: research }] }
-        description: { presence: required, maxLength: 200 }
-        sources: { minItems: 1 }
+# hancrafted.config.yaml
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: research
+        folders: [docs/research/]
+        intent: Research is indexed, and an index entry copies the description
+        fields:
+          type: { presence: required, allowed: [{ value: research }] }
+          description: { presence: required, maxLength: 200 }
+          sources: { minItems: 1 }
 ```
 
 **The steering query answers "what governs this path?" before the file exists.** That is the feature a
@@ -397,7 +405,7 @@ mh assess docs/research/yaml.md --now 2026-12-01T00:00:00Z
   "command": "assess",
   "path": "docs/research/yaml.md",
   "now": "2026-12-01T00:00:00Z",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "modules": [
       {
@@ -424,21 +432,19 @@ be repeated by hand, and `check` is left clock-free so a corpus cannot go red ov
 nobody touched. Configure the sentence beside the rules:
 
 ```yaml
-frontmatter:
-  assess:
-    stale: This file is past its freshness date. Tell the user and offer to re-verify it.
-  rules:
-    - ruleId: research
-      folders: [docs/research/]
-      intent: Research is indexed, so it names its sources.
-      assess:
-        stale: Re-verify by web research before quoting this.
-      fields:
-        stale_after: { presence: required, format: datetime }
+markdown:
+  frontmatter:
+    staleInstruction: This file is past its freshness date. Tell the user and offer to re-verify it.
+    rules:
+      - ruleId: research
+        folders: [docs/research/]
+        intent: Research is indexed, so it names its sources.
+        staleInstruction: Re-verify by web research before quoting this.
+        fields:
+          stale_after: { presence: required, format: datetime }
 ```
 
-A rule's block replaces the module-wide one **whole**, never key by key, so deleting it is one
-visible act. A prompt with no `stale_after: { presence: required }` beside it is a config error —
+A rule's sentence replaces the module-wide one, and `staleInstruction: ''` on a rule declines it. A sentence with no `stale_after: { presence: required }` beside it is a config error —
 a sentence that could never be printed is worth telling you about.
 
 ## The freshness hook

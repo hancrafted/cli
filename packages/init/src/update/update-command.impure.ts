@@ -2,9 +2,10 @@ import type { Outcome } from '@hancrafted/kernel';
 
 import { Interrupted, messageOf, OUTCOME_ON_SIGNAL } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
+import { assertOwnConfig } from '../config/config-edits.pure.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import { adoptReport } from './adopt.pure.ts';
-import type { UpdateArgs } from './args.types.ts';
+import type { UpdateRun } from './args.types.ts';
 import { digester } from './digest.pure.ts';
 import { show } from './print-report.impure.ts';
 import type { Proposal } from './proposal.types.ts';
@@ -12,8 +13,6 @@ import { propose } from './propose.impure.ts';
 import type { Counts } from './report.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 import { retryLabels, writeAll } from './write-all.impure.ts';
-
-type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
 const REFUSED = 'update: nothing was changed. Resolve each conflict, or run update --force to take them.\n';
 
@@ -48,6 +47,7 @@ function showAdopt(session: Session, proposal: Proposal): void {
 }
 
 async function update(args: UpdateRun, session: Session): Promise<Outcome> {
+  assertOwnConfig(session.config, session.cwd);
   const proposal = await propose(args, session);
   if (reportsOnly(args)) {
     showAdopt(session, proposal);

@@ -1,0 +1,13 @@
+{
+  "name": "mine",
+  "scripts": {
+    "check:docs": "hancrafted markdown check"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.0"
+  }
+}

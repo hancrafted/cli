@@ -1,0 +1,5 @@
+refused:
+  - 'hancrafted.config.yaml:1: a value is no plain map, list, text, number, true, false or null; remove its tag or write it as text in quotes'
+  - 'hancrafted.config.yaml:2: a value is no plain map, list, text, number, true, false or null; remove its tag or write it as text in quotes'
+  - 'hancrafted.config.yaml:3: a value is no plain map, list, text, number, true, false or null; remove its tag or write it as text in quotes'
+  - 'hancrafted.config.yaml:4: a value is no plain map, list, text, number, true, false or null; remove its tag or write it as text in quotes'

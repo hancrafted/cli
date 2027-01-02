@@ -1,0 +1,5 @@
+slots:
+  profile: agents
+  profiles:
+    mine:
+      cpuPercent: 50

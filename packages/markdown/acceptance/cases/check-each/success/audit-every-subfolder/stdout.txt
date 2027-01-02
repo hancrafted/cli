@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "parts/one",
-      "config": "parts/one/markdown-harness.config.yaml",
+      "config": "parts/one/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "audit",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "parts/one",
-        "config": "parts/one/markdown-harness.config.yaml",
+        "config": "parts/one/hancrafted.config.yaml",
         "result": {
           "modules": [
             {
@@ -46,7 +46,7 @@
     },
     {
       "root": "parts/two",
-      "config": "parts/two/markdown-harness.config.yaml",
+      "config": "parts/two/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "audit",
@@ -55,7 +55,7 @@
           "body-structure"
         ],
         "root": "parts/two",
-        "config": "parts/two/markdown-harness.config.yaml",
+        "config": "parts/two/hancrafted.config.yaml",
         "result": {
           "modules": [
             {

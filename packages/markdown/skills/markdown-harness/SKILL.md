@@ -1,7 +1,7 @@
 ---
 name: markdown-harness
 description: Govern a folder of markdown with markdown-harness — set it up in a repository, author or change a
-  markdown-harness.config.yaml, put `hancrafted markdown check` in the gate, or wire the Claude Code hook that reads a freshness
+  hancrafted.config.yaml, put `hancrafted markdown check` in the gate, or wire the Claude Code hook that reads a freshness
   sentence back to an agent. Use when installing or setting up markdown-harness, deciding what a document must declare
   about its provenance or freshness, adding or changing a rule, converting a document template into a rule over its
   headings, applying or updating a preset such as Keep a Changelog or Archgate ADRs, migrating an existing setup off the
@@ -24,7 +24,7 @@ than a record of it, so none can go stale.
 
 | Probe                                            | Absent means   |
 | ------------------------------------------------ | -------------- |
-| `markdown-harness.config.yaml` at the repo root  | not configured |
+| `hancrafted.config.yaml` at the repo root  | not configured |
 | `docs/markdown-harness/`                         | init never ran |
 | `@hancrafted/markdown-harness` in `package.json` | not installed  |
 | the gate script contains `hancrafted markdown check`              | not gated      |
@@ -84,7 +84,7 @@ complete set of constraints, and a file no rule names is invisible to the tool.
 **The tool reports; the user decides.** Propose frontmatter edits, and write what they approve.
 
 **A folder can carry its own config.** `hancrafted markdown check --each <dir>` runs `check` (or `audit`) once for every
-immediate subfolder of `<dir>` that holds a `markdown-harness.config.yaml`, with that folder as the root. It answers one
+immediate subfolder of `<dir>` that holds a `hancrafted.config.yaml`, with that folder as the root. It answers one
 `command: "each"` document. A folder with no config is listed under `ungoverned`, a folder whose config governs no file
 fails, and a `<dir>` that does not exist exits 2. Only `check` and `audit` take it, with no path and no `--root` or
 `--config`.

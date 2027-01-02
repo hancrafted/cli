@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    edits-a-file:
+      command: sh
+      args: [edits-a-file.sh]
+      lane: code
+      runsIn:
+        - { plan: push, phase: 6 }

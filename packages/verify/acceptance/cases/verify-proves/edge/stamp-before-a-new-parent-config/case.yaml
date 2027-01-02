@@ -5,4 +5,4 @@ exit: 0
 setup: verify push passed by hand, then a parent config outside the repository changed
 input:
   projects: [project]
-  removes: [harness.config.json]
+  removes: [hancrafted.config.yaml]

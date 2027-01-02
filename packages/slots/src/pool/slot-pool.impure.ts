@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import type { AbsolutePath, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Lease, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { decodeTicket, encode } from '../store/record-codec.pure.ts';
@@ -8,7 +8,8 @@ import type { TicketRecord } from '../store/records.types.ts';
 import { attempt, inspect, withdraw } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
-import type { PoolLimits } from './pool.types.ts';
+import { poolSwitch } from './pool-switch.impure.ts';
+import type { PoolLimits, PoolSwitch, WithoutPool } from './pool.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
 const POLL_MILLISECONDS = 250;
@@ -20,8 +21,11 @@ interface Want {
 
 let poolsCreated = 0;
 
-function contextFor(ports: SlotPorts, { capacity, pushReserve }: PoolLimits): PoolContext {
-  const root = join(ports.machine.stateDirectory, 'slots') as AbsolutePath;
+function contextFor(
+  ports: SlotPorts,
+  { capacity, pushReserve }: PoolLimits,
+  { root, turnsOff }: Pick<PoolContext, 'root' | 'turnsOff'>,
+): PoolContext {
   poolsCreated += 1;
   const instance = poolsCreated;
   let serial = 0;
@@ -31,6 +35,7 @@ function contextFor(ports: SlotPorts, { capacity, pushReserve }: PoolLimits): Po
     capacity: Math.max(Math.floor(capacity), 1),
     pushReserve,
     store: leaseStore(ports.fs, root),
+    turnsOff,
     idle: loadMeter(ports),
     sleepers: new Set(),
     nextId: () => {
@@ -78,10 +83,35 @@ async function acquireLease(context: PoolContext, want: Want, signal: AbortSigna
   }
 }
 
-export function slotPool(ports: SlotPorts, limits: PoolLimits): SlotPool {
-  const context = contextFor(ports, limits);
+function releasingWithout(lease: Lease, { turnsOff }: PoolSwitch): Lease {
+  const release = (): void => {
+    try {
+      lease.release();
+    } catch (error) {
+      if (!turnsOff(error)) throw error;
+    }
+  };
+  return { ...lease, release };
+}
+
+export function slotPool(ports: SlotPorts, limits: PoolLimits, withoutPool?: WithoutPool): SlotPool {
+  const root = join(ports.machine.stateDirectory, 'slots') as AbsolutePath;
+  const token = `${ports.proc.pid}-${ports.clock.now()}-probe`;
+  const power = poolSwitch({ fs: ports.fs, root, token }, withoutPool);
+  const context = contextFor(ports, limits, { root, turnsOff: power.turnsOff });
+  const acquire: SlotPool['acquire'] = async (request, owner, signal) => {
+    const replacement = power.replacement();
+    if (replacement !== undefined) return replacement.acquire(request, owner, signal);
+    try {
+      return releasingWithout(await acquireLease(context, { request, owner }, signal), power);
+    } catch (error) {
+      if (!power.turnsOff(error)) throw error;
+      signal?.throwIfAborted();
+      return acquire(request, owner, signal);
+    }
+  };
   return {
-    acquire: (request, owner, signal) => acquireLease(context, { request, owner }, signal),
-    snapshot: () => snapshotOf(inspect(context).live, context),
+    acquire,
+    snapshot: () => power.replacement()?.snapshot() ?? snapshotOf(inspect(context).live, context),
   };
 }

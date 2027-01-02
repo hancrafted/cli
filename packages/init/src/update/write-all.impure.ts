@@ -5,11 +5,13 @@ import type { ApplyContext } from '../apply/session.types.ts';
 import { Stopped } from '../apply/stopped.pure.ts';
 import { undo } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
+import { CONFIG_FILE } from '../config/config-choices.pure.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { planEdits } from './edits.pure.ts';
+import type { Edits } from './edits.types.ts';
 import { runEffects } from './effects.impure.ts';
 import type { Effect, Ran } from './effects.types.ts';
 import { labelsRecord } from './labels.pure.ts';
@@ -97,13 +99,18 @@ async function underCheckpoint(
   }
 }
 
+function editsIn({ entries, textOf, config }: Proposal): Edits {
+  const { files, links } = planEdits(entries, textOf);
+  return { files: config === undefined ? files : new Map([...files, [CONFIG_FILE, config.text]]), links };
+}
+
 export async function writeAll(
   proposal: Proposal,
   session: Session,
   command: 'init' | 'update' = 'update',
 ): Promise<void> {
   const tree = await cleanTree(session);
-  const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), serializeManifest(proposal.manifest));
+  const actions = actionsOf(editsIn(proposal), serializeManifest(proposal.manifest));
   await underCheckpoint({ session, tree, actions, command }, (context) =>
     writeThenEffects({ proposal, actions }, context, session),
   );

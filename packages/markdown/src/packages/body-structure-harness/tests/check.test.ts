@@ -13,7 +13,7 @@ const SECTION: BodyStructureConfig = {
       ruleId: 'reports',
       intent: 'A report opens with one title and says what it found.',
       folders: ['docs/'],
-      types: ['report'],
+      documentTypes: ['report'],
       headings: [{ purpose: 'heading', level: 2, pattern: '^Findings$' }],
     },
     {

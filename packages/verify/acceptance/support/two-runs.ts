@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 import { SYSTEM_TOOLS } from '../../../../tooling/acceptance/cases.ts';
 import {
   commandLine,
-  CONFIG_FILE,
   git,
   isolatedEnvironment,
   temporaryFolder,
@@ -24,9 +23,10 @@ const BUNDLE = [
 
 export function projectWhoseCheckWaitsForTheFileGo(): string {
   const project = temporaryFolder();
-  const bundle = { name: 'bundle', command: 'sh', args: ['-c', BUNDLE], plans: ['build'], outputs: ['bundle.js'] };
+  const runsIn = [{ plan: 'build', phase: 1 }];
+  const bundle = { command: 'sh', args: ['-c', BUNDLE], lane: 'code', runsIn, outputFiles: ['bundle.js'] };
   git(project, 'init', '--quiet');
-  writeFiles(project, { [CONFIG_FILE]: `${JSON.stringify({ extraVerifySteps: [bundle] })}\n` });
+  writeFiles(project, { 'hancrafted.config.yaml': `${JSON.stringify({ verify: { steps: { bundle } } })}\n` });
   return project;
 }
 

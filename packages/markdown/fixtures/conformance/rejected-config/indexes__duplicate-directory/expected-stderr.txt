@@ -1,0 +1,1 @@
+hancrafted.config.yaml:5: the key "docs/" is there twice; remove one of the two

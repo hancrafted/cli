@@ -5,25 +5,25 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[0].undefinedHeadings"
+        "location": "markdown.bodyStructure.rules[0].unknownHeadings"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[1].undefinedHeadings"
+        "location": "markdown.bodyStructure.rules[1].unknownHeadings"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[2].undefinedHeadings"
+        "location": "markdown.bodyStructure.rules[2].unknownHeadings"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[3].undefinedHeadings"
+        "location": "markdown.bodyStructure.rules[3].unknownHeadings"
       }
     ]
   }

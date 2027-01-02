@@ -1,1 +1,1 @@
-adr: harness.config.json: adrPacks must be a list of pack ids
+hancrafted.config.yaml:2: adr.packs must be a list

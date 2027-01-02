@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { configFrom, configText, setupAt } from '../config/project-setup.testing.ts';
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
@@ -76,7 +78,11 @@ async function update(cwd: string, argv: string[] = []): Promise<Answer> {
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
   const ports = { ...REAL, proc: { ...REAL.proc, run } };
-  const code = await createUpdateCommand(ports, { version: VERSION }).run(argv, io, cwd as AbsolutePath);
+  const code = await createUpdateCommand(ports, setupAt(ports, cwd, VERSION)).run(
+    argv,
+    io,
+    placeAt(cwd as AbsolutePath),
+  );
   return { code, out, commands };
 }
 
@@ -84,9 +90,9 @@ async function adopter(name: string, integrations: string[]): Promise<string> {
   const cwd = join(root, name);
   mkdirSync(cwd, { recursive: true });
   git(cwd, 'init', '--quiet', '-b', 'main');
-  const config = { baseBranch: 'main', adrPacks: [], integrations, huskyHooks: ['pre-commit', 'pre-push'] };
+  const config = configText({ integrations, lintRules: [], hooks: ['pre-commit', 'pre-push'] });
   writeFileSync(join(cwd, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
-  writeFileSync(join(cwd, 'harness.config.json'), `${JSON.stringify({ ...config, oxlintRules: [] }, null, 2)}\n`);
+  writeFileSync(join(cwd, 'hancrafted.config.yaml'), config);
   commitAll(cwd, 'base');
   const adopted = await update(cwd, ['--adopt', '--force']);
   if (adopted.code !== 'succeeded') throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
@@ -145,9 +151,11 @@ function seedOldEmptyConfig(cwd: string, onDisk = OLD_EMPTY_CONFIG): void {
 }
 
 function choose(cwd: string, integrations: string[]): void {
-  const path = join(cwd, 'harness.config.json');
-  const config = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-  writeFileSync(path, `${JSON.stringify({ ...config, integrations }, null, 2)}\n`);
+  const path = join(cwd, 'hancrafted.config.yaml');
+  writeFileSync(
+    path,
+    configFrom(undefined).editConfig(readFileSync(path, 'utf8'), ['init', 'integrations'], integrations),
+  );
 }
 
 beforeAll(async () => {

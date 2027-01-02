@@ -4,7 +4,7 @@ id: HDEP-003
 title: 'Dependency Graph Base'
 domain: harness-dep
 rules: false
-files: ['.fallowrc.json', 'harness.config.json', 'hancrafted.config.yaml']
+files: ['.fallowrc.json', 'hancrafted.config.yaml']
 paths: ['.fallowrc.json']
 description: 'The base rules every dependency graph obeys: no cycles, no orphan modules, no production import of a devDependency, no unresolvable import, no source import of a test, and every file in a zone with a rule.'
 ---
@@ -62,7 +62,7 @@ A dependency graph degrades one import at a time, and each import looks harmless
 
 ## Compliance and Enforcement
 
-**Not built yet:** the key `project.zones` and the failure of each file without a zone in every project. The Story `one-config` builds the first and the Story `adapters-agree` the second. Until then, the zones are `zoneGlobs` in `harness.config.json`, and the config that `hancrafted init` writes lets some files pass through `allowUnmatched`.
+**Not built yet:** the failure of each file without a zone in every project. The Story `adapters-agree` builds it. Until then, the config that `hancrafted init` writes lets some files pass through `allowUnmatched`.
 
 1. **Graph tool** (HCODE-001): fallow with `circular-dependencies`, `unused-files`, `unresolved-imports`, `unlisted-dependencies`, `dev-dependencies-in-production` and `boundary-violation` at `error`, a `tests` zone that no zone may import, and `coverage.requireAllFiles: true`. `verify` runs it.
 2. **Review:** changes of `mayImport` in `project.zones`.

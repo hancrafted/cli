@@ -14,7 +14,7 @@ import { readRun } from './results-reader.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
-import { CONFIG_FILE } from './suite-folder.pure.ts';
+import { CONFIG_FILE, missingSuiteText } from './suite-folder.pure.ts';
 import { suiteFolderIn } from './suite-folder.ts';
 import { checkTooling, runEnvironment } from './tooling-check.ts';
 
@@ -35,6 +35,8 @@ export interface Surroundings {
   readonly io: Io;
   readonly cwd: AbsolutePath;
   readonly settings: AgentSettings;
+  readonly suiteFolders: readonly string[];
+  readonly namedConfig: AbsolutePath | undefined;
 }
 
 interface Target {
@@ -43,11 +45,12 @@ interface Target {
   readonly config: AbsolutePath;
 }
 
-function targetOf(ports: RunPorts, cwd: AbsolutePath, args: Args): Target {
+function targetOf({ ports, cwd, suiteFolders }: Surroundings, args: Args): Target {
   const repo = inside(cwd, args.repo ?? '.');
-  const skillFolder = suiteFolderIn(ports.fs, repo, args.skill);
+  const places = { repo, suiteFolders };
+  const skillFolder = suiteFolderIn(ports.fs, places, args.skill);
   const config = under(skillFolder, CONFIG_FILE);
-  if (ports.fs.kindOf(config, true) !== 'file') throw new InvalidCall(`no ${relativeTo(repo, config)} in ${repo}`);
+  if (ports.fs.kindOf(config, true) !== 'file') throw new InvalidCall(missingSuiteText(places, args.skill));
   return { repo, skillFolder, config };
 }
 
@@ -110,12 +113,13 @@ function storeReport(
 
 function promptfooArguments(
   io: Io,
-  run: { config: string; output: string; regradeFrom?: RunFolder; passthrough: readonly string[] },
+  run: { config: string; output: string; regradeFrom?: RunFolder; options: Args['promptfooOptions'] },
 ): string[] {
+  const options = run.options.map(([name, value]) => `${name}=${value}`);
   const base = ['eval', '--config', run.config, '--output', run.output];
-  if (run.regradeFrom === undefined) return [...base, ...run.passthrough];
+  if (run.regradeFrom === undefined) return [...base, ...options];
   io.out(`re-grading ${run.regradeFrom.name}: its outputs, no CLI call\n`);
-  return [...base, '--tag', `regradedFrom=${run.regradeFrom.name}`, ...run.passthrough];
+  return [...base, '--tag', `regradedFrom=${run.regradeFrom.name}`, ...options];
 }
 
 interface Prepared {
@@ -141,6 +145,7 @@ interface Scored {
   readonly receiverPort: number;
   readonly traceContent: boolean;
   readonly judgeAgent: string;
+  readonly namedConfig: AbsolutePath | undefined;
   readonly regradeFrom: RunFolder | undefined;
 }
 
@@ -156,9 +161,9 @@ function runContextOf(ports: RunPorts, target: Target, { sha, regradeFrom, ...ru
 }
 
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
-  const { ports, io, cwd, settings } = surroundings;
+  const { ports, io, settings, namedConfig } = surroundings;
   const { traits: traitsOf } = ports.agentHarness;
-  const target = targetOf(ports, cwd, args);
+  const target = targetOf(surroundings, args);
   const configText = configTextOf(ports, target);
   const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0, traitsOf });
   const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
@@ -170,7 +175,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
   io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
-  const scored = { sha, runId, receiverPort, judgeAgent: tooling.judgeAgent, regradeFrom };
+  const scored = { sha, runId, receiverPort, judgeAgent: tooling.judgeAgent, namedConfig, regradeFrom };
   const context = runContextOf(ports, target, { ...scored, traceContent: args.traceContent });
   const prepared = prepareConfig(configText, { shims: writeShims(ports, run, context), receiverPort, traitsOf });
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
@@ -208,7 +213,7 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
       config: transient,
       output: run.promptfoo,
       regradeFrom,
-      passthrough: args.passthrough,
+      options: args.promptfooOptions,
     }),
     cwd: target.repo,
     environment: runEnvironment(ports, target.repo),

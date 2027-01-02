@@ -1,0 +1,3 @@
+slots: &slots
+  profile: shared
+other: *slots

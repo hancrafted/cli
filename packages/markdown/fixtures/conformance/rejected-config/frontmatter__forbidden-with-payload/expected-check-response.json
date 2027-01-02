@@ -5,13 +5,13 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_FRONTMATTER_FORBIDDEN_WITH_PAYLOAD",
-        "location": "frontmatter.rules[0]"
+        "location": "markdown.frontmatter.rules[0]"
       }
     ]
   }

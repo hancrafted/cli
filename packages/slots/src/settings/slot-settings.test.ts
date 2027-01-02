@@ -1,84 +1,72 @@
-import type { AbsolutePath, FsRead, PoolSnapshot } from '@hancrafted/kernel';
+import type { PoolSnapshot } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { slotSettings } from '../index.ts';
 import type { SlotOverrides, SlotSettingSources } from './slot-settings.types.ts';
+import { AGENTS, SHARED, USER_FILE, userSettings, userSlots } from './user-settings.testing.ts';
 
-const path = '/config/config.json' as AbsolutePath;
-const shared = { cpuPercent: 75, pushReserve: 2, toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
-const AGENTS_FILE: FsRead = { kind: 'text', text: '{"slotProfile":"agents"}' };
 const NO_OVERRIDES: SlotOverrides = { pool: undefined, profile: undefined, capacity: undefined };
-const BROKEN_FILE: FsRead = { kind: 'text', text: '{"slotProfile":' };
+const SNAPSHOT: PoolSnapshot = { bounded: true, capacity: 12, holders: [], waiting: [] };
+const AGENTS_CHOSEN = userSettings({ value: userSlots('agents') });
 
-interface Given extends Partial<Omit<SlotSettingSources, 'userFile'>> {
-  readonly content?: FsRead;
-}
-
-const settingsOf = ({ content = { kind: 'missing' }, ...sources }: Given = {}) =>
+const settingsOf = (sources: Partial<SlotSettingSources> = {}) =>
   slotSettings({
     machine: { cores: 16, platform: 'darwin', continuousIntegration: false },
-    projectConfig: { slots: 'on' },
+    configured: true,
     overrides: NO_OVERRIDES,
+    user: userSettings(),
     ...sources,
-    userFile: { path, content },
   });
 
 describe('success cases', () => {
-  describe('slotSettings', () => {
-    it('gives the limits and the step sizes of the profile that the user chose', () => {
-      // ARRANGE
-      const content = AGENTS_FILE;
-      // ACT
-      const actual = settingsOf({ content });
-      // ASSERT
-      expect(actual.enabled).toBe(true);
-      expect(actual.limits).toEqual({ capacity: 15, pushReserve: 2 });
-      expect(actual.stepSizes).toEqual({ ...shared, cpuPercent: 100 });
-    });
+  it('gives the limits and the step sizes of the profile that the user chose', () => {
+    // ARRANGE
+    const user = AGENTS_CHOSEN;
+    // ACT
+    const actual = settingsOf({ user });
+    // ASSERT
+    expect(actual.enabled).toBe(true);
+    expect(actual.limits).toEqual({ capacity: 15, pushReserve: 2 });
+    expect(actual.stepSizes).toEqual(AGENTS);
+  });
 
-    it('puts the three overrides before the project config, the user file and the profile', () => {
-      // ARRANGE
-      const overrides = { pool: 'on', profile: 'shared', capacity: '5' };
-      // ACT
-      const actual = settingsOf({ content: AGENTS_FILE, projectConfig: { slots: 'off' }, overrides });
-      // ASSERT
-      expect(actual.enabled).toBe(true);
-      expect(actual.limits.capacity).toBe(5);
-      expect(actual.stepSizes).toEqual(shared);
-    });
+  it('puts the three overrides before the project config, the user file and the profile', () => {
+    // ARRANGE
+    const overrides = { pool: 'on', profile: 'shared', capacity: '5' };
+    // ACT
+    const actual = settingsOf({ user: AGENTS_CHOSEN, configured: false, overrides });
+    // ASSERT
+    expect(actual.enabled).toBe(true);
+    expect(actual.limits.capacity).toBe(5);
+    expect(actual.stepSizes).toEqual(SHARED);
   });
 });
 
 describe('failure cases', () => {
-  describe('slotSettings', () => {
-    it('goes on with the shared profile for a broken user file, and names the file under the pool', () => {
-      // ARRANGE
-      const snapshot: PoolSnapshot = { bounded: true, capacity: 12, holders: [], waiting: [] };
-      // ACT
-      const actual = settingsOf({ content: BROKEN_FILE });
-      // ASSERT
-      expect(actual.stepSizes).toEqual(shared);
-      expect(actual.describe(snapshot)).toEqual([
-        'slot pool: 0 of 12 cpu slots held',
-        'holding: nothing',
-        'waiting: nobody',
-        'slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
-        '  /config/config.json ignored: it is not valid JSON',
-        'slot settings: /config/config.json',
-      ]);
-    });
+  it('names a broken user file, and each value of a usable one that it ignores, under the profile', () => {
+    // ARRANGE
+    const line = `${USER_FILE}:1: must be a map of keys`;
+    const fault = { line: 2, key: ['slots', 'profiles'], wayOut: 'it is not an object' };
+    const users = [userSettings({ kind: 'unreadable', lines: [line] }), userSettings({ faults: [fault] })];
+    // ACT
+    const actual = users.map((user) => settingsOf({ user }).describe(SNAPSHOT, true).slice(3));
+    // ASSERT
+    const profile =
+      'slot profile: shared: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';
+    expect(actual).toEqual([
+      [profile, `  ${line}; the whole file is ignored`, `slot settings: ${USER_FILE}`],
+      [profile, '  slots.profiles ignored: it is not an object', `slot settings: ${USER_FILE}`],
+    ]);
   });
 });
 
 describe('edge cases', () => {
-  describe('slotSettings', () => {
-    it('gives no step sizes while the pool is off', () => {
-      // ARRANGE
-      const projectConfig = undefined;
-      // ACT
-      const actual = settingsOf({ projectConfig });
-      // ASSERT
-      expect([actual.enabled, actual.stepSizes]).toEqual([false, undefined]);
-    });
+  it('gives no step sizes while the pool is off', () => {
+    // ARRANGE
+    const configured = false;
+    // ACT
+    const actual = settingsOf({ configured });
+    // ASSERT
+    expect([actual.enabled, actual.stepSizes]).toEqual([false, undefined]);
   });
 });

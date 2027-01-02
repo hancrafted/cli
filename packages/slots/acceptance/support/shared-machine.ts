@@ -60,7 +60,7 @@ export function sharedMachine(hardware: Hardware = {}): SharedMachine {
 }
 
 export function writeSettings({ folder }: SharedMachine, text: string): void {
-  writeFiles(folder, { 'config/hancrafted/config.json': text });
+  writeFiles(folder, { 'config/hancrafted/hancrafted.config.yaml': text });
 }
 
 export interface PoolStatus {

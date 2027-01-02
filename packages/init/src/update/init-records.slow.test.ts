@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { configFrom } from '../config/project-setup.testing.ts';
 import { createInitCommand } from '../index.ts';
 
 const assets = treeAssets(sourceTreeRoot());
@@ -31,7 +33,11 @@ async function initProject(): Promise<Outcome> {
   const ports = { ...real, proc: { ...real.proc, run } };
   const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
   sh('git', ['init', '--quiet', '-b', 'main']);
-  return createInitCommand(ports, { version: '9.9.9' }).run(['--yes'], io, cwd);
+  return createInitCommand(ports, { version: '9.9.9', config: configFrom(undefined, cwd) }).run(
+    ['--yes'],
+    io,
+    placeAt(cwd),
+  );
 }
 
 beforeEach(() => {
@@ -44,9 +50,9 @@ afterEach(() => {
 
 describe('success cases', () => {
   describe('init output under the repository formatter', () => {
-    it('leaves .hancrafted/manifest.json and harness.config.json unchanged by oxfmt', async () => {
+    it('leaves .hancrafted/manifest.json and hancrafted.config.yaml unchanged by oxfmt', async () => {
       // ARRANGE
-      const files = ['.hancrafted/manifest.json', 'harness.config.json'];
+      const files = ['.hancrafted/manifest.json', 'hancrafted.config.yaml'];
       // ACT
       const code = await initProject();
       const checked = sh(OXFMT, ['--check', ...files]);

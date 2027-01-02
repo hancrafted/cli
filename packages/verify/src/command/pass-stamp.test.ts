@@ -1,12 +1,14 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createVerifyCommand } from '../index.ts';
 import { NOBODY, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, settingsReader, settingsText } from '../testing/project-settings.testing.ts';
 
 const cwd = '/project' as AbsolutePath;
+const CONFIG = `/project/${CONFIG_FILE}`;
 const STAMP = '/project/.git/hancrafted/push-stamp.json';
 const FIRST = 'a'.repeat(40);
 const SECOND = 'b'.repeat(40);
@@ -24,7 +26,7 @@ interface Repository {
 
 const files = {
   '/project/package.json': '{"scripts":{}}',
-  '/project/harness.config.json': '{}',
+  [CONFIG]: '{}',
   '/project/package-lock.json': '{}',
   '/project/node_modules/.bin/archgate': '#!/bin/sh',
 };
@@ -61,7 +63,7 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
     head: FIRST,
     config: '{}',
     dirty: false,
-    hashes: { 'harness.config.json': 'c1', 'package.json': 'p1', 'package-lock.json': 'l1' },
+    hashes: { [CONFIG_FILE]: 'c1', 'package.json': 'p1', 'package-lock.json': 'l1' },
     failing: false,
     ...overrides,
   };
@@ -87,8 +89,11 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
       return text;
     },
   });
-  const command: Command = createVerifyCommand({ ...ports, slots: pool });
-  const run = (argv: string[], stdin = '') => command.run(argv, stdinOf(stdin), cwd);
+  const readSettings = settingsReader(ports.fs, () => cwd);
+  const command: Command = createVerifyCommand({ ...ports, slots: pool }, { readSettings });
+  const withoutStamp: Command = createVerifyCommand({ ...ports, slots: pool }, { readSettings, mayStamp: false });
+  const run = (argv: string[], stdin = '') => command.run(argv, stdinOf(stdin), placeAt(cwd));
+  const runWithoutStamp = (argv: string[], stdin = '') => withoutStamp.run(argv, stdinOf(stdin), placeAt(cwd));
   const steps = () => ports.ran().filter((request) => request.command !== 'git').length;
   const stamp = () => {
     const read = ports.fs.read(STAMP as AbsolutePath);
@@ -96,7 +101,7 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
       ? (JSON.parse(read.text) as { commit: string; inputs: string; steps: string[] })
       : undefined;
   };
-  return { repository, run, steps, stamp, out, err, reads };
+  return { repository, run, runWithoutStamp, steps, stamp, out, err, reads };
 }
 
 const RERUN = 'runs in a temporary worktree';
@@ -112,9 +117,29 @@ describe('success cases', () => {
       expect(code).toBe('succeeded');
       expect(stamp()).toEqual({
         commit: FIRST,
-        inputs: 'c1 harness.config.json\np1 package.json\nl1 package-lock.json',
+        inputs: 'c1 hancrafted.config.yaml\np1 package.json\nl1 package-lock.json',
         steps: ['archgate', 'boundaries', 'docs', 'format', 'knip', 'lint', 'mutation', 'slow', 'test', 'typecheck'],
       });
+    });
+
+    it('records nothing when the run may not stamp', async () => {
+      // ARRANGE
+      const { runWithoutStamp, stamp } = setup();
+      // ACT
+      const code = await runWithoutStamp(['push']);
+      // ASSERT
+      expect(code).toBe('succeeded');
+      expect(stamp()).toBeUndefined();
+    });
+
+    it('trusts no stamp when the run may not stamp', async () => {
+      // ARRANGE
+      const { run, runWithoutStamp, out } = setup();
+      await run(['push']);
+      // ACT
+      await runWithoutStamp(['push', '--from-hook'], pushLine(FIRST));
+      // ASSERT
+      expect(out.join('')).toContain(RERUN);
     });
 
     it('lets the pre-push hook through at once when the stamp covers the pushed commit', async () => {
@@ -159,11 +184,11 @@ describe('failure cases', () => {
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
 
-    it('reruns the plan in the hook when the commit holds another harness.config.json than the stamp', async () => {
+    it('reruns the plan in the hook when the commit holds another hancrafted.config.yaml than the stamp', async () => {
       // ARRANGE
       const { repository, run, out } = setup();
       await run(['push']);
-      repository.hashes['harness.config.json'] = 'c2';
+      repository.hashes[CONFIG_FILE] = 'c2';
       const printed = out.length;
       // ACT
       await run(['push', '--from-hook'], pushLine(FIRST));
@@ -217,8 +242,8 @@ describe('failure cases', () => {
 
     it('reruns the plan in the hook for a push to the base branch, which needs the build a manual run skipped', async () => {
       // ARRANGE
-      const config = '{"buildScript":"build"}';
-      const { run, out } = setup({ config }, { files: { ...files, '/project/harness.config.json': config } });
+      const config = settingsText({ build: { script: 'build', inputFiles: [] } });
+      const { run, out } = setup({ config }, { files: { ...files, [CONFIG]: config } });
       await run(['push']);
       const printed = out.length;
       // ACT
@@ -229,7 +254,7 @@ describe('failure cases', () => {
 
     it.each([
       ['the commit', (repository: Repository) => void (repository.head = SECOND)],
-      ['the config', (repository: Repository) => void (repository.hashes['harness.config.json'] = 'c2')],
+      ['the config', (repository: Repository) => void (repository.hashes[CONFIG_FILE] = 'c2')],
     ])('writes no stamp when %s changed while the plan ran', async (_changed, duringPlan) => {
       // ARRANGE
       const { run, stamp } = setup({ duringPlan });
@@ -246,8 +271,8 @@ describe('edge cases', () => {
   describe('verify push', () => {
     it('lets the hook through for a push to another branch, which needs no step the manual run skipped', async () => {
       // ARRANGE
-      const config = '{"buildScript":"build"}';
-      const { run, steps } = setup({ config }, { files: { ...files, '/project/harness.config.json': config } });
+      const config = settingsText({ build: { script: 'build', inputFiles: [] } });
+      const { run, steps } = setup({ config }, { files: { ...files, [CONFIG]: config } });
       await run(['push']);
       const before = steps();
       // ACT

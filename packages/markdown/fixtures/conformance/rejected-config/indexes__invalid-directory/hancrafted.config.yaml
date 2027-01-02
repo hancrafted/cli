@@ -1,0 +1,13 @@
+markdown:
+  indexes:
+    folders:
+      docs/:
+      docs:
+      /docs/:
+      docs/../other/:
+      ../docs/:
+      docs/*/:
+      docs/list/: [type]
+      .hidden/:
+      docs/.drafts/:
+      docs/node_modules/x/:

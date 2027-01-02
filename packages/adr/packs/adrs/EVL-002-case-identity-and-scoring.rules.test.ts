@@ -8,6 +8,7 @@ import ruleSet from './EVL-002-case-identity-and-scoring.rules';
 const identity = ruleSet.rules['case-identity'];
 const scoring = ruleSet.rules['case-scoring'];
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
+const messagesOf = (violations: Reported[]): string => violations.map(({ message }) => message).join('\n');
 const IDENTITY_TAG = '(EVL-002 [case-identity])';
 const SCORING_TAG = '(EVL-002 [case-scoring])';
 const SKILL = 'packages/evals/evals/skills/echo/';
@@ -168,5 +169,24 @@ describe('edge cases', () => {
     await scoring.check(ctx);
     // ASSERT
     expect(violations).toEqual([]);
+  });
+
+  it('checks a suite in any folder that has a promptfoo config, and no test data in acceptance/', async () => {
+    // ARRANGE
+    const wrong = suiteFile(testCase('ECHO1', 'echo', { assert: [{ type: 'contains', value: 'x', weight: 0 }] }));
+    const { ctx, violations } = fakeRuleContext({
+      'suites/shop/promptfooconfig.yaml': 'tests: []',
+      'suites/shop/cases/echo/echo.json': wrong,
+      'acceptance/cases/a/input/suite/promptfooconfig.yaml': 'tests: []',
+      'acceptance/cases/a/input/suite/cases/echo/echo.json': wrong,
+      'notes/cases/echo/echo.json': wrong,
+    });
+    // ACT
+    await identity.check(ctx);
+    await scoring.check(ctx);
+    // ASSERT
+    expect(new Set(filesOf(violations))).toEqual(new Set(['suites/shop/cases/echo/echo.json']));
+    expect(messagesOf(violations)).toContain(IDENTITY_TAG);
+    expect(messagesOf(violations)).toContain(SCORING_TAG);
   });
 });

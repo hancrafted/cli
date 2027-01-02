@@ -1,8 +1,9 @@
-import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import { memoryPorts, type MemorySeed, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { compose } from './compose.impure.ts';
+import { verifySettingsAt } from './verify-settings-at.testing.ts';
 
 const cwd = '/project' as AbsolutePath;
 const SCRIPTS = { lint: 'x', 'format:check': 'x', knip: 'x', boundaries: 'x', 'check:docs': 'x' };
@@ -12,9 +13,8 @@ const files = {
   '/project/node_modules/.bin/vitest': '#!/bin/sh',
   '/project/node_modules/.bin/archgate': '#!/bin/sh',
   '/project/node_modules/.bin/tsc': '#!/bin/sh',
-  '/config/config.json': JSON.stringify({
-    slotProfiles: { roomy: { cpuPercent: 100, toolMaximum: 64, testMaximum: 64 } },
-  }),
+  '/config/hancrafted.config.yaml':
+    'slots: { profiles: { roomy: { cpuPercent: 100, maxToolSlots: 64, maxTestSlots: 64 } } }',
 };
 const DEMAND = 64;
 
@@ -33,8 +33,8 @@ async function run(argv: string[], variables: Record<string, string>) {
     err: (text) => transcript.push(text),
     readStdin: async () => '',
   };
-  const verify = compose(ports, cwd).find((command) => command.name === 'verify');
-  const code = await verify?.run(argv, io, cwd);
+  const verify = compose(ports, cwd, await verifySettingsAt(ports, cwd)).find((command) => command.name === 'verify');
+  const code = await verify?.run(argv, io, placeAt(cwd));
   const steps = ports.ran().map(({ command, args, cwd: where }) => ({ command, args, cwd: where }));
   return {
     code,

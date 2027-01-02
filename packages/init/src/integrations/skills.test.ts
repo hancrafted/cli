@@ -20,6 +20,10 @@ interface CuratedSource {
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
+interface PackageJson {
+  readonly scripts: Record<string, string>;
+}
+
 const HANCRAFTED = ['commit', 'to-review', 'cleanup', 'drive', 'learnings'];
 
 const MATT_POCOCK = [
@@ -278,6 +282,23 @@ describe('edge cases', () => {
       await run(SKILLS);
       // ASSERT
       expect(calls.filter((call) => call.includes('setup-husky'))).toEqual([]);
+    });
+
+    it('leaves check:docs as init wrote it when drive appends a check of its own', async () => {
+      // ARRANGE
+      const manifest = join(cwd, 'package.json');
+      const scriptNow = () => (JSON.parse(readFileSync(manifest, 'utf8')) as PackageJson).scripts['check:docs'];
+      let written = '';
+      onRun = (request) => {
+        if (!request.args.includes('setup')) return;
+        written = scriptNow();
+        writeFileSync(manifest, readFileSync(manifest, 'utf8').replace(written, `${written} && hancrafted nonsense`));
+      };
+      // ACT
+      await run({ integrations: ['skills', 'markdown'] });
+      // ASSERT
+      expect(written).toContain('learnings.ts check');
+      expect(scriptNow()).toBe(written);
     });
 
     it('declares the drive files its setup writes, so a render can report them', async () => {

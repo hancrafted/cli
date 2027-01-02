@@ -65,7 +65,7 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 
 ## Compliance and Enforcement
 
-**Not built yet:** the failure for a missing report or a missing duration (§2.5), and the key `verify.testBudgetMilliseconds`. The Story `verify-proves` builds the first and the Story `one-config` the second. Until then, a missing measurement can pass, and the budget is `testBudgetMilliseconds` in `harness.config.json`.
+**Not built yet:** the failure for a missing report or a missing duration (§2.5). The Story `verify-proves` builds it. Until then, a missing measurement can pass.
 
 1. **`verify` subcommand:** selects the lanes per plan, runs the test steps under leases and checks the budget.
 2. **CI,** nightly or for each pull request: full slow lane and budget report.

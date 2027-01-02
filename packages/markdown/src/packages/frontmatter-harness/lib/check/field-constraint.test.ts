@@ -230,7 +230,7 @@ describe('failure cases', () => {
 
     it('reports an overlong entry at its own indexed address', () => {
       // ARRANGE
-      const constraints = { itemMaxLength: 5 } as const;
+      const constraints = { maxItemLength: 5 } as const;
       const data = { tags: ['okf', 'far-too-long'] };
       const expected = [
         { field: 'tags[1]', value: 'far-too-long', violation: 'FRONTMATTER__ITEM_TOO_LONG', requirement: constraints },
@@ -247,7 +247,7 @@ describe('edge cases', () => {
   describe('field constraints', () => {
     it('reports nothing at all for an absent field carrying only size constraints', () => {
       // ARRANGE
-      const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
+      const constraints = { minItems: 1, maxItems: 5, maxItemLength: 20 } as const;
       const data = { type: 'research' };
       const clean: readonly unknown[] = [];
       // ACT
@@ -258,7 +258,7 @@ describe('edge cases', () => {
 
     it('collides once when three list constraints meet a string', () => {
       // ARRANGE
-      const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
+      const constraints = { minItems: 1, maxItems: 5, maxItemLength: 20 } as const;
       const data = { tags: 'okf, provenance, frontmatter' };
       const expected = [
         {
@@ -325,7 +325,7 @@ describe('edge cases', () => {
 
     it('reports every value constraint a single field breaks', () => {
       // ARRANGE
-      const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
+      const constraints = { minItems: 1, maxItems: 5, maxItemLength: 20 } as const;
       const data = {
         tags: ['okf', 'provenance', 'frontmatter', 'governance', 'steering', 'a-tag-far-longer-than-twenty'],
       };

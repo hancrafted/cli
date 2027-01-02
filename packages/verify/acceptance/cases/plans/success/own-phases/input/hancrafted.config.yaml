@@ -1,0 +1,20 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    bundle:
+      command: sh
+      args: [bundle.sh]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 2 }
+    smoke:
+      command: sh
+      args: [smoke.sh]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 3 }

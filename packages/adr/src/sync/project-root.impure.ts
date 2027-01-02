@@ -4,7 +4,7 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import type { ProjectPlace } from './sync.types.ts';
 
-export const ROOT_MARKERS = ['.git', '.archgate', 'harness.config.json'] as const;
+export const ROOT_MARKERS = ['.git', '.archgate', 'hancrafted.config.yaml'] as const;
 
 const isProjectRoot = (fs: Fs, folder: AbsolutePath): boolean =>
   ROOT_MARKERS.some((marker) => fs.kindOf(posix.join(folder, marker) as AbsolutePath, false) !== undefined);

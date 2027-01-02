@@ -1,14 +1,15 @@
-import type { PlanInput } from '../plan/plan.types.ts';
+import type { Answers, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { actionUses } from './action-pins.pure.ts';
 import { binaryJob, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
+import { reportPaths, suiteDescription, suiteLookup } from './suite-folders.pure.ts';
 
 const EVAL_SECRETS = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'] as const;
 
 const CLAUDE_CODE_VERSION = '2.1.346';
 const COPILOT_VERSION = '1.0.126';
 
-const HEADER = [
+const header = (answers: Answers): string[] => [
   'name: Eval',
   '',
   '# Live skill evals spend subscription runs, so this workflow starts only by hand (Actions, Eval, Run workflow).',
@@ -20,7 +21,7 @@ const HEADER = [
   '  workflow_dispatch:',
   '    inputs:',
   '      skill:',
-  '        description: The skill to evaluate, the folder name under evals/skills',
+  `        description: ${suiteDescription(answers)}`,
   '        required: true',
   '        type: string',
   '      providers:',
@@ -42,7 +43,7 @@ const HEADER = [
 const SKILL_PATTERN = '^[a-z0-9][a-z0-9-]*$';
 const PROVIDERS_PATTERN = '^([A-Za-z0-9][A-Za-z0-9._|()*+?-]*)?$';
 
-const RUN_EVAL = [
+const runEval = (answers: Answers): string[] => [
   '- name: Run the evals',
   '  shell: node {0}',
   '  env:',
@@ -58,20 +59,20 @@ const RUN_EVAL = [
   '      exit(1);',
   '    };',
   `    if (!/${SKILL_PATTERN}/.test(env.SKILL)) refuse('the skill input must match ${SKILL_PATTERN}');`,
-  "    if (!fs.existsSync('evals/skills/' + env.SKILL + '/promptfooconfig.yaml')) refuse('the skill input names no folder under evals/skills');",
+  `    ${suiteLookup(answers)}`,
   `    if (!/${PROVIDERS_PATTERN}/.test(env.PROVIDERS)) refuse('the providers input must match ${PROVIDERS_PATTERN}');`,
   "    const filter = env.PROVIDERS ? ['--filter-providers', env.PROVIDERS] : [];",
   "    const run = spawnSync('hancrafted', ['evals', env.SKILL, ...filter], { stdio: 'inherit' });",
   '    exit(run.status ?? 1);',
 ];
 
-const UPLOAD_REPORT = [
+const uploadReport = (answers: Answers): string[] => [
   '- name: Upload the report',
   '  if: always()',
   `  uses: ${actionUses('uploadArtifact')}`,
   '  with:',
   '    name: eval-report',
-  '    path: evals/skills/${{ inputs.skill }}/results/*/report.md',
+  ...indent(reportPaths(answers), 4),
   '    if-no-files-found: ignore',
 ];
 
@@ -81,7 +82,8 @@ const INSTALL_AGENTS = [
 ];
 
 export function evalWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): string {
-  const { ciBinary: binary } = input.answers;
+  const { answers } = input;
+  const { ciBinary: binary } = answers;
   const evalJob = job('eval', [
     'name: live evals',
     ...needsBinary(binary),
@@ -91,8 +93,11 @@ export function evalWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): strin
     'env:',
     "  EVALS_LIVE: '1'",
     'steps:',
-    ...indent([...setupSteps(has(input, 'archgate'), binary), ...INSTALL_AGENTS, ...RUN_EVAL, ...UPLOAD_REPORT], 2),
+    ...indent(
+      [...setupSteps(has(input, 'archgate'), binary), ...INSTALL_AGENTS, ...runEval(answers), ...uploadReport(answers)],
+      2,
+    ),
   ]);
   const binaryLines = binary === undefined ? [] : [...binaryJob(binary), ''];
-  return `${[...HEADER, ...binaryLines, ...evalJob].join('\n')}\n`;
+  return `${[...header(answers), ...binaryLines, ...evalJob].join('\n')}\n`;
 }

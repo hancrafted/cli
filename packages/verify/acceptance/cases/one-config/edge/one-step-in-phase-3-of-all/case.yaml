@@ -1,0 +1,7 @@
+title: puts a step into the phase that its entry for the plan all names
+run: hancrafted verify all --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]
+  removes: [hancrafted.config.yaml]

@@ -1,0 +1,2 @@
+hancrafted.config.yaml:7: markdown.frontmatter.rules[0].folders "docs" {{any}}
+hancrafted.config.yaml:9: markdown.frontmatter.rules[0].folders 3 {{any}}

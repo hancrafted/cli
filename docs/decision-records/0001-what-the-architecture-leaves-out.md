@@ -13,8 +13,6 @@ Some abstractions were considered and left out, and three parts have their place
 
 ## Decision
 
-**Not built yet:** the key `project.zones` and the package `config`, which reads `hancrafted.config.yaml`. The Story `one-config` builds them. Until then, `zoneGlobs` in `harness.config.json` holds the package graph, `verify` owns the schema of that file, and `init` reads it through `verify/contract`.
-
 The following MUST NOT be added while its reason holds:
 
 | Left out | Reason |

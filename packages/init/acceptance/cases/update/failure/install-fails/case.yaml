@@ -1,6 +1,6 @@
 title: puts every file back when npm install fails
 run: hancrafted update
 exit: 3
-setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the input on top (package.json and hancrafted.config.yaml merged)
 env:
   STAND_IN_FAILS: npm

@@ -26,7 +26,7 @@ const SCHEMA = 1;
 const FRESH_SETUP = `For a fresh setup, copy the skills you edited out of .agents/skills, set aside only ${MANIFEST_PATH}, commit and run \`hancrafted init\`.`;
 
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
+const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill|yaml):./;
 
 type Raw = Record<string, unknown>;
 
@@ -128,6 +128,21 @@ export function parseManifest(text: string, binary: string): Manifest {
   }
   const labels = labelsField(raw);
   return { schema: 1, writer, parts, ...(labels === undefined ? {} : { labels }) };
+}
+
+function earlierManifest(text: string, binary: string): Manifest['parts'] {
+  const raw = parseJson(text);
+  refuseAhead(raw, binary);
+  return raw.schema === SCHEMA && raw.parts === undefined ? {} : parseManifest(text, binary).parts;
+}
+
+export function parseEarlierParts(text: string, binary: string): Manifest['parts'] {
+  try {
+    return earlierManifest(text, binary);
+  } catch (error) {
+    if (!(error instanceof ManifestError) || error.message.endsWith(FRESH_SETUP)) throw error;
+    throw new Error(`${error.message}. ${FRESH_SETUP}`, { cause: error });
+  }
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);

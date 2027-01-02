@@ -9,7 +9,7 @@ describe('success cases', () => {
       const text = 'frontmatter:\n rules: []\n';
       const expected = { kind: 'mapping', document: { frontmatter: { rules: [] } } };
       // ACT
-      const actual = parseYamlDocument(text, 'fault');
+      const actual = parseYamlDocument(text);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -23,7 +23,7 @@ describe('failure cases', () => {
       const text = 'frontmatter:\n rules: [\n unclosed';
       const expected = { kind: 'fault' };
       // ACT
-      const actual = parseYamlDocument(text, 'fault');
+      const actual = parseYamlDocument(text);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -33,7 +33,7 @@ describe('failure cases', () => {
       const text = '- one\n- two\n';
       const expected = { kind: 'fault' };
       // ACT
-      const actual = parseYamlDocument(text, 'fault');
+      const actual = parseYamlDocument(text);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -42,32 +42,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('parseYamlDocument', () => {
-    it("reports a fault for an empty document under 'fault'", () => {
-      // ARRANGE
-      const text = '';
-      const expected = { kind: 'fault' };
-      // ACT
-      const actual = parseYamlDocument(text, 'fault');
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it("reports an empty mapping for an empty document under 'empty-mapping'", () => {
+    it('reports an empty mapping for an empty document', () => {
       // ARRANGE
       const text = '';
       const expected = { kind: 'mapping', document: {} };
       // ACT
-      const actual = parseYamlDocument(text, 'empty-mapping');
+      const actual = parseYamlDocument(text);
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it("reports an empty mapping for a comment-only document under 'empty-mapping'", () => {
+    it('reports an empty mapping for a comment-only document', () => {
       // ARRANGE
       const text = '# nothing here\n';
       const expected = { kind: 'mapping', document: {} };
       // ACT
-      const actual = parseYamlDocument(text, 'empty-mapping');
+      const actual = parseYamlDocument(text);
       // ASSERT
       expect(actual).toEqual(expected);
     });

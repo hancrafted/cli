@@ -4,6 +4,13 @@ All notable changes to the drive skill are documented in this file. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The docs check that setup offers names `hancrafted.config.yaml` of the learnings skill, because that skill no longer
+  ships a `markdown-harness.config.yaml`.
+
 ## [3.1.0] - 2026-12-08
 
 ### Added

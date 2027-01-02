@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const CONFIG_NAME = 'markdown-harness.config.yaml';
+const CONFIG_NAME = 'hancrafted.config.yaml';
 const LONG_PAST = '2000-01-01T00:00:00Z';
 const FAR_FUTURE = '2999-01-01T00:00:00Z';
 const STALE_INSTRUCTION = 'Re-run these steps against the live system before following them.';
@@ -15,27 +15,26 @@ const MIXED_INSTRUCTION = 'Check this note against what it describes.';
 const MIXED_INTENT = 'Everything filed here declares how fresh it is';
 
 const CONFIG = [
-  'frontmatter:',
-  '  rules:',
-  '    - ruleId: runbooks',
-  '      folders: [docs/runbooks/]',
-  `      intent: ${RUNBOOK_INTENT}`,
-  '      assess:',
-  `        stale: ${STALE_INSTRUCTION}`,
-  '      fields:',
-  '        stale_after: { presence: required, format: datetime }',
-  '    - ruleId: unprompted',
-  '      folders: [docs/unprompted/]',
-  `      intent: ${UNPROMPTED_INTENT}`,
-  '      fields:',
-  '        stale_after: { presence: required, format: datetime }',
-  '    - ruleId: mixed',
-  '      folders: [docs/mixed/]',
-  `      intent: ${MIXED_INTENT}`,
-  '      assess:',
-  `        stale: ${MIXED_INSTRUCTION}`,
-  '      fields:',
-  '        stale_after: { presence: required, format: datetime }',
+  'markdown:',
+  '  frontmatter:',
+  '    rules:',
+  '      - ruleId: runbooks',
+  '        folders: [docs/runbooks/]',
+  `        intent: ${RUNBOOK_INTENT}`,
+  `        staleInstruction: ${STALE_INSTRUCTION}`,
+  '        fields:',
+  '          stale_after: { presence: required, format: datetime }',
+  '      - ruleId: unprompted',
+  '        folders: [docs/unprompted/]',
+  `        intent: ${UNPROMPTED_INTENT}`,
+  '        fields:',
+  '          stale_after: { presence: required, format: datetime }',
+  '      - ruleId: mixed',
+  '        folders: [docs/mixed/]',
+  `        intent: ${MIXED_INTENT}`,
+  `        staleInstruction: ${MIXED_INSTRUCTION}`,
+  '        fields:',
+  '          stale_after: { presence: required, format: datetime }',
   '',
 ].join('\n');
 
@@ -71,7 +70,7 @@ beforeAll(() => {
   plant(unconfigured, { 'docs/runbooks/stale.md': dated(LONG_PAST) });
   broken = mkdtempSync(join(tmpdir(), 'mh-hook-broken-'));
   plant(broken, {
-    [CONFIG_NAME]: CONFIG.replace(/^ {4}- ruleId: runbooks$/m, '    -'),
+    [CONFIG_NAME]: CONFIG.replace(/^ {6}- ruleId: runbooks$/m, '      -'),
     'docs/runbooks/stale.md': dated(LONG_PAST),
   });
 });

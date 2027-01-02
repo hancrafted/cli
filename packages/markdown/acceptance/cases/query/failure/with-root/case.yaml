@@ -1,5 +1,5 @@
 title: refuses --root because a query reads no corpus
-run: hancrafted markdown query docs/a.md --root docs
+run: hancrafted markdown query docs/a.md --root docs --config hancrafted.config.yaml
 exit: 2
 input:
   projects:

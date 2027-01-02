@@ -6,6 +6,8 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { verifySettingsAt } from './verify-settings-at.testing.ts';
+
 const repository = resolve(process.cwd(), '..', '..');
 const ports = nodePorts();
 let scratch: AbsolutePath;
@@ -55,15 +57,16 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('the prepare script of this repository', () => {
-    it('leaves no hook of harness.config.json outside the folder it sets', async () => {
+    it('leaves no hook of verify.gitHooks outside the folder it sets', async () => {
       // ARRANGE
-      const config = JSON.parse(readFileSync(join(repository, 'harness.config.json'), 'utf8')) as { hooks: string[] };
+      const { readVerifySettings } = await verifySettingsAt(ports, repository as AbsolutePath);
+      const answer = await readVerifySettings?.();
+      const hooks = answer?.kind === 'resolved' ? answer.value.verify.requiredHooks : [];
       // ACT
       const folder = await hooksFolderAfterPrepare();
       // ASSERT
-      expect(config.hooks.map((name) => hook(folder, name).startsWith('#!/bin/sh'))).toEqual(
-        config.hooks.map(() => true),
-      );
+      expect(hooks).toEqual(['pre-commit', 'pre-push']);
+      expect(hooks.map((name) => hook(folder, name).startsWith('#!/bin/sh'))).toEqual([true, true]);
     });
   });
 });

@@ -2,6 +2,10 @@ import type { Lease } from '@hancrafted/kernel';
 
 import type { AgentSlot } from './agent-slot.types.ts';
 
+export function sayWhenThePoolIsOff({ slots }: Pick<AgentSlot, 'slots'>): void {
+  slots.snapshot();
+}
+
 export async function underAgentSlot<Answer>(
   { slots, cwd, label }: AgentSlot,
   work: (leaseEnvironment: Lease['environment']) => Promise<Answer>,

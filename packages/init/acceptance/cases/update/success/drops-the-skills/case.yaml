@@ -1,7 +1,7 @@
 title: deletes the skill that --force names when the config drops the skills, and leaves the skill folders of the project
 run: hancrafted update --force=.agents/skills/drive
 exit: 0
-setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and harness.config.json merged)
+setup: the project that the case init/success/installs-the-skills leaves, then the input on top (package.json and hancrafted.config.yaml merged)
 output:
   projects:
   - oxfmt

@@ -10,7 +10,10 @@ interface TypedFile {
 }
 
 function selectorRefFor(rule: BodyStructureRule): SelectorRef {
-  return { ...coreSelectorRefFor(rule), ...(rule.types === undefined ? {} : { types: rule.types }) };
+  return {
+    ...coreSelectorRefFor(rule),
+    ...(rule.documentTypes === undefined ? {} : { documentTypes: rule.documentTypes }),
+  };
 }
 
 export function tallyBodyRules(files: readonly TypedFile[], rules: readonly BodyStructureRule[]): readonly RuleAudit[] {

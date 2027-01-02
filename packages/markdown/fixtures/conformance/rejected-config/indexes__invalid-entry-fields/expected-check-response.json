@@ -5,29 +5,29 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.a/.entryFields"
+        "location": "markdown.indexes.folders.a/.entryFields"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.b/.entryFields"
+        "location": "markdown.indexes.folders.b/.entryFields"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.c/.entryFields"
+        "location": "markdown.indexes.folders.c/.entryFields"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.d/.entryFields"
+        "location": "markdown.indexes.folders.d/.entryFields"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.e/.entryFields"
+        "location": "markdown.indexes.folders.e/.entryFields"
       }
     ]
   }

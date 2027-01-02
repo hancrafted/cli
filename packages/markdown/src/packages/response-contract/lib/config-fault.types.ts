@@ -1,3 +1,5 @@
+import type { ConfigFault as SectionFault } from '@hancrafted/kernel';
+
 export type ConfigFaultCode =
   | 'CONFIG_NOT_FOUND'
   | 'CONFIG_UNREADABLE'
@@ -15,4 +17,8 @@ export type ConfigFaultCode =
 export interface ConfigFault<TCode extends string = ConfigFaultCode> {
   code: TCode;
   location: string;
+}
+
+export interface KeyFault<TCode extends string = ConfigFaultCode> extends SectionFault {
+  readonly code: TCode;
 }

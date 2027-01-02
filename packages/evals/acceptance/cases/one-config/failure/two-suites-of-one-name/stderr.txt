@@ -1,0 +1,1 @@
+greeter names more than one suite: suites/greeter and evals/skills/greeter; give each a name of its own

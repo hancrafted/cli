@@ -11,8 +11,8 @@ export function globMatcher(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-export function changeKind(paths: readonly string[], docsGlobs: readonly string[]): ChangeKind {
-  const matchers = docsGlobs.map(globMatcher);
+export function changeKind(paths: readonly string[], documentFiles: readonly string[]): ChangeKind {
+  const matchers = documentFiles.map(globMatcher);
   return { docsOnly: paths.length > 0 && paths.every((path) => matchers.some((matcher) => matcher.test(path))) };
 }
 

@@ -1,0 +1,5 @@
+# The record says what hancrafted wrote. A record that this release cannot read is kept, because without it the edits of the user are not visible.
+title: refuses the setup over a record of an unknown schema, changes nothing and names the way out
+run: hancrafted init --integrations=knip
+exit: 2
+setup: committed

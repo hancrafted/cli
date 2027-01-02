@@ -1,20 +1,17 @@
-import type { Answers, CiBinary, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import type { Answers, CiBinary, CleanCodeRuleId, GitHookPlans, IntegrationId } from '../plan/plan.types.ts';
 
-export interface Declared {
-  readonly adrPacks: string[];
-  readonly integrations?: IntegrationId[];
-  readonly oxlintRules?: CleanCodeRuleId[];
-  readonly huskyHooks?: HuskyHook[];
-  readonly ciBinary?: CiBinary;
+export interface Settled {
+  readonly packs: readonly string[];
+  readonly integrations: readonly IntegrationId[];
+  readonly lintRules: readonly CleanCodeRuleId[];
+  readonly gitHooks: GitHookPlans;
+  readonly ciBinary: CiBinary | undefined;
+  readonly suiteFolders: readonly string[] | undefined;
 }
-
-export type Settled = Required<Omit<Declared, 'ciBinary'>> & Pick<Declared, 'ciBinary'>;
 
 export interface Inference {
   readonly settled: Settled;
   readonly lines: readonly string[];
 }
-
-export type Choices = { readonly declared: Declared } | { readonly problem: string };
 
 export type { Answers };

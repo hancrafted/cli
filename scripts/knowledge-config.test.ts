@@ -59,7 +59,7 @@ afterEach(() => {
 function checkOnly(config: unknown, path: string, text: string): { code: number | null; out: string } {
   const root = mkdtempSync(join(tmpdir(), 'knowledge-config-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
-  const configFile = join(root, 'markdown-harness.config.yaml');
+  const configFile = join(root, 'hancrafted.config.yaml');
   writeFileSync(configFile, stringify(config));
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
@@ -71,25 +71,22 @@ function checkOnly(config: unknown, path: string, text: string): { code: number 
 const configAt = (path: string): Record<string, unknown> =>
   parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
 
+const onlyModule = (name: 'frontmatter' | 'bodyStructure') => {
+  const { markdown } = configAt('hancrafted.config.yaml') as { markdown: Record<string, unknown> };
+  return { markdown: { [name]: markdown[name] } };
+};
+
 const checkVision = (text: string): { code: number | null; out: string } =>
-  checkOnly(
-    { 'body-structure': configAt('markdown-harness.config.yaml')['body-structure'] },
-    'docs/vision/product.md',
-    text,
-  );
+  checkOnly(onlyModule('bodyStructure'), 'docs/vision/product.md', text);
 
 const recordWith = (approval: string): string =>
   `---\ntitle: Example\ndescription: An example.\ntype: product-decision\nstatus: accepted\n${approval}\n---\n\n# Example\n`;
 
 const checkRecord = (text: string): { code: number | null; out: string } =>
-  checkOnly(
-    { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
-    'docs/decision-records/example.md',
-    text,
-  );
+  checkOnly(onlyModule('frontmatter'), 'docs/decision-records/example.md', text);
 
 const checkAdr = (path: string, status: string): { code: number | null; out: string } =>
-  checkOnly(configAt('.archgate/markdown-harness.config.yaml'), path, `---\ntype: adr\n${status}---\n\n# Decision\n`);
+  checkOnly(configAt('.archgate/hancrafted.config.yaml'), path, `---\ntype: adr\n${status}---\n\n# Decision\n`);
 
 const FOUNDATION_PATHS = [
   'AGENTS.md',
@@ -107,11 +104,7 @@ const foundationText = (path: string, lines: readonly string[]): string => {
 };
 
 const checkFoundation = (path: string, lines: readonly string[]): { code: number | null; out: string } =>
-  checkOnly(
-    { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
-    path,
-    foundationText(path, lines),
-  );
+  checkOnly(onlyModule('frontmatter'), path, foundationText(path, lines));
 
 const FOUNDATION_FAULTS = [
   { name: 'no verified', lines: [STALE_AFTER], field: 'verified' },
@@ -148,7 +141,7 @@ const FOUNDATION_FAULTS = [
 const CASES = ROOTS.flatMap((root) => KINDS.map((row) => ({ ...row, folder: `${root}${row.kind}` })));
 
 describe('success cases', () => {
-  describe('the root markdown-harness.config.yaml', () => {
+  describe('the root hancrafted.config.yaml', () => {
     it.each(['PV-01 · Prove', 'SA-12 · Split', 'IA-07 · Point'])('accepts the tenet heading %s', (heading) => {
       // ARRANGE
       const text = VISION.replace('PV-01 · Prove', heading);
@@ -193,7 +186,7 @@ describe('success cases', () => {
     });
   });
 
-  describe('the foundation documents of the root markdown-harness.config.yaml', () => {
+  describe('the foundation documents of the root hancrafted.config.yaml', () => {
     it.each(FOUNDATION_PATHS)('accepts %s with a verification of the Maintainer and a stale_after', (path) => {
       // ARRANGE
       const lines = [VERIFIED, STALE_AFTER];
@@ -205,7 +198,7 @@ describe('success cases', () => {
     });
   });
 
-  describe('.archgate/markdown-harness.config.yaml', () => {
+  describe('.archgate/hancrafted.config.yaml', () => {
     it.each(['', 'status: accepted\n'])('accepts an ADR with the status line "%s"', (status) => {
       // ARRANGE
       const path = 'adrs/ARCH-001-example.md';
@@ -224,14 +217,14 @@ describe('failure cases', () => {
       // ARRANGE
       const text = readFileSync('.archgate/index.md', 'utf8').replace(new RegExp(`^${field}: .*\n`, 'm'), '');
       // ACT
-      const actual = checkOnly(configAt('.archgate/markdown-harness.config.yaml'), 'index.md', text);
+      const actual = checkOnly(configAt('.archgate/hancrafted.config.yaml'), 'index.md', text);
       // ASSERT
       expect(actual.code).toBe(1);
       expect(actual.out).toContain('index.md');
     });
   });
 
-  describe('the root markdown-harness.config.yaml', () => {
+  describe('the root hancrafted.config.yaml', () => {
     it.each([
       ['no ID', 'Prove'],
       ['no middle dot', 'PV-01 Prove'],
@@ -275,7 +268,7 @@ describe('failure cases', () => {
     });
   });
 
-  describe('the foundation documents of the root markdown-harness.config.yaml', () => {
+  describe('the foundation documents of the root hancrafted.config.yaml', () => {
     it.each(FOUNDATION_PATHS.flatMap((path) => FOUNDATION_FAULTS.map((fault) => ({ path, ...fault }))))(
       'refuses $path with $name and names the field',
       ({ path, lines, field }) => {
@@ -291,7 +284,7 @@ describe('failure cases', () => {
     );
   });
 
-  describe('.archgate/markdown-harness.config.yaml', () => {
+  describe('.archgate/hancrafted.config.yaml', () => {
     it.each(['superseded', 'obsolete', 'deprecated', 'proposed'])(
       'refuses an ADR that is %s and names it',
       (status) => {
@@ -308,13 +301,13 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('the root markdown-harness.config.yaml', () => {
+  describe('the root hancrafted.config.yaml', () => {
     it('does not ask a product document for a verification or a stale_after', () => {
       // ARRANGE
       const path = 'docs/product/example.md';
       const text = '---\ntitle: Example\ndescription: An example.\ntype: product\n---\n\n# Example\n';
       // ACT
-      const actual = checkOnly({ frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] }, path, text);
+      const actual = checkOnly(onlyModule('frontmatter'), path, text);
       // ASSERT
       expect(actual.code).toBe(0);
     });
@@ -323,11 +316,7 @@ describe('edge cases', () => {
       // ARRANGE
       const path = 'packages/example/AGENTS.md';
       // ACT
-      const actual = checkOnly(
-        { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
-        path,
-        '# Guide\n',
-      );
+      const actual = checkOnly(onlyModule('frontmatter'), path, '# Guide\n');
       // ASSERT
       expect(actual.out).not.toContain(path);
     });

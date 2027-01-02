@@ -5,7 +5,7 @@
   ],
   "path": "docs/stale.md",
   "now": "{{any}}T{{any}}Z",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "modules": [
       {

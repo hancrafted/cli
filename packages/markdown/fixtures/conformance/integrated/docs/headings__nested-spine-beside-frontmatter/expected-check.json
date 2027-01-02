@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 3,
@@ -40,7 +40,7 @@
                 "level": 3,
                 "content": "Improved",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               },
               {
@@ -65,11 +65,11 @@
                       "minCount": 0,
                       "allowed": [
                         {
-                          "title": "Added",
+                          "value": "Added",
                           "intent": "What the note adds."
                         },
                         {
-                          "title": "Fixed"
+                          "value": "Fixed"
                         }
                       ],
                       "mayHold": [
@@ -121,11 +121,11 @@
                   "minCount": 0,
                   "allowed": [
                     {
-                      "title": "Added",
+                      "value": "Added",
                       "intent": "What the note adds."
                     },
                     {
-                      "title": "Fixed"
+                      "value": "Fixed"
                     }
                   ],
                   "mayHold": [

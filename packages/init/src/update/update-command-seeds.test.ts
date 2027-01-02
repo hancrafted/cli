@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, withValue } from '../config/project-setup.testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { relPath } from './locator.pure.ts';
 import { current, cwd, startEachTestFromCurrent, useCopyOf } from './testing/case-repository.impure.ts';
@@ -382,12 +383,7 @@ describe('failure cases', () => {
     it('warns that EVL-004 fails on the suite until it is upgraded, and says how', async () => {
       // ARRANGE
       seedOlderSuite(cwd);
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { adrPacks: string[] };
-      write(
-        cwd,
-        'harness.config.json',
-        `${JSON.stringify({ ...config, adrPacks: [...config.adrPacks, 'evl'] }, null, 2)}\n`,
-      );
+      write(cwd, CONFIG, withValue(read(cwd, CONFIG), ['adr', 'packs'], ['evl']));
       commitAll(cwd, 'the adopter opts into EVL');
       const warning = `warning: Kept ${SUITE} unchanged and deferred 6 new files. Run hancrafted update --force=${SUITE_TEST} to upgrade the suite. Check the grader examples against EVL-004.`;
       // ACT

@@ -1,0 +1,5 @@
+hancrafted.config.yaml:5: markdown.indexes.folders.a/.entryFields must be a list of different field names, such as [type, status]
+hancrafted.config.yaml:7: markdown.indexes.folders.b/.entryFields must be a list of different field names, such as [type, status]
+hancrafted.config.yaml:9: markdown.indexes.folders.c/.entryFields "type" is in the list already; remove one
+hancrafted.config.yaml:11: markdown.indexes.folders.d/.entryFields " " must be the name of a field without brackets or line breaks, such as type
+hancrafted.config.yaml:13: markdown.indexes.folders.e/.entryFields "a]b" must be the name of a field without brackets or line breaks, such as type

@@ -7,7 +7,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Facts, ZoneGlobs } from '../detect/facts.types.ts';
+import type { Facts, Zones } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
 
@@ -32,15 +32,15 @@ const write = (files: Record<string, string>): void => {
   }
 };
 
-const factsOf = (zoneGlobs?: ZoneGlobs): Facts => ({ ...GREENFIELD, zoneGlobs });
+const factsOf = (zones?: Zones): Facts => ({ ...GREENFIELD, zones });
 
 const ports = () => recordingPorts(nodePorts(assets), []);
 
-async function generate(opts: { hmod?: boolean; zoneGlobs?: ZoneGlobs; devDependencies?: string[] } = {}) {
+async function generate(opts: { hmod?: boolean; zones?: Zones; devDependencies?: string[] } = {}) {
   const devDependencies = Object.fromEntries((opts.devDependencies ?? []).map((name) => [name, '1.0.0']));
   write({ 'package.json': JSON.stringify({ name: 'fx', private: true, type: 'module', devDependencies }) });
   const answers: Answers = { integrations: ['archgate', 'fallow'], archgate: { packs: opts.hmod ? ['hmod'] : [] } };
-  await runHarness(ports(), answers, { cwd, facts: factsOf(opts.zoneGlobs), version: '0.2.0' });
+  await runHarness(ports(), answers, { cwd, facts: factsOf(opts.zones), version: '0.2.0' });
 }
 
 interface Finding {
@@ -114,10 +114,10 @@ describe('success cases', () => {
     });
   });
 
-  describe('zones from zoneGlobs', () => {
-    const zoneGlobs: ZoneGlobs = {
-      shared: { globs: ['src/shared/**'] },
-      app: { globs: ['src/app/**'], allow: ['shared'] },
+  describe('the zones of the project', () => {
+    const zones: Zones = {
+      shared: { files: ['src/shared/**'], mayImport: [], mayUseNode: true },
+      app: { files: ['src/app/**'], mayImport: ['shared'], mayUseNode: true },
     };
 
     const layout = {
@@ -128,7 +128,7 @@ describe('success cases', () => {
 
     it('passes imports that follow the allowlists', async () => {
       // ARRANGE
-      await generate({ zoneGlobs });
+      await generate({ zones });
       write(layout);
       // ACT
       const result = check();
@@ -138,7 +138,11 @@ describe('success cases', () => {
   });
 
   describe('HMOD boundaries', () => {
-    const zoneGlobs: ZoneGlobs = { core: { gate: true }, app: { allow: ['core'] }, solo: {} };
+    const zones: Zones = {
+      core: { files: [], mayImport: [], mayUseNode: true },
+      app: { files: [], mayImport: ['core'], mayUseNode: false },
+      solo: { files: [], mayImport: [], mayUseNode: false },
+    };
 
     const layout = {
       'src/packages/core/index.ts':
@@ -153,7 +157,7 @@ describe('success cases', () => {
 
     it('passes a layout that follows every classifier and Package rule', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(layout);
       // ACT
       const result = check();
@@ -272,10 +276,10 @@ describe('failure cases', () => {
     });
   });
 
-  describe('zones from zoneGlobs', () => {
-    const zoneGlobs: ZoneGlobs = {
-      shared: { globs: ['src/shared/**'] },
-      app: { globs: ['src/app/**'], allow: ['shared'] },
+  describe('the zones of the project', () => {
+    const zones: Zones = {
+      shared: { files: ['src/shared/**'], mayImport: [], mayUseNode: true },
+      app: { files: ['src/app/**'], mayImport: ['shared'], mayUseNode: true },
     };
 
     const layout = {
@@ -286,7 +290,7 @@ describe('failure cases', () => {
 
     it('fails shared importing from app, because shared allows only shared', async () => {
       // ARRANGE
-      await generate({ zoneGlobs });
+      await generate({ zones });
       write({ ...layout, 'src/shared/clock.ts': "import { main } from '../app/main';\nexport const now = main;\n" });
       // ACT
       const result = check();
@@ -298,7 +302,7 @@ describe('failure cases', () => {
 
     it('fails a new folder that no zone covers', async () => {
       // ARRANGE
-      await generate({ zoneGlobs });
+      await generate({ zones });
       write({ ...layout, 'src/extra/more.ts': 'export const more = 1;\n' });
       // ACT
       const result = check();
@@ -308,7 +312,11 @@ describe('failure cases', () => {
   });
 
   describe('HMOD boundaries', () => {
-    const zoneGlobs: ZoneGlobs = { core: { gate: true }, app: { allow: ['core'] }, solo: {} };
+    const zones: Zones = {
+      core: { files: [], mayImport: [], mayUseNode: true },
+      app: { files: [], mayImport: ['core'], mayUseNode: false },
+      solo: { files: [], mayImport: [], mayUseNode: false },
+    };
 
     const layout = {
       'src/packages/core/index.ts':
@@ -325,7 +333,7 @@ describe('failure cases', () => {
 
     it.each(['path', 'node:path'])('fails a .pure file that imports the Node builtin %s', async (specifier) => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/core/lib/twice.pure.ts',
@@ -340,7 +348,7 @@ describe('failure cases', () => {
 
     it('fails a .pure file that imports an .impure file', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/core/lib/twice.pure.ts',
@@ -357,7 +365,7 @@ describe('failure cases', () => {
 
     it('fails a Node builtin outside a gate Package', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/app/lib/disk.impure.ts',
@@ -376,7 +384,7 @@ describe('failure cases', () => {
 
     it('fails an import that skips the entry point of another Package', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/app/index.ts',
@@ -391,9 +399,9 @@ describe('failure cases', () => {
       );
     });
 
-    it('fails an import of a direction the zoneGlobs do not allow', async () => {
+    it('fails an import of a direction the zones do not allow', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile('src/packages/solo/index.ts', "import { twice } from '../core';\nexport const solo = twice(1);\n"),
       );
@@ -407,7 +415,7 @@ describe('failure cases', () => {
 
     it('fails any import of a tests/ folder', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/core/tests/flow.test.ts',
@@ -428,7 +436,7 @@ describe('failure cases', () => {
 
     it('fails a source file outside every Package', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(withFile('src/loose.ts', 'export const loose = 1;\n'));
       // ACT
       const result = check();
@@ -438,7 +446,7 @@ describe('failure cases', () => {
 
     it('fails a .types file that imports a value', async () => {
       // ARRANGE
-      await generate({ hmod: true, zoneGlobs });
+      await generate({ hmod: true, zones });
       write(
         withFile(
           'src/packages/core/lib/shape.types.ts',

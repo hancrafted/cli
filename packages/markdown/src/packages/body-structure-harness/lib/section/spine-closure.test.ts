@@ -9,9 +9,9 @@ describe('success cases', () => {
       const expected = [true, false, false, false];
       // ACT
       const actual = [
-        { undefinedHeadings: 'forbid' },
-        { undefinedHeadings: 'allow' },
-        { undefinedHeadings: 'Forbid' },
+        { unknownHeadings: 'forbidden' },
+        { unknownHeadings: 'allowed' },
+        { unknownHeadings: 'Forbid' },
         {},
       ].map(closesSpine);
       // ASSERT
@@ -22,7 +22,7 @@ describe('success cases', () => {
       // ARRANGE
       const expected = [true, false, false];
       // ACT
-      const actual = [{ undefinedHeadings: 'forbid' }, { undefinedHeadings: 'allow' }, {}].map(
+      const actual = [{ unknownHeadings: 'forbidden' }, { unknownHeadings: 'allowed' }, {}].map(
         writesClosureBeyondDefault,
       );
       // ASSERT
@@ -35,7 +35,7 @@ describe('failure cases', () => {
   describe('spine closure', () => {
     it('counts an invalid value as written beyond the default, though it closes nothing', () => {
       // ARRANGE
-      const invalid = { undefinedHeadings: 'forbidden' };
+      const invalid = { unknownHeadings: 'forbid' };
       const expected = { closes: false, beyond: true };
       // ACT
       const actual = { closes: closesSpine(invalid), beyond: writesClosureBeyondDefault(invalid) };
@@ -49,7 +49,7 @@ describe('edge cases', () => {
   describe('spine closure', () => {
     it('counts a key written with nothing after it as written beyond the default', () => {
       // ARRANGE
-      const blank = { undefinedHeadings: null };
+      const blank = { unknownHeadings: null };
       const expected = { closes: false, beyond: true };
       // ACT
       const actual = { closes: closesSpine(blank), beyond: writesClosureBeyondDefault(blank) };
@@ -59,7 +59,7 @@ describe('edge cases', () => {
 
     it('reads a Rule straight off the YAML as a record of unknowns', () => {
       // ARRANGE
-      const yaml: Record<string, unknown> = { undefinedHeadings: 'forbid' };
+      const yaml: Record<string, unknown> = { unknownHeadings: 'forbidden' };
       const expected = [true, true];
       // ACT
       const actual = [closesSpine(yaml), writesClosureBeyondDefault(yaml)];

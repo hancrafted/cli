@@ -1,0 +1,10 @@
+! the slot pool is off for this call, because it cannot write {{project}}/.git/state/slots (ENOTDIR: not a directory)
+✔ lint-staged ({{any}}s)
+✔ verify:commit before the snapshot: PASS
+▶ verify:commit: runs in a temporary worktree of the staged tree {{staged files}}
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ docs ({{any}}s)
+✔ verify:commit: PASS

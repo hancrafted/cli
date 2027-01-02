@@ -1,0 +1,9 @@
+project:
+  documentFolders:
+    - docs/
+    - notes
+markdown:
+  indexes:
+    folders:
+      docs: {}
+      guide/: 3

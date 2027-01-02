@@ -1,8 +1,9 @@
-import { memoryPorts } from '@hancrafted/host/testing';
+import { memoryPorts, placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createAdrCommand } from '../index.ts';
+import { settingsWith } from './settings.testing.ts';
 
 const ROOT = 'packages/adr/packs';
 const adr = (id: string): string => `---\ntype: adr\nid: ${id}\ntitle: 'Any'\npaths: []\n---\n\n# Any\n`;
@@ -37,7 +38,7 @@ async function notesOf(files: Readonly<Record<string, string>>, ...argv: string[
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: () => undefined, readStdin: async () => '' };
   const ports = memoryPorts({ assets: ASSETS, files: { '/project/.git': 'gitdir: elsewhere', ...files } });
-  await createAdrCommand(ports).run(['sync', ...argv], io, '/project' as AbsolutePath);
+  await createAdrCommand(ports, settingsWith([])).run(['sync', ...argv], io, placeAt('/project' as AbsolutePath));
   return out
     .split(/^(?=note: )/m)
     .filter((part) => part.startsWith('note: '))
@@ -169,76 +170,12 @@ describe('failure cases', () => {
     // ASSERT
     expect(note).toContain('add these entries to vite.config.ts, in its object "lint". ');
   });
-
-  it('names the Package folders when the project has its own', async () => {
-    // ARRANGE
-    const packageGlob = ['packages/*/src', 'tooling/*/src'];
-    const files = configAt('harness.config.json', { adrPacks: ['hmod'], packageGlob });
-    // ACT
-    const [note] = await notesOf(files);
-    // ASSERT
-    expect(note).toContain(`"packageFolders": [\n        "packages/*/src",\n        "tooling/*/src"\n      ]`);
-  });
-
-  it.each([
-    ['sourceGlobs', { sourceGlobs: ['lib/**'] }, { settings: { hancrafted: { governedFiles: ['lib/**'] } } }],
-    ['jsdocGlobs', { jsdocGlobs: ['api/**'] }, { settings: { hancrafted: { publicApiFiles: ['api/**'] } } }],
-    [
-      'adrExemptions.HMOD-001',
-      { adrExemptions: { 'HMOD-001': ['old/**'] } },
-      {
-        overrides: [{ files: ['old/**'], rules: switchedOn(['hancrafted/layout', 'hancrafted/names'], 'off') }],
-      },
-    ],
-  ])('says where the content of %s goes', async (key, config, entries) => {
-    // ARRANGE
-    const files = {
-      ...lintConfig({ rules: switchedOn(ALL) }),
-      ...configAt('harness.config.json', { adrPacks: ['hmod'], ...config }),
-    };
-    // ACT
-    const actual = await notesOf(files);
-    // ASSERT
-    expect(actual).toEqual([
-      `note: no rule reads ${key} of harness.config.json any more. To keep the effect, add these entries to .oxlintrc.json. ${MERGE}\n${blockOf(entries)}\nThen delete ${key} from harness.config.json.`,
-    ]);
-  });
-
-  it('says that nothing replaces an exemption from an ADR without a code rule', async () => {
-    // ARRANGE
-    const files = {
-      ...lintConfig({ rules: switchedOn(ALL) }),
-      ...configAt('harness.config.json', { adrPacks: [], adrExemptions: { 'HADR-002': ['old/**'] } }),
-    };
-    // ACT
-    const actual = await notesOf(files);
-    // ASSERT
-    expect(actual).toEqual([
-      'note: no rule reads adrExemptions.HADR-002 of harness.config.json any more. Nothing replaces adrExemptions.HADR-002. Delete adrExemptions.HADR-002 from harness.config.json.',
-    ]);
-  });
 });
 
 describe('edge cases', () => {
   it('says nothing when the sync refuses to run', async () => {
     // ARRANGE
-    const files = { ...lintConfig({}), '/project/.archgate/adrs/HMOD-001-any.md': adr('HMOD-001') };
-    // ACT
-    const actual = await notesOf(files);
-    // ASSERT
-    expect(actual).toEqual([]);
-  });
-
-  it.each([
-    ['the values that init writes', { sourceGlobs: ['src/**/*.ts'], jsdocGlobs: [], adrExemptions: {} }],
-    ['an exemption from an ADR of the project', { adrExemptions: { 'OWN-001': ['old/**'] } }],
-    ['an exemption without files', { adrExemptions: { 'HADR-001': [] } }],
-  ])('says nothing about %s', async (_what, config) => {
-    // ARRANGE
-    const files = {
-      ...lintConfig({ rules: switchedOn(ALL) }),
-      ...configAt('harness.config.json', { adrPacks: [], ...config }),
-    };
+    const files = { ...lintConfig({}), '/project/.archgate': 'a file' };
     // ACT
     const actual = await notesOf(files);
     // ASSERT

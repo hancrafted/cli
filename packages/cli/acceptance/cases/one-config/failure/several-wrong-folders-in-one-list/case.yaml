@@ -1,0 +1,3 @@
+title: names each wrong folder of a list with its own line
+run: hancrafted adr check
+exit: 2

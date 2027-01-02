@@ -2,7 +2,7 @@
 
 Reference for the `Wire the freshness hook on its own, on Claude Code` row of `SKILL.md`.
 
-A rule's `assess.stale` sentence is only ever heard by something that asks. This hook asks, once per
+A rule's `staleInstruction` sentence is only ever heard by something that asks. This hook asks, once per
 file the agent opens: after every `Read`, it runs `hancrafted markdown assess` on that path, and when the file is
 past its `stale_after` it puts the Operator's own sentence in front of the agent alongside the file.
 
@@ -68,9 +68,9 @@ in the file. It was not in the session. **Written is not wired, and wired is not
 
 | Requirement                                      | Why                                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `markdown-harness.config.yaml` above the file    | The hook walks up from the file to find it, and that directory becomes the root    |
+| `hancrafted.config.yaml` above the file    | The hook walks up from the file to find it, and that directory becomes the root    |
 | `hancrafted` on the hook shell's `PATH`          | The command names the binary; Claude Code reports a hook error when it is missing  |
-| At least one rule with `assess.stale`            | Without a sentence there is nothing to say, though the evidence still travels      |
+| At least one rule with `staleInstruction`            | Without a sentence there is nothing to say, though the evidence still travels      |
 
 The root is found from the **file**, never from the working directory. That is what makes it work in
 a git worktree, where `${CLAUDE_PROJECT_DIR}` stays pinned to wherever the session started, and in a
@@ -135,7 +135,7 @@ stale_after 2026-01-01T00:00:00Z, assessed at 2026-09-09T15:43:55.206Z. Rule "ru
 that has drifted from the system it describes is worse than none
 ```
 
-When the winning rule configured no `assess.stale`, the middle line is absent and the rest is
+When the winning rule configured no `staleInstruction`, the middle line is absent and the rest is
 unchanged. The finding is real either way, and this hook writes no sentence of its own to fill the
 gap.
 
@@ -169,7 +169,7 @@ the read still succeeds.
 | Step 3 prints nothing on a stale file | The config does not load, or no rule selects the file. `hancrafted markdown check` reports config faults; `hancrafted markdown query <path>` shows what governs the path, and `hancrafted markdown audit` shows a rule reporting `won: 0` |
 | Step 3 prints nothing at all | No config above the file, or the file is not `.md` |
 | Claude Code reports a hook error | `hancrafted` is not on the hook shell's `PATH`. Run `command -v hancrafted` in that shell |
-| Speaks with no sentence, only evidence | The winning rule has no `assess.stale`. Add one to that rule, not module-wide |
+| Speaks with no sentence, only evidence | The winning rule has no `staleInstruction`. Add one to that rule, not module-wide |
 | Fires on files you do not care about | The rule's `folders:` / `fileNames:` reach further than you meant. Narrow it, then re-run `hancrafted markdown audit` |
 | Slows every `Read` | Every markdown read spawns one short-lived process. Non-markdown reads cost nothing |
 | Worked for one person, nobody else | `hancrafted` is on that person's `PATH` only. Install the binary for everyone who runs the session |
@@ -179,7 +179,7 @@ the read still succeeds.
 This is early, and it ships to be argued with rather than adopted quietly. Three things are worth
 more than a general impression:
 
-- **A sentence that landed wrong.** Quote the rule's `intent` and its `assess.stale` text, and say
+- **A sentence that landed wrong.** Quote the rule's `intent` and its `staleInstruction` text, and say
   what you wanted the agent to do instead. That sentence is the whole product surface here.
 - **Silence you did not expect.** Include the output of the by-hand check above — it separates a
   wiring problem from a corpus that really is fresh.

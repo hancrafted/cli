@@ -19,10 +19,10 @@ note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets, hancraf
 }
 create block:.npmrc#
 create file:.nvmrc
-create file:harness.config.json
-create json:harness.config.json#/integrations
-create json:harness.config.json#/oxlintRules
-create json:harness.config.json#/huskyHooks
+create file:hancrafted.config.yaml
+create yaml:hancrafted.config.yaml#/init/integrations
+create yaml:hancrafted.config.yaml#/init/lintRules
+create yaml:hancrafted.config.yaml#/verify/gitHooks
 create line:.gitignore#node_modules/
 create line:.gitignore#.env
 create file:tsconfig.json
@@ -39,7 +39,7 @@ create json:package.json#/devDependencies/typescript
 create json:package.json#/devDependencies/archgate
 create json:package.json#/devDependencies/oxlint
 create json:package.json#/devDependencies/oxlint-tsgolint
-create json:harness.config.json#/hancraftedVersion
+create yaml:hancrafted.config.yaml#/hancraftedVersion
 effect npm install --save-dev typescript@7 archgate@~0.62.0 oxlint@latest oxlint-tsgolint@latest
 record .hancrafted/manifest.json
 init: 23 change(s), 1 effect(s), 0 conflict(s)

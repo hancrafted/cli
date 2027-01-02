@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { CONFIG_FILE } from '@hancrafted/config';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -46,6 +47,10 @@ function write(file: string, text: string): void {
   writeFileSync(join(repo, file), text);
 }
 
+function writeStep(step: { command: string; args: string[]; runsIn: { plan: string; phase: number }[] }): void {
+  write(CONFIG_FILE, `${JSON.stringify({ verify: { steps: { guard: { ...step, lane: 'code' } } } })}\n`);
+}
+
 function hook(name: string, call: string): void {
   const file = join(repo, '.hooks', name);
   const script = `#!/bin/sh\nexport PATH="${HOOK_PATH}" HANCRAFTED_STATE_DIRECTORY="${state}"\nexec "${process.execPath}" "${ENTRY}" ${call}\n`;
@@ -74,8 +79,7 @@ function fixingLintStaged(): void {
   writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
   chmodSync(fixer, 0o755);
   write('.lintstagedrc.json', '{ "*.ts": "true" }\n');
-  const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
-  write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+  writeStep({ command: 'grep', args: ['-q', 'fixed', 'code.ts'], runsIn: [{ plan: 'commit', phase: 2 }] });
 }
 
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
@@ -95,12 +99,11 @@ beforeEach(async () => {
   write('.gitignore', 'node_modules/\n.hooks/\n');
   write('package.json', '{}\n');
   write('code.ts', 'export const a = 1;\n');
-  const guard = { name: 'guard', command: 'sh', args: ['-c', `pwd -P >> ${log}; test ! -e broken.txt`] };
-  const steps = [
-    { ...guard, plans: ['commit'], phase: 2 },
-    { ...guard, plans: ['push'], phase: 1 },
+  const runsIn = [
+    { plan: 'commit', phase: 2 },
+    { plan: 'push', phase: 1 },
   ];
-  write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+  writeStep({ command: 'sh', args: ['-c', `pwd -P >> ${log}; test ! -e broken.txt`], runsIn });
   await git('add', '.');
   await git('commit', '--quiet', '--no-verify', '-m', 'first');
   hook('pre-commit', 'verify commit --from-hook');
@@ -216,7 +219,7 @@ describe('edge cases', () => {
     ])('runs lint-staged on the index %s builds, so its fixes land in the commit', async (_label, form) => {
       // ARRANGE
       fixingLintStaged();
-      await git('add', 'harness.config.json');
+      await git('add', CONFIG_FILE);
       await git('commit', '--quiet', '--no-verify', '-m', 'lint-staged');
       write('code.ts', 'export const a = 2;\n');
       // ACT
@@ -244,9 +247,8 @@ describe('edge cases', () => {
     it('warns and still commits when a step leaves a worktree it cannot remove, and so does the next commit', async () => {
       // ARRANGE
       const locked = 'mkdir -p locked/inner && touch locked/inner/file && chmod 500 locked/inner';
-      const steps = [{ name: 'lock', command: 'sh', args: ['-c', locked], plans: ['commit'], phase: 2 }];
-      write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
-      await git('add', 'harness.config.json');
+      writeStep({ command: 'sh', args: ['-c', locked], runsIn: [{ plan: 'commit', phase: 2 }] });
+      await git('add', CONFIG_FILE);
       await git('commit', '--quiet', '--no-verify', '-m', 'lock');
       write('code.ts', 'export const a = 2;\n');
       await git('add', 'code.ts');

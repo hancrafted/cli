@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const entry = resolve('../cli/src/main.ts');
 let tree = '';
-const config = 'markdown-harness.config.yaml';
+const config = 'hancrafted.config.yaml';
 const expectedModules = ['frontmatter', 'body-structure'];
 const cleanSummary = { governedFiles: 1, invalidFiles: 0, totalViolations: 0 };
 const fullSummary = { governedFiles: 3, invalidFiles: 2, totalViolations: 2 };
@@ -34,14 +34,15 @@ beforeAll(() => {
   writeFileSync(
     join(tree, config),
     [
-      'frontmatter:',
-      '  rules:',
-      '    - ruleId: typed',
-      "      folders: ['docs/', 'docs-extra/']",
-      '      intent: Every document says what it is',
-      '      fields:',
-      '        type:',
-      '          presence: required',
+      'markdown:',
+      '  frontmatter:',
+      '    rules:',
+      '      - ruleId: typed',
+      "        folders: ['docs/', 'docs-extra/']",
+      '        intent: Every document says what it is',
+      '        fields:',
+      '          type:',
+      '            presence: required',
       '',
     ].join('\n'),
   );
@@ -49,12 +50,12 @@ beforeAll(() => {
     join(tree, moduleConfig),
     readFileSync(join(tree, config), 'utf8') +
       [
-        'body-structure:',
-        '  rules:',
-        '    - ruleId: shallow',
-        "      folders: ['docs/']",
-        '      intent: Documents have shallow headings',
-        '      maxLevel: 1',
+        '  bodyStructure:',
+        '    rules:',
+        '      - ruleId: shallow',
+        "        folders: ['docs/']",
+        '        intent: Documents have shallow headings',
+        '        maxLevel: 1',
         '',
       ].join('\n'),
   );
@@ -283,7 +284,7 @@ describe('failure cases', () => {
     });
     it.each(['notes/free.md', 'docs-extra/bad.md'])('rejects outside-root path %s', (path) => {
       // ARRANGE
-      const args = ['check', path, '--root', 'docs'];
+      const args = ['check', path, '--root', 'docs', '--config', 'hancrafted.config.yaml'];
       const diagnostic = `hancrafted markdown: check path "${path}" is outside --root`;
       // ACT
       const answer = mh(args);
@@ -299,7 +300,7 @@ describe('failure cases', () => {
       const diagnostic = `check path "${path}" is outside --root`;
       symlinkSync(join(tree, 'docs', 'clean.md'), join(tree, path));
       // ACT
-      const answer = mh(['check', path, '--root', 'docs']);
+      const answer = mh(['check', path, '--root', 'docs', '--config', 'hancrafted.config.yaml']);
       // ASSERT
       expect(answer.code).toBe(usageCode);
       expect(answer.stdout).toBe('');
@@ -406,7 +407,8 @@ describe('edge cases', () => {
         const envelope = JSON.parse(scoped.stdout);
         // ASSERT
         expect(scoped.code).toBe(usageCode);
-        expect(scoped.stderr).toBe('');
+        expect(scoped.stderr).toBe(full.stderr);
+        expect(scoped.stderr).toMatch(/^rejected\.yaml:1: unknown-module \S.*\n$/);
         expect(envelope.paths).toEqual(paths);
         expect(envelope.result.error).toBe(rejected);
         expect(envelope.result).toEqual(fullResult);

@@ -10,6 +10,7 @@ export function eachRefusal(rest: readonly string[]): string | undefined {
     moduleCommands(MODULE_SET),
   );
   if (parsed.kind === 'refused') return parsed.reason;
+  if (parsed.invocation.command === 'assess') return '';
   if (parsed.invocation.command === 'index') return '--each runs check or audit, never index';
   return parsed.invocation.paths === undefined ? undefined : '--each takes no path: each folder is checked whole';
 }

@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "parts/empty",
-      "config": "parts/empty/markdown-harness.config.yaml",
+      "config": "parts/empty/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "audit",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "parts/empty",
-        "config": "parts/empty/markdown-harness.config.yaml",
+        "config": "parts/empty/hancrafted.config.yaml",
         "result": {
           "modules": [
             {

@@ -1,1 +1,1 @@
-slot init: {{project}}/config/hancrafted/config.json is left unchanged: it is not valid JSON
+slot init: {{project}}/config/hancrafted/hancrafted.config.yaml:1: Flow map must end with a }; repair the YAML; the file is left unchanged

@@ -1,0 +1,4 @@
+project:
+  baseBranch: main
+verify:
+  gitHooks:

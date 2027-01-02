@@ -2,10 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Setup } from '../../../../tooling/acceptance/cases.ts';
 import { CONFIG_FILE, git, runHancrafted, type Variables } from '../../../../tooling/acceptance/hancrafted.ts';
-import { support } from './setups.ts';
+import { support, withValues } from './setups.ts';
 
 export const SET_UP = 'the project that the case init/success/sets-up-the-chosen-integrations leaves';
-const ON_TOP = 'then the input on top (package.json and harness.config.json merged)';
+const ON_TOP = 'then the input on top (package.json and hancrafted.config.yaml merged)';
 
 export function setupNamed(name: string): Setup {
   const setup = support.setups?.[name];
@@ -37,5 +37,11 @@ export function editJson(project: string, path: string, change: (value: Json) =>
   commitAll(project);
 }
 
-export const editConfig = (project: string, values: Json): void =>
-  editJson(project, CONFIG_FILE, (config) => ({ ...config, ...values }));
+export function editConfig(project: string, values: Json): void {
+  const file = join(project, CONFIG_FILE);
+  const before = readFileSync(file, 'utf8');
+  const after = withValues(before, values);
+  if (after === before) throw new Error(`the setup changes nothing in ${CONFIG_FILE}`);
+  writeFileSync(file, after);
+  commitAll(project);
+}

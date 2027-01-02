@@ -71,7 +71,7 @@ Options:
 
 ## Compliance and Enforcement
 
-**Not built yet:** §2.2 for HDOC-001 document-folders, whose archgate rule reads `harness.config.json`. The Story `document-folders` moves its values.
+**Not built yet:** §2.2 for HDOC-001 document-folders, whose archgate rule reads `hancrafted.config.yaml`. The Story `document-folders` moves its values.
 
 1. **Rule** `adr-size-budget` (archgate, error): every `.archgate/adrs/*.md` file.
 2. **Review:** one decision per ADR (§1) and portable prose (§2).

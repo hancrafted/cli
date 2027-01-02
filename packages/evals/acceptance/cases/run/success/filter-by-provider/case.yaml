@@ -3,7 +3,6 @@ run:
   - hancrafted
   - evals
   - greeter
-  - --
   - --filter-providers
   - ^fake$
 exit: 0

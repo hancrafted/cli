@@ -4,9 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Outcome, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { configText, setupAt } from '../config/project-setup.testing.ts';
+import type { Choices } from '../config/project-setup.types.ts';
 import { createUpdateCommand } from '../index.ts';
 import { SILENT } from '../testing.ts';
 
@@ -18,8 +21,8 @@ const PACKAGE_JSON = {
   devDependencies: { husky: '^9.1.7', 'lint-staged': '^16.0.0', typescript: '^5.9.0' },
   scripts: { prepare: 'husky' },
 };
-const VERIFY_SETUP = { integrations: ['husky', 'verify'], huskyHooks: ['pre-commit', 'pre-push'] };
-const LINT_STAGED_SETUP = { integrations: ['husky', 'oxlint'], huskyHooks: ['pre-commit'] };
+const VERIFY_SETUP = { integrations: ['husky', 'verify'], hooks: ['pre-commit', 'pre-push'] } as const;
+const LINT_STAGED_SETUP = { integrations: ['husky', 'oxlint'], hooks: ['pre-commit'] } as const;
 
 interface Answer {
   code: Outcome;
@@ -44,14 +47,18 @@ async function update(cwd: string, argv: string[]): Promise<Answer> {
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
   const ports = { ...REAL, proc: { ...REAL.proc, run } };
-  const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(argv, io, cwd as AbsolutePath);
+  const code = await createUpdateCommand(ports, setupAt(ports, cwd, '9.9.9')).run(
+    argv,
+    io,
+    placeAt(cwd as AbsolutePath),
+  );
   return { code, out };
 }
 
-async function adopter(setup: object): Promise<string> {
+async function adopter(setup: Choices): Promise<string> {
   writeFileSync(join(repo, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
-  const config = { baseBranch: 'main', adrPacks: [], oxlintRules: [], ...setup };
-  writeFileSync(join(repo, 'harness.config.json'), `${JSON.stringify(config, null, 2)}\n`);
+  const config = configText({ lintRules: [], ...setup });
+  writeFileSync(join(repo, 'hancrafted.config.yaml'), config);
   git(repo, 'add', '-A');
   git(repo, 'commit', '--quiet', '-m', 'base');
   const adopted = await update(repo, ['--adopt', '--force']);
@@ -188,10 +195,7 @@ describe('edge cases', () => {
     it('prints the note and exits 0', async () => {
       // ARRANGE
       writeFileSync(join(repo, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
-      writeFileSync(
-        join(repo, 'harness.config.json'),
-        `${JSON.stringify({ baseBranch: 'main', adrPacks: [], oxlintRules: [], ...VERIFY_SETUP }, null, 2)}\n`,
-      );
+      writeFileSync(join(repo, 'hancrafted.config.yaml'), configText({ lintRules: [], ...VERIFY_SETUP }));
       git(repo, 'add', '-A');
       git(repo, 'commit', '--quiet', '-m', 'base');
       plant('pre-commit', 'hancrafted', 'hancrafted verify commit --from-hook');

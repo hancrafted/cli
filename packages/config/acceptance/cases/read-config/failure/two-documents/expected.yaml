@@ -1,0 +1,2 @@
+refused:
+  - 'hancrafted.config.yaml:3: a second document starts here; keep one, and remove the line with --- or ... between them'

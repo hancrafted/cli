@@ -1,1 +1,2 @@
-✖ verify all: harness.config.json: extraVerifySteps must be a list
+hancrafted.config.yaml:9: verify.steps.name must be a map of keys
+hancrafted.config.yaml:10: verify.steps.command must be a map of keys

@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 
 import type { Session } from '../command/session.types.ts';
+import { plansFor, writtenChoices } from '../config/config-choices.pure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import type { Answers, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { registry } from '../plan/registry.pure.ts';
-import { missingKeys } from './choices.pure.ts';
-import type { Declared, Inference, Settled } from './choices.types.ts';
+import { inferredLines } from './choices.pure.ts';
+import type { Inference, Settled } from './choices.types.ts';
 import { observeParts } from './observe.impure.ts';
 import { rulesIn } from './oxlint-rules.pure.ts';
 import type { Part } from './part.types.ts';
@@ -25,7 +26,7 @@ function textOf(fs: Fs, cwd: AbsolutePath, path: string): string | undefined {
   return read.kind === 'text' ? read.text : undefined;
 }
 
-function hooksIn(fs: Fs, cwd: AbsolutePath): HuskyHook[] {
+function installedHooks(fs: Fs, cwd: AbsolutePath): HuskyHook[] {
   const found = DEFAULT_HOOKS.filter((hook) => textOf(fs, cwd, `.husky/${hook}`)?.includes(HOOK_MARKER) === true);
   return found.length > 0 ? found : DEFAULT_HOOKS;
 }
@@ -34,12 +35,12 @@ const withoutSkills = (parts: readonly Part[]): Part[] => parts.filter(({ locato
 
 const owned = (parts: readonly Part[]): Part[] => withoutSkills(parts).filter(({ policy }) => policy !== 'union');
 
-async function integrationsIn(declared: Declared, { ports, cwd, version }: Session): Promise<IntegrationId[]> {
-  const facts = await detect(ports, cwd);
+async function integrationsIn({ ports, cwd, version, config }: Session): Promise<IntegrationId[]> {
+  const facts = await detect(ports, cwd, config);
   const plan = (integrations: IntegrationId[]): Part[] => {
     const answers: Answers = {
       integrations,
-      archgate: { packs: declared.adrPacks },
+      archgate: { packs: [...(config.packs ?? [])] },
       oxlint: { rules: ALL_CLEAN_CODE_RULES },
       husky: { hooks: DEFAULT_HOOKS },
     };
@@ -49,22 +50,21 @@ async function integrationsIn(declared: Declared, { ports, cwd, version }: Sessi
   const ids = registry.map(({ id }) => id);
   return ids.filter((id) => {
     const own = plan([id]).filter(({ key }) => !baseline.has(key));
-    const { currents } = observeParts(own, ports.fs, cwd);
+    const { currents } = observeParts(own, ports.fs, { cwd, choices: writtenChoices(config) });
     return [...currents.values()].some((current) => current !== undefined);
   });
 }
 
-export async function inferChoices(declared: Declared, session: Session): Promise<Inference> {
-  const { ports, cwd } = session;
+export async function inferChoices(session: Session): Promise<Inference> {
+  const { ports, cwd, config } = session;
+  const { settings, gitHooks, packs = [], suiteFolders } = config;
   const settled: Settled = {
-    adrPacks: declared.adrPacks,
-    integrations: declared.integrations ?? (await integrationsIn(declared, session)),
-    oxlintRules: declared.oxlintRules ?? rulesIn(textOf(ports.fs, cwd, '.oxlintrc.json')),
-    huskyHooks: declared.huskyHooks ?? hooksIn(ports.fs, cwd),
-    ...(declared.ciBinary === undefined ? {} : { ciBinary: declared.ciBinary }),
+    packs,
+    integrations: settings.integrations ?? (await integrationsIn(session)),
+    lintRules: settings.lintRules ?? rulesIn(textOf(ports.fs, cwd, '.oxlintrc.json')),
+    gitHooks: gitHooks ?? plansFor(installedHooks(ports.fs, cwd)),
+    ciBinary: settings.ciBinary,
+    suiteFolders,
   };
-  const lines = missingKeys(declared).map(
-    (key) => `inferred ${key}: ${settled[key as 'integrations' | 'oxlintRules' | 'huskyHooks'].join(', ')}`,
-  );
-  return { settled, lines };
+  return { settled, lines: inferredLines(settled, config) };
 }

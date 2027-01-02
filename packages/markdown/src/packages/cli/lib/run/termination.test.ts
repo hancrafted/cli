@@ -11,7 +11,7 @@ import { resolvedInstant, route, terminationFor, withCorpusGuard } from './termi
 
 const MODULES = [{ key: 'frontmatter', commands: ['check', 'query', 'audit', 'assess'] }] as const;
 
-const SAMPLE_FAULTS: readonly ConfigFault[] = [{ code: 'CONFIG_NOT_FOUND', location: 'markdown-harness.config.yaml' }];
+const SAMPLE_FAULTS: readonly ConfigFault[] = [{ code: 'CONFIG_NOT_FOUND', location: 'hancrafted.config.yaml' }];
 
 const EMPTY_QUERY_RESULT: QueryResult<never> = {
   governance: 'invisible',

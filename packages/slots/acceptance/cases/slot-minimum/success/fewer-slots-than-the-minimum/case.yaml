@@ -1,4 +1,4 @@
-# The test step asks for at least 3 slots, the testMinimum of the shared profile. Today it runs with 2 and does not say so.
+# The test step asks for at least 3 slots, the minTestSlots of the shared profile. Today it runs with 2 and does not say so.
 # The line names first the slots that the step asks for and then the slots that exist.
 title: runs a test step with the slots that exist and names both numbers
 run: hancrafted verify unit

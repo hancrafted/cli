@@ -1,15 +1,17 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { describeDrift, fallowConfigOf, packageGlobsOf, zoneGlobsOf, type FallowConfig } from './fallow-config.ts';
+import { parse } from 'yaml';
 
-const CONFIG_FILE = 'harness.config.json';
+import { describeDrift, fallowConfigOf, zonesOf, type FallowConfig } from './fallow-config.ts';
+
+const CONFIG_FILE = 'hancrafted.config.yaml';
 const TARGET_FILE = '.fallowrc.json';
 const FORMATTER = 'node_modules/oxfmt/bin/oxfmt';
 
 function expectedConfig(): FallowConfig {
-  const harness: Record<string, unknown> = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'));
-  return fallowConfigOf(zoneGlobsOf(harness.zoneGlobs), packageGlobsOf(harness.packageGlob));
+  const config: { project?: { zones?: unknown } } | null = parse(readFileSync(CONFIG_FILE, 'utf8'));
+  return fallowConfigOf(zonesOf(config?.project?.zones));
 }
 
 function formatted(config: FallowConfig): string {
@@ -40,7 +42,7 @@ function check(config: FallowConfig): number {
   if (current === formatted(config)) return 0;
   const lines = current === undefined ? [`${TARGET_FILE} does not exist`] : describeDrift(parsed(current), config);
   for (const line of lines.length > 0 ? lines : [`${TARGET_FILE} differs from the generated text`]) console.error(line);
-  console.error(`${TARGET_FILE} is out of date with zoneGlobs: run npm run gen:fallowrc`);
+  console.error(`${TARGET_FILE} is out of date with project.zones: run npm run gen:fallowrc`);
   return 1;
 }
 

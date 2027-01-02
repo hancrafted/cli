@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/titles/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/titles/new.md",
@@ -33,7 +33,7 @@
             "intent": "A note has a title and a prose summary, and the headings under the summary come from a short fixed set."
           },
           "requirements": {
-            "undefinedHeadings": "forbid",
+            "unknownHeadings": "forbidden",
             "headings": [
               {
                 "purpose": "heading",
@@ -53,11 +53,11 @@
                     "minCount": 0,
                     "allowed": [
                       {
-                        "title": "Added",
+                        "value": "Added",
                         "intent": "What the note adds."
                       },
                       {
-                        "title": "Fixed"
+                        "value": "Fixed"
                       }
                     ],
                     "mayHold": [

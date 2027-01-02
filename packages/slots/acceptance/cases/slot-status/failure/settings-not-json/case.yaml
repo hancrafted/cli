@@ -1,4 +1,4 @@
-title: names a settings file that is not JSON and goes on with the shared numbers
+title: names a settings file that is no YAML and goes on with the shared numbers
 run: hancrafted slot
 exit: 0
 setup: 16 cores

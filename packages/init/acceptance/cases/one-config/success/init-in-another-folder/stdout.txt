@@ -1,0 +1,13 @@
+Planned changes:
+block  .npmrc (harness:begin..harness:end)
+merge  package.json keys: type, engines
+write  .nvmrc (unless it exists)
+write  hancrafted.config.yaml (unless it exists)
+install typescript@7
+append .gitignore += node_modules/, .env
+write  tsconfig.json (unless it exists)
+install knip
+write  knip.json
+merge  package.json scripts: knip
+  install npm i -D typescript@7 knip
+Done. Review the changes and commit when ready.

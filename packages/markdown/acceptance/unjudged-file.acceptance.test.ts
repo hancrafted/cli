@@ -9,22 +9,23 @@ import {
 } from '../../../tooling/acceptance/hancrafted.ts';
 
 const LOCKED = 'docs/locked.md';
-const RULES_THAT_READ_EVERY_DOCUMENT = `body-structure:
-  rules:
-    - ruleId: notes
-      types: [note]
-      intent: Notes stay flat
-      maxLevel: 2
-frontmatter:
-  rules:
-    - ruleId: docs
-      folders: [docs/]
-      intent: A drifted document is worse than none
-      fields:
-        stale_after: { format: datetime, presence: required }
-indexes:
-  directories:
-    docs/:
+const RULES_THAT_READ_EVERY_DOCUMENT = `markdown:
+  bodyStructure:
+    rules:
+      - ruleId: notes
+        documentTypes: [note]
+        intent: Notes stay flat
+        maxLevel: 2
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/]
+        intent: A drifted document is worse than none
+        fields:
+          stale_after: { format: datetime, presence: required }
+  indexes:
+    folders:
+      docs/:
 `;
 
 function projectWith(files: Readonly<Record<string, string>>): string {

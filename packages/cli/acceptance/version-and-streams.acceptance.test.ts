@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
   commandLine,
   CONFIG_FILE,
@@ -13,26 +14,27 @@ import {
   writeFiles,
 } from '../../../tooling/acceptance/hancrafted.ts';
 
-const NOTES_CONFIG = `body-structure:
-  rules:
-    - ruleId: notes
-      folders: [docs/notes/]
-      intent: A note opens with a title.
-      maxLevel: 2
-      headings:
-        - { purpose: heading, level: 1 }
+const NOTES_CONFIG = `markdown:
+  bodyStructure:
+    rules:
+      - ruleId: notes
+        folders: [docs/notes/]
+        intent: A note opens with a title.
+        maxLevel: 2
+        headings:
+          - { purpose: heading, level: 1 }
 `;
 
 const STALE_INSTRUCTION = 'Run these steps against the live system first.';
-const RUNBOOKS_CONFIG = `frontmatter:
-  rules:
-    - ruleId: runbooks
-      folders: [docs/]
-      intent: A runbook says how long it holds
-      assess:
-        stale: ${STALE_INSTRUCTION}
-      fields:
-        stale_after: { presence: required, format: datetime }
+const RUNBOOKS_CONFIG = `markdown:
+  frontmatter:
+    rules:
+      - ruleId: runbooks
+        folders: [docs/]
+        intent: A runbook says how long it holds
+        staleInstruction: ${STALE_INSTRUCTION}
+        fields:
+          stale_after: { presence: required, format: datetime }
 `;
 const PIPE_CAPACITY_CHARACTERS = 64 * 1024;
 const WAIT_LIMIT = { timeout: 60_000, killSignal: 'SIGKILL' } as const;
@@ -57,7 +59,7 @@ describe('success cases', () => {
 
     // ACT
     const outcome = runHancrafted(['init', 'render', 'project'], { cwd });
-    const config: unknown = JSON.parse(readFileSync(join(cwd, 'project', 'target', CONFIG_FILE), 'utf8'));
+    const config: unknown = parse(readFileSync(join(cwd, 'project', 'target', CONFIG_FILE), 'utf8'));
 
     // ASSERT
     expect(outcome.status).toBe(0);

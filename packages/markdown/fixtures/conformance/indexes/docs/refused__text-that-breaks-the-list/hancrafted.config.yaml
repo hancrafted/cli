@@ -1,0 +1,19 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: documents
+        folders: [docs/, docs/sub/]
+        intent: Documents are listed in the index of their folder
+  bodyStructure:
+    rules:
+      - ruleId: bodies
+        folders: [docs/bodies/]
+        intent: Only the body is governed, so check passes a document whose frontmatter is broken
+        maxLevel: 3
+  indexes:
+    folders:
+      docs/:
+        entryFields: [tags]
+      docs/bodies/:
+      docs/sub/:
+      docs/fine/:

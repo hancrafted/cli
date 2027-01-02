@@ -175,4 +175,55 @@ describe('edge cases', () => {
     // ASSERT
     expect(filesOf(violations)).toEqual(['evals/harness/smoke/']);
   });
+
+  it.each(['suites/echo/', 'apps/[shop]/checks/echo/', 'evals/skills/acceptance/'])(
+    'finds the suite in %s by its promptfoo config',
+    async (folder) => {
+      // ARRANGE
+      const { ctx, violations } = fakeRuleContext({
+        ...wellFormed(folder),
+        [`${folder}notes.md`]: 'note',
+        [`${folder}cases/old.json`]: '[]',
+      });
+      // ACT
+      await parts.check(ctx);
+      await suites.check(ctx);
+      // ASSERT
+      expect(filesOf(violations)).toEqual([`${folder}notes.md`, `${folder}cases/old.json`]);
+    },
+  );
+
+  it('leaves out the test data in acceptance/, a config inside a fixture and a config at the root', async () => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      ...wellFormed('suites/echo/'),
+      'suites/echo/fixtures/copy/promptfooconfig.yaml': 'tests: []',
+      'suites/echo/fixtures/copy/notes.md': 'note',
+      'suites/echo/fixtures/copy/evals/skills/loose.test.ts': 'test',
+      'packages/shop/acceptance/cases/a/input/suite/promptfooconfig.yaml': 'tests: []',
+      'packages/shop/acceptance/cases/a/input/suite/notes.md': 'note',
+      'packages/shop/acceptance/cases/a/input/evals/skills/loose.test.ts': 'test',
+      'promptfooconfig.yaml': 'tests: []',
+      'README.md': 'a project',
+    });
+    // ACT
+    await parts.check(ctx);
+    await suites.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('still checks each skill folder when a promptfoo config sits directly in evals/skills/', async () => {
+    // ARRANGE
+    const loose = 'evals/skills/promptfooconfig.yaml';
+    const { ctx, violations } = fakeRuleContext({
+      ...wellFormed('evals/skills/echo/'),
+      'evals/skills/echo/notes.md': 'note',
+      [loose]: 'tests: []',
+    });
+    // ACT
+    await parts.check(ctx);
+    // ASSERT
+    expect(filesOf(violations)).toEqual([loose, 'evals/skills/echo/notes.md']);
+  });
 });

@@ -1,0 +1,3 @@
+title: changes nothing when the value is there already
+set: [adr, packs]
+to: [hmod]

@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "x.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "x.md",
@@ -18,7 +18,7 @@
             "intent": "A guide is a title and at least two sections, wherever it lives."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "guide"
             ],
             "maxLevel": 2,
@@ -42,10 +42,10 @@
             "intent": "An ADR has a title and six sections in a fixed order: its context is prose, its decisions are numbered anchors each holding a numbered list, its do and dont blocks are numbered lists, and its references are a bulleted list."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "adr"
             ],
-            "undefinedHeadings": "forbid",
+            "unknownHeadings": "forbidden",
             "headings": [
               {
                 "purpose": "heading",

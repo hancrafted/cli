@@ -13,9 +13,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Assets, Io, Outcome } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { settingsWith } from '../command/settings.testing.ts';
 import { PACK_IDS } from '../contract.ts';
 import { createAdrCommand } from '../index.ts';
 import { readCatalog, releasedAssets } from './catalog.impure.ts';
@@ -32,10 +34,14 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: Outcome; err: string }> {
+async function syncInto(
+  argv: string[],
+  target: AbsolutePath,
+  packs?: readonly string[],
+): Promise<{ code: Outcome; err: string }> {
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(nodePorts(assets)).run(argv, io, target);
+  const code = await createAdrCommand(nodePorts(assets), settingsWith(packs)).run(argv, io, placeAt(target));
   return { code, err };
 }
 
@@ -105,9 +111,9 @@ describe('success cases', () => {
       const target = scratchTarget();
       const catalog = readCatalog(assets);
       // ACT
-      const packs = ['--pack', 'hmod', '--pack', 'evl'];
-      const synced = await syncInto(['sync', ...packs], target);
-      const checked = await syncInto(['sync', '--check', ...packs], target);
+      const packs = ['hmod', 'evl'];
+      const synced = await syncInto(['sync'], target, packs);
+      const checked = await syncInto(['sync', '--check'], target, packs);
       // ASSERT
       expect([synced.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       for (const adr of catalog.adrs) {
@@ -189,16 +195,15 @@ describe('edge cases', () => {
       expect(readFileSync(types, 'utf8')).toBe(seeded);
     });
 
-    it('removes an optional pack, with its domain, once adrPacks no longer lists it, and --check then passes', async () => {
+    it('removes an optional pack, with its domain, once the config no longer lists it, and --check then passes', async () => {
       // ARRANGE
       const target = scratchTarget();
-      await syncInto(['sync', '--pack', 'hmod'], target);
-      writeFileSync(join(target, 'harness.config.json'), '{ "adrPacks": [] }\n');
+      await syncInto(['sync'], target, ['hmod']);
       const adr = join(target, '.archgate', 'adrs', 'HMOD-001-source-layout.md');
       const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
       // ACT
-      const dropped = await syncInto(['sync'], target);
-      const checked = await syncInto(['sync', '--check'], target);
+      const dropped = await syncInto(['sync'], target, []);
+      const checked = await syncInto(['sync', '--check'], target, []);
       // ASSERT
       expect([dropped.code, checked.code]).toEqual(['succeeded', 'succeeded']);
       expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);

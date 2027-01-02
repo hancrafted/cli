@@ -13,7 +13,7 @@ The gate fails when a generated file is out of date, and names the command that 
 | a document: add, move or describe it | run `hancrafted markdown index`, then `npm run gen:agents` |
 | a vision, a principle, a playbook, a glossary or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
-| `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
+| `project.zones` in `hancrafted.config.yaml` | run `npm run gen:fallowrc` |
 | an asset that the binary carries, below `packages/adr/packs/`, `packages/evals/assets/`, `packages/host/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
 | a file of the grader kit, listed in `packages/evals/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003, ARCH-017 and ARCH-018 first |
@@ -22,7 +22,7 @@ In this repository, `hancrafted` means `node packages/cli/src/main.ts`.
 
 ## Documents
 
-Before you write a document, run `hancrafted markdown query <path>` for its required fields. `"governance": "invisible"` means that no rule covers the path. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs` of `harness.config.json`. HDOC-001 to HDOC-005 hold the conventions.
+Before you write a document, run `hancrafted markdown query <path>` for its required fields. `"governance": "invisible"` means that no rule covers the path. A new folder needs entries in `hancrafted.config.yaml`, and a new domain also in `project.documentFiles` of `hancrafted.config.yaml`. HDOC-001 to HDOC-005 hold the conventions.
 
 ## Decisions
 
@@ -31,7 +31,7 @@ The repository records decisions in two ways, and the frontmatter `type` tells t
 - An ADR has `type: adr` and is in [`.archgate/adrs/`](../../.archgate/index.md). It constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
 - A decision record has `type: product-decision` or `type: technical-decision` and is in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.
 
-Create or edit an ADR with the `archgate:adr-author` skill. Decisions of this repository use the `ARCH` and `MD` domains. The ADRs of all other domains are copies of `packages/adr/packs/`, and `adr sync --check` in the gate fails a hand edit. Because this repository tracks the pack sources, `hancrafted update` leaves these copies, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`.
+Create or edit an ADR with the `archgate:adr-author` skill. Decisions of this repository use the `ARCH` and `MD` domains. The ADRs of all other domains are copies of `packages/adr/packs/`, and `adr sync --check` in the gate fails a hand edit. Because this repository tracks the pack sources, `hancrafted update` leaves these copies, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it under `adr.packs` in `hancrafted.config.yaml`.
 
 Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads it when you read a file that it governs.
 
@@ -39,13 +39,13 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted evals <name>`. A skill that belongs to a package is in `packages/<name>/skills/`, such as `markdown-harness` in `markdown`. `sample-skill` is test data: only the tests of the eval harness install it, from `packages/evals/evals/harness/testing/skills/`.
 
-## Gate and exemptions
+## Gate and zones
 
 `npm run gate` runs tsc, oxlint, oxfmt, fallow, knip, archgate, the document checks (`check:docs`), vitest, the binary build and its smoke test.
 
-`harness.config.json` holds the Package folders for the import check, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (ARCH-025 accepted-shortcuts). The audit log `.audit/hancrafted-monorepo.tsv` records why. `.fallowrc.json` is generated from the zones. List a narrower zone before a broader one, since fallow takes the first zone that matches.
+`project.zones` in `hancrafted.config.yaml` holds the zones and what each one may import. `.fallowrc.json` is generated from the zones. List a narrower zone before a broader one, since fallow takes the first zone that matches.
 
-The code rules of the packs are a plugin for oxlint. Edit it in `packages/adr/packs/oxlint-plugin/`, list a new file in `packs.json` and run `hancrafted adr sync`, because lint runs the copy in `.archgate/oxlint-plugin/`. Its tests are in `packages/adr/src/oxlint-plugin/`. When a rules file leaves the packs for the plugin, list it in `retiredRules` of `packs.json` with the sha256 digest of each released text, so that `hancrafted adr sync` can tell an edited file from a shipped one. Its settings are in `settings.hancrafted` of `.oxlintrc.json`: `governedFiles`, `testDataFiles`, `publicApiFiles` and `packageFolders`. When you add or move a package, change `packageFolders` there and `packageGlob` in `harness.config.json`. An override that switches a rule of the plugin off holds a comment with its reason and a link to an issue (ARCH-025 accepted-shortcuts).
+The code rules of the packs are a plugin for oxlint. Edit it in `packages/adr/packs/oxlint-plugin/`, list a new file in `packs.json` and run `hancrafted adr sync`, because lint runs the copy in `.archgate/oxlint-plugin/`. Its tests are in `packages/adr/src/oxlint-plugin/`. When a rules file leaves the packs for the plugin, list it in `retiredRules` of `packs.json` with the sha256 digest of each released text, so that `hancrafted adr sync` can tell an edited file from a shipped one. Its settings are in `settings.hancrafted` of `.oxlintrc.json`: `governedFiles`, `testDataFiles`, `publicApiFiles` and `packageFolders`. When you add or move a package, change `packageFolders` there and `project.zones` in `hancrafted.config.yaml`. An override that switches a rule of the plugin off holds a comment with its reason and a link to an issue (ARCH-025 accepted-shortcuts).
 
 CI runs the whole slow lane on every pull request that changes code, in a job of its own through the plan `slow`. The jobs `unit` and `acceptance` run in several parts, and every part takes its share of the test files from `CI_SHARD`. To change the number of parts, change only the list `part` in `ci.yml`. On your machine, a push runs only the slow tests that your change affects, so run `npm run test:slow` when you want all of them.
 
@@ -78,7 +78,7 @@ The step `acceptance-lock` compares each file of a suite with the branch that th
 A reviewer must check what the step cannot see:
 
 - who wrote the linked approval
-- a change to a helper outside the suite, to a Vitest config, to `harness.config.json` or to the check itself
+- a change to a helper outside the suite, to a Vitest config, to `hancrafted.config.yaml` or to the check itself
 - a pull request whose target branch changed after CI ran: run CI again
 
 ## What a subagent receives

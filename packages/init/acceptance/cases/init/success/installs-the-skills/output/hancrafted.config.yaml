@@ -1,0 +1,25 @@
+# The config of hancrafted for this project. hancrafted init wrote it once; from now on it is yours.
+# hancrafted update sets hancraftedVersion. It adds a list below init, verify.gitHooks or markdown if it was never here.
+hancraftedVersion: '{{any}}'
+project:
+  # The branch that pull requests merge into.
+  baseBranch: main
+  # A change that touches only these files runs no check of the code.
+  documentFiles:
+    - '*.md'
+    - 'docs/**/*.md'
+    - '.agents/skills/**/*.md'
+init:
+  integrations:
+    - skills
+  lintRules:
+    - complexity
+    - max-lines-per-function
+    - max-params
+    - max-depth
+    - max-lines
+adr:
+  packs: []
+verify:
+  # The plan that each git hook runs. false switches a hook off.
+  gitHooks: {}

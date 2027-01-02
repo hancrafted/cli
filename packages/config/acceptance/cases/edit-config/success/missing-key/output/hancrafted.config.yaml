@@ -1,0 +1,7 @@
+adr:
+  # No pack yet.
+  note: none # really
+  packs: [hmod]
+
+# The pool.
+slots: { enabled: true }
