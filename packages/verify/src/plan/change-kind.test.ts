@@ -40,11 +40,11 @@ describe('edge cases', () => {
   describe('changeKind', () => {
     it('is docs-only when every path matches a docs glob, at any depth', () => {
       // ARRANGE
-      const docsGlobs = ['**/*.md'];
+      const documentFiles = ['**/*.md'];
       // ACT
       const actual = changeKind(
         ['README.md', 'docs/agents/issue-tracker.md', '.archgate/adrs/HADR-001.md'],
-        docsGlobs,
+        documentFiles,
       ).docsOnly;
       // ASSERT
       expect(actual).toBe(true);
@@ -72,9 +72,9 @@ describe('failure cases', () => {
 
     it('is not docs-only for Markdown outside the docs globs, which a test may read', () => {
       // ARRANGE
-      const docsGlobs = ['*.md', 'docs/**/*.md'];
+      const documentFiles = ['*.md', 'docs/**/*.md'];
       // ACT
-      const actual = changeKind(['README.md', 'packages/adr/packs/adrs/HCODE-003-comments.md'], docsGlobs).docsOnly;
+      const actual = changeKind(['README.md', 'packages/adr/packs/adrs/HCODE-003-comments.md'], documentFiles).docsOnly;
       // ASSERT
       expect(actual).toBe(false);
     });

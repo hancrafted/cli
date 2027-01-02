@@ -69,7 +69,7 @@ describe('success cases', () => {
       expect(config.slots).toBeUndefined();
     });
 
-    it('seeds adrPacks, the field adr sync reads the pack choice from, even when no optional pack is chosen', async () => {
+    it('seeds adr.packs, the key adr sync reads the pack choice from, even when no optional pack is chosen', async () => {
       // ARRANGE
       // ACT
       const { ports } = await run(['--yes']);

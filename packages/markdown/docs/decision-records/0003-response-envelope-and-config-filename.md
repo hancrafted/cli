@@ -22,9 +22,6 @@ it, as [ARCH-020 nested-config](../../../../.archgate/adrs/ARCH-020-nested-confi
 `check` takes its paths from the current directory, as `--config` is taken. `assess` takes its path below `--root`:
 `assess a.md --root docs --config <file>` judges `docs/a.md`.
 
-**Not built yet:** the refusal of a project that has only `markdown-harness.config.yaml`, the old name of the file. The
-Story `one-config` builds it. Until then, the command still reads that file when the new one has no section `markdown`.
-
 **Not built yet:** discover, then resolve. The Story `nested-config` builds it. Until then, the command reads exactly one
 file, at the repo root, resolved from the current directory and never from `--root`.
 

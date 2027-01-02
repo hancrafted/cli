@@ -196,7 +196,7 @@ a fresh init repository. Pre-commit runs `commit`, pre-push runs `push`.
 (`--type-aware --typecheck`, so mutants that do not compile are not counted as survivors).
 
 - **Pre-push (no flag, advisory).** Mutates the code changed since the merge-base with the default branch, stops starting mutants after the cap (default 300 s) and reports. It never blocks the push: a low score, the cap and a failing tool are all reported only. It does not run in PR CI.
-- **Nightly (`--gate`).** Mutates the whole codebase with no cap and exits 1 under `mutationMinScore`. A failure files the nightly issue.
+- **Nightly (`--gate`).** Mutates the whole codebase with no cap and exits 1 under `verify.mutation.minScorePercent`. A failure files the nightly issue.
 - **Shared cache.** fallow keys each mutant result by the mutated code and the tests, so the cache is kept in the git common directory (`harness-cache/fallow`), which every worktree shares: the second worktree reuses the results of the first. In CI the cache is `.fallow/`, restored by the nightly job.
 - **Mutation.** `hancrafted verify mutation` runs the advisory pass, `--gate` the hard nightly gate. It runs under a CPU lease like a test step. A pre-push run that waits past its cap gives up and does not block.
 
@@ -231,7 +231,7 @@ repo (so a staged change can never commit a red tree).
   binary cached in `~/.archgate/bin`, not the version this project pins, so run
   `archgate --version` to see which binary a project really uses.
 - **Pre-push mutation.** Without a merge-base with the default branch, the pre-push mutation run
-  mutates everything, bounded by `mutationTimeBudgetSeconds`.
+  mutates everything, bounded by `verify.mutation.timeBudgetSeconds`.
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
   and full Keep-a-Changelog commit-body validation.
 
