@@ -103,7 +103,7 @@ export default {
         for (const { command, line } of runsOf(await textOf(ctx, CI))) {
           if (allowed.has(command) || INSTALL_RE.test(command)) continue;
           ctx.report.violation({
-            message: `CI runs '${command}' as a step of its own. Add the check to extraVerifySteps in ${CONFIG} ${ONE_WAY_IN}.`,
+            message: `CI runs '${command}' as a step of its own. Add the check to verify.steps in hancrafted.config.yaml ${ONE_WAY_IN}.`,
             file: CI,
             line,
           });

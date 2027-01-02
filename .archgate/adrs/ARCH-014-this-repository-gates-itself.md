@@ -70,9 +70,9 @@ The release workflow is outside this decision.
 
 ## Compliance and Enforcement
 
-**Not built yet:** the keys `verify.steps` and `init.ciBinary`. The Story `one-config` builds them. Until then, they are `extraVerifySteps`, with `plans` for `runsIn`, and `ciBinary` in `harness.config.json`, and the rules read them there.
+**Not built yet:** the key `init.ciBinary`. The Story `one-config` builds it. Until then, it is `ciBinary` in `harness.config.json`, and the rule reads it there.
 
-**Not built yet:** the key `verify.gitHooks`. The Story `one-config` builds it for the shipped plans, and the Story `own-defaults` for a plan of the project. Until then, the hooks run the plans `commit` and `push`.
+**Not built yet:** a plan of the project in `verify.gitHooks`. The Story `own-defaults` builds it. Until then, the key names a shipped plan or `false`.
 
 1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `init.ciBinary`, and the plans and their shares in `ci.yml`.
 2. **Rule** `checks-enter-a-plan` (archgate, error): each one-line `run:` of `ci.yml` installs, builds the binary or runs a plan.
