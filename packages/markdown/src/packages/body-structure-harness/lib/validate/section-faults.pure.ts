@@ -1,6 +1,6 @@
 import type { ConfigKey } from '@hancrafted/kernel';
 
-import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { intentFaults, RULE_INTENT } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
   keyFault,
   noList,
@@ -44,7 +44,7 @@ const RULE_KEYS: Record<keyof BodyStructureRule, true> = {
 
 const TYPES_AXIS = {
   documentTypes: tokensBy(
-    (token) => (token === '' ? 'must be the name of a document type, such as report' : undefined),
+    (token) => (token === '' ? '"" is no document type; write its name, such as report' : undefined),
     'must name at least one document type, such as report',
   ),
 };
@@ -53,7 +53,7 @@ function identityFaults(rule: Record<string, unknown>, at: ConfigKey): readonly 
   const isNamed = typeof rule.ruleId === 'string' && rule.ruleId !== '';
   return [
     ...(isNamed ? [] : [noRuleId([...at, 'ruleId'])]),
-    ...('intent' in rule ? intentFaults(rule, at) : [ruleWithoutIntent(at)]),
+    ...('intent' in rule ? intentFaults(rule, at, RULE_INTENT) : [ruleWithoutIntent(at)]),
   ];
 }
 

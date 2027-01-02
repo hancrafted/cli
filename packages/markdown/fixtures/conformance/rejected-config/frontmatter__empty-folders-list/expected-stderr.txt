@@ -1,0 +1,1 @@
+hancrafted.config.yaml:10: markdown.frontmatter.rules[0].folders must name at least one folder, such as docs/

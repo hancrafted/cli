@@ -1,0 +1,1 @@
+hancrafted.config.yaml:13: markdown.frontmatter.rules[0].fields.title asks for nothing; add a key such as presence, or remove the field

@@ -1,0 +1,1 @@
+hancrafted.config.yaml:12: markdown.frontmatter.rules[0] needs an intent, one sentence that says why the rule exists

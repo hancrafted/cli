@@ -1,0 +1,9 @@
+hancrafted.config.yaml:5: markdown.indexes.folders.docs "docs" must end with a slash: docs/
+hancrafted.config.yaml:6: markdown.indexes.folders./docs/ "/docs/" starts at the root of the disk; name a folder below --root
+hancrafted.config.yaml:7: markdown.indexes.folders.docs/../other/ "docs/../other/" has an empty step, "." or ".."; write the plain path, such as docs/product/
+hancrafted.config.yaml:8: markdown.indexes.folders.../docs/ "../docs/" has an empty step, "." or ".."; write the plain path, such as docs/product/
+hancrafted.config.yaml:9: markdown.indexes.folders.docs/*/ "docs/*/" has a wildcard; name each folder by itself, such as docs/
+hancrafted.config.yaml:10: markdown.indexes.folders.docs/list/ must be a map of keys
+hancrafted.config.yaml:11: markdown.indexes.folders..hidden/ ".hidden/" is a folder that the command never reads; take it out
+hancrafted.config.yaml:12: markdown.indexes.folders.docs/.drafts/ "docs/.drafts/" is a folder that the command never reads; take it out
+hancrafted.config.yaml:13: markdown.indexes.folders.docs/node_modules/x/ "docs/node_modules/x/" is a folder that the command never reads; take it out

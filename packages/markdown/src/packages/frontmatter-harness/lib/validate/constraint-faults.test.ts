@@ -57,6 +57,15 @@ describe('failure cases', () => {
       expect(actual).toEqual(expected);
     });
 
+    it('asks for the words of a pattern when its intent is empty, and never to remove the intent', () => {
+      // ARRANGE
+      const constraint = { pattern: '^[a-z]+$', intent: '' };
+      // ACT
+      const [actual] = constraintFaults(constraint, AT);
+      // ASSERT
+      expect(actual.wayOut).toBe('is empty; write one sentence that says the pattern in words');
+    });
+
     it('rejects a pattern with no sibling intent', () => {
       // ARRANGE
       const constraint = { pattern: '^[a-z]+$' };

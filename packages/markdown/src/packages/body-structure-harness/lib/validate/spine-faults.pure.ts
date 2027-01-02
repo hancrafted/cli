@@ -9,6 +9,7 @@ import {
   noneOf,
   unrecognisedKeys,
 } from '../../../foundation/lib/config/key-faults.pure.ts';
+import { patternWayOut } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { HeadingEntry, HeadingPurpose } from '../../section.ts';
 import { closesSpine } from '../section/spine-closure.pure.ts';
@@ -33,6 +34,8 @@ const HEADING_KEYS: Record<keyof HeadingEntry, true> = {
 
 const LEVEL = 'must be a heading level from 1 to 6';
 
+export const UNUSED_MAX_LEVEL = 'says nothing beside unknownHeadings: forbidden; remove it';
+
 const PURPOSES: Record<HeadingPurpose, true> = { heading: true, enumeration: true };
 
 export function isLevel(value: unknown): value is number {
@@ -53,11 +56,11 @@ function purposeFaults(entry: Record<string, unknown>, at: ConfigKey): readonly 
 
 function patternFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
   if (!('pattern' in entry) || isPattern(entry.pattern)) return [];
-  return [invalidValue([...at, 'pattern'], 'must be a regular expression that compiles')];
+  return [invalidValue([...at, 'pattern'], patternWayOut(entry.pattern))];
 }
 
 function patternWithAllowedFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
-  const wayOut = 'says the same as pattern; keep one of the two';
+  const wayOut = 'and pattern both limit the heading text; keep one of the two';
   return isPattern(entry.pattern) && writesAllowedList(entry)
     ? [keyFault('CONFIG_PATTERN_WITH_ALLOWED', [...at, 'allowed'], wayOut)]
     : [];
@@ -129,7 +132,8 @@ function listFaults(
 }
 
 export function maxLevelFaults(rule: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
-  return 'maxLevel' in rule && !isLevel(rule.maxLevel) ? [invalidValue([...at, 'maxLevel'], LEVEL)] : [];
+  if (!('maxLevel' in rule) || isLevel(rule.maxLevel)) return [];
+  return [invalidValue([...at, 'maxLevel'], closesSpine(rule) ? UNUSED_MAX_LEVEL : LEVEL)];
 }
 
 export function headingsFaults(rule: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {

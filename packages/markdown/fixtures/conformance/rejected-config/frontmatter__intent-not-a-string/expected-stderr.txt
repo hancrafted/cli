@@ -1,0 +1,3 @@
+hancrafted.config.yaml:15: markdown.frontmatter.rules[0].intent must be text
+hancrafted.config.yaml:18: markdown.frontmatter.rules[0].fields.status.intent must be text
+hancrafted.config.yaml:20: markdown.frontmatter.rules[0].fields.status.allowed[0].intent must be text

@@ -1,6 +1,6 @@
 import type { ConfigKey } from '@hancrafted/kernel';
 
-import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { intentFaults, PATTERN_INTENT } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
   invalidValue,
   keyFault,
@@ -10,7 +10,7 @@ import {
   seenAt,
   unrecognisedKeys,
 } from '../../../foundation/lib/config/key-faults.pure.ts';
-import { compiles } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
+import { compiles, patternWayOut } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { AllowedValue, FieldConstraints, Format } from '../section/constraints.types.ts';
 import type { FrontmatterFault } from './fault.types.ts';
@@ -69,7 +69,7 @@ function patternFaults(constraint: Record<string, unknown>, at: ConfigKey): read
   const pattern = constraint.pattern;
   if (pattern === undefined) return [];
   if (typeof pattern !== 'string' || !compiles(pattern)) {
-    return [invalidValue([...at, 'pattern'], 'must be a regular expression that compiles')];
+    return [invalidValue([...at, 'pattern'], patternWayOut(pattern))];
   }
   if ('intent' in constraint) return [];
   const wayOut = 'has a pattern and needs an intent that says it in words';
@@ -105,7 +105,7 @@ export function constraintFaults(constraint: unknown, at: ConfigKey): readonly F
   return [
     ...unrecognisedKeys(constraint, CONSTRAINT_KEYS, at),
     ...vocabularyFaults(constraint, at),
-    ...intentFaults(constraint, at),
+    ...intentFaults(constraint, at, 'pattern' in constraint ? PATTERN_INTENT : undefined),
     ...allowedFaults(constraint, at),
     ...patternFaults(constraint, at),
   ];

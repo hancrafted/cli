@@ -4,7 +4,7 @@ import { keyFault, noneOf } from '../../../foundation/lib/config/key-faults.pure
 import type { UnknownHeadings } from '../../section.ts';
 import { closesSpine } from '../section/spine-closure.pure.ts';
 import type { BodyStructureFault } from './fault.types.ts';
-import { isLevel } from './spine-faults.pure.ts';
+import { isLevel, UNUSED_MAX_LEVEL } from './spine-faults.pure.ts';
 
 const UNKNOWN_HEADINGS: Record<UnknownHeadings, true> = { allowed: true, forbidden: true };
 
@@ -19,8 +19,7 @@ export function unknownHeadingsFaults(rule: Record<string, unknown>, at: ConfigK
 }
 
 export function closedSpineFaults(rule: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
-  const wayOut = 'says nothing beside unknownHeadings: forbidden; remove it';
   return isLevel(rule.maxLevel) && closesSpine(rule)
-    ? [keyFault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', [...at, 'maxLevel'], wayOut)]
+    ? [keyFault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', [...at, 'maxLevel'], UNUSED_MAX_LEVEL)]
     : [];
 }

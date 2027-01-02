@@ -1,0 +1,1 @@
+hancrafted.config.yaml:15: markdown.frontmatter.rules[0] must choose files; add folders or fileNames

@@ -1,6 +1,6 @@
 import type { ConfigKey } from '@hancrafted/kernel';
 
-import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { intentFaults, RULE_INTENT } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
   keyFault,
   noMap,
@@ -54,7 +54,7 @@ function identityFaults(rule: Record<string, unknown>, at: ConfigKey): readonly 
   const isNamed = typeof rule.ruleId === 'string' && rule.ruleId !== '';
   return [
     ...(isNamed ? [] : [noRuleId([...at, 'ruleId'])]),
-    ...('intent' in rule ? intentFaults(rule, at) : [ruleWithoutIntent(at)]),
+    ...('intent' in rule ? intentFaults(rule, at, RULE_INTENT) : [ruleWithoutIntent(at)]),
   ];
 }
 

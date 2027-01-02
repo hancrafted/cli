@@ -188,7 +188,7 @@ export async function rejectedAnswer(name: string): Promise<{ expected: unknown;
     expected: {
       status: 2,
       stdout: textOf(folder, 'expected-check-response.json'),
-      stderr: '',
+      stderr: textOf(folder, 'expected-stderr.txt'),
       result: jsonOf(folder, 'expected-rejection.json'),
     },
     actual: { ...outcome, result },

@@ -1,0 +1,1 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].documentTypes must name at least one document type, such as report

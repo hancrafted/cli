@@ -1,0 +1,6 @@
+hancrafted.config.yaml:14: markdown.bodyStructure.rules[0].headings[0].headings[0] is an enumeration and needs minCount or maxCount
+hancrafted.config.yaml:15: markdown.bodyStructure.rules[0].headings[0].headings[1].minCount does not fit purpose: heading; remove it
+hancrafted.config.yaml:15: markdown.bodyStructure.rules[0].headings[0].headings[1].level 3 is deeper than maxLevel 2; change one of the two
+hancrafted.config.yaml:15: markdown.bodyStructure.rules[0].headings[0].headings[1].headings must hold at least one heading
+hancrafted.config.yaml:16: markdown.bodyStructure.rules[0].headings[0].headings[2].level 3 is deeper than maxLevel 2; change one of the two
+hancrafted.config.yaml:16: markdown.bodyStructure.rules[0].headings[0].headings[2].headings must be a list

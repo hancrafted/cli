@@ -1,0 +1,2 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].mayHold[1] must be one of prose, ordered-list, unordered-list
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].mayHold[2] must be one of prose, ordered-list, unordered-list

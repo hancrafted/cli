@@ -1,0 +1,2 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0] needs an intent, one sentence that says why the rule exists
+hancrafted.config.yaml:5: markdown.frontmatter.rules[0].intent is empty; write one sentence that says why the rule exists

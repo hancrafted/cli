@@ -1,0 +1,2 @@
+hancrafted.config.yaml:19: markdown needs at least one of frontmatter, bodyStructure, indexes
+hancrafted.config.yaml:19: markdown.frontmater is no key; known here: bodyStructure, frontmatter, indexes

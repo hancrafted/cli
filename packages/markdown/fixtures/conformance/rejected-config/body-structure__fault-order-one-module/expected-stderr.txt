@@ -1,0 +1,10 @@
+hancrafted.config.yaml:5: markdown.bodyStructure.not-a-section-key is no key; known here: rules
+hancrafted.config.yaml:9: markdown.bodyStructure.rules[0].intent is empty; write one sentence that says why the rule exists
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].extra is no key; known here: allowed, headings, intent, level, maxCount, mayHold, minCount, pattern, presence, purpose
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].presence does not fit purpose: enumeration; remove it
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].minCount must be a whole number from 0
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].pattern allows one text only, and an enumeration repeats; write a pattern that several headings match
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].intent is empty; write one sentence, or remove the key
+hancrafted.config.yaml:12: markdown.bodyStructure.rules[0].headings[0].level 2 is deeper than maxLevel 1; change one of the two
+hancrafted.config.yaml:13: markdown.bodyStructure.rules[1].ruleId "first" names an earlier rule too; give this rule its own name
+hancrafted.config.yaml:16: markdown.bodyStructure.rules[1].documentTypes must name at least one document type, such as report

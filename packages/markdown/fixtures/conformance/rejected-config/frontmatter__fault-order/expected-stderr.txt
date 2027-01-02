@@ -1,0 +1,5 @@
+hancrafted.config.yaml:17: markdown.not-a-module is no key; known here: bodyStructure, frontmatter, indexes
+hancrafted.config.yaml:21: markdown.frontmatter.not-a-section-key is no key; known here: rules, staleInstruction
+hancrafted.config.yaml:25: markdown.frontmatter.rules[0].intent is empty; write one sentence that says why the rule exists
+hancrafted.config.yaml:26: markdown.frontmatter.rules[1].ruleId "first-rule" names an earlier rule too; give this rule its own name
+hancrafted.config.yaml:32: markdown.frontmatter.rules[1].fields.slug has a pattern and needs an intent that says it in words

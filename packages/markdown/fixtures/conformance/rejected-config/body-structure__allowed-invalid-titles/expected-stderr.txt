@@ -1,0 +1,5 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].allowed[0].value must be a heading text without spaces around it
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].allowed[1].value must be a heading text without spaces around it
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].allowed[2].value must be a heading text without spaces around it
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].allowed[3].value must be a heading text without spaces around it
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].allowed[4] must be a map with a value, such as { value: Summary }

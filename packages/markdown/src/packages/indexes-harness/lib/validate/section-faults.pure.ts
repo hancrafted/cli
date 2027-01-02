@@ -21,13 +21,18 @@ const FIELD_LIST = 'must be a list of different field names, such as [type, stat
 const isFieldName = (field: unknown): boolean =>
   typeof field === 'string' && field.trim() !== '' && !BREAKS_AN_ENTRY.test(field);
 
+function fieldWayOut(field: unknown, isRepeated: boolean): string | undefined {
+  const shown = JSON.stringify(field);
+  if (!isFieldName(field)) return `${shown} must be the name of a field without brackets or line breaks, such as type`;
+  return isRepeated ? `${shown} is in the list already; remove one` : undefined;
+}
+
 function fieldListFaults(written: unknown, key: ConfigKey): readonly KeyFault[] {
   if (!Array.isArray(written) || written.length === 0) return [invalidValue(key, FIELD_LIST)];
-  return written.flatMap((field: unknown, index) =>
-    isFieldName(field) && written.indexOf(field) === index
-      ? []
-      : [{ ...invalidValue(key, FIELD_LIST), foundAt: [...key, index] }],
-  );
+  return written.flatMap((field: unknown, index) => {
+    const wayOut = fieldWayOut(field, written.indexOf(field) < index);
+    return wayOut === undefined ? [] : [{ ...invalidValue(key, wayOut), foundAt: [...key, index] }];
+  });
 }
 
 function unindexableWayOut(folder: string): string | undefined {

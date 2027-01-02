@@ -1,0 +1,1 @@
+hancrafted.config.yaml:4: markdown.bodyStructure.rules[0].headings[0].presence must be one of required, optional
