@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, withValue, writtenIn } from '../config/project-setup.testing.ts';
 import { relPath } from './locator.pure.ts';
 import { cwd, startEachTestFromCurrent, useCopyOf, useEmptyRepository } from './testing/case-repository.impure.ts';
 import { PACK_ADR_ASSET } from './testing/older-binaries.impure.ts';
@@ -60,8 +61,8 @@ function renameDomainPrefix(folder: string): void {
 }
 
 function choosePacks(folder: string, packs: (chosen: string[]) => string[]): void {
-  const config = JSON.parse(read(folder, 'harness.config.json')) as { adrPacks: string[] };
-  write(folder, 'harness.config.json', `${JSON.stringify({ ...config, adrPacks: packs(config.adrPacks) }, null, 2)}\n`);
+  const text = read(folder, CONFIG);
+  write(folder, CONFIG, withValue(text, ['adr', 'packs'], packs([...(writtenIn(text).adr?.packs ?? [])])));
   commitAll(folder, 'choose the ADR packs');
 }
 
@@ -186,7 +187,7 @@ describe('success cases', () => {
       expect(snapshot(cwd)[CONFIG_JSON]).toBe(before[CONFIG_JSON]);
     });
 
-    it('accepts an unreleased pack that adrPacks names, and writes none of its files', async () => {
+    it('accepts an unreleased pack that adr.packs names, and writes none of its files', async () => {
       // ARRANGE
       choosePacks(cwd, (chosen) => [...chosen, 'hdoc']);
       holdPackSources();
@@ -255,9 +256,9 @@ describe('success cases', () => {
     it('drops the pack records and deletes no pack path after archgate left the integrations', async () => {
       // ARRANGE
       holdPackSources();
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
-      config.integrations = config.integrations.filter((id) => id !== 'archgate');
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      const text = read(cwd, CONFIG);
+      const kept = writtenIn(text).init?.integrations?.filter((id) => id !== 'archgate');
+      write(cwd, CONFIG, withValue(text, ['init', 'integrations'], kept));
       commitAll(cwd, 'drop archgate from the integrations');
       const packPaths = Object.entries(snapshot(cwd)).filter(([path]) =>
         PACK_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)),
@@ -314,7 +315,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('an unreleased pack that adrPacks names, under a binary that does not carry it', () => {
+  describe('an unreleased pack that adr.packs names, under a binary that does not carry it', () => {
     it.each([
       ['a repo without the pack sources', () => undefined],
       ['a repo that tracks a file where the pack catalog is', holdPackSources],

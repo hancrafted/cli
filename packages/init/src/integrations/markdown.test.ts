@@ -26,7 +26,7 @@ const run = (answers: Answers) => runHarness(ports(), answers, { cwd });
 beforeEach(async () => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;
   calls = [];
-  await run({ integrations: ['archgate', 'markdown-harness', 'eval'] });
+  await run({ integrations: ['archgate', 'markdown', 'evals'] });
 });
 
 afterEach(() => {
@@ -69,8 +69,7 @@ const SAMPLE_SKILL = join(
   'sample-skill',
 );
 
-const SKILL_CONFIG = 'markdown-harness.config.yaml';
-const SAMPLE_SKILL_CONFIG = 'hancrafted.config.yaml';
+const SKILL_CONFIG = 'hancrafted.config.yaml';
 
 const copySampleSkill = (): void => {
   cpSync(SAMPLE_SKILL, join(cwd, 'skills', 'sample-skill'), { recursive: true });
@@ -82,7 +81,7 @@ const editSampleSkill = (relative: string, edit: (text: string) => string): void
 };
 
 describe('success cases', () => {
-  describe('markdown-harness', () => {
+  describe('markdown', () => {
     it('passes a corpus whose governed files carry their frontmatter', () => {
       // ARRANGE
       write('docs/decision-records/0001-tool.md', doc({ type: 'decision-record', title: 'Tool' }));
@@ -106,7 +105,7 @@ describe('success cases', () => {
 
     it('passes the example skill that the eval integration seeds', async () => {
       // ARRANGE
-      await run({ integrations: ['markdown-harness', 'eval'] });
+      await run({ integrations: ['markdown', 'evals'] });
       // ACT
       const status = checkDocs();
       // ASSERT
@@ -115,7 +114,7 @@ describe('success cases', () => {
 
     it('seeds the example skill with a config of its own', async () => {
       // ARRANGE
-      await run({ integrations: ['markdown-harness', 'eval'] });
+      await run({ integrations: ['markdown', 'evals'] });
       // ACT
       const seeded = readFileSync(join(cwd, 'skills', 'example', SKILL_CONFIG), 'utf8');
       // ASSERT
@@ -134,7 +133,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('markdown-harness', () => {
+  describe('markdown', () => {
     it('fails a decision record without a title', () => {
       // ARRANGE
       write('docs/decision-records/0001-tool.md', doc({ type: 'decision-record' }));
@@ -145,7 +144,7 @@ describe('failure cases', () => {
     });
   });
 
-  describe('markdown-harness', () => {
+  describe('markdown', () => {
     it('fails a decision record without type: decision-record', () => {
       // ARRANGE
       write('docs/decision-records/0001-tool.md', doc({ title: 'Tool' }));
@@ -253,7 +252,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('markdown-harness', () => {
+  describe('markdown', () => {
     it('lists a skill without its own config as ungoverned and does not fail it', () => {
       // ARRANGE
       write('skills/other/SKILL.md', doc({ name: 'Other_Skill', description: 'No trigger here.' }));
@@ -270,7 +269,7 @@ describe('edge cases', () => {
     it('stops governing a copied skill whose config is removed, so the config is what governs it', () => {
       // ARRANGE
       copySampleSkill();
-      rmSync(join(cwd, 'skills', 'sample-skill', SAMPLE_SKILL_CONFIG));
+      rmSync(join(cwd, 'skills', 'sample-skill', SKILL_CONFIG));
       editSampleSkill('SKILL.md', (text) => text.replace('## Overview', '## Summary'));
       // ACT
       const status = checkDocs();
@@ -282,7 +281,7 @@ describe('edge cases', () => {
       // ARRANGE
       rmSync(cwd, { recursive: true, force: true });
       cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;
-      await run({ integrations: ['archgate', 'markdown-harness'] });
+      await run({ integrations: ['archgate', 'markdown'] });
       // ACT
       const status = checkDocs();
       const script = (
@@ -317,7 +316,7 @@ describe('edge cases', () => {
     it('checks only the root corpus when archgate is not selected', async () => {
       // ARRANGE
       rmSync(join(cwd, '.archgate'), { recursive: true, force: true });
-      await run({ integrations: ['markdown-harness'] });
+      await run({ integrations: ['markdown'] });
       write('GLOSSARY.md', doc({ type: 'glossary' }));
       // ACT
       const status = checkDocs();
@@ -327,11 +326,13 @@ describe('edge cases', () => {
 
     it('keeps a root config the project already has', async () => {
       // ARRANGE
-      write('markdown-harness.config.yaml', 'frontmatter:\n  rules: []\n');
+      write('hancrafted.config.yaml', 'markdown:\n  frontmatter:\n    rules: []\n');
       // ACT
-      await run({ integrations: ['markdown-harness'] });
+      await run({ integrations: ['markdown'] });
       // ASSERT
-      expect(readFileSync(join(cwd, 'markdown-harness.config.yaml'), 'utf8')).toBe('frontmatter:\n  rules: []\n');
+      expect(readFileSync(join(cwd, 'hancrafted.config.yaml'), 'utf8')).toBe(
+        'markdown:\n  frontmatter:\n    rules: []\n',
+      );
     });
   });
 });

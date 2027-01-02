@@ -44,7 +44,7 @@ function respondAsGh(request: ProcessRequest): ProcessResult | undefined {
   return undefined;
 }
 
-const DOCS: Answers = { integrations: ['archgate', 'markdown-harness', 'agent-docs'] };
+const DOCS: Answers = { integrations: ['archgate', 'markdown', 'agent-docs'] };
 
 let cwd: AbsolutePath;
 
@@ -144,8 +144,8 @@ describe('success cases', () => {
       const standards = read('CODING_STANDARDS.md');
       for (const needle of [
         '## ADR packs',
-        'adrPacks',
-        'harness.config.json',
+        'adr.packs',
+        'hancrafted.config.yaml',
         'hancrafted adr sync --pack hmod',
         'hancrafted adr packs list',
       ]) {

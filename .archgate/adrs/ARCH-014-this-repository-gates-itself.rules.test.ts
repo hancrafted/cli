@@ -17,7 +17,7 @@ const REPOSITORY = {
   '.husky/pre-commit': '#!/bin/sh\nnode packages/cli/src/main.ts verify commit --from-hook\n',
   '.husky/pre-push': '#!/bin/sh\nnode packages/cli/src/main.ts verify push --from-hook\n',
   'package.json': JSON.stringify({ scripts: { gate: 'node packages/cli/src/main.ts verify all' } }),
-  'harness.config.json': JSON.stringify({ ciBinary: { command: BUILD } }),
+  'hancrafted.config.yaml': JSON.stringify({ init: { ciBinary: { command: BUILD } } }),
   [CI]: workflow(
     'npm ci',
     `'${BUILD}'`,
@@ -52,7 +52,7 @@ describe('failure cases', () => {
     ['a hook that calls an installed release', { '.husky/pre-push': 'hancrafted verify push --from-hook\n' }],
     ['a hook with a second command', { '.husky/pre-commit': `${REPOSITORY['.husky/pre-commit']}npx archgate check\n` }],
     ['another gate script', { 'package.json': JSON.stringify({ scripts: { gate: 'hancrafted verify all' } }) }],
-    ['a config without ciBinary', { 'harness.config.json': '{}' }],
+    ['a config without init.ciBinary', { 'hancrafted.config.yaml': JSON.stringify({ ciBinary: { command: BUILD } }) }],
     ['CI without a plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify unit', 'npm ci') }],
     ['CI without the acceptance plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify acceptance', 'npm ci') }],
     ['CI without the slow plan', { [CI]: REPOSITORY[CI].replace('hancrafted verify slow', 'npm ci') }],
@@ -113,7 +113,7 @@ describe('edge cases', () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       'package.json': REPOSITORY['package.json'],
-      'harness.config.json': REPOSITORY['harness.config.json'],
+      'hancrafted.config.yaml': REPOSITORY['hancrafted.config.yaml'],
     });
     // ACT
     await ruleSet.rules['self-gate'].check(ctx);

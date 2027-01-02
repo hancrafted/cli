@@ -12,7 +12,7 @@ import type { Action, Answers } from '../plan/plan.types.ts';
 import { recordingPorts, runHarness } from '../testing.ts';
 import { PROMPTFOO_VERSION } from './eval.pure.ts';
 
-const EVAL: Answers = { integrations: ['eval', 'knip', 'fallow', 'oxfmt', 'verify'] };
+const EVAL: Answers = { integrations: ['evals', 'knip', 'fallow', 'oxfmt', 'verify'] };
 
 const treeRoot = sourceTreeRoot();
 
@@ -80,7 +80,7 @@ const KIT_FILES = [
 ];
 
 describe('success cases', () => {
-  describe('eval', () => {
+  describe('evals', () => {
     it('installs promptfoo at the version the harness is built against and adds an eval script', async () => {
       // ARRANGE
       const pinned = `promptfoo@${PROMPTFOO_VERSION}`;
@@ -144,6 +144,18 @@ describe('success cases', () => {
       expect(scaffold.filter((file) => !existsSync(join(cwd, file)))).toEqual([]);
       expect(read(scaffold[3] ?? '')).toContain("'../../../../../harness/graders/verdict.pure.ts'");
       expect(read(scaffold[1] ?? '')).toContain('id: hancrafted:provider');
+    });
+
+    it('gives the example skill the config that the sample skill of the eval kit ships', async () => {
+      // ARRANGE
+      const sample = 'packages/evals/evals/harness/testing/skills/sample-skill/hancrafted.config.yaml';
+      const shipped = readFileSync(join(treeRoot, sample), 'utf8');
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(read('skills/example/hancrafted.config.yaml')).toBe(shipped);
     });
 
     it('gives the example grader examples its test names in full, each graded as a reader expects', async () => {
@@ -298,7 +310,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('eval', () => {
+  describe('evals', () => {
     it('adds none of it when the integration is not chosen', async () => {
       // ARRANGE
       const without: Answers = { integrations: ['knip', 'fallow', 'verify'] };
@@ -327,10 +339,10 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('eval', () => {
+  describe('evals', () => {
     it('ignores the hancrafted binary in fallow and knip when eval is the only integration that calls it', async () => {
       // ARRANGE
-      const alone: Answers = { integrations: ['eval', 'knip', 'fallow'] };
+      const alone: Answers = { integrations: ['evals', 'knip', 'fallow'] };
 
       // ACT
       await run(alone);

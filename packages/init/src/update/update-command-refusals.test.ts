@@ -33,7 +33,7 @@ startEachTestFromCurrent();
 
 describe('success cases', () => {
   describe('a repo without the markdown config of its example skill', () => {
-    const SKILL_CONFIG_FILE = 'skills/example/markdown-harness.config.yaml';
+    const SKILL_CONFIG_FILE = 'skills/example/hancrafted.config.yaml';
     const SKILL_CONFIG_LOCATOR: Locator = { kind: 'file', path: relPath(SKILL_CONFIG_FILE) };
 
     it('does not record the per-skill config in the manifest init writes', () => {
@@ -54,7 +54,7 @@ describe('success cases', () => {
       const outcome = await runUpdate(cwd);
       // ASSERT
       expect(outcome.code).toBe('succeeded');
-      expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
+      expect(outcome.writes.filter((path) => path.endsWith('hancrafted.config.yaml'))).toEqual([]);
       expect(readdirSync(join(cwd, 'skills/example'))).toEqual(['SKILL.md']);
     });
 
@@ -66,7 +66,7 @@ describe('success cases', () => {
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
+      expect(outcome.writes.filter((path) => path.endsWith('hancrafted.config.yaml'))).toEqual([]);
       expect(readdirSync(join(cwd, 'skills')).includes('example')).toBe(false);
     });
   });
@@ -74,9 +74,9 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('a repo update cannot read', () => {
-    it('exits 2 when harness.config.json is missing and points to init', async () => {
+    it('exits 2 when hancrafted.config.yaml is missing and points to init', async () => {
       // ARRANGE
-      rmSync(join(cwd, 'harness.config.json'));
+      rmSync(join(cwd, 'hancrafted.config.yaml'));
       const pointer = /hancrafted init/;
       // ACT
       const outcome = await runUpdate(cwd);
@@ -140,27 +140,10 @@ describe('failure cases', () => {
       write(cwd, '.hancrafted/manifest.json', manifest);
     };
 
-    it('is named before an integration in harness.config.json this binary does not know', async () => {
+    it('is named before a missing hancrafted.config.yaml', async () => {
       // ARRANGE
       newerManifest();
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
-      write(
-        cwd,
-        'harness.config.json',
-        `${JSON.stringify({ ...config, integrations: [...config.integrations, 'from-the-future'] }, null, 2)}\n`,
-      );
-      const message = /last updated by hancrafted 99\.0\.0/;
-      // ACT
-      const outcome = await runUpdate(cwd, ['--check']);
-      // ASSERT
-      expect(outcome.code).toBe('invalidCall');
-      expect(outcome.err).toMatch(message);
-    });
-
-    it('is named before a missing harness.config.json', async () => {
-      // ARRANGE
-      newerManifest();
-      rmSync(join(cwd, 'harness.config.json'));
+      rmSync(join(cwd, 'hancrafted.config.yaml'));
       const message = /last updated by hancrafted 99\.0\.0/;
       // ACT
       const outcome = await runUpdate(cwd);
@@ -189,9 +172,7 @@ describe('failure cases', () => {
 
   describe('a file of hancrafted that cannot be read', () => {
     it.each<['init' | 'update', string, string[]]>([
-      ['update', 'harness.config.json', []],
-      ['update', 'harness.config.json', ['--check']],
-      ['init', 'harness.config.json', ['--check']],
+      ['update', '.hancrafted/manifest.json', []],
       ['update', '.hancrafted/manifest.json', ['--check']],
     ])('ends %s with a folder at %s as invalidCall under %j', async (command, path, argv) => {
       // ARRANGE

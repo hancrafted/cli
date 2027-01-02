@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Facts } from '../detect/facts.types.ts';
-import { GREENFIELD } from '../testing.ts';
 import { read, run, startEachTestInEmptyFolder } from './testing/greenfield-project.impure.ts';
 
 startEachTestInEmptyFolder();
@@ -34,11 +32,7 @@ const pluginRules = (): string[] =>
     .filter((rule) => rule.startsWith('hancrafted/'))
     .toSorted();
 
-const withPacks = (packs: string[], facts: Partial<Facts> = {}) =>
-  run(
-    { integrations: ['archgate', 'oxlint'], archgate: { packs } },
-    { detect: async () => ({ ...GREENFIELD, ...facts }) },
-  );
+const withPacks = (packs: string[]) => run({ integrations: ['archgate', 'oxlint'], archgate: { packs } });
 
 describe('success cases', () => {
   it('switches the code rules of the core pack on, from the plugin that the packs install', async () => {
@@ -62,35 +56,9 @@ describe('success cases', () => {
     expect(pluginRules()).toEqual(expected);
     expect(config().settings?.hancrafted.packageFolders).toEqual(['src/packages/*']);
   });
-
-  it.each([
-    ['one folder', 'packages/*/src', ['packages/*/src']],
-    ['a list of folders', ['apps/web/src', 'libs/*'], ['apps/web/src', 'libs/*']],
-  ])('takes the Package folders from a packageGlob with %s', async (_form, packageGlob, expected) => {
-    // ARRANGE
-    const facts = { packageGlob };
-    // ACT
-    const { notices } = await withPacks(['hmod'], facts);
-    // ASSERT
-    expect(config().settings?.hancrafted.packageFolders).toEqual(expected);
-    expect(notices).toEqual([]);
-  });
 });
 
 describe('failure cases', () => {
-  it.each([[[]], [7], [['src', 7]], ['']])('reports the packageGlob %j, which names no folder', async (packageGlob) => {
-    // ARRANGE
-    const facts = { packageGlob };
-    // ACT
-    const { actions } = await withPacks(['hmod'], facts);
-    // ASSERT
-    const messages = actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : []));
-    expect(messages.join()).toContain('set settings.hancrafted.packageFolders');
-    expect(config().settings?.hancrafted.packageFolders).toEqual(['src/packages/*']);
-  });
-});
-
-describe('edge cases', () => {
   it('names no plugin in a project without the ADRs, which install it', async () => {
     // ARRANGE
     const withoutArchgate = { integrations: ['oxlint' as const] };
@@ -99,5 +67,16 @@ describe('edge cases', () => {
     // ASSERT
     expect(config().jsPlugins).toBeUndefined();
     expect(pluginRules()).toEqual([]);
+  });
+});
+
+describe('edge cases', () => {
+  it('names the Package folders in settings only for a pack that reads them', async () => {
+    // ARRANGE
+    const packs = ['hdoc'];
+    // ACT
+    await withPacks(packs);
+    // ASSERT
+    expect(config().settings).toBeUndefined();
   });
 });

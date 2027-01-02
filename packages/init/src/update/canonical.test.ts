@@ -7,10 +7,10 @@ import { canonical } from './canonical.pure.ts';
 import { extract } from './extract.pure.ts';
 import { inject } from './inject.pure.ts';
 import { relPath } from './locator.pure.ts';
-import type { Locator } from './part.types.ts';
+import type { TextLocator } from './part.types.ts';
 
 interface Shipped {
-  readonly locator: Locator;
+  readonly locator: TextLocator;
   readonly text: string;
 }
 
@@ -89,7 +89,7 @@ const shipped: readonly Shipped[] = [
   { locator: { kind: 'block', path: relPath('AGENTS.md'), name: 'docs', comment: 'html' }, text: '\n  indented\n\n' },
 ];
 
-const BEFORE: Readonly<Record<Locator['kind'], readonly (string | undefined)[]>> = {
+const BEFORE: Readonly<Record<TextLocator['kind'], readonly (string | undefined)[]>> = {
   file: [undefined, 'old\n'],
   link: [undefined, '../old.md'],
   block: [undefined, '', '#!/bin/sh\necho hi\n', '#!/bin/sh\r\necho hi\r\n', '﻿top\n'],
@@ -121,7 +121,7 @@ describe('success cases', () => {
       expect(actual).toBe(expected);
     });
 
-    it('covers all seven locator kinds with shipped text', () => {
+    it('covers all seven locator kinds that inject writes', () => {
       // ARRANGE
       const expected = ['block', 'file', 'json', 'jsonItem', 'line', 'link', 'skill'];
       // ACT
@@ -136,7 +136,7 @@ describe('failure cases', () => {
   describe('canonical', () => {
     it('refuses an array item whose shipped text is another item', () => {
       // ARRANGE
-      const locator: Locator = { kind: 'jsonItem', path: relPath('s.json'), pointer: '/allow', item: 'Bash(a)' };
+      const locator: TextLocator = { kind: 'jsonItem', path: relPath('s.json'), pointer: '/allow', item: 'Bash(a)' };
       // ACT
       const attempt = () => canonical(locator, 'Bash(b)');
       // ASSERT

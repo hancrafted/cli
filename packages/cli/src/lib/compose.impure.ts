@@ -41,13 +41,27 @@ function evalCommand(ports: Ports, slots: SlotPool, { evals }: CallSettings) {
 
 const withoutConfig: ReadSettings = async () => ({ kind: 'refused', lines: ['this call read no config'] });
 
+const NO_CHOICES: NonNullable<CallSettings['init']> = {
+  settings: { integrations: undefined, lintRules: undefined, ciBinary: undefined },
+  pinnedVersion: undefined,
+  baseBranch: undefined,
+  zones: {},
+  packs: undefined,
+  gitHooks: undefined,
+};
+
+const initSetup = ({ init = NO_CHOICES, configText: { path, text } }: Context['settings']) => ({
+  version: HANCRAFTED_VERSION,
+  config: { ...init, path, text, editConfig },
+});
+
 const FACTORIES: Factories = {
   markdown: ({ settings, ports, cwd }) => ({
     ...createMarkdownCommand({ ofCall: settings.markdown, ...markdownReader(ports.fs, cwd, SECTIONS) }),
     name: 'markdown',
   }),
-  init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
-  update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
+  init: ({ ports, settings }) => ({ ...createInitCommand(ports, initSetup(settings)), name: 'init' }),
+  update: ({ ports, settings }) => ({ ...createUpdateCommand(ports, initSetup(settings)), name: 'update' }),
   evals: ({ ports, slots, settings }) => ({ ...evalCommand(ports, slots, settings), name: 'evals' }),
   adr: ({ ports, settings: { adr, configText } }) => ({
     ...createAdrCommand(ports, { packs: adr?.packs, config: configText, editConfig }),

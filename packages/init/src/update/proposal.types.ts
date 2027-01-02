@@ -1,3 +1,4 @@
+import type { ConfigEdit, EditedConfig } from '../config/config-choices.types.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Effect } from './effects.types.ts';
 import type { LabelsStatus } from './labels.types.ts';
@@ -19,10 +20,12 @@ export interface Proposal {
   readonly manifestChanged: boolean;
   readonly notes: readonly string[];
   readonly textOf: (path: string) => string | undefined;
+  readonly config: EditedConfig | undefined;
 }
 
 export interface JudgedSetup {
   readonly setup: Setup;
+  readonly edits: readonly ConfigEdit[];
   readonly judged: (shipped: ShippedPlan) => Judged;
 }
 

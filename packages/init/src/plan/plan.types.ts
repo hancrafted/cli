@@ -1,5 +1,7 @@
 import type { PackPlan } from '@hancrafted/adr/contract';
+import type { PlanName } from '@hancrafted/verify/contract';
 
+import type { ConfigChoice } from '../config/config-choices.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
 
 export type IntegrationId =
@@ -12,7 +14,7 @@ export type IntegrationId =
   | 'knip'
   | 'fallow'
   | 'mutation'
-  | 'markdown-harness'
+  | 'markdown'
   | 'agent-docs'
   | 'claude-settings'
   | 'skills'
@@ -20,8 +22,8 @@ export type IntegrationId =
   | 'nightly'
   | 'trivy'
   | 'dependabot'
-  | 'eval-manual'
-  | 'eval';
+  | 'evals-manual'
+  | 'evals';
 
 export interface PackageJsonPatch {
   scripts?: Record<string, string>;
@@ -40,13 +42,20 @@ export interface Label {
 }
 
 export type Action =
-  | { kind: 'writeFile'; path: string; contents: string; overwrite: boolean }
+  | {
+      kind: 'writeFile';
+      path: string;
+      contents: string;
+      overwrite: boolean;
+      choices?: readonly ConfigChoice[];
+      adds?: readonly string[];
+    }
   | { kind: 'mergePackageJson'; patch: PackageJsonPatch }
   | { kind: 'appendLines'; path: string; lines: string[] }
   | { kind: 'mergeJson'; path: string; patch: JsonObject; replacing?: JsonObject }
   | { kind: 'managedBlock'; path: string; body: string; comment: 'html' | 'hash'; name?: string }
   | { kind: 'installDeps'; dev: string[] }
-  | { kind: 'runCommand'; command: string; args: string[]; writes?: string[] }
+  | { kind: 'runCommand'; command: string; args: string[]; writes?: string[]; keepsScripts?: readonly string[] }
   | { kind: 'normalizeLineEndings'; dir: string }
   | { kind: 'symlink'; path: string; target: string }
   | { kind: 'handOff'; path: string; pointer?: string }
@@ -58,6 +67,8 @@ export type CleanCodeRuleId = 'complexity' | 'max-lines-per-function' | 'max-par
 
 export type HuskyHook = 'pre-commit' | 'pre-push';
 
+export type GitHookPlans = Readonly<Record<HuskyHook, PlanName | false>>;
+
 export interface CiBinary {
   command: string;
   path: string;
@@ -68,7 +79,7 @@ export interface Answers {
   ciBinary?: CiBinary;
   archgate?: { packs: string[] };
   oxlint?: { rules: CleanCodeRuleId[] };
-  husky?: { hooks: HuskyHook[] };
+  husky?: { hooks: HuskyHook[]; plans?: GitHookPlans };
 }
 
 export interface AdrSyncRecords {

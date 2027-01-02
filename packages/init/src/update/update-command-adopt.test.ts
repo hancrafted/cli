@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, withValue } from '../config/project-setup.testing.ts';
 import { current, cwd, startEachTestFromCurrent, status, useCopyOf } from './testing/case-repository.impure.ts';
 import { npmInstalls } from './testing/foreign-installs.pure.ts';
 import { BY_HAND, handWritten, IGNORED, SEED_BY_HAND } from './testing/hand-written.impure.ts';
@@ -259,13 +260,12 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('--adopt, a harness.config.json without the setup choices', () => {
+  describe('--adopt, a hancrafted.config.yaml without the setup choices', () => {
     it('reads the integrations and the hooks from the tree, and names what it read', async () => {
       // ARRANGE
       handWritten();
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) delete config[key];
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      const withoutInit = withValue(read(cwd, CONFIG), ['init'], undefined);
+      write(cwd, CONFIG, withValue(withoutInit, ['verify'], undefined));
       rmSync(join(cwd, '.github'), { recursive: true });
       rmSync(join(cwd, '.husky/pre-push'));
       commitAll(cwd, 'no choices, no CI and no push hook');
@@ -273,9 +273,9 @@ describe('failure cases', () => {
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
       expect(outcome.code).toBe('answeredNo');
-      expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
-      expect(outcome.out).not.toMatch(/inferred integrations: .*github-ci/);
-      expect(outcome.out).toContain('inferred huskyHooks: pre-commit\n');
+      expect(outcome.out).toMatch(/inferred init.integrations: .*archgate/);
+      expect(outcome.out).not.toMatch(/inferred init.integrations: .*github-ci/);
+      expect(outcome.out).toContain('inferred verify.gitHooks: pre-commit\n');
     });
   });
 
@@ -365,16 +365,16 @@ describe('failure cases', () => {
       expect(outcome.err).toContain('usage: hancrafted update');
     });
 
-    it('exits 2 in a folder with no harness.config.json', async () => {
+    it('exits 2 in a folder with no hancrafted.config.yaml', async () => {
       // ARRANGE
-      rmSync(join(cwd, 'harness.config.json'));
+      rmSync(join(cwd, 'hancrafted.config.yaml'));
       rmSync(join(cwd, '.hancrafted'), { recursive: true });
       commitAll(cwd, 'no config');
       // ACT
       const outcome = await runUpdate(cwd, ['--adopt']);
       // ASSERT
       expect(outcome.code).toBe('invalidCall');
-      expect(outcome.err).toContain('harness.config.json is missing');
+      expect(outcome.err).toContain('hancrafted.config.yaml is missing');
     });
   });
 });

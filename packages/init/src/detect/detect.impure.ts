@@ -4,11 +4,10 @@ import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
 
 import { messageOf } from '../command/failure.impure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
-import type { DetectPorts } from './detect.types.ts';
+import type { Declared, DetectPorts } from './detect.types.ts';
 import {
   apiDependentTools,
   baseBranchOf,
-  declaredBaseBranchOf,
   declaredDeps,
   effectiveComment,
   existingHarness,
@@ -21,10 +20,8 @@ import {
   parseJsonObject,
   rootHuskyDeclarationOf,
   typescriptMajorOf,
-  zoneGlobsOf,
 } from './facts.pure.ts';
 import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
-import { readHarnessConfig } from './harness-config.impure.ts';
 
 async function gitResult(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<ProcessResult> {
   const environment = ports.machine.baseEnvironment();
@@ -51,22 +48,21 @@ async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<stri
   throw new Error(listingFailure(listed));
 }
 
-async function acceptedByGit(ports: DetectPorts, cwd: AbsolutePath, declared: unknown): Promise<boolean> {
-  if (typeof declared !== 'string' || declared === '') return false;
+async function acceptedByGit(ports: DetectPorts, cwd: AbsolutePath, declared: string | undefined): Promise<boolean> {
+  if (declared === undefined) return false;
   return (await git(ports, cwd, ['check-ref-format', '--branch', declared])) === declared;
 }
 
-const MALFORMED_BASE_BRANCH: Readonly<Record<MalformedBaseBranch, (value: unknown) => string>> = {
+const MALFORMED_BASE_BRANCH: Readonly<Record<MalformedBaseBranch, (value: string) => string>> = {
   'not-a-branch-name': (value) =>
-    `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which git does not accept as a branch name. ` +
+    `hancrafted.config.yaml sets project.baseBranch to ${JSON.stringify(value)}, which git does not accept as a branch name. ` +
     'Set it to the branch pull requests merge into, or remove the key to detect one. Nothing was changed.',
   'ref-shaped': (value) =>
-    `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which names a ref, not a branch. ` +
+    `hancrafted.config.yaml sets project.baseBranch to ${JSON.stringify(value)}, which names a ref, not a branch. ` +
     'Set it to the branch name alone, such as "main". Nothing was changed.',
 };
 
-async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Record<string, unknown>): Promise<string> {
-  const declared = declaredBaseBranchOf(config);
+async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, declared: string | undefined): Promise<string> {
   const found = baseBranchOf({
     declared,
     declaredAcceptedByGit: await acceptedByGit(ports, cwd, declared),
@@ -174,16 +170,7 @@ function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string
   });
 }
 
-async function harnessConfigFacts(
-  ports: DetectPorts,
-  cwd: AbsolutePath,
-): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs' | 'packageGlob'>> {
-  const config = parseJsonObject(readHarnessConfig(ports.fs, cwd));
-  const defaultBranch = await baseBranchAt(ports, cwd, config);
-  return { defaultBranch, zoneGlobs: zoneGlobsOf(config), packageGlob: config.packageGlob };
-}
-
-export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Facts> {
+export async function detect(ports: DetectPorts, cwd: AbsolutePath, { baseBranch, zones }: Declared): Promise<Facts> {
   const files = ports.fs.list(cwd)?.map((entry) => entry.name) ?? [];
   const pkg = readJson(ports, join(cwd, 'package.json'));
   const deps = declaredDeps(pkg);
@@ -192,7 +179,8 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
   const workingTree = await workingTreeOf(ports, cwd);
   const exists = (name: string): boolean => ports.fs.kindOf(join(cwd, name) as AbsolutePath, true) !== undefined;
   return {
-    ...(await harnessConfigFacts(ports, cwd)),
+    defaultBranch: await baseBranchAt(ports, cwd, baseBranch),
+    zones: Object.keys(zones).length === 0 ? undefined : zones,
     packageManager: packageManagerOf(files),
     host: hostOf(remote),
     remoteHost: hostnameOf(remote),

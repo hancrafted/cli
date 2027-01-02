@@ -51,7 +51,12 @@ export interface RefusedConfig extends FaultReport {
 }
 
 export type ConfigReading<Value> =
-  | { readonly kind: 'resolved'; readonly file: string | undefined; readonly value: Value }
+  | {
+      readonly kind: 'resolved';
+      readonly file: string | undefined;
+      readonly value: Value;
+      readonly written: ConfigValues;
+    }
   | RefusedConfig;
 
 export interface ProjectConfigReader<Sections extends readonly AnySection[]> {

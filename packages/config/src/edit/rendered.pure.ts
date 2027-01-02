@@ -10,10 +10,12 @@ export function renderedText(text: string, quotedLike = ''): string {
   return isPlain ? text : `'${text}'`;
 }
 
-export const renderedValue = (value: EditedValue, quotedLike = ''): string =>
-  typeof value === 'string'
+export function renderedValue(value: EditedValue, quotedLike = ''): string {
+  if (value === false) return 'false';
+  return typeof value === 'string'
     ? renderedText(value, quotedLike)
     : `[${value.map((item) => renderedText(item)).join(', ')}]`;
+}
 
 export function blockEntry(
   [name, ...below]: EditedKey,

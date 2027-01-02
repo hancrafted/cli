@@ -10,6 +10,7 @@ import {
   update,
   write,
 } from '../command/testing/existing-project.impure.ts';
+import { CONFIG, configFrom } from '../config/project-setup.testing.ts';
 
 const OWN_LINT = '{ "rules": { "no-console": "error" } }\n';
 const NOTE = 'note: nothing checks hancrafted/no-comments, hancrafted/pointer-targets';
@@ -99,8 +100,8 @@ describe('edge cases', () => {
     // ARRANGE
     committedRepository({ 'package.json': PACKAGE_JSON });
     await init(['--yes', '--integrations=archgate']);
-    const config = JSON.parse(read('harness.config.json')) as { integrations: string[] };
-    write('harness.config.json', JSON.stringify({ ...config, integrations: ['archgate', 'oxlint'] }));
+    const { editConfig } = configFrom(undefined);
+    write(CONFIG, editConfig(read(CONFIG), ['init', 'integrations'], ['archgate', 'oxlint']));
     commitAll();
     // ACT
     const { out } = await update(['--check']);

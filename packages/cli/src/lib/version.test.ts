@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
@@ -25,9 +26,9 @@ async function runMain(args: string[]) {
 
 describe('success cases', () => {
   describe('the version constant', () => {
-    it("equals the hancraftedVersion of this repository's harness.config.json", () => {
+    it("equals the hancraftedVersion of this repository's hancrafted.config.yaml", () => {
       // ARRANGE
-      const config = JSON.parse(readFileSync(join(sourceTreeRoot(), 'harness.config.json'), 'utf8')) as {
+      const config = parse(readFileSync(join(sourceTreeRoot(), 'hancrafted.config.yaml'), 'utf8')) as {
         hancraftedVersion: string;
       };
       // ACT

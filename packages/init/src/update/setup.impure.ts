@@ -6,11 +6,10 @@ import { readText } from '../apply/file-access.impure.ts';
 import { messageOf } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
-import { readHarnessConfig } from '../detect/harness-config.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import { answersOf, choicesOf } from './choices.pure.ts';
+import { answersOf } from './choices.pure.ts';
 import { inferChoices } from './infer.impure.ts';
-import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
+import { ManifestAheadError, MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 import { handedOffKeys, partsOf } from './parts.pure.ts';
@@ -20,7 +19,7 @@ import type { Base, Setup, ShippedPlan } from './setup.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 const NOT_INITIALISED =
-  'update: harness.config.json is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.';
+  'update: hancrafted.config.yaml is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.';
 
 export function recordedManifest({ ports, cwd, version }: Session): Manifest | undefined {
   try {
@@ -31,12 +30,19 @@ export function recordedManifest({ ports, cwd, version }: Session): Manifest | u
   }
 }
 
+export function earlierParts({ ports, cwd, version }: Session): Manifest['parts'] {
+  const text = readText(ports.fs, join(cwd, MANIFEST_PATH) as AbsolutePath);
+  try {
+    return text === undefined ? {} : parseManifest(text, version).parts;
+  } catch (error) {
+    if (error instanceof ManifestAheadError) throw new UpdateStop(`init: ${error.message}`);
+    return {};
+  }
+}
+
 export async function setupOf(session: Session): Promise<Setup> {
-  const config = readHarnessConfig(session.ports.fs, session.cwd);
-  if (config === undefined) throw new UpdateStop(NOT_INITIALISED);
-  const choices = choicesOf(config);
-  if ('problem' in choices) throw new UpdateStop(`update: ${choices.problem}`);
-  const { settled, lines } = await inferChoices(choices.declared, session);
+  if (session.config.text === undefined) throw new UpdateStop(NOT_INITIALISED);
+  const { settled, lines } = await inferChoices(session);
   return { answers: answersOf(settled), lines };
 }
 

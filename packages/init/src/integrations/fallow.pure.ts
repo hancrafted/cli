@@ -1,4 +1,4 @@
-import type { ZoneGlobs } from '../detect/facts.types.ts';
+import type { Zones } from '../detect/facts.types.ts';
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { Action, Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
@@ -50,8 +50,8 @@ const EVAL_ENTRIES = ['evals/harness/**/*.ts'];
 const isHmod = (input: PlanInput): boolean => (input.answers.archgate?.packs ?? []).includes('hmod');
 
 function boundaries(input: PlanInput, hmod: boolean): JsonObject {
-  const model = zoneModel(input.facts.zoneGlobs, hmod);
-  const unzoned = has(input, 'eval') ? [...UNZONED_ROOT_FILES, ...EVAL_UNZONED] : UNZONED_ROOT_FILES;
+  const model = zoneModel(input.facts.zones, hmod);
+  const unzoned = has(input, 'evals') ? [...UNZONED_ROOT_FILES, ...EVAL_UNZONED] : UNZONED_ROOT_FILES;
   return {
     zones: model.zones,
     rules: model.rules,
@@ -72,7 +72,7 @@ function fallowConfig(input: PlanInput): string {
       'vitest.live.config.ts',
       'vitest.live.setup.ts',
       'vitest.mutation.config.ts',
-      ...(has(input, 'eval') ? EVAL_ENTRIES : []),
+      ...(has(input, 'evals') ? EVAL_ENTRIES : []),
     ],
     ignorePatterns: ignoredPaths(input),
     rules: Object.fromEntries([
@@ -153,8 +153,8 @@ function builtinSpecifiers(): string[] {
   return NODE_BUILTIN_NAMES.flatMap((name) => [name, `node:${name}`]);
 }
 
-function hmodRulePack(zoneGlobs: ZoneGlobs | undefined): string {
-  const { noBuiltinZones } = zoneModel(zoneGlobs, true);
+function hmodRulePack(zones: Zones | undefined): string {
+  const { noBuiltinZones } = zoneModel(zones, true);
   const specifiers = builtinSpecifiers();
   const rules: JsonObject[] = [
     {
@@ -185,9 +185,9 @@ const CHECK = 'fallow dead-code';
 const boundariesScript = (hmod: boolean): string =>
   hmod ? `${CHECK} && ${CHECK} --config ${CLASSIFIER_CONFIG_FILE}` : CHECK;
 
-function hmodActions(zoneGlobs: ZoneGlobs | undefined, ignores: string[]): Action[] {
+function hmodActions(zones: Zones | undefined, ignores: string[]): Action[] {
   return [
-    { kind: 'writeFile', path: RULE_PACK_FILE, contents: hmodRulePack(zoneGlobs), overwrite: true },
+    { kind: 'writeFile', path: RULE_PACK_FILE, contents: hmodRulePack(zones), overwrite: true },
     { kind: 'writeFile', path: CLASSIFIER_CONFIG_FILE, contents: classifierConfig(ignores), overwrite: true },
   ];
 }
@@ -198,12 +198,12 @@ export const fallow: Integration = {
 
   plan(input) {
     const hmod = isHmod(input);
-    const { zoneGlobs } = input.facts;
+    const { zones } = input.facts;
     const ignores = ignoredPaths(input);
     return [
       { kind: 'installDeps', dev: [`fallow@${FALLOW_VERSION}`] },
       { kind: 'writeFile', path: '.fallowrc.json', contents: fallowConfig(input), overwrite: true },
-      ...(hmod ? hmodActions(zoneGlobs, ignores) : []),
+      ...(hmod ? hmodActions(zones, ignores) : []),
       { kind: 'appendLines', path: '.gitignore', lines: ['.fallow/'] },
       { kind: 'mergePackageJson', patch: { scripts: { boundaries: boundariesScript(hmod) } } },
     ];

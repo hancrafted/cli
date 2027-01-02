@@ -9,15 +9,17 @@ import { renderCommand } from './render/render.impure.ts';
 import { parseUpdateArgs, UPDATE_USAGE } from './update/args.pure.ts';
 import { UPDATE_HELP } from './update/help.pure.ts';
 import { runUpdate } from './update/update-command.impure.ts';
+export { INIT_SECTION } from './config/init-section.pure.ts';
+export type { InitConfig, InitSettings } from './config/init-config.types.ts';
 export type { InitPorts, InitSetup } from './command/session.types.ts';
 
-export function createInitCommand(ports: InitPorts, { version }: InitSetup): Command {
+export function createInitCommand(ports: InitPorts, setup: InitSetup): Command {
   return {
     name: 'init',
     summary: 'Install the harness into a new project, or render it into a folder',
     run: async (argv, io, { root: cwd }) => {
       const args = parseArgs(argv);
-      const session = { ports, cwd, io, version };
+      const session = { ports, cwd, io, ...setup };
       if (args.kind === 'help') {
         io.out(HELP);
         return 'succeeded';
@@ -31,7 +33,7 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
   };
 }
 
-export function createUpdateCommand(ports: InitPorts, { version }: InitSetup): Command {
+export function createUpdateCommand(ports: InitPorts, setup: InitSetup): Command {
   return {
     name: 'update',
     summary: 'Bring a harness made by init up to this binary',
@@ -45,7 +47,7 @@ export function createUpdateCommand(ports: InitPorts, { version }: InitSetup): C
         io.err(`update: ${args.message}\n${UPDATE_USAGE}\n`);
         return 'invalidCall';
       }
-      return runUpdate(args, { ports, cwd, io, version });
+      return runUpdate(args, { ports, cwd, io, ...setup });
     },
   };
 }

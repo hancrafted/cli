@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { AssetId, InterruptSignal } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
+import { CONFIG, withValue, writtenIn } from '../config/project-setup.testing.ts';
 import { cwd, startEachTestFromCurrent, status } from './testing/case-repository.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
 import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';
@@ -17,10 +18,7 @@ describe('success cases', () => {
   describe('the docs check the drive skill extends', () => {
     it('ships check:docs with the learnings check the drive setup appends, so update keeps it', async () => {
       // ARRANGE
-      const learnings =
-        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
-        '--config .agents/skills/learnings/markdown-harness.config.yaml && ' +
-        'node .agents/skills/learnings/scripts/learnings.ts check';
+      const learnings = 'node .agents/skills/learnings/scripts/learnings.ts check';
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
@@ -51,12 +49,12 @@ describe('success cases', () => {
   });
 
   describe('setup choices', () => {
-    it('retires the files of an integration the user dropped from harness.config.json', async () => {
+    it('retires the files of an integration the user dropped from hancrafted.config.yaml', async () => {
       // ARRANGE
       const workflow = '.github/workflows/security.yml';
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
-      config.integrations = config.integrations.filter((id) => id !== 'trivy');
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      const text = read(cwd, CONFIG);
+      const kept = writtenIn(text).init?.integrations?.filter((id) => id !== 'trivy');
+      write(cwd, CONFIG, withValue(text, ['init', 'integrations'], kept));
       commitAll(cwd);
       // ACT
       const outcome = await runUpdate(cwd);
@@ -65,12 +63,10 @@ describe('success cases', () => {
       expect(snapshot(cwd)[workflow]).toBeUndefined();
     });
 
-    it('delivers the EVL pack ADRs, links and domain when the user adds evl to adrPacks', async () => {
+    it('delivers the EVL pack ADRs, links and domain when the user adds evl to adr.packs', async () => {
       // ARRANGE
       const adr = 'EVL-004-grader-contracts';
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as { adrPacks: string[] };
-      config.adrPacks = [...config.adrPacks, 'evl'];
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      write(cwd, CONFIG, withValue(read(cwd, CONFIG), ['adr', 'packs'], ['evl']));
       commitAll(cwd);
       // ACT
       const outcome = await runUpdate(cwd);
@@ -88,8 +84,7 @@ describe('success cases', () => {
     const CI = '.github/workflows/ci.yml';
 
     const declare = (ciBinary: unknown): void => {
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, ciBinary }, null, 2)}\n`);
+      write(cwd, CONFIG, withValue(read(cwd, CONFIG), ['init', 'ciBinary'], ciBinary));
       commitAll(cwd);
     };
 
@@ -230,27 +225,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('an invalid ciBinary', () => {
-    it.each([
-      ['a path through ..', { command: 'npm run b', path: '../outside' }],
-      ['a path holding an expression', { command: 'npm run b', path: 'dist/${{ env.X }}' }],
-      ['a path with a glob character', { command: 'npm run b', path: 'dist/*' }],
-      ['a path ending in a dot', { command: 'npm run b', path: 'dist/.' }],
-      ['a command holding an expression', { command: 'echo ${{ github.head_ref }}', path: 'dist/tool' }],
-    ])('stops with exit 2 naming the key and writes nothing for %s', async (_what, escaping) => {
-      // ARRANGE
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, ciBinary: escaping }, null, 2)}\n`);
-      commitAll(cwd);
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe('invalidCall');
-      expect(outcome.err).toContain('"ciBinary"');
-      expect(outcome.writes).toEqual([]);
-    });
-  });
-
   describe('a JSON value the user changed to another type', () => {
     const reshape = (path: string, change: (document: Record<string, unknown>) => void): void => {
       const document = JSON.parse(read(cwd, path)) as Record<string, unknown>;

@@ -13,7 +13,7 @@ import type { Workflow } from './generated-ci-binary.types.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
-const MODULES: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci', 'nightly', 'eval-manual'];
+const MODULES: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci', 'nightly', 'evals-manual'];
 
 export let cwd: AbsolutePath;
 

@@ -17,10 +17,11 @@ function seedOnlyFiles(actions: readonly Action[]): Set<string> {
 export function withoutSeedHosted(
   parts: readonly Part[],
   actions: readonly Action[],
-  exists: (path: string) => boolean,
+  { exists, written }: { exists: (path: string) => boolean; written: ReadonlyMap<string, string> },
 ): Part[] {
   const hosts = new Set([...seedOnlyFiles(actions)].filter(exists));
-  return parts.filter(
-    ({ locator }) => locator.kind === 'file' || locator.kind === 'skill' || !hosts.has(pathOf(locator)),
-  );
+  return parts.filter(({ locator }) => {
+    if (locator.kind === 'yaml') return !written.has(locator.pointer);
+    return locator.kind === 'file' || locator.kind === 'skill' || !hosts.has(pathOf(locator));
+  });
 }

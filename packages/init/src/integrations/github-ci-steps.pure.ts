@@ -16,15 +16,17 @@ export const indent = (lines: readonly string[], spaces: number): string[] =>
 
 const SEMVER_TEST = '/^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)';
 
+const PINNED_VERSION = `/^hancraftedVersion:[ \\t]*["']?([^"'#\\s]+)/m`;
+
 const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
-const MISSING_BINARY = `'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.'`;
+const MISSING_BINARY = `'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in hancrafted.config.yaml must name a published hancrafted release, or set init.ciBinary to build the binary from source.'`;
 
 const UNAVAILABLE = `'GitHub answered HTTP ' + response.status + ' for ' + address + '. That is an outage or a rate limit, not a missing release.'`;
 
 const UNREACHABLE = `'The download of ' + address + ' failed: ' + error.message + ' (' + cause + '). That is a network error, not a missing release.'`;
 
-const MISSING_SUM = `'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for ${HANCRAFTED_LINUX_ASSET} at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in harness.config.json to a release that publishes the sum.'`;
+const MISSING_SUM = `'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for ${HANCRAFTED_LINUX_ASSET} at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in hancrafted.config.yaml to a release that publishes the sum.'`;
 
 const INSTALL_HANCRAFTED = [
   '- name: Install hancrafted',
@@ -34,10 +36,11 @@ const INSTALL_HANCRAFTED = [
   "    const path = require('node:path');",
   "    const { createHash } = require('node:crypto');",
   "    const { env, exit } = require('node:process');",
-  "    const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));",
+  "    const config = fs.readFileSync('hancrafted.config.yaml', 'utf8');",
+  `    const hancraftedVersion = ${PINNED_VERSION}.exec(config)?.[1] ?? '';`,
   "    const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
   `    if (!${SEMVER_TEST}) {`,
-  "      console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');",
+  "      console.error('::error::hancraftedVersion in hancrafted.config.yaml is not a semantic version');",
   '      exit(1);',
   '    }',
   '    const finish = () => {',

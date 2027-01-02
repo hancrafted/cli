@@ -69,13 +69,13 @@ describe('edge cases', () => {
     expect(violations).toEqual([]);
   });
 
-  it('reads every code file wherever it is, whatever harness.config.json says, and no generated one', async () => {
+  it('reads every code file wherever it is, whatever a config says, and no generated one', async () => {
     // ARRANGE
     const directive = `// ${'eslint'}-disable\n`;
-    const config = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], adrExemptions: { 'HCODE-002': ['scripts/**'] } });
+    const config = JSON.stringify({ exemptions: { 'HCODE-002': ['scripts/**'] } });
     const governed = ['.archgate/adrs/a.rules.ts', 'root.cjs', 'scripts/tool.mjs', 'src/view.tsx'];
     const files = {
-      'harness.config.json': config,
+      'hancrafted.config.yaml': config,
       'src/table.generated.ts': directive,
       'docs/guide.md': directive,
       ...Object.fromEntries(governed.map((path) => [path, directive])),

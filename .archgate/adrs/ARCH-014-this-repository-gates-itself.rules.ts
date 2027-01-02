@@ -10,7 +10,7 @@ const GATE = `${ENTRY} all`;
 const CI = '.github/workflows/ci.yml';
 const CI_PLANS = ['static', 'unit', 'slow', 'build', 'acceptance'];
 const SHARE = 'CI_SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}';
-const CONFIG = 'harness.config.json';
+const CONFIG = 'hancrafted.config.yaml';
 
 const RELEASE_DOWNLOAD_RE = /releases\/(?:latest\/)?download|gh release download/;
 const RUN_RE = /^\s*(?:- )?run:\s*(.+?)\s*$/;
@@ -43,8 +43,11 @@ function runsOf(workflow: string): Run[] {
 }
 
 async function binaryCommand(ctx: RuleContext): Promise<string | undefined> {
-  const config = (await ctx.readJSON(CONFIG).catch(() => undefined)) as { ciBinary?: { command?: string } } | undefined;
-  return config?.ciBinary?.command;
+  const config = await ctx.readYAML(CONFIG).then(
+    ({ content }) => content as { init?: { ciBinary?: { command?: string } } } | null,
+    () => undefined,
+  );
+  return config?.init?.ciBinary?.command;
 }
 
 async function checkHooks(ctx: RuleContext): Promise<void> {
@@ -68,7 +71,7 @@ async function checkCi(ctx: RuleContext): Promise<void> {
   const required = [...CI_PLANS.map((plan) => `hancrafted verify ${plan}`), ...(binary === undefined ? [] : [binary])];
   if (binary === undefined)
     ctx.report.violation({
-      message: `'${CONFIG}' has no ciBinary, so CI would download a release ${SELF_GATE}.`,
+      message: `'${CONFIG}' has no init.ciBinary, so CI would download a release ${SELF_GATE}.`,
       file: CONFIG,
     });
   for (const command of required.filter((needed) => !commands.includes(needed)))

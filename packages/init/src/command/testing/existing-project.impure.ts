@@ -8,6 +8,7 @@ import { placeAt } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach } from 'vitest';
 
+import { setupAt } from '../../config/project-setup.testing.ts';
 import { createInitCommand, createUpdateCommand } from '../../index.ts';
 import { gitTestEnvironment, withPinnedGitConfig } from '../../testing.ts';
 import type { Faking, Answer } from './existing-project.types.ts';
@@ -93,7 +94,7 @@ export async function runCommand(command: 'init' | 'update', argv: string[], fak
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const cwd = (faking.folder === undefined ? root : join(root, faking.folder)) as AbsolutePath;
-  const code = await create(ports, { version: '9.9.9' }).run(argv, io, placeAt(cwd));
+  const code = await create(ports, setupAt(ports, cwd, '9.9.9')).run(argv, io, placeAt(cwd));
   return { code, out, err, ran };
 }
 

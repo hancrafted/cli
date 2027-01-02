@@ -34,6 +34,7 @@ import { NEXT, runUpdate } from './testing/update-run.impure.ts';
 const SELF_SIGNALLING_UPDATE = `
 import { nodePorts, sourceTreeRoot, treeAssets } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/host/src/index.ts')).href)};
 import { createUpdateCommand } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/init/src/index.ts')).href)};
+import { setupAt } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/init/src/config/project-setup.testing.ts')).href)};
 const real = nodePorts(treeAssets(sourceTreeRoot()));
 let sent = false;
 const write = (path, text, mode) => {
@@ -43,7 +44,7 @@ const write = (path, text, mode) => {
 const run = (request) => request.command === 'git' ? real.proc.run(request) : Promise.resolve({ code: 0, stdout: '', stderr: '', milliseconds: 0 });
 const ports = { ...real, fs: { ...real.fs, write }, proc: { ...real.proc, run } };
 const io = { out: () => undefined, err: (text) => process.stderr.write(text), readStdin: async () => '' };
-process.stdout.write(await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, { cwd: process.cwd(), root: process.cwd(), named: {} }));
+process.stdout.write(await createUpdateCommand(ports, setupAt(ports, process.cwd(), '${NEXT}')).run(['--force'], io, { cwd: process.cwd(), root: process.cwd(), named: {} }));
 `;
 
 function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: string; err: string } {
@@ -57,7 +58,7 @@ function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { co
 
 const VERIFY_SCRIPT = relPath('package.json');
 
-const VERSION_REPLACE = 'replace json:harness.config.json#/hancraftedVersion';
+const VERSION_REPLACE = 'replace yaml:hancrafted.config.yaml#/hancraftedVersion';
 
 const OLDER_GRADER_LINE = '-export const older = 1;';
 
@@ -528,8 +529,8 @@ describe('failure cases', () => {
       let configWrites = 0;
       const refuseManifest = refuseManifestOnce();
       const refuse = (path: string): boolean => {
-        if (path.endsWith('/harness.config.json')) configWrites += 1;
-        return refuseManifest(path) || (path.endsWith('/harness.config.json') && configWrites > 1);
+        if (path.endsWith('/hancrafted.config.yaml')) configWrites += 1;
+        return refuseManifest(path) || (path.endsWith('/hancrafted.config.yaml') && configWrites > 1);
       };
       // ACT
       const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuse });

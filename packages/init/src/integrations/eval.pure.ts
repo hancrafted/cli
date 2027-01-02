@@ -24,8 +24,8 @@ promptfoo is pinned to ~${PROMPTFOO_VERSION}. npm warns that its esbuild and fse
 `;
 
 export const evalSuites: Integration = {
-  id: 'eval',
-  label: 'eval — promptfoo skill evals, the grader kit and an example suite',
+  id: 'evals',
+  label: 'evals — promptfoo skill evals, the grader kit and an example suite',
 
   plan(input) {
     const kit = Object.entries(input.bundle.graderKit).map(([path, contents]): Action => ({

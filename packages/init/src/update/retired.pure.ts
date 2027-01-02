@@ -26,7 +26,7 @@ function inFileLocator(
   { selector, recorded }: { selector: string | undefined; recorded: Recorded },
 ): Locator | undefined {
   if (selector === undefined) return undefined;
-  if (kind === 'json') return { kind, path, pointer: unescaped(selector) };
+  if (kind === 'json' || kind === 'yaml') return { kind, path, pointer: unescaped(selector) };
   if (kind === 'line') return { kind, path, line: unescaped(selector) };
   if (kind === 'jsonItem') return itemLocator(path, selector);
   return kind === 'block' ? blockLocator(path, selector, recorded) : undefined;

@@ -15,7 +15,6 @@ import type {
   PackSource,
   RootHuskyDeclaration,
   TsupFacts,
-  ZoneGlobs,
 } from './facts.types.ts';
 
 const GIT_DEFAULT_COMMENT = '#';
@@ -162,16 +161,7 @@ export function apiDependentTools(deps: DepMap, tsup: TsupFacts): string[] {
   return found.sort();
 }
 
-export function zoneGlobsOf(config: Record<string, unknown>): ZoneGlobs | undefined {
-  const value = config.zoneGlobs;
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as ZoneGlobs) : undefined;
-}
-
-export const declaredBaseBranchOf = (config: Record<string, unknown>): unknown => config.baseBranch ?? undefined;
-
 const FALLBACK_BASE_BRANCH = 'main';
-
-const isBranchShaped = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
 const REF_PREFIXES = ['origin/', 'refs/'];
 
@@ -179,8 +169,8 @@ const NOT_A_BRANCH = 'not-a-branch-name';
 
 const isRefShaped = (value: string): boolean => REF_PREFIXES.some((prefix) => value.startsWith(prefix));
 
-function declaredBaseBranch(declared: unknown, acceptedByGit: boolean): BaseBranch {
-  if (!isBranchShaped(declared) || !acceptedByGit) return { kind: 'malformed', reason: NOT_A_BRANCH, value: declared };
+function declaredBaseBranch(declared: string, acceptedByGit: boolean): BaseBranch {
+  if (!acceptedByGit) return { kind: 'malformed', reason: NOT_A_BRANCH, value: declared };
   if (isRefShaped(declared)) return { kind: 'malformed', reason: 'ref-shaped', value: declared };
   return { kind: 'branch', branch: declared };
 }

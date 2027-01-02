@@ -1,3 +1,10 @@
+hancraftedVersion: '0.3.3'
+init:
+  integrations: [archgate, oxlint, oxfmt, vitest, knip, mutation, github-ci]
+  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
+  ciBinary:
+    command: npm run -s build:bin:linux-x64
+    path: dist/hancrafted-linux-x64
 adr:
   packs: [hmod, evl, hdoc]
 slots:

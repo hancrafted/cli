@@ -43,22 +43,6 @@
       "digest": "sha256:cdf98792602b3509a217f1cf664cd79d5ad9958863560e3e864ef3930017c884",
       "policy": "tool"
     },
-    "json:harness.config.json#/hancraftedVersion": {
-      "digest": "sha256:5166d9d88eaffeb228afa3c8a49252aaf6e58a083acee690885862e541cdf790",
-      "policy": "tool"
-    },
-    "json:harness.config.json#/huskyHooks": {
-      "digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "policy": "union"
-    },
-    "json:harness.config.json#/integrations": {
-      "digest": "sha256:f1ad5f2d251ed6f91afb45a6e6271da4977ad754abe80b3de084d5854c4e6b0a",
-      "policy": "union"
-    },
-    "json:harness.config.json#/oxlintRules": {
-      "digest": "sha256:2e7b5d9a1cc05591535a21f598722f3125d5fc630830ca847a67457d026eae4d",
-      "policy": "union"
-    },
     "json:package.json#/devDependencies/@vitest~1coverage-v8": {
       "digest": "sha256:eb0f1f245cda8f6d333fb49929aa30c457409b9c1dd95505db3355634f4de409",
       "policy": "union"
@@ -144,6 +128,22 @@
     },
     "line:.gitignore#node_modules/": {
       "digest": "sha256:f1a9a09b226cf8e98a4286200c5d9ebd5c28924707ac3317947f8ecf06ab167b",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/hancraftedVersion": {
+      "digest": "sha256:5166d9d88eaffeb228afa3c8a49252aaf6e58a083acee690885862e541cdf790",
+      "policy": "tool"
+    },
+    "yaml:hancrafted.config.yaml#/init/integrations": {
+      "digest": "sha256:f1ad5f2d251ed6f91afb45a6e6271da4977ad754abe80b3de084d5854c4e6b0a",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/init/lintRules": {
+      "digest": "sha256:2e7b5d9a1cc05591535a21f598722f3125d5fc630830ca847a67457d026eae4d",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/verify/gitHooks": {
+      "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "policy": "union"
     }
   },

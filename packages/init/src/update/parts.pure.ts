@@ -1,3 +1,5 @@
+import { CONFIG_FILE, PINNED_VERSION } from '../config/config-choices.pure.ts';
+import type { ConfigChoice } from '../config/config-choices.types.ts';
 import { SKILL_MARKDOWN_CONFIG_PATH } from '../integrations/skill-markdown-config.pure.ts';
 import { mergeObjects } from '../plan/json-merge.pure.ts';
 import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
@@ -6,8 +8,6 @@ import { pointerSegment } from './json-pointer.pure.ts';
 import { LOCK_FILE, partKey, relPath } from './locator.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Locator, Part, PartKey, Policy } from './part.types.ts';
-
-const CONFIG_FILE = relPath('harness.config.json');
 
 const isPerSkillConfig = (path: string): boolean =>
   path.startsWith('skills/') && path.endsWith(`/${SKILL_MARKDOWN_CONFIG_PATH}`);
@@ -57,16 +57,10 @@ function lockSkills(contents: string): Part[] {
   );
 }
 
-const CHOICE_KEYS = ['integrations', 'oxlintRules', 'huskyHooks'];
-
-function choiceParts(contents: string): Part[] {
-  const config = JSON.parse(contents) as JsonObject;
-  return CHOICE_KEYS.flatMap((key) =>
-    key in config
-      ? [partOf({ kind: 'json', path: CONFIG_FILE, pointer: `/${key}` }, 'union', JSON.stringify(config[key]))]
-      : [],
+const choiceParts = (choices: readonly ConfigChoice[]): Part[] =>
+  choices.map(({ pointer, value }) =>
+    partOf({ kind: 'yaml', path: relPath(CONFIG_FILE), pointer }, 'union', JSON.stringify(value)),
   );
-}
 
 function writtenParts(action: Extract<Action, { kind: 'writeFile' }>): Part[] {
   if (isPerSkillConfig(action.path)) return [];
@@ -76,7 +70,7 @@ function writtenParts(action: Extract<Action, { kind: 'writeFile' }>): Part[] {
     action.contents,
   );
   if (action.path === LOCK_FILE) return [file, ...lockSkills(action.contents)];
-  return action.path === CONFIG_FILE ? [file, ...choiceParts(action.contents)] : [file];
+  return [file, ...choiceParts(action.choices ?? [])];
 }
 
 function partsOfAction(action: Action): Part[] {
@@ -104,7 +98,7 @@ function partsOfAction(action: Action): Part[] {
 export function partsOf(actions: readonly Action[], version: string): Part[] {
   const merged = [...mergedPatches(actions)].flatMap(([path, patch]) => leavesOf(path, patch, ''));
   const versionPart = partOf(
-    { kind: 'json', path: CONFIG_FILE, pointer: '/hancraftedVersion' },
+    { kind: 'yaml', path: relPath(CONFIG_FILE), pointer: PINNED_VERSION },
     'tool',
     JSON.stringify(version),
   );

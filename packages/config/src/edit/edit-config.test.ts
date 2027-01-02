@@ -179,4 +179,20 @@ describe('edge cases', () => {
     // ASSERT
     expect(actual).toEqual(expected);
   });
+
+  it('writes false for a setting that is off, and keeps it when it is there', () => {
+    // ARRANGE
+    const hook = ['verify', 'gitHooks', 'pre-push'] as const;
+    const texts = [
+      'verify:\n  gitHooks:\n    pre-commit: commit\n',
+      'verify:\n  gitHooks:\n    pre-push: false # off\n',
+    ];
+    const expected = ['verify:\n  gitHooks:\n    pre-commit: commit\n    pre-push: false\n', texts[1]];
+
+    // ACT
+    const actual = texts.map((text) => editConfig(text, hook, false));
+
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
 });

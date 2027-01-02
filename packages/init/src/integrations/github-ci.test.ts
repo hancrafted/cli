@@ -344,7 +344,7 @@ describe('edge cases', () => {
       expect(harnessPackages).toEqual([]);
     });
 
-    it('installs the linux-x64 hancrafted binary at the version harness.config.json pins, in every check job', async () => {
+    it('installs the linux-x64 hancrafted binary at the version hancrafted.config.yaml pins, in every check job', async () => {
       // ARRANGE
       // ACT
       const { ci, nightly } = await generate(FULL);

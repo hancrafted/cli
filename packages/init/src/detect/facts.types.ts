@@ -10,13 +10,12 @@ export interface Finding {
 }
 
 export interface ZoneSpec {
-  globs?: string[];
-  allow?: string[];
-  allowTypeOnly?: string[];
-  gate?: boolean;
+  readonly files: readonly string[];
+  readonly mayImport: readonly string[];
+  readonly mayUseNode: boolean;
 }
 
-export type ZoneGlobs = Record<string, ZoneSpec>;
+export type Zones = Readonly<Record<string, ZoneSpec>>;
 
 export type HooksTarget =
   | { readonly kind: 'husky' | 'husky8' | 'other' }
@@ -52,7 +51,7 @@ export interface GitSetting {
 }
 
 export interface BaseBranchSources {
-  readonly declared: unknown;
+  readonly declared: string | undefined;
   readonly declaredAcceptedByGit: boolean;
   readonly originHead: string | undefined;
   readonly initDefaultBranch: string | undefined;
@@ -62,7 +61,7 @@ export type MalformedBaseBranch = 'not-a-branch-name' | 'ref-shaped';
 
 export type BaseBranch =
   | { readonly kind: 'branch'; readonly branch: string }
-  | { readonly kind: 'malformed'; readonly reason: MalformedBaseBranch; readonly value: unknown };
+  | { readonly kind: 'malformed'; readonly reason: MalformedBaseBranch; readonly value: string };
 
 export interface Facts {
   defaultBranch: string;
@@ -71,8 +70,7 @@ export interface Facts {
   remoteHost?: string;
   apiDependentTools: string[];
   typescriptMajor?: number;
-  zoneGlobs?: ZoneGlobs;
-  packageGlob?: unknown;
+  zones?: Zones;
   commentString: string;
   localCommentSettings: readonly GitSetting[];
   gitFolder: string;

@@ -26,7 +26,7 @@ const SCHEMA = 1;
 const FRESH_SETUP = `For a fresh setup, copy the skills you edited out of .agents/skills, set aside only ${MANIFEST_PATH}, commit and run \`hancrafted init\`.`;
 
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
+const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill|yaml):./;
 
 type Raw = Record<string, unknown>;
 

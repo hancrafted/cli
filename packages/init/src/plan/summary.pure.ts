@@ -14,7 +14,10 @@ function mergedKeys({ patch, replacing = {} }: Extract<Action, { kind: 'mergeJso
 }
 
 const DESCRIBE: Describe = {
-  writeFile: (action) => `write  ${action.path}${action.overwrite ? '' : ' (unless it exists)'}`,
+  writeFile: ({ path, overwrite, adds }) =>
+    adds === undefined
+      ? `write  ${path}${overwrite ? '' : ' (unless it exists)'}`
+      : `add    ${path} keys: ${names(adds)}`,
   mergePackageJson: (action) => `merge  package.json scripts: ${names(Object.keys(action.patch.scripts ?? {}))}`,
   mergeJson: (action) => `merge  ${action.path} keys: ${names(mergedKeys(action))}`,
   appendLines: (action) => `append ${action.path} += ${names(action.lines)}`,

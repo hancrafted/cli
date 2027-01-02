@@ -9,7 +9,7 @@ function toolsRunByScriptsOfOthers(input: PlanInput): string[] {
     ...(has(input, 'archgate') ? ['archgate'] : []),
     ...(has(input, 'husky') && lintStagedConfig(input) !== undefined ? ['lint-staged'] : []),
     ...(has(input, 'mutation') ? ['fallow-type-aware'] : []),
-    ...(has(input, 'eval') ? ['promptfoo'] : []),
+    ...(has(input, 'evals') ? ['promptfoo'] : []),
   ];
 }
 

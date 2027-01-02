@@ -15,7 +15,7 @@ status: accepted
 
 **Not built yet:** the required checks of a push in points 6 to 8, the stamp as point 4 describes it, the two paths of a renamed file and the integration `typecheck`. The Story `verify-proves` builds them. Until then, a push skips a check whose tool is missing, a stamp covers the commit, the project config, `package.json`, the lockfiles and the names of the steps, but not a parent config, the content of the plan or the version of hancrafted, and the type check runs in every project that has tsc and TypeScript files.
 
-**Not built yet:** `preflight` and `verify.gitHooks` in point 11. The Story `own-defaults` builds the first and the Story `one-config` the second. Until then, `all`, `commit` and `push` always check the checkout first.
+**Not built yet:** `preflight` in point 11. The Story `own-defaults` builds it. Until then, `all`, `commit` and `push` always check the checkout first.
 
 1. **A hook checks the commit and not the checkout.** It runs in a temporary worktree with exactly the committed or staged files. Only lint-staged runs in the checkout before it, because its fixes belong in the commit. A run by hand checks the working tree.
 2. **A hook fails when it cannot trust its result:** when the lockfile of the commit differs from the installed packages, or when a tool that the checkout has is missing in the worktree.

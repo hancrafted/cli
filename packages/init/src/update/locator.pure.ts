@@ -22,6 +22,7 @@ const selectorOf = (locator: Locator): string => {
     case 'block':
       return `#${escaped(locator.name)}`;
     case 'json':
+    case 'yaml':
       return `#${escaped(locator.pointer)}`;
     case 'jsonItem':
       return `#${escaped(locator.pointer)}=${escaped(locator.item)}`;

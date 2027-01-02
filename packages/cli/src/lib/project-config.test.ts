@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 
-import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
@@ -62,15 +61,6 @@ describe('success cases', () => {
     ]);
     // ASSERT
     expect(actual).toEqual([['old'], ['old'], ['new']]);
-  });
-
-  it('finds each section of this repository that the old file still sets', async () => {
-    // ARRANGE
-    const sections = ['hancraftedVersion', 'project', 'adr', 'init', 'slots', 'verify', 'evals', 'markdown'];
-    // ACT
-    const actual = await olderSections(readerAt(nodePorts().fs, sourceTreeRoot()), sections);
-    // ASSERT
-    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'init']);
   });
 });
 

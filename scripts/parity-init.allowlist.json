@@ -37,7 +37,7 @@
   },
   {
     "difference": "tree .github/workflows/ci.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA; U7a, the generated install step verifies the release-hosted sha256 before installing (U6d review finding 3); a changes job asks hancrafted verify --skippable which of unit and build have nothing to run on a docs-only pull request, and the gate accepts a skip only on that answer"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version the config of the project pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA; U7a, the generated install step verifies the release-hosted sha256 before installing (U6d review finding 3); a changes job asks hancrafted verify --skippable which of unit and build have nothing to run on a docs-only pull request, and the gate accepts a skip only on that answer"
   },
   {
     "difference": "tree .github/workflows/security.yml: content",
@@ -45,7 +45,7 @@
   },
   {
     "difference": "tree .github/workflows/nightly.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins; the plans and the mutation gate run through hancrafted verify; U6t pins every third-party action by commit SHA"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version the config of the project pins; the plans and the mutation gate run through hancrafted verify; U6t pins every third-party action by commit SHA"
   },
   {
     "difference": "tree .husky/commit-msg: added",
@@ -66,10 +66,6 @@
   {
     "difference": "tree .husky/pre-push: content",
     "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push; U6s: a block that skips a missing tool also writes a marker under the git directory, and a passing run with the tool present removes it"
-  },
-  {
-    "difference": "tree harness.config.json: content",
-    "reason": "the seeded harness.config.json carries slots off (U2e), the binary version pin hancraftedVersion in place of the npm self-install, and docsGlobs (U3i), the markdown and skill folders of the generated project, so verify treats a docs-only change as docs-only"
   },
   {
     "difference": "tree package.json: content",
@@ -490,14 +486,6 @@
   {
     "difference": "report files[.archgate/rules.d.ts]: changed",
     "reason": "U6c-0 plans the full ADR pack set: a pack seed (rules.d.ts, written only when missing) is reported as a seed owner, where the old report called every adr sync write tool-owned"
-  },
-  {
-    "difference": "tree skills/example/markdown-harness.config.yaml: added",
-    "reason": "U6b: the example skill the eval integration seeds carries its own markdown-harness.config.yaml, which governs that skill wherever it is copied; the old harness governed no skills"
-  },
-  {
-    "difference": "report files[skills/example/markdown-harness.config.yaml]: added",
-    "reason": "U6b: the example skill the eval integration seeds carries its own markdown-harness.config.yaml, which governs that skill wherever it is copied; the old harness governed no skills"
   },
   {
     "difference": "tree .github/dependabot.yml: added",
@@ -966,5 +954,53 @@
   {
     "difference": "report files[.claude/rules/hcode-006-escalated-tech-debt.md]: added",
     "reason": "issue 98, Story lint-plugin: HCODE-006 escalated-tech-debt joins the core pack; the old harness does not have it"
+  },
+  {
+    "difference": "tree .archgate/hancrafted.config.yaml: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "tree .archgate/markdown-harness.config.yaml: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "tree hancrafted.config.yaml: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "tree harness.config.json: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "tree markdown-harness.config.yaml: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "tree skills/example/hancrafted.config.yaml: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[.archgate/hancrafted.config.yaml]: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[.archgate/markdown-harness.config.yaml]: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[hancrafted.config.yaml]: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[harness.config.json]: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[markdown-harness.config.yaml]: removed",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
+  },
+  {
+    "difference": "report files[skills/example/hancrafted.config.yaml]: added",
+    "reason": "issue 98, Story one-config: a project has one config, hancrafted.config.yaml, with the settings that harness.config.json and the root markdown-harness.config.yaml held; the ADR folder and the example skill carry a config of the same name"
   }
 ]

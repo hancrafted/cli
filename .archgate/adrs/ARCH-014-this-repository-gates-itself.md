@@ -4,8 +4,8 @@ id: ARCH-014
 title: 'This Repository Gates Itself'
 domain: architecture
 rules: true
-files: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml', 'harness.config.json']
-paths: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml', 'harness.config.json']
+files: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml']
+paths: ['.husky/*', 'package.json', '.github/workflows/*.yml', 'hancrafted.config.yaml']
 description: 'The hooks, the gate script and CI of this repository run hancrafted from the source of the commit under test, never an installed release, and a check of this repository enters through verify.steps.'
 ---
 
@@ -69,8 +69,6 @@ The release workflow is outside this decision.
 1. **A bug makes `verify` pass everything.** **Mitigation:** its tests run as a step of the plan and fail on their own, and review breaks what a new check guards and watches it fail.
 
 ## Compliance and Enforcement
-
-**Not built yet:** the key `init.ciBinary`. The Story `one-config` builds it. Until then, it is `ciBinary` in `harness.config.json`, and the rule reads it there.
 
 **Not built yet:** a plan of the project in `verify.gitHooks`. The Story `own-defaults` builds it. Until then, the key names a shipped plan or `false`.
 

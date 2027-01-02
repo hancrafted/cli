@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { writtenIn } from '../config/project-setup.testing.ts';
 import { CONSUMERS, cwd, flow, generate, startEachTestInEmptyFolder } from './testing/generated-ci-binary.impure.ts';
 
 const RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
@@ -73,9 +74,7 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
   await generate(undefined, ['github-ci']);
   const install = flow('ci.yml').jobs.static.steps.find((step) => step.name === 'Install hancrafted')!;
   expect(install.run).toContain(RELEASE_URL);
-  const { hancraftedVersion } = JSON.parse(readFileSync(join(cwd, 'harness.config.json'), 'utf8')) as {
-    hancraftedVersion: string;
-  };
+  const { hancraftedVersion } = writtenIn(readFileSync(join(cwd, 'hancrafted.config.yaml'), 'utf8'));
   const assetPath = `/v${hancraftedVersion}/${LINUX_ASSET}`;
   const served: Record<string, string | undefined> = {
     [assetPath]: release.binary,
@@ -343,7 +342,9 @@ describe('failure cases', () => {
       // ASSERT
       expect(run.code).toBe(1);
       expect(run.stderr).toContain(`has no release asset at`);
-      expect(run.stderr).toContain('hancraftedVersion in harness.config.json must name a published hancrafted release');
+      expect(run.stderr).toContain(
+        'hancraftedVersion in hancrafted.config.yaml must name a published hancrafted release',
+      );
       expect(run.stderr).toContain('ciBinary');
       expect(run.stderr).not.toContain('U7');
       expect(run.stderr).not.toContain('until a release exists');

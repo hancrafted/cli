@@ -8,7 +8,7 @@ import { fallow } from '../integrations/fallow.pure.ts';
 import { githubCi } from '../integrations/github-ci.pure.ts';
 import { husky } from '../integrations/husky.pure.ts';
 import { knip } from '../integrations/knip.pure.ts';
-import { markdownHarness } from '../integrations/markdown-harness.pure.ts';
+import { markdown } from '../integrations/markdown.pure.ts';
 import { mutation } from '../integrations/mutation.pure.ts';
 import { nightly } from '../integrations/nightly.pure.ts';
 import { oxfmt } from '../integrations/oxfmt.pure.ts';
@@ -27,7 +27,7 @@ export const registry: Integration[] = [
   knip,
   fallow,
   mutation,
-  markdownHarness,
+  markdown,
   agentDocs,
   verify,
   claudeSettings,

@@ -26,7 +26,7 @@ function addedItems(source: Source, list: YAMLSeq.Parsed<ParsedNode>, added: rea
 export function valueSplices(source: Source, pair: ConfigPair, value: EditedValue): Splice[] {
   const { value: node } = pair;
   if (node === null || isUnwritten(node)) return [valueInserted(pair, renderedValue(value))];
-  if (isSeq<ParsedNode>(node) && typeof value !== 'string') {
+  if (isSeq<ParsedNode>(node) && typeof value === 'object') {
     return addedItems(source, node, value.slice(node.items.length));
   }
   if (isCollection(node)) return [];

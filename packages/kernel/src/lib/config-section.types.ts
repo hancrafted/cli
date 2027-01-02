@@ -46,6 +46,6 @@ export interface ConfigSection<Name extends string, Value> {
 
 export type EditedKey = readonly [string, ...string[]];
 
-export type EditedValue = string | readonly string[];
+export type EditedValue = string | false | readonly string[];
 
 export type EditConfig = (text: string, key: EditedKey, value: EditedValue) => string;

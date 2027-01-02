@@ -4,7 +4,7 @@ id: EVL-001
 title: 'Skill Eval Layout'
 domain: harness-eval
 rules: true
-files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'harness.config.json', 'hancrafted.config.yaml']
+files: ['**/evals/skills/**', '**/evals/harness/smoke/**', 'hancrafted.config.yaml']
 paths: ['**/promptfooconfig.yaml', '**/evals/skills/**', '**/evals/shared/**', '**/evals/harness/smoke/**']
 description: 'A skill eval contains only the promptfoo config, cases, fixtures and graders. Each suite has one case file named for its folder, and what several suites use is in one shared folder.'
 ---

@@ -61,7 +61,7 @@ describe('edge cases', () => {
     const governed = ['app/b.css', 'root.css'];
     const skipped = ['src/t.generated.css', 'acceptance/a.css', 'skills/x/evals/a.css', 'src/fixtures/a.css', 'src/a.ts'];
     const files = {
-      'harness.config.json': JSON.stringify({ sourceGlobs: ['src/**/*.ts'], adrExemptions: { 'HCODE-003': ['app/**'] } }),
+      'hancrafted.config.yaml': JSON.stringify({ exemptions: { 'HCODE-003': ['app/**'] } }),
       ...Object.fromEntries([...governed, ...skipped].map((path) => [path, '/* c */\n'])),
     };
     // ACT

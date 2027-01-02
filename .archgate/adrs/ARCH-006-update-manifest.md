@@ -35,7 +35,7 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 3. The top-level fields MUST be exactly: `schema`, `writer`, `parts`, `labels`. `writer` is the version of the binary that last wrote the file; `labels` is optional.
 4. A part record's fields MUST be exactly: `policy`, `digest`, `comment`. `comment` (`html` or `hash`) is optional and only on a block.
 5. The recorded policies MUST be exactly: `tool`, `seed`, `union`, `kept`. A `kept` record carries no digest.
-6. The part key kinds MUST be exactly: `file`, `block`, `json`, `jsonItem`, `line`, `link`, `skill`. A key is `<kind>:<path><selector>` with `%`, `#` and `=` percent-escaped.
+6. The part key kinds MUST be exactly: `file`, `block`, `json`, `jsonItem`, `line`, `link`, `skill`, `yaml`. A key is `<kind>:<path><selector>` with `%`, `#` and `=` percent-escaped.
 7. A digest is `sha256:` and 64 lowercase hex characters of the part's canonical text, with CRLF folded to LF.
 8. The file MUST be byte-stable: keys sorted by code unit, two-space indent, one final newline, no timestamp.
 

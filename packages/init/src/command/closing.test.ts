@@ -36,7 +36,7 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('closingNotes', () => {
-    it.each([['verify'], ['mutation'], ['markdown-harness']] as const)(
+    it.each([['verify'], ['mutation'], ['markdown']] as const)(
       'asks for hancrafted on PATH when %s is selected, because its script runs the binary',
       (id) => {
         // ARRANGE

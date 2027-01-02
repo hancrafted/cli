@@ -92,8 +92,6 @@ Options:
 
 **Not built yet:** the exact comparison of `prepare` in §1.6, and §1.10 and §1.11. The Story `setup-owns-what-it-wrote` builds them. Until then, a script that starts with `cd ..` runs, and recovery also overwrites or deletes what another program wrote.
 
-**Not built yet:** the file `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, it is `harness.config.json`.
-
 1. **Tests:** the dirty tree, stopped run, failing effect, labels and "a repo update cannot read" cases in `update-command-*.test.ts`; the `npm run prepare` cases of §1.6 to §1.9 in `husky-prepare-effect.test.ts`.
 2. **Review:** no rule reads this ADR; a new exit path is reviewed against §2.
 

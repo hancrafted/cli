@@ -31,7 +31,7 @@ function header(ctx: Facing): string[] {
     '',
     `# Pushes to ${branch} and every pull request. A branch with an open pull request runs once, on the pull request.`,
     '# Every pull request and every push runs the static, unit and build jobs, with one exception: a docs-only pull',
-    '# request (docsGlobs in harness.config.json) skips unit and build when their plans have no step left to run.',
+    '# request (project.documentFiles in hancrafted.config.yaml) skips unit and build when their plans have no step left to run.',
     '# The gate job is the one check to require in branch protection.',
     'on:',
     '  push:',
