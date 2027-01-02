@@ -23,7 +23,7 @@
     "knip": "knip",
     "boundaries": "fallow dead-code && fallow dead-code --config .fallowrc.classifiers.json",
     "test:mutation": "hancrafted verify mutation",
-    "check:docs": "hancrafted markdown check && hancrafted markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && hancrafted markdown check --each skills && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check",
+    "check:docs": "hancrafted markdown check && hancrafted markdown check --root .archgate --config .archgate/hancrafted.config.yaml && hancrafted markdown check --each skills && node .agents/skills/learnings/scripts/learnings.ts check",
     "verify": "hancrafted verify all",
     "verify:quick": "hancrafted verify quick",
     "verify:commit": "hancrafted verify commit",

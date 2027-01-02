@@ -35,7 +35,7 @@
 .archgate/adrs/HTEST-002-test-shape.md: file tool
 .archgate/adrs/HTEST-003-test-lanes.md: file tool
 .archgate/config.json: json tool
-.archgate/markdown-harness.config.yaml: file seed
+.archgate/hancrafted.config.yaml: file seed
 .archgate/oxlint-plugin/ambient-reads.pure.ts: file tool
 .archgate/oxlint-plugin/banned-text.pure.ts: file tool
 .archgate/oxlint-plugin/code-rule.impure.ts: file tool
@@ -133,13 +133,12 @@ evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.m
 evals/skills/example/graders/code/echoes-the-message/grade.test.ts: file seed
 evals/skills/example/graders/code/echoes-the-message/grade.ts: file seed
 evals/skills/example/promptfooconfig.yaml: file seed
-harness.config.json: file seed
+hancrafted.config.yaml: file seed
 knip.json: file tool
-markdown-harness.config.yaml: file seed
 package.json: json tool
 skills-lock.json: file seed
 skills/example/SKILL.md: file seed
-skills/example/markdown-harness.config.yaml: file seed
+skills/example/hancrafted.config.yaml: file seed
 tsconfig.json: file seed
 vitest.build.config.ts: file tool
 vitest.config.ts: file tool

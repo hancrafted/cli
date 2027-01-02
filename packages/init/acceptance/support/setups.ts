@@ -1,5 +1,6 @@
 import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { parse, stringify } from 'yaml';
 import { answerOf, prepare, type Setup, type Support } from '../../../../tooling/acceptance/cases.ts';
 import {
   CONFIG_FILE,
@@ -18,6 +19,7 @@ const SUITE = join(REPOSITORY, 'packages/init/acceptance');
 const MANIFEST = '.hancrafted/manifest.json';
 const FORMAT_CONFIG = '.oxfmtrc.json';
 const MERGED = [CONFIG_FILE, 'package.json'];
+const FIRST_VALUE = "hancraftedVersion: '";
 
 function commitAll(project: string): void {
   git(project, 'add', '--all');
@@ -48,7 +50,15 @@ const merged = (base: Json, changes: Json): Json => ({
   ),
 });
 
+export const withValues = (text: string, changes: Json): string =>
+  stringify(merged(parse(text) as Json, changes), { lineWidth: 0 });
+
 function mergeInto(target: string, source: string): void {
+  if (basename(target) === CONFIG_FILE) {
+    const changes = parse(readFileSync(source, 'utf8')) as Json;
+    writeFileSync(target, withValues(readFileSync(target, 'utf8'), changes));
+    return;
+  }
   const [base, changes] = [target, source].map((file) => JSON.parse(readFileSync(file, 'utf8')) as Json);
   writeFileSync(target, `${JSON.stringify(merged(base, changes), null, 2)}\n`);
 }
@@ -148,7 +158,7 @@ const projectOf = (path: string): string => `the project that the case ${path} l
 
 const SET_UP = projectOf(SHARED_CASE);
 
-const ON_TOP = 'then the input on top (package.json and harness.config.json merged)';
+const ON_TOP = 'then the input on top (package.json and hancrafted.config.yaml merged)';
 
 const setups: Readonly<Record<string, Setup>> = {
   'no commit': standIns,
@@ -192,8 +202,8 @@ const setups: Readonly<Record<string, Setup>> = {
   [`${SET_UP}, then .oxfmtrc.json with CRLF line endings`]: setUpAnd((project) =>
     edit(project, FORMAT_CONFIG, withCrlf),
   ),
-  [`${SET_UP}, then harness.config.json cut off after its first line`]: setUpAnd((project) =>
-    edit(project, CONFIG_FILE, (text) => text.slice(0, text.indexOf('\n') + 1)),
+  [`${SET_UP}, then hancrafted.config.yaml cut off inside its first value`]: setUpAnd((project) =>
+    edit(project, CONFIG_FILE, (text) => text.slice(0, text.indexOf(FIRST_VALUE) + FIRST_VALUE.length)),
   ),
   [`${SET_UP}, ${ON_TOP}, then own text around the block in AGENTS.md`]: setUpAnd((project) =>
     edit(project, 'AGENTS.md', (text) => `# Our guide\n\n${text}\nAsk Kim first.\n`),
@@ -204,7 +214,7 @@ const setups: Readonly<Record<string, Setup>> = {
   [`${SET_UP}, ${ON_TOP}, then the manifest and ci.yml deleted`]: setUpAnd((project) => {
     for (const path of ['.hancrafted', '.github']) rmSync(join(project, path), { recursive: true });
   }),
-  [`${SET_UP}, ${ON_TOP}, then the ignored paths of eval added to .gitignore`]: setUpAnd((project) =>
+  [`${SET_UP}, ${ON_TOP}, then the ignored paths of evals added to .gitignore`]: setUpAnd((project) =>
     edit(project, '.gitignore', (text) => `${text}evals/.promptfoo/\nevals/skills/*/results/\n`),
   ),
   [`${SET_UP}, then CLAUDE.md deleted`]: setUpAnd((project) => rmSync(join(project, 'CLAUDE.md'))),

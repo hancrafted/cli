@@ -6,7 +6,7 @@ import { onTestFinished } from 'vitest';
 
 export const REPOSITORY = process.cwd();
 
-export const CONFIG_FILE = 'harness.config.json';
+export const CONFIG_FILE = 'hancrafted.config.yaml';
 export const MARKDOWN_CONFIG_FILE = 'hancrafted.config.yaml';
 
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');

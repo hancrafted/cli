@@ -1,17 +1,27 @@
+# The config of hancrafted for this project. hancrafted init wrote it once; from now on it is yours.
+# hancrafted update sets hancraftedVersion, and it adds a choice below init or verify.gitHooks that is missing.
 hancraftedVersion: '{{any}}'
 project:
+  # The branch that pull requests merge into.
   baseBranch: main
-  documentFiles: ['*.md', docs/**/*.md]
-  zones:
-    {}
+  # A change that touches only these files runs no check of the code.
+  documentFiles:
+    - '*.md'
+    - 'docs/**/*.md'
+init:
+  integrations:
+    - oxfmt
+    - husky
+  lintRules:
+    - complexity
+    - max-lines-per-function
+    - max-params
+    - max-depth
+    - max-lines
 adr:
   packs: []
-slots:
-  enabled: false
-init:
-  integrations: [oxfmt, husky]
-  lintRules: [complexity, max-lines-per-function, max-params, max-depth, max-lines]
 verify:
+  # The plan that each git hook runs. false switches a hook off.
   gitHooks:
     pre-commit: commit
     pre-push: push

@@ -22,8 +22,8 @@ init --yes installs every integration below with no questions, into the project 
   evals-manual — live skill evals, started by hand from the Actions tab, never on push (GitHub Actions)
 
 ADR packs
-  init --yes installs the core ADR pack only and writes "adrPacks": [] to hancrafted.config.yaml.
-  An optional pack (hmod or evl) is chosen afterwards with hancrafted adr sync --pack <id>. That records it under "adrPacks" in
+  init --yes installs the core ADR pack only and writes "adr.packs": [] to hancrafted.config.yaml.
+  An optional pack (hmod or evl) is chosen afterwards with hancrafted adr sync --pack <id>. That records it under "adr.packs" in
   hancrafted.config.yaml, and every later hancrafted adr sync keeps the packs that list names.
   hancrafted adr packs list shows every pack and its ADRs.
 

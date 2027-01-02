@@ -2,7 +2,7 @@ copies:
   .github/workflows/ci.yml: packages/init/acceptance/support/generated.txt
   .husky/pre-commit: packages/init/acceptance/support/generated-hook.txt
   .lintstagedrc.json: packages/init/acceptance/support/generated.txt
-  .archgate/markdown-harness.config.yaml: packages/init/acceptance/support/generated.txt
+  .archgate/hancrafted.config.yaml: packages/init/acceptance/support/generated.txt
   .fallowrc.json: packages/init/acceptance/support/generated.txt
   .github/dependabot.yml: packages/init/acceptance/support/generated.txt
   .github/workflows/eval.yml: packages/init/acceptance/support/generated.txt
@@ -10,7 +10,6 @@ copies:
   .github/workflows/security.yml: packages/init/acceptance/support/generated.txt
   .oxlintrc.json: packages/init/acceptance/support/generated.txt
   knip.json: packages/init/acceptance/support/generated.txt
-  markdown-harness.config.yaml: packages/init/acceptance/support/generated.txt
   vitest.mutation.config.ts: packages/init/acceptance/support/generated.txt
-  skills/example/markdown-harness.config.yaml: packages/init/acceptance/support/generated.txt
+  skills/example/hancrafted.config.yaml: packages/init/acceptance/support/generated.txt
   CODING_STANDARDS.md: packages/init/acceptance/support/generated.txt

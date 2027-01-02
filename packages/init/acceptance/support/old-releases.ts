@@ -7,7 +7,7 @@ import { commitAll, editConfig, editJson, runAndCommit, SET_UP, setUpProject } f
 
 const LEARNINGS_CHECK =
   'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
-  '--config .agents/skills/learnings/markdown-harness.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check';
+  '--config .agents/skills/learnings/hancrafted.config.yaml && node .agents/skills/learnings/scripts/learnings.ts check';
 
 const setUpWith =
   (integrations: string, change: (project: string) => void): Setup =>
@@ -26,17 +26,15 @@ const setups: Readonly<Record<string, Setup>> = {
     commitAll(project);
     return variables;
   },
-  'github-ci and nightly set up, then nightly taken out of harness.config.json': setUpWith(
+  'github-ci and nightly set up, then nightly taken out of hancrafted.config.yaml': setUpWith(
     'github-ci,nightly',
-    (project) => editConfig(project, { integrations: ['github-ci'] }),
+    (project) => editConfig(project, { init: { integrations: ['github-ci'] } }),
   ),
-  'markdown-harness set up, then the check of the learnings added to the script check:docs': setUpWith(
-    'markdown-harness',
-    (project) =>
-      editJson(project, 'package.json', (file) => ({
-        ...file,
-        scripts: { 'check:docs': `hancrafted markdown check && ${LEARNINGS_CHECK}` },
-      })),
+  'markdown set up, then the check of the learnings added to the script check:docs': setUpWith('markdown', (project) =>
+    editJson(project, 'package.json', (file) => ({
+      ...file,
+      scripts: { 'check:docs': `hancrafted markdown check && ${LEARNINGS_CHECK}` },
+    })),
   ),
 };
 

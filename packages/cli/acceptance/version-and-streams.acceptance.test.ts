@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
   commandLine,
   CONFIG_FILE,
@@ -58,7 +59,7 @@ describe('success cases', () => {
 
     // ACT
     const outcome = runHancrafted(['init', 'render', 'project'], { cwd });
-    const config: unknown = JSON.parse(readFileSync(join(cwd, 'project', 'target', CONFIG_FILE), 'utf8'));
+    const config: unknown = parse(readFileSync(join(cwd, 'project', 'target', CONFIG_FILE), 'utf8'));
 
     // ASSERT
     expect(outcome.status).toBe(0);
