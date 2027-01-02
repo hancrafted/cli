@@ -115,7 +115,7 @@ function promptfooArguments(
   io: Io,
   run: { config: string; output: string; regradeFrom?: RunFolder; options: Args['promptfooOptions'] },
 ): string[] {
-  const options = [...run.options].map(([name, value]) => `${name}=${value}`);
+  const options = run.options.map(([name, value]) => `${name}=${value}`);
   const base = ['eval', '--config', run.config, '--output', run.output];
   if (run.regradeFrom === undefined) return [...base, ...options];
   io.out(`re-grading ${run.regradeFrom.name}: its outputs, no CLI call\n`);

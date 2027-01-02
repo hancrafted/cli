@@ -1,5 +1,5 @@
 import { parseExportArgs, type ExportArgs } from '../phoenix/export-args.pure.ts';
-import { parseArgs, PROMPTFOO_OPTIONS_TEXT, USAGE, type Args } from './cli-args.pure.ts';
+import { parseArgs, PROMPTFOO_OPTIONS_TEXT, REPEATABLE_OPTION, USAGE, type Args } from './cli-args.pure.ts';
 
 export type Invocation =
   | { readonly kind: 'help' }
@@ -15,7 +15,7 @@ export const HELP = `${USAGE}
 For fake-cli, a private suite takes precedence over evals/harness/smoke/.
 --repo names the folder laid out like the skills repo (evals/skills, skills); it defaults to the current folder.
 --trace-content puts prompt, response and tool content in that run's traces, which stay out by default. It applies to that run only; the run prints a notice and its report says so. It cannot combine with --regrade.
-promptfoo gets only ${PROMPTFOO_OPTIONS_TEXT}, each with one value. Every other option is refused.
+promptfoo gets only ${PROMPTFOO_OPTIONS_TEXT}, each with one value; only ${REPEATABLE_OPTION} may be repeated. Every other option is refused.
 `;
 
 const isHelp = (word: string | undefined): boolean => word === undefined || word === '--help' || word === '-h';

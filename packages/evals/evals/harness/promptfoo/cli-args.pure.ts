@@ -10,6 +10,10 @@ export const PROMPTFOO_OPTIONS = [
 
 export type PromptfooOption = (typeof PROMPTFOO_OPTIONS)[number];
 
+type PromptfooSetting = readonly [PromptfooOption, string];
+
+export const REPEATABLE_OPTION: PromptfooOption = '--filter-metadata';
+
 export const PROMPTFOO_OPTIONS_TEXT = `${PROMPTFOO_OPTIONS.slice(0, -1).join(', ')} and ${PROMPTFOO_OPTIONS.at(-1)}`;
 
 export interface Args {
@@ -18,7 +22,7 @@ export interface Args {
   readonly regrade: boolean;
   readonly traceContent: boolean;
   readonly repo?: string;
-  readonly promptfooOptions: ReadonlyMap<PromptfooOption, string>;
+  readonly promptfooOptions: readonly PromptfooSetting[];
 }
 
 export const USAGE =
@@ -79,15 +83,18 @@ function promptfooValueOf(
 const refusalOf = (word: string): string =>
   `hancrafted evals refuses '${word}'. promptfoo gets only ${PROMPTFOO_OPTIONS_TEXT}; put a lasting setting into the promptfooconfig.yaml of the suite`;
 
-function promptfooOptionsOf(words: readonly string[]): ReadonlyMap<PromptfooOption, string> {
-  const options = new Map<PromptfooOption, string>();
+const isGivenTwice = (name: PromptfooOption, options: readonly PromptfooSetting[]): boolean =>
+  name !== REPEATABLE_OPTION && options.some(([given]) => given === name);
+
+function promptfooOptionsOf(words: readonly string[]): readonly PromptfooSetting[] {
+  const options: PromptfooSetting[] = [];
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index] ?? '';
     const name = nameOf(word);
     if (!isPromptfooOption(name)) throw new Error(refusalOf(word));
-    if (options.has(name)) throw new Error(`${name} is given twice; keep one`);
+    if (isGivenTwice(name, options)) throw new Error(`${name} is given twice; keep one`);
     const { value, consumed } = promptfooValueOf(name, word, words[index + 1]);
-    options.set(name, value);
+    options.push([name, value]);
     index += consumed;
   }
   return options;

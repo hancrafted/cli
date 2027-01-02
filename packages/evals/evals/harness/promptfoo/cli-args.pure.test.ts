@@ -5,7 +5,7 @@ import { parseArgs, PROMPTFOO_OPTIONS } from './cli-args.pure.ts';
 describe('success cases', () => {
   it('takes the skill first and defaults the ref to HEAD', () => {
     // ARRANGE
-    const expected = { skill: 'refine', ref: 'HEAD', regrade: false, traceContent: false, promptfooOptions: new Map() };
+    const expected = { skill: 'refine', ref: 'HEAD', regrade: false, traceContent: false, promptfooOptions: [] };
 
     // ACT
     const parsed = parseArgs(['refine']);
@@ -21,10 +21,10 @@ describe('success cases', () => {
       ref: 'main',
       regrade: false,
       traceContent: false,
-      promptfooOptions: new Map([
+      promptfooOptions: [
         ['--filter-pattern', 'a'],
         ['--max-concurrency', '2'],
-      ]),
+      ],
     };
 
     // ACT
@@ -41,10 +41,10 @@ describe('success cases', () => {
       ref: 'HEAD',
       regrade: true,
       traceContent: false,
-      promptfooOptions: new Map([
+      promptfooOptions: [
         ['--max-concurrency', '2'],
         ['--filter-pattern', 'a'],
-      ]),
+      ],
     };
 
     // ACT
@@ -61,7 +61,7 @@ describe('success cases', () => {
       ref: 'HEAD',
       regrade: false,
       traceContent: true,
-      promptfooOptions: new Map([['--max-concurrency', '2']]),
+      promptfooOptions: [['--max-concurrency', '2']],
     };
 
     // ACT
@@ -154,14 +154,14 @@ describe('failure cases', () => {
     expect(parse).toThrow(refusal);
   });
 
-  it.each([[['--repeat', '2', '--repeat', '3']], [['--repeat=2', '--repeat', '3']]])(
-    'refuses %j, which gives --repeat twice',
-    (others) => {
+  it.each(PROMPTFOO_OPTIONS.filter((option) => option !== '--filter-metadata'))(
+    'refuses %s when it is given twice',
+    (option) => {
       // ARRANGE
-      const refusal = '--repeat is given twice; keep one';
+      const refusal = `${option} is given twice; keep one`;
 
       // ACT
-      const parse = () => parseArgs(['refine', ...others]);
+      const parse = () => parseArgs(['refine', `${option}=2`, option, '3']);
 
       // ASSERT
       expect(parse).toThrow(refusal);
@@ -172,7 +172,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it.each(PROMPTFOO_OPTIONS)('takes %s with its value behind a space or a =', (option) => {
     // ARRANGE
-    const expected = new Map([[option, 'id=A01']]);
+    const expected = [[option, 'id=A01']];
 
     // ACT
     const parsed = [[option, 'id=A01'], [`${option}=id=A01`]].map((words) => parseArgs(['refine', ...words]));
@@ -181,9 +181,24 @@ describe('edge cases', () => {
     expect(parsed.map(({ promptfooOptions }) => promptfooOptions)).toEqual([expected, expected]);
   });
 
+  it('takes --filter-metadata more than once and keeps the order of the call', () => {
+    // ARRANGE
+    const expected = [
+      ['--filter-metadata', 'suite=a'],
+      ['--repeat', '2'],
+      ['--filter-metadata', 'id=A01'],
+    ];
+
+    // ACT
+    const parsed = parseArgs(['refine', '--filter-metadata', 'suite=a', '--repeat', '2', '--filter-metadata=id=A01']);
+
+    // ASSERT
+    expect(parsed.promptfooOptions).toEqual(expected);
+  });
+
   it('takes a value that starts with -- behind a =', () => {
     // ARRANGE
-    const expected = new Map([['--filter-pattern', '--share']]);
+    const expected = [['--filter-pattern', '--share']];
 
     // ACT
     const parsed = parseArgs(['refine', '--filter-pattern=--share']);
