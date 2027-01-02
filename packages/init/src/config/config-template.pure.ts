@@ -29,7 +29,7 @@ function gitHooksIn(input: Pick<PlanInput, 'answers'>): string {
 export function configTemplate(input: Pick<PlanInput, 'answers' | 'facts' | 'version'>): string {
   const { facts, answers, version } = input;
   return `# The config of hancrafted for this project. hancrafted init wrote it once; from now on it is yours.
-# hancrafted update sets hancraftedVersion, and it adds a choice below init or verify.gitHooks that is missing.
+# hancrafted update sets hancraftedVersion. It adds a list below init, verify.gitHooks or markdown if it was never here.
 hancraftedVersion: '${version}'
 project:
   # The branch that pull requests merge into.
