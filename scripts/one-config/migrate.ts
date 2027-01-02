@@ -10,7 +10,7 @@ import type { Migrated } from './translate.ts';
 const NEW_FILE = 'hancrafted.config.yaml';
 const OLD_FILE = 'harness.config.json';
 const OLD_USER_FILE = 'hancrafted/config.json';
-const TEXTS = ['case.yaml', 'stdout.txt', 'stderr.txt'];
+const TEXTS = ['case.yaml', 'stdout.txt', 'stderr.txt', 'checks-that-ran.txt', 'last-commit.txt'];
 const USAGE =
   'usage: node scripts/one-config/migrate.ts --sections=<name>,... [--texts] [--approved-in=<link>] <file or folder>...';
 

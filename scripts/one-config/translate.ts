@@ -1,21 +1,71 @@
-import { type Document, isMap, isNode, isScalar, parseDocument, visit } from 'yaml';
+import { type Document, isMap, isNode, isScalar, isSeq, parseDocument, visit } from 'yaml';
+
+import { stepsFrom } from './steps.ts';
 
 type Values = Readonly<Record<string, unknown>>;
 
 interface MovedKey {
   readonly from: string;
   readonly to: string;
-  readonly change?: (value: unknown) => unknown;
+  readonly change?: (value: unknown, old: Values) => unknown;
 }
 
 const LONGEST_LINE = 100;
 
+const isRecord = (value: unknown): value is Values =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const SWITCH: Values = { on: true, off: false };
 
+const ZONE_KEYS: Readonly<Record<string, string>> = {
+  globs: 'files',
+  allow: 'mayImport',
+  gate: 'mayUseNode',
+  pure: 'pure',
+};
+const PLAN_OF_HOOK: Values = { 'pre-commit': 'commit', 'pre-push': 'push' };
+
+const renamed = (values: unknown, names: Readonly<Record<string, string>>): unknown =>
+  isRecord(values)
+    ? Object.fromEntries(Object.entries(values).map(([name, value]) => [names[name] ?? name, value]))
+    : values;
+
+const zonesOf = (zones: unknown): unknown =>
+  isRecord(zones)
+    ? Object.fromEntries(Object.entries(zones).map(([name, zone]) => [name, renamed(zone, ZONE_KEYS)]))
+    : zones;
+
+const hooksOf = (hooks: unknown): unknown =>
+  Array.isArray(hooks) && hooks.length > 0
+    ? Object.fromEntries(hooks.map((hook: string) => [hook, PLAN_OF_HOOK[hook] ?? hook]))
+    : undefined;
+
 const MOVED_KEYS: Readonly<Record<string, readonly MovedKey[]>> = {
-  project: [{ from: 'baseBranch', to: 'baseBranch' }],
+  project: [
+    { from: 'baseBranch', to: 'baseBranch' },
+    { from: 'docsGlobs', to: 'documentFiles' },
+    { from: 'docsFolders', to: 'documentFolders' },
+    { from: 'zoneGlobs', to: 'zones', change: zonesOf },
+  ],
   adr: [{ from: 'adrPacks', to: 'packs' }],
   slots: [{ from: 'slots', to: 'enabled', change: (value) => SWITCH[String(value)] ?? value }],
+  verify: [
+    { from: 'hooks', to: 'gitHooks', change: hooksOf },
+    { from: 'testBudgetMilliseconds', to: 'testBudgetMilliseconds' },
+    { from: 'buildScript', to: 'build.script' },
+    {
+      from: 'buildGlobs',
+      to: 'build.inputFiles',
+      change: (files, { buildScript }) => (buildScript ? files : undefined),
+    },
+    { from: 'mutationMinScore', to: 'mutation.minScorePercent' },
+    { from: 'mutationTimeBudgetSeconds', to: 'mutation.timeBudgetSeconds' },
+    { from: 'extraVerifySteps', to: 'steps', change: stepsFrom },
+  ],
+};
+
+const GONE_KEYS: Readonly<Record<string, readonly string[]>> = {
+  project: ['packageGlob', 'adrExemptions', 'adrExemptionUnits'],
 };
 
 const PROFILE_FIELDS: Readonly<Record<string, string>> = {
@@ -35,9 +85,6 @@ interface Target {
   readonly sections: readonly string[];
 }
 
-const isRecord = (value: unknown): value is Values =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function parsed(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -52,8 +99,13 @@ function withShortLists(document: Document): string {
       const isShort = JSON.stringify(node.toJSON()).length <= LONGEST_LINE;
       if (isShort && node.items.every(isScalar)) node.flow = true;
     },
+    Map: (_key, node, path) => {
+      const isShort = JSON.stringify(node.toJSON()).length <= LONGEST_LINE;
+      if (isShort && isSeq(path.at(-1))) node.flow = true;
+    },
   });
-  return document.toString({ flowCollectionPadding: false, lineWidth: 0, singleQuote: true });
+  const text = document.toString({ flowCollectionPadding: false, lineWidth: 0, singleQuote: true });
+  return text.replaceAll(/^( *- )\{(.*)\}$/gm, '$1{ $2 }');
 }
 
 function blockStyle(values: Values): string {
@@ -90,8 +142,14 @@ function withoutKey(text: string, key: string): string {
 }
 
 function sectionOf(old: Values, keys: readonly MovedKey[]): Values {
-  const moved = keys.filter(({ from }) => old[from] !== undefined);
-  return Object.fromEntries(moved.map(({ from, to, change = (value) => value }) => [to, change(old[from])]));
+  const section: Record<string, unknown> = {};
+  for (const { from, to, change = (value: unknown) => value } of keys) {
+    const value = old[from] === undefined ? undefined : change(old[from], old);
+    const [name, inner] = to.split('.');
+    if (value === undefined || value === null) continue;
+    section[name] = inner === undefined ? value : { ...(section[name] as Values | undefined), [inner]: value };
+  }
+  return section;
 }
 
 const sectionsOf = (old: Values, names: readonly string[]): Values =>
@@ -111,17 +169,15 @@ export function migratedProject(text: string, { present, sections }: Target): Mi
   const old = parsed(text);
   if (!isRecord(old)) return { config: text, rest: undefined };
   const moved = sectionsOf(old, sections);
-  if (Object.keys(moved).length === 0 && Object.keys(old).length > 0) return undefined;
+  const keys = sections.flatMap((name) => [
+    ...(MOVED_KEYS[name] ?? []).map(({ from }) => from),
+    ...(GONE_KEYS[name] ?? []),
+  ]);
+  if (Object.keys(old).length > 0 && !keys.some((key) => Object.hasOwn(old, key))) return undefined;
   refuseTaken(present, Object.keys(moved));
-  const keys = sections.flatMap((name) => MOVED_KEYS[name] ?? []).map(({ from }) => from);
   const isEmpty = Object.keys(old).every((key) => keys.includes(key));
   return { config: present + blockStyle(moved), rest: isEmpty ? undefined : keys.reduce(withoutKey, text) };
 }
-
-const renamed = (values: unknown, names: Readonly<Record<string, string>>): unknown =>
-  isRecord(values)
-    ? Object.fromEntries(Object.entries(values).map(([name, value]) => [names[name] ?? name, value]))
-    : values;
 
 const withNewFields = (profiles: unknown): unknown =>
   isRecord(profiles)

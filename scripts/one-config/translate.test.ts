@@ -17,6 +17,50 @@ describe('success cases', () => {
     });
   });
 
+  it('moves what verify reads, and joins the entries of one step where the last of them stood', () => {
+    // ARRANGE
+    const step = { command: 'sh', args: ['a.sh'] };
+    const old = {
+      docsGlobs: ['docs/**'],
+      packageGlob: ['src'],
+      hooks: ['pre-push'],
+      buildScript: 'build',
+      extraVerifySteps: [
+        { name: 'twice', ...step, plans: ['all'], phase: 3 },
+        { name: 'last', command: 'true' },
+        { name: 'twice', command: 'env', args: ['X=1', 'sh', 'a.sh'], plans: ['push'], phase: 1 },
+      ],
+    };
+    // ACT
+    const actual = migratedProject(JSON.stringify(old), { present: '', sections: ['project', 'verify'] });
+    // ASSERT
+    expect(actual).toEqual({
+      config: `project:
+  documentFiles: [docs/**]
+verify:
+  gitHooks:
+    pre-push: push
+  build:
+    script: build
+  steps:
+    last:
+      command: 'true'
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: push, phase: 6 }
+    twice:
+      command: env
+      args: [sh, a.sh]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: push, phase: 1, args: [X=1, sh, a.sh] }
+`,
+      rest: undefined,
+    });
+  });
+
   it('gives the profile of a user and its fields their new names', () => {
     // ARRANGE
     const old = '{"slotProfile":"mine","slotProfiles":{"mine":{"cpuPercent":50,"pushReserve":2}}}';
