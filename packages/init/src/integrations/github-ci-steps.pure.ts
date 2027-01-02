@@ -16,7 +16,9 @@ export const indent = (lines: readonly string[], spaces: number): string[] =>
 
 const SEMVER_TEST = '/^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)';
 
-const PINNED_VERSION = `/^hancraftedVersion:[ \\t]*["']?([^"'#\\s]+)/m`;
+const PINNED_VERSION = `/^\\uFEFF?hancraftedVersion:[ \\t]+(?:'([^'\\r\\n]*)'|"([^"\\r\\n]*)"|([^\\s'"#][^\\r\\n]*?))[ \\t]*(?:[ \\t]#.*)?\\r?$/m`;
+
+const NO_PIN = `"::error::CI finds no hancraftedVersion in hancrafted.config.yaml. Write it at the start of a line of its own, such as hancraftedVersion: '1.2.3'."`;
 
 const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
@@ -37,7 +39,12 @@ const INSTALL_HANCRAFTED = [
   "    const { createHash } = require('node:crypto');",
   "    const { env, exit } = require('node:process');",
   "    const config = fs.readFileSync('hancrafted.config.yaml', 'utf8');",
-  `    const hancraftedVersion = ${PINNED_VERSION}.exec(config)?.[1] ?? '';`,
+  `    const pin = ${PINNED_VERSION}.exec(config);`,
+  '    if (pin === null) {',
+  `      console.error(${NO_PIN});`,
+  '      exit(1);',
+  '    }',
+  "    const hancraftedVersion = pin[1] ?? pin[2] ?? pin[3] ?? '';",
   "    const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
   `    if (!${SEMVER_TEST}) {`,
   "      console.error('::error::hancraftedVersion in hancrafted.config.yaml is not a semantic version');",

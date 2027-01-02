@@ -63,7 +63,12 @@ jobs:
           const { createHash } = require('node:crypto');
           const { env, exit } = require('node:process');
           const config = fs.readFileSync('hancrafted.config.yaml', 'utf8');
-          const hancraftedVersion = /^hancraftedVersion:[ \t]*["']?([^"'#\s]+)/m.exec(config)?.[1] ?? '';
+          const pin = /^\uFEFF?hancraftedVersion:[ \t]+(?:'([^'\r\n]*)'|"([^"\r\n]*)"|([^\s'"#][^\r\n]*?))[ \t]*(?:[ \t]#.*)?\r?$/m.exec(config);
+          if (pin === null) {
+            console.error("::error::CI finds no hancraftedVersion in hancrafted.config.yaml. Write it at the start of a line of its own, such as hancraftedVersion: '1.2.3'.");
+            exit(1);
+          }
+          const hancraftedVersion = pin[1] ?? pin[2] ?? pin[3] ?? '';
           const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
           if (!/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)) {
             console.error('::error::hancraftedVersion in hancrafted.config.yaml is not a semantic version');

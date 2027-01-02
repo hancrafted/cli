@@ -8016,17 +8016,17 @@
   },
   {
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/target/.github/workflows/ci.yml",
-    "sha256": "54e2c0ce72b950ec83cb895cedcd9d20d408909c2c3d3642448332c133622255",
+    "sha256": "955daced93d35376ab7efad32fb8d4dd47509f40475a981df0e6a959979a8dd6",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/target/.github/workflows/eval.yml",
-    "sha256": "53877c8de2cc807e06c781355bb71959d1501e3b090c1bcc70a63c1b0b90e67a",
+    "sha256": "391b96215aea9c8b436909daa389524de55a5d97641ec829676a321191cc763f",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/target/.github/workflows/nightly.yml",
-    "sha256": "a35888fdb08c66a9ae6ce7b65a9ba8243f16389643ab292b627894570e1bbe1e",
+    "sha256": "7a5760c3784ccabf0a9d4a9916417746e53a926a45e6feabdb71fe0472515463",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
