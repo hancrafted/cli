@@ -31,11 +31,6 @@ export interface ConfigLayer {
   readonly placeOf: (key: ConfigKey) => KeyPlace;
 }
 
-export interface OlderSections {
-  readonly file: string;
-  readonly values: ConfigValues;
-}
-
 export interface PlacedFault extends KeyPlace {
   readonly code: string;
   readonly wayOut: string;
@@ -63,7 +58,7 @@ export interface ProjectConfigReader<Sections extends readonly AnySection[]> {
   read(
     named: string | undefined,
     readAt: ReadAt,
-    older?: OlderSections,
+    oldFiles?: 'refused' | 'ignored',
   ): Promise<ConfigReading<ResolvedConfig<Sections>>>;
 }
 

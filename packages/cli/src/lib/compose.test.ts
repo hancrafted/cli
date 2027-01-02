@@ -227,7 +227,7 @@ describe('failure cases', () => {
       const unreadable = memoryPorts({ files, cores: 16, variables });
       const denied = { ...unreadable.fs, read: deniedAt(unreadable.fs, USER_FILE) };
       const ports = [
-        memoryPorts({ files: { ...files, [USER_FILE]: '{"slotProfile":' }, cores: 16, variables }),
+        memoryPorts({ files: { ...files, [USER_FILE]: '{ "slots":' }, cores: 16, variables }),
         { ...unreadable, fs: denied },
         memoryPorts({ files, directories: [USER_FILE], cores: 16, variables }),
       ];

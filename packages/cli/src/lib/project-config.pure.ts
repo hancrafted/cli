@@ -27,13 +27,15 @@ type Reading = ConfigReading<ResolvedConfig<Sections>>;
 
 const handedFault = ({ file, key, code }: PlacedFault) => ({ code, location: key.length === 0 ? file : shownKey(key) });
 
+const isMissing = (reading: Pick<Extract<Reading, { kind: 'refused' }>, 'faults'>): boolean =>
+  reading.faults.some(({ code }) => code === 'CONFIG_NOT_FOUND');
+
 export function markdownReadingOf(
   reading: ConfigReading<Partial<Pick<ResolvedConfig<Sections>, 'markdown'>>>,
   file: string,
 ): MarkdownReading {
   if (reading.kind === 'resolved') return { file, settings: reading.value.markdown, faults: [], lines: [] };
-  const isMissing = reading.faults.some(({ code }) => code === 'CONFIG_NOT_FOUND');
-  return { file, faults: reading.faults.map(handedFault), lines: isMissing ? [] : reading.lines };
+  return { file, faults: reading.faults.map(handedFault), lines: isMissing(reading) ? [] : reading.lines };
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -70,13 +72,19 @@ export function verifySettingsOf(reading: Reading): SettingsAnswer {
   return { kind: 'resolved', value: { verify, baseBranch, documentFiles } };
 }
 
-export function callConfigOf(reading: Reading, { named, configText, readVerifySettings }: CalledConfig): CallConfig {
-  const file = reading.kind === 'resolved' ? reading.file : (named ?? CONFIG_FILE);
+function refusalOf(reading: Reading, { command, named }: CalledConfig['call']): readonly string[] {
+  if (reading.kind === 'resolved') return [];
+  const answersItself = command === 'markdown' && named !== undefined && isMissing(reading);
+  return answersItself ? [] : reading.lines;
+}
+
+export function callConfigOf(reading: Reading, { call, configText, readVerifySettings }: CalledConfig): CallConfig {
+  const file = reading.kind === 'resolved' ? reading.file : (call.named ?? CONFIG_FILE);
   return {
     ...sectionsIn(reading),
     configText,
     readVerifySettings,
     markdown: file === undefined ? undefined : markdownReadingOf(reading, file),
-    refusal: reading.kind === 'refused' ? reading.lines : [],
+    refusal: refusalOf(reading, call),
   };
 }

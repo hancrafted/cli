@@ -4,7 +4,6 @@ export { shownKey } from './reading/fault-report.pure.ts';
 export { createConfig } from './reading/project-config.impure.ts';
 export type {
   ConfigReading,
-  OlderSections,
   PlacedFault,
   ProjectConfigReader,
   ReadAt,

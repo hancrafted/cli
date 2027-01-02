@@ -25,7 +25,7 @@ export interface ConfigCall {
 }
 
 export interface CalledConfig {
-  readonly named: string | undefined;
+  readonly call: Pick<ConfigCall, 'command' | 'named'>;
   readonly configText: ConfigText;
   readonly readVerifySettings: ReadSettings;
 }

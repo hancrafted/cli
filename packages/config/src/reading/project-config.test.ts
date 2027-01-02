@@ -2,6 +2,7 @@ import type { ConfigSection, FsRead } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { layerOf } from './config-file.pure.ts';
+import { OLD_FILES } from './old-files.pure.ts';
 import { createConfig } from './project-config.impure.ts';
 import { resolvedFrom } from './project-config.pure.ts';
 import type { ConfigLayer } from './reading.types.ts';
@@ -18,6 +19,13 @@ const SLOTS: ConfigSection<'slots', boolean> = {
 };
 
 const reading = (content: FsRead, named?: string) => createConfig([SLOTS]).read(named, () => Promise.resolve(content));
+
+const readingIn = (files: readonly string[], named?: string, oldFiles?: 'ignored') =>
+  createConfig([SLOTS]).read(
+    named,
+    (path) => Promise.resolve(files.includes(path) ? { kind: 'text', text: '' } : { kind: 'missing' }),
+    oldFiles,
+  );
 
 async function refusalOf(text: string) {
   const answer = await reading({ kind: 'text', text });
@@ -195,9 +203,42 @@ describe('failure cases', () => {
     // ASSERT
     expect(actual).toEqual(expected);
   });
+
+  it('refuses a project that has only an old file, and names each one with the way out', async () => {
+    // ARRANGE
+    const wayOut = 'is not read any more; run hancrafted init and move your settings';
+    const projects = [['harness.config.json'], ['markdown-harness.config.yaml'], [...OLD_FILES]];
+
+    // ACT
+    const answers = await Promise.all(projects.map((files) => readingIn(files)));
+
+    // ASSERT
+    expect(answers.map((answer) => (answer.kind === 'refused' ? answer.lines : []))).toEqual(
+      projects.map((files) => files.map((file) => `${file} ${wayOut}`)),
+    );
+  });
 });
 
 describe('edge cases', () => {
+  it('reads no old file beside the new one, for a named config, and when the call ignores them', async () => {
+    // ARRANGE
+    const both = [...OLD_FILES, 'hancrafted.config.yaml'];
+
+    // ACT
+    const answers = await Promise.all([
+      readingIn(both),
+      readingIn([...OLD_FILES, 'rules.yaml'], 'rules.yaml'),
+      readingIn(OLD_FILES, undefined, 'ignored'),
+    ]);
+
+    // ASSERT
+    expect(answers.map((answer) => (answer.kind === 'resolved' ? answer.file : answer.lines))).toEqual([
+      'hancrafted.config.yaml',
+      'rules.yaml',
+      undefined,
+    ]);
+  });
+
   it('names a fault by the file, the line and the place in the list where a person wrote it', () => {
     // ARRANGE
     const near = textLayer('near.yaml', 'project:\n  documentFiles: [3]\n');
