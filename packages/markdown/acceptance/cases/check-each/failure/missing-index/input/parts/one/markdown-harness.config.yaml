@@ -1,9 +1,0 @@
-frontmatter:
-  rules:
-    - ruleId: docs
-      folders: [docs/, docs/sub/]
-      intent: Every document is listed
-indexes:
-  directories:
-    docs/:
-    docs/sub/:

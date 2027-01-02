@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "modules": [
       {
@@ -22,7 +22,7 @@
                 "folders": [
                   "docs/decisions/"
                 ],
-                "types": [
+                "documentTypes": [
                   "decision"
                 ]
               },
@@ -40,7 +40,7 @@
                 "folders": [
                   "docs/research/"
                 ],
-                "types": [
+                "documentTypes": [
                   "research"
                 ]
               },
@@ -58,7 +58,7 @@
                 "folders": [
                   "docs/research/"
                 ],
-                "types": [
+                "documentTypes": [
                   "note",
                   "memo",
                   "brief"
@@ -90,7 +90,7 @@
             "rule": {
               "ruleId": "guides",
               "selector": {
-                "types": [
+                "documentTypes": [
                   "guide"
                 ]
               },
@@ -113,7 +113,7 @@
                   "HISTORY.md",
                   "RELEASES.md"
                 ],
-                "types": [
+                "documentTypes": [
                   "changelog"
                 ]
               },

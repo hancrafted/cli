@@ -13,8 +13,8 @@ const SECTION: BodyStructureConfig = {
       ruleId: 'reports',
       intent: 'Reports.',
       folders: ['docs/'],
-      types: ['report'],
-      excludeFiles: [{ fileNames: ['scratch.md'] }],
+      documentTypes: ['report'],
+      exclude: [{ fileNames: ['scratch.md'] }],
       headings: [{ purpose: 'heading', level: 1 }],
     },
     {
@@ -52,7 +52,11 @@ describe('success cases', () => {
       const expected = {
         rules: [
           {
-            rule: { ruleId: 'reports', selector: { folders: ['docs/'], types: ['report'] }, intent: 'Reports.' },
+            rule: {
+              ruleId: 'reports',
+              selector: { folders: ['docs/'], documentTypes: ['report'] },
+              intent: 'Reports.',
+            },
             won: 1,
             shadowed: 0,
             shadowedBy: [],
@@ -91,7 +95,7 @@ describe('failure cases', () => {
       // ARRANGE
       const files = ['docs/report.md', 'docs/phantom-scratch.md'];
       const excluding: BodyStructureConfig = {
-        rules: [{ ...SECTION.rules[0], excludeFiles: [{ fileNames: ['phantom-scratch.md'] }] }],
+        rules: [{ ...SECTION.rules[0], exclude: [{ fileNames: ['phantom-scratch.md'] }] }],
       };
       const expected = { kind: 'unreadable', path: join(root, 'docs', 'phantom-scratch.md') };
       // ACT

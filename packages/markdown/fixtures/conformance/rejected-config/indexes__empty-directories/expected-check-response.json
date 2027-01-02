@@ -5,13 +5,13 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories"
+        "location": "markdown.indexes.folders"
       }
     ]
   }

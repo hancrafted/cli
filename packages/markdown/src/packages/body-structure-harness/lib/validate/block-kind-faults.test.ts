@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { mayHoldFaults } from './block-kind-faults.pure.ts';
 
-const AT = 'body-structure.rules[0].headings[0]';
+const AT = ['bodyStructure', 'rules', 0, 'headings', 0];
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('block kind faults', () => {
@@ -25,7 +27,7 @@ describe('failure cases', () => {
   describe('block kind faults', () => {
     it('refuses a value that is not a list, at the key, whatever it is', () => {
       // ARRANGE
-      const expected = Array.from({ length: 5 }, () => [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold` }]);
+      const expected = Array.from({ length: 5 }, () => [fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold'])]);
       // ACT
       const actual = ['prose', null, 3, { prose: true }, true].map((mayHold) => mayHoldFaults({ mayHold }, AT));
       // ASSERT
@@ -34,7 +36,7 @@ describe('failure cases', () => {
 
     it('refuses an empty list as an empty constraint, at the key', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: `${AT}.mayHold` }];
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', [...AT, 'mayHold'])];
       // ACT
       const actual = mayHoldFaults({ mayHold: [] }, AT);
       // ASSERT
@@ -43,10 +45,7 @@ describe('failure cases', () => {
 
     it('refuses every element outside the three kinds, at the element, in index order', () => {
       // ARRANGE
-      const expected = [1, 2, 3, 4].map((index) => ({
-        code: 'CONFIG_INVALID_VALUE',
-        location: `${AT}.mayHold[${index}]`,
-      }));
+      const expected = [1, 2, 3, 4].map((index) => fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold', index]));
       // ACT
       const actual = mayHoldFaults({ mayHold: ['prose', 'Prose', 'code', 7, null] }, AT);
       // ASSERT
@@ -56,8 +55,8 @@ describe('failure cases', () => {
     it('refuses a repeated kind at the later occurrence', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_DUPLICATE_BLOCK_KIND', location: `${AT}.mayHold[2]` },
-        { code: 'CONFIG_DUPLICATE_BLOCK_KIND', location: `${AT}.mayHold[3]` },
+        fault('CONFIG_DUPLICATE_BLOCK_KIND', [...AT, 'mayHold', 2]),
+        fault('CONFIG_DUPLICATE_BLOCK_KIND', [...AT, 'mayHold', 3]),
       ];
       // ACT
       const actual = mayHoldFaults({ mayHold: ['prose', 'ordered-list', 'prose', 'prose'] }, AT);
@@ -72,8 +71,8 @@ describe('edge cases', () => {
     it('reports an invalid kind once and never also as a repeat', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold[0]` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold[1]` },
+        fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold', 0]),
+        fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold', 1]),
       ];
       // ACT
       const actual = mayHoldFaults({ mayHold: ['code', 'code'] }, AT);
@@ -84,8 +83,8 @@ describe('edge cases', () => {
     it('lists invalid kinds ahead of repeated ones', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold[1]` },
-        { code: 'CONFIG_DUPLICATE_BLOCK_KIND', location: `${AT}.mayHold[2]` },
+        fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold', 1]),
+        fault('CONFIG_DUPLICATE_BLOCK_KIND', [...AT, 'mayHold', 2]),
       ];
       // ACT
       const actual = mayHoldFaults({ mayHold: ['prose', 'code', 'prose'] }, AT);
@@ -95,7 +94,7 @@ describe('edge cases', () => {
 
     it('treats an inherited property name as an unknown kind, never a valid one', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold[0]` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'mayHold', 0])];
       // ACT
       const actual = mayHoldFaults({ mayHold: ['constructor'] }, AT);
       // ASSERT

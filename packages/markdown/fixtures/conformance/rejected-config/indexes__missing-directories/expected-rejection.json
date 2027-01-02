@@ -3,11 +3,11 @@
   "faults": [
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "indexes.descriptionSource"
+      "location": "markdown.indexes.descriptionFile"
     },
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "indexes.directories"
+      "location": "markdown.indexes.folders"
     }
   ]
 }

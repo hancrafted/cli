@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG, DEFAULT_ROOT, PROGRAM } from '../argv/usage.pure.ts';
 const ADD_MARKERS = `add the lines ${START_MARKER} and ${END_MARKER}, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list`;
 
 const CAUSES: Readonly<Record<IndexRefusalCode, string>> = {
-  INDEXES__FOLDER_MISSING: 'this folder does not exist; create it or take it out of indexes.directories',
+  INDEXES__FOLDER_MISSING: 'this folder does not exist; create it or take it out of markdown.indexes.folders',
   INDEXES__FOLDER_UNREADABLE: 'the folder that holds it cannot be read',
   INDEXES__NOT_A_FOLDER: 'is not a folder',
   INDEXES__NOT_A_FILE: 'is not a file',

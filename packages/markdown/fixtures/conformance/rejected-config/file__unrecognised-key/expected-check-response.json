@@ -5,13 +5,13 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_UNRECOGNISED_KEY",
-        "location": "not-a-module"
+        "location": "markdown.not-a-module"
       }
     ]
   }

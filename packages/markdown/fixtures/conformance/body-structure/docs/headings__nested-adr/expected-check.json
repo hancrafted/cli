@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 6,
@@ -33,7 +33,7 @@
                   "level": 3,
                   "allowed": [
                     {
-                      "title": "Negative"
+                      "value": "Negative"
                     }
                   ],
                   "mayHold": [
@@ -65,7 +65,7 @@
                   "level": 3,
                   "allowed": [
                     {
-                      "title": "Negative"
+                      "value": "Negative"
                     }
                   ],
                   "mayHold": [
@@ -122,7 +122,7 @@
                   "level": 2,
                   "allowed": [
                     {
-                      "title": "Options",
+                      "value": "Options",
                       "intent": "The choices weighed, one heading each."
                     }
                   ],
@@ -163,7 +163,7 @@
                   "level": 3,
                   "allowed": [
                     {
-                      "title": "Positive"
+                      "value": "Positive"
                     }
                   ],
                   "mayHold": [

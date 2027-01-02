@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { headingsFaults, maxLevelFaults } from './spine-faults.pure.ts';
 
-const AT = 'body-structure.rules[0]';
-const ENTRY = `${AT}.headings[0]`;
+const AT = ['bodyStructure', 'rules', 0];
+const ENTRY = [...AT, 'headings', 0];
 
 function entryFaults(entry: Record<string, unknown>, maxLevel?: number) {
   return headingsFaults({ headings: [entry], ...(maxLevel === undefined ? {} : { maxLevel }) }, AT);
 }
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('spine faults', () => {
@@ -43,7 +45,7 @@ describe('success cases', () => {
         purpose: 'enumeration',
         level: 2,
         minCount: 1,
-        allowed: [{ title: 'Release', intent: 'One per version.' }],
+        allowed: [{ value: 'Release', intent: 'One per version.' }],
         headings: [{ purpose: 'heading', level: 3, headings: [{ purpose: 'heading', level: 6 }] }],
       };
       const expected: readonly unknown[] = [];
@@ -60,8 +62,8 @@ describe('failure cases', () => {
     it('refuses a missing or unknown purpose once, silencing every purpose-dependent check', () => {
       // ARRANGE
       const expected = [
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.purpose` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.purpose` }],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'purpose'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'purpose'])],
       ];
       // ACT
       const actual = [
@@ -76,10 +78,10 @@ describe('failure cases', () => {
       // ARRANGE
       const expected = [
         [
-          { code: 'CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', location: `${ENTRY}.minCount` },
-          { code: 'CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', location: `${ENTRY}.maxCount` },
+          fault('CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', [...ENTRY, 'minCount']),
+          fault('CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', [...ENTRY, 'maxCount']),
         ],
-        [{ code: 'CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', location: `${ENTRY}.presence` }],
+        [fault('CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', [...ENTRY, 'presence'])],
       ];
       // ACT
       const actual = [
@@ -93,9 +95,9 @@ describe('failure cases', () => {
     it('refuses an enumeration with no count, inverted counts, and a pinned text', () => {
       // ARRANGE
       const expected = [
-        [{ code: 'CONFIG_ENUMERATION_WITHOUT_COUNT', location: ENTRY }],
-        [{ code: 'CONFIG_COUNT_BOUNDS_INVERTED', location: ENTRY }],
-        [{ code: 'CONFIG_ENUMERATION_PINS_TEXT', location: `${ENTRY}.pattern` }],
+        [fault('CONFIG_ENUMERATION_WITHOUT_COUNT', ENTRY)],
+        [fault('CONFIG_COUNT_BOUNDS_INVERTED', ENTRY)],
+        [fault('CONFIG_ENUMERATION_PINS_TEXT', [...ENTRY, 'pattern'])],
       ];
       // ACT
       const actual = [
@@ -110,12 +112,12 @@ describe('failure cases', () => {
     it('refuses values outside their types, each once', () => {
       // ARRANGE
       const expected = [
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.level` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.pattern` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.pattern` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.presence` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.minCount` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.maxCount` }],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'level'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'pattern'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'pattern'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'presence'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'minCount'])],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'maxCount'])],
       ];
       // ACT
       const actual = [
@@ -132,7 +134,7 @@ describe('failure cases', () => {
 
     it('refuses an entry deeper than maxLevel, only when both are valid', () => {
       // ARRANGE
-      const expected = [[{ code: 'CONFIG_ENTRY_BEYOND_MAX_LEVEL', location: `${ENTRY}.level` }], []];
+      const expected = [[fault('CONFIG_ENTRY_BEYOND_MAX_LEVEL', [...ENTRY, 'level'])], []];
       // ACT
       const actual = [
         entryFaults({ purpose: 'heading', level: 2 }, 1),
@@ -145,9 +147,9 @@ describe('failure cases', () => {
     it('refuses an unrecognised key, a blank intent and a maxLevel outside 1 to 6', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: `${ENTRY}.title` },
-        { code: 'CONFIG_EMPTY_INTENT', location: `${ENTRY}.intent` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.maxLevel` },
+        fault('CONFIG_UNRECOGNISED_KEY', [...ENTRY, 'title']),
+        fault('CONFIG_EMPTY_INTENT', [...ENTRY, 'intent']),
+        fault('CONFIG_INVALID_VALUE', [...AT, 'maxLevel']),
       ];
       // ACT
       const actual = [
@@ -163,12 +165,12 @@ describe('failure cases', () => {
         purpose: 'heading',
         level: 2,
         pattern: '^A$',
-        allowed: [{ title: 'A' }],
+        allowed: [{ value: 'A' }],
         headings: [{ purpose: 'heading', level: 2 }],
       };
       const expected = [
-        { code: 'CONFIG_PATTERN_WITH_ALLOWED', location: `${ENTRY}.allowed` },
-        { code: 'CONFIG_NESTED_ENTRY_NOT_DEEPER', location: `${ENTRY}.headings[0].level` },
+        fault('CONFIG_PATTERN_WITH_ALLOWED', [...ENTRY, 'allowed']),
+        fault('CONFIG_NESTED_ENTRY_NOT_DEEPER', [...ENTRY, 'headings', 0, 'level']),
       ];
       // ACT
       const actual = entryFaults(entry);
@@ -178,16 +180,16 @@ describe('failure cases', () => {
 
     it('refuses an allowed list that is no list or empty, a bad item, and a repeated title at the later title', () => {
       // ARRANGE
-      const items = [{ title: 'A' }, 'A', { title: ' A' }, { title: 'A', note: 1, intent: '' }];
+      const items = [{ value: 'A' }, 'A', { value: ' A' }, { value: 'A', note: 1, intent: '' }];
       const expected = [
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.allowed` }],
-        [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: `${ENTRY}.allowed` }],
+        [fault('CONFIG_INVALID_VALUE', [...ENTRY, 'allowed'])],
+        [fault('CONFIG_EMPTY_CONSTRAINT', [...ENTRY, 'allowed'])],
         [
-          { code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.allowed[1]` },
-          { code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.allowed[2].title` },
-          { code: 'CONFIG_UNRECOGNISED_KEY', location: `${ENTRY}.allowed[3].note` },
-          { code: 'CONFIG_EMPTY_INTENT', location: `${ENTRY}.allowed[3].intent` },
-          { code: 'CONFIG_DUPLICATE_VOCABULARY_TITLE', location: `${ENTRY}.allowed[3].title` },
+          fault('CONFIG_INVALID_VALUE', [...ENTRY, 'allowed', 1]),
+          fault('CONFIG_INVALID_VALUE', [...ENTRY, 'allowed', 2, 'value']),
+          fault('CONFIG_UNRECOGNISED_KEY', [...ENTRY, 'allowed', 3, 'note']),
+          fault('CONFIG_EMPTY_INTENT', [...ENTRY, 'allowed', 3, 'intent']),
+          fault('CONFIG_DUPLICATE_VOCABULARY_TITLE', [...ENTRY, 'allowed', 3, 'value']),
         ],
       ];
       // ACT
@@ -203,9 +205,9 @@ describe('edge cases', () => {
     it('refuses an empty headings list at the list, and a headings value that is no list', () => {
       // ARRANGE
       const expected = [
-        [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: `${AT}.headings` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.headings` }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: ENTRY }],
+        [fault('CONFIG_EMPTY_CONSTRAINT', [...AT, 'headings'])],
+        [fault('CONFIG_INVALID_VALUE', [...AT, 'headings'])],
+        [fault('CONFIG_INVALID_VALUE', ENTRY)],
       ];
       // ACT
       const actual = [
@@ -220,33 +222,33 @@ describe('edge cases', () => {
     it('stops deciding an entry beyond maxLevel once forbid has excluded maxLevel, and still decides it beside allow', () => {
       // ARRANGE
       const entries = [{ purpose: 'heading', level: 4 }];
-      const expected = [[], [{ code: 'CONFIG_ENTRY_BEYOND_MAX_LEVEL', location: `${ENTRY}.level` }]];
+      const expected = [[], [fault('CONFIG_ENTRY_BEYOND_MAX_LEVEL', [...ENTRY, 'level'])]];
       // ACT
       const actual = [
-        headingsFaults({ maxLevel: 2, undefinedHeadings: 'forbid', headings: entries }, AT),
-        headingsFaults({ maxLevel: 2, undefinedHeadings: 'allow', headings: entries }, AT),
+        headingsFaults({ maxLevel: 2, unknownHeadings: 'forbidden', headings: entries }, AT),
+        headingsFaults({ maxLevel: 2, unknownHeadings: 'allowed', headings: entries }, AT),
       ];
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('still decides an entry beyond a valid maxLevel when undefinedHeadings is invalid, which excludes nothing', () => {
+    it('still decides an entry beyond a valid maxLevel when unknownHeadings is invalid, which excludes nothing', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_ENTRY_BEYOND_MAX_LEVEL', location: `${ENTRY}.level` }];
+      const expected = [fault('CONFIG_ENTRY_BEYOND_MAX_LEVEL', [...ENTRY, 'level'])];
       // ACT
       const actual = headingsFaults(
-        { maxLevel: 2, undefinedHeadings: 'Forbid', headings: [{ purpose: 'heading', level: 4 }] },
+        { maxLevel: 2, unknownHeadings: 'Forbid', headings: [{ purpose: 'heading', level: 4 }] },
         AT,
       );
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('refuses undefinedHeadings as an entry key: it is a Rule key', () => {
+    it('refuses unknownHeadings as an entry key: it is a Rule key', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: `${ENTRY}.undefinedHeadings` }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', [...ENTRY, 'unknownHeadings'])];
       // ACT
-      const actual = entryFaults({ purpose: 'heading', level: 1, undefinedHeadings: 'forbid' });
+      const actual = entryFaults({ purpose: 'heading', level: 1, unknownHeadings: 'forbidden' });
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -254,9 +256,9 @@ describe('edge cases', () => {
     it('walks mayHold after intent and before a level beyond maxLevel', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_EMPTY_INTENT', location: `${ENTRY}.intent` },
-        { code: 'CONFIG_EMPTY_CONSTRAINT', location: `${ENTRY}.mayHold` },
-        { code: 'CONFIG_ENTRY_BEYOND_MAX_LEVEL', location: `${ENTRY}.level` },
+        fault('CONFIG_EMPTY_INTENT', [...ENTRY, 'intent']),
+        fault('CONFIG_EMPTY_CONSTRAINT', [...ENTRY, 'mayHold']),
+        fault('CONFIG_ENTRY_BEYOND_MAX_LEVEL', [...ENTRY, 'level']),
       ];
       // ACT
       const actual = entryFaults({ purpose: 'heading', level: 4, intent: '', mayHold: [] }, 3);
@@ -267,8 +269,8 @@ describe('edge cases', () => {
     it('decides mayHold on an entry whose purpose is invalid, since it depends on no purpose', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.purpose` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.mayHold[0]` },
+        fault('CONFIG_INVALID_VALUE', [...ENTRY, 'purpose']),
+        fault('CONFIG_INVALID_VALUE', [...ENTRY, 'mayHold', 0]),
       ];
       // ACT
       const actual = entryFaults({ purpose: 'section', level: 2, mayHold: ['code'] });
@@ -298,9 +300,9 @@ describe('edge cases', () => {
         ],
       };
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${ENTRY}.level` },
-        { code: 'CONFIG_ENUMERATION_WITHOUT_COUNT', location: `${ENTRY}.headings[0]` },
-        { code: 'CONFIG_ENTRY_BEYOND_MAX_LEVEL', location: `${ENTRY}.headings[0].level` },
+        fault('CONFIG_INVALID_VALUE', [...ENTRY, 'level']),
+        fault('CONFIG_ENUMERATION_WITHOUT_COUNT', [...ENTRY, 'headings', 0]),
+        fault('CONFIG_ENTRY_BEYOND_MAX_LEVEL', [...ENTRY, 'headings', 0, 'level']),
       ];
       // ACT
       const actual = entryFaults(entry, 2);

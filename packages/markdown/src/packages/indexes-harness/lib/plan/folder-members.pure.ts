@@ -18,7 +18,7 @@ export function indexPathOf(folder: string): string {
 }
 
 export function membersOf(question: FolderQuestion, governed: readonly string[]): readonly FolderMember[] {
-  const { folder, named, descriptionSource } = question;
+  const { folder, named, descriptionFile } = question;
   const documents = governed
     .filter((path) => folderOf(path) === folder && path !== indexPathOf(folder))
     .map((path) => ({ name: fileNameOf(path), path }))
@@ -28,7 +28,7 @@ export function membersOf(question: FolderQuestion, governed: readonly string[])
     .map((child) => ({ child, name: fileNameOf(withoutSlash(child)) }))
     .map(({ child, name }) => ({
       name,
-      path: pathIn(child, descriptionSource),
+      path: pathIn(child, descriptionFile),
       fallbackText: name,
       target: `${name}/${INDEX_FILE}`,
     }));

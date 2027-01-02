@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": "my docs",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 2,

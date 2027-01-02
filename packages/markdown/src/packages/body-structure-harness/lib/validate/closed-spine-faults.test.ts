@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { closedSpineFaults, undefinedHeadingsFaults } from './closed-spine-faults.pure.ts';
+import { closedSpineFaults, unknownHeadingsFaults } from './closed-spine-faults.pure.ts';
 
-const AT = 'body-structure.rules[0]';
+const AT = ['bodyStructure', 'rules', 0];
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('closed spine faults', () => {
@@ -11,9 +13,9 @@ describe('success cases', () => {
       const expected = [[], [], []];
       // ACT
       const actual = [
-        undefinedHeadingsFaults({ undefinedHeadings: 'allow' }, AT),
-        undefinedHeadingsFaults({ undefinedHeadings: 'forbid' }, AT),
-        undefinedHeadingsFaults({}, AT),
+        unknownHeadingsFaults({ unknownHeadings: 'allowed' }, AT),
+        unknownHeadingsFaults({ unknownHeadings: 'forbidden' }, AT),
+        unknownHeadingsFaults({}, AT),
       ];
       // ASSERT
       expect(actual).toEqual(expected);
@@ -24,9 +26,9 @@ describe('success cases', () => {
       const expected = [[], [], []];
       // ACT
       const actual = [
-        closedSpineFaults({ maxLevel: 3, undefinedHeadings: 'allow' }, AT),
+        closedSpineFaults({ maxLevel: 3, unknownHeadings: 'allowed' }, AT),
         closedSpineFaults({ maxLevel: 3 }, AT),
-        closedSpineFaults({ undefinedHeadings: 'forbid' }, AT),
+        closedSpineFaults({ unknownHeadings: 'forbidden' }, AT),
       ];
       // ASSERT
       expect(actual).toEqual(expected);
@@ -38,12 +40,10 @@ describe('failure cases', () => {
   describe('closed spine faults', () => {
     it('refuses every value but the two spellings, at the key, once', () => {
       // ARRANGE
-      const expected = Array.from({ length: 8 }, () => [
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.undefinedHeadings` },
-      ]);
+      const expected = Array.from({ length: 8 }, () => [fault('CONFIG_INVALID_VALUE', [...AT, 'unknownHeadings'])]);
       // ACT
-      const actual = ['Forbid', 'forbidden', 'ALLOW', true, false, ['forbid'], 1, null].map((undefinedHeadings) =>
-        undefinedHeadingsFaults({ undefinedHeadings }, AT),
+      const actual = ['Forbidden', 'forbid', 'allow', true, false, ['forbidden'], 1, null].map((unknownHeadings) =>
+        unknownHeadingsFaults({ unknownHeadings }, AT),
       );
       // ASSERT
       expect(actual).toEqual(expected);
@@ -51,9 +51,9 @@ describe('failure cases', () => {
 
     it('refuses maxLevel beside forbid at maxLevel', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', location: `${AT}.maxLevel` }];
+      const expected = [fault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', [...AT, 'maxLevel'])];
       // ACT
-      const actual = closedSpineFaults({ maxLevel: 3, undefinedHeadings: 'forbid' }, AT);
+      const actual = closedSpineFaults({ maxLevel: 3, unknownHeadings: 'forbidden' }, AT);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -67,9 +67,9 @@ describe('edge cases', () => {
       const expected = [[], [], []];
       // ACT
       const actual = [
-        closedSpineFaults({ maxLevel: 9, undefinedHeadings: 'forbid' }, AT),
-        closedSpineFaults({ maxLevel: 3, undefinedHeadings: 'Forbid' }, AT),
-        closedSpineFaults({ maxLevel: 0, undefinedHeadings: 'forbid' }, AT),
+        closedSpineFaults({ maxLevel: 9, unknownHeadings: 'forbidden' }, AT),
+        closedSpineFaults({ maxLevel: 3, unknownHeadings: 'Forbid' }, AT),
+        closedSpineFaults({ maxLevel: 0, unknownHeadings: 'forbidden' }, AT),
       ];
       // ASSERT
       expect(actual).toEqual(expected);

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { planIndexes } from '../plan-indexes.ts';
 
-const SECTION = { directories: { 'docs/': null } };
+const SECTION = { folders: { 'docs/': null } };
 const CURRENT = '<!-- indexes:start -->\n\n- [A](a.md)\n\n<!-- indexes:end -->\n';
 const roots: string[] = [];
 
@@ -41,7 +41,7 @@ describe('failure cases', () => {
     // ARRANGE
     const root = docsWith({});
     // ACT
-    const actual = planIndexes(root, [], { directories: { 'gone/': null } });
+    const actual = planIndexes(root, [], { folders: { 'gone/': null } });
     // ASSERT
     expect(actual).toEqual({ files: [], refused: [{ path: 'gone', refusal: 'INDEXES__FOLDER_MISSING' }] });
   });

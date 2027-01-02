@@ -5,25 +5,25 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_UNRECOGNISED_KEY",
-        "location": "body-structure.rules[0].extra"
+        "location": "markdown.bodyStructure.rules[0].extra"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[0].types"
+        "location": "markdown.bodyStructure.rules[0].documentTypes"
       },
       {
         "code": "CONFIG_MAX_LEVEL_ON_CLOSED_SPINE",
-        "location": "body-structure.rules[0].maxLevel"
+        "location": "markdown.bodyStructure.rules[0].maxLevel"
       },
       {
         "code": "CONFIG_EMPTY_INTENT",
-        "location": "body-structure.rules[0].headings[0].intent"
+        "location": "markdown.bodyStructure.rules[0].headings[0].intent"
       }
     ]
   }

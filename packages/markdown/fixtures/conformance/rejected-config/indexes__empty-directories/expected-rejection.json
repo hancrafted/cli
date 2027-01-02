@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "indexes.directories"
+      "location": "markdown.indexes.folders"
     }
   ]
 }

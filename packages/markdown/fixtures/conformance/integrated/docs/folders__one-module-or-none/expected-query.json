@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/shaped/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/shaped/new.md",
@@ -36,7 +36,7 @@
       "body-structure"
     ],
     "path": "docs/loose/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "invisible",
       "path": "docs/loose/new.md"

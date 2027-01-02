@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "parts/bad",
-      "config": "parts/bad/markdown-harness.config.yaml",
+      "config": "parts/bad/hancrafted.config.yaml",
       "exit": 1,
       "response": {
         "command": "check",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "parts/bad",
-        "config": "parts/bad/markdown-harness.config.yaml",
+        "config": "parts/bad/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,
@@ -46,7 +46,7 @@
     },
     {
       "root": "parts/good",
-      "config": "parts/good/markdown-harness.config.yaml",
+      "config": "parts/good/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -55,7 +55,7 @@
           "body-structure"
         ],
         "root": "parts/good",
-        "config": "parts/good/markdown-harness.config.yaml",
+        "config": "parts/good/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,

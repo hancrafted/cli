@@ -1,27 +1,17 @@
 import type { PromptSource } from '../../../response-contract/index.ts';
-import type { AssessConditions, FrontmatterRule } from '../../section.ts';
+import type { FrontmatterRule } from '../../section.ts';
 
 interface EffectivePrompt {
   prompt: string;
   source: PromptSource;
 }
 
-function blockFor(
-  rule: FrontmatterRule,
-  moduleAssess: AssessConditions | undefined,
-): { block: AssessConditions | undefined; source: PromptSource } {
-  if ('assess' in rule && rule.assess !== undefined) return { block: rule.assess, source: 'rule' };
-  return { block: moduleAssess, source: 'module-wide' };
-}
-
 export function effectivePrompt(
   rule: FrontmatterRule,
-  moduleAssess: AssessConditions | undefined,
+  moduleInstruction: string | undefined,
 ): EffectivePrompt | undefined {
-  const { block, source } = blockFor(rule, moduleAssess);
+  const { staleInstruction = moduleInstruction } = rule;
+  if (staleInstruction === undefined || staleInstruction === '') return undefined;
 
-  const prompt = block?.stale;
-  if (prompt === undefined || prompt === '') return undefined;
-
-  return { prompt, source };
+  return { prompt: staleInstruction, source: rule.staleInstruction === undefined ? 'module-wide' : 'rule' };
 }

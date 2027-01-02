@@ -1,8 +1,6 @@
 import type { ExitCodes } from '@hancrafted/config';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import type { createMarkdownCommand } from '@hancrafted/markdown';
-
-export type HandedConfig = NonNullable<Parameters<typeof createMarkdownCommand>[0]>;
+import type { MarkdownReading } from '@hancrafted/markdown';
 
 export interface ConfigCall {
   readonly fs: Fs;
@@ -13,6 +11,6 @@ export interface ConfigCall {
 
 export interface CallConfig {
   readonly exitCodes: ExitCodes;
-  readonly markdown: HandedConfig | undefined;
+  readonly markdown: MarkdownReading | undefined;
   readonly refusal: readonly string[];
 }

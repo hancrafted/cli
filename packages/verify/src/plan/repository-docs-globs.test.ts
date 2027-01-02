@@ -26,7 +26,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('the docsGlobs of this repository', () => {
-    it.each(['packages/init/docs/reports/setup-knowledge.md', 'markdown-harness.config.yaml'])(
+    it.each(['packages/init/docs/reports/setup-knowledge.md', 'hancrafted.config.yaml'])(
       'runs the tests for a change to %s, which tests read',
       (path) => {
         // ARRANGE
@@ -44,7 +44,7 @@ describe('edge cases', () => {
   describe('the docsGlobs of this repository', () => {
     it('runs the tests for a slots document that changed together with the config', () => {
       // ARRANGE
-      const paths = ['packages/slots/docs/index.md', 'markdown-harness.config.yaml'];
+      const paths = ['packages/slots/docs/index.md', 'hancrafted.config.yaml'];
       // ACT
       const actual = changeKind(paths, docsGlobs);
       // ASSERT

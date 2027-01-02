@@ -1,6 +1,7 @@
-import { invalidValue } from '../../../foundation/lib/config/selector-faults.pure.ts';
+import type { ConfigKey } from '@hancrafted/kernel';
+
+import { invalidValue, keyFault, noneOf, seenAt } from '../../../foundation/lib/config/key-faults.pure.ts';
 import type { HeadingEntry, HeadingPresence, HeadingPurpose } from '../../section.ts';
-import { fault } from './fault.pure.ts';
 import type { BodyStructureFault } from './fault.types.ts';
 import { isAnchoredLiteral, isPattern } from './pattern-dialect.pure.ts';
 
@@ -20,48 +21,54 @@ const FORBIDDEN_KEYS: Record<HeadingPurpose, readonly (keyof HeadingEntry)[]> = 
 function forbiddenKeyFaults(
   entry: Record<string, unknown>,
   purpose: HeadingPurpose,
-  at: string,
+  at: ConfigKey,
 ): readonly BodyStructureFault[] {
   return FORBIDDEN_KEYS[purpose]
     .filter((key) => key in entry)
-    .map((key) => fault('CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', `${at}.${key}`));
+    .map((key) =>
+      keyFault('CONFIG_ENTRY_KEY_NOT_FOR_PURPOSE', [...at, key], `does not fit purpose: ${purpose}; remove it`),
+    );
 }
 
-function presenceFaults(entry: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
+function presenceFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
   if (!('presence' in entry)) return [];
   const written = entry.presence;
-  return typeof written === 'string' && Object.hasOwn(PRESENCE, written) ? [] : [invalidValue(`${at}.presence`)];
+  return typeof written === 'string' && Object.hasOwn(PRESENCE, written) ? [] : [noneOf([...at, 'presence'], PRESENCE)];
 }
 
 function countFaults(
   entry: Record<string, unknown>,
   key: keyof typeof COUNT_FLOORS,
-  at: string,
+  at: ConfigKey,
 ): readonly BodyStructureFault[] {
   if (!(key in entry) || isCount(entry[key], COUNT_FLOORS[key])) return [];
-  return [invalidValue(`${at}.${key}`)];
+  return [invalidValue([...at, key], `must be a whole number from ${COUNT_FLOORS[key]}`)];
 }
 
-function invertedFaults(entry: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
+function invertedFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
   const { minCount, maxCount } = entry;
   if (!isCount(minCount, COUNT_FLOORS.minCount) || !isCount(maxCount, COUNT_FLOORS.maxCount)) return [];
-  return minCount > maxCount ? [fault('CONFIG_COUNT_BOUNDS_INVERTED', at)] : [];
+  const wayOut = `has minCount ${minCount} above maxCount ${maxCount}; swap them`;
+  return minCount > maxCount ? [seenAt('minCount', keyFault('CONFIG_COUNT_BOUNDS_INVERTED', at, wayOut))] : [];
 }
 
-function missingCountFaults(entry: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
-  return 'minCount' in entry || 'maxCount' in entry ? [] : [fault('CONFIG_ENUMERATION_WITHOUT_COUNT', at)];
+function missingCountFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
+  if ('minCount' in entry || 'maxCount' in entry) return [];
+  const wayOut = 'is an enumeration and needs minCount or maxCount';
+  return [seenAt('purpose', keyFault('CONFIG_ENUMERATION_WITHOUT_COUNT', at, wayOut))];
 }
 
-function pinnedTextFaults(entry: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
+function pinnedTextFaults(entry: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
   const written = entry.pattern;
   if (!isPattern(written)) return [];
-  return isAnchoredLiteral(written) ? [fault('CONFIG_ENUMERATION_PINS_TEXT', `${at}.pattern`)] : [];
+  const wayOut = 'allows one text only, and an enumeration repeats; write a pattern that several headings match';
+  return isAnchoredLiteral(written) ? [keyFault('CONFIG_ENUMERATION_PINS_TEXT', [...at, 'pattern'], wayOut)] : [];
 }
 
 export function purposeFaultsFor(
   entry: Record<string, unknown>,
   purpose: HeadingPurpose,
-  at: string,
+  at: ConfigKey,
 ): readonly BodyStructureFault[] {
   const forbidden = forbiddenKeyFaults(entry, purpose, at);
   if (purpose === 'heading') return [...forbidden, ...presenceFaults(entry, at)];

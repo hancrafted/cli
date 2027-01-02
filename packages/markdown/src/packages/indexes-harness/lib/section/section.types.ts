@@ -1,10 +1,10 @@
 import type { FileName, FolderPath } from '../../../response-contract/lib/config-selector.types.ts';
 
-export interface DirectorySettings {
+export interface FolderSettings {
   readonly entryFields?: readonly string[];
 }
 
 export interface IndexesConfig {
-  readonly descriptionSource?: FileName;
-  readonly directories: Readonly<Record<FolderPath, DirectorySettings | null>>;
+  readonly descriptionFile?: FileName;
+  readonly folders: Readonly<Record<FolderPath, FolderSettings | null>>;
 }

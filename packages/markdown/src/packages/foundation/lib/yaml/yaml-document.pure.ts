@@ -1,11 +1,11 @@
 import { parse } from 'yaml';
 
-import type { EmptyDocumentPolicy, YamlDocumentResult } from './yaml-document.types.ts';
+import type { YamlDocumentResult } from './yaml-document.types.ts';
 import { isMapping } from './yaml-mapping.pure.ts';
 
 const FAULT: YamlDocumentResult = { kind: 'fault' };
 
-export function parseYamlDocument(text: string, emptyDocument: EmptyDocumentPolicy): YamlDocumentResult {
+export function parseYamlDocument(text: string): YamlDocumentResult {
   let parsed: unknown;
   try {
     parsed = parse(text);
@@ -13,9 +13,6 @@ export function parseYamlDocument(text: string, emptyDocument: EmptyDocumentPoli
     return FAULT;
   }
 
-  if (parsed === null || parsed === undefined) {
-    return emptyDocument === 'empty-mapping' ? { kind: 'mapping', document: {} } : FAULT;
-  }
-
+  if (parsed === null || parsed === undefined) return { kind: 'mapping', document: {} };
   return isMapping(parsed) ? { kind: 'mapping', document: parsed } : FAULT;
 }

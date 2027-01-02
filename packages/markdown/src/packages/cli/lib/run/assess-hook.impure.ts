@@ -3,37 +3,43 @@ import {
   hostPathOf,
   parentHostPath,
   relativeHostPath,
-  resolvedKindOf,
   useHostBase,
 } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { hookFile, hookNotice, hookOutput } from './assess-hook.pure.ts';
+import type { MarkdownConfigs } from './config-reading.types.ts';
 import { run } from './invocation-run.impure.ts';
 
-const CONFIG_NAME = 'markdown-harness.config.yaml';
+interface ConfiguredRoot {
+  readonly root: string;
+  readonly config: string;
+}
 
-function rootHolding(file: string): string | undefined {
+function rootHolding(file: string, fileIn: MarkdownConfigs['fileIn']): ConfiguredRoot | undefined {
   let directory = parentHostPath(file);
   for (;;) {
-    if (resolvedKindOf(hostPathOf(directory, [CONFIG_NAME])) === 'file') return directory;
+    const config = fileIn(directory);
+    if (config !== undefined) return { root: directory, config: hostPathOf(directory, [config]) };
     const parent = parentHostPath(directory);
     if (parent === directory) return undefined;
     directory = parent;
   }
 }
 
-function notice(stdin: string, cwd: string): string | undefined {
+async function notice(stdin: string, cwd: string, configs: MarkdownConfigs): Promise<string | undefined> {
   useHostBase(cwd);
   const read = hookFile(stdin);
   if (read === undefined) return undefined;
   const file = absoluteHostPath(read);
-  const root = rootHolding(file);
-  if (root === undefined) return undefined;
-  return hookNotice(run(['assess', relativeHostPath(root, file).split('\\').join('/')], root).stdout);
+  const found = rootHolding(file, configs.fileIn);
+  if (found === undefined) return undefined;
+  const { root, config } = found;
+  const reading = await configs.read(config);
+  return hookNotice(run(['assess', relativeHostPath(root, file).split('\\').join('/')], root, reading).stdout);
 }
 
-export function assessHook(stdin: string, cwd: string): string {
+export async function assessHook(stdin: string, cwd: string, configs: MarkdownConfigs): Promise<string> {
   try {
-    const context = notice(stdin, cwd);
+    const context = await notice(stdin, cwd, configs);
     return context === undefined ? '' : hookOutput(context);
   } catch {
     return '';

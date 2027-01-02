@@ -6,22 +6,22 @@ import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const first = ruleSet.rules['doc-folder-first-document'];
 const configured = ruleSet.rules['doc-folder-configured'];
-const CONFIG = 'markdown-harness.config.yaml';
+const CONFIG = 'hancrafted.config.yaml';
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
 
 const HARNESS = { 'harness.config.json': '{ "docsFolders": ["docs/", "packages/*/docs/"] }' };
 
 const configOf = (folders: string[], directories: string[]): Record<string, string> => ({
   ...HARNESS,
-  [CONFIG]: JSON.stringify({
+  [CONFIG]: JSON.stringify({ markdown: {
     frontmatter: {
       rules: [
         { ruleId: 'index', folders: directories, fileNames: ['index.md'] },
         { ruleId: 'documents', folders },
       ],
     },
-    indexes: { directories: Object.fromEntries(directories.map((directory) => [directory, null])) },
-  }),
+    indexes: { folders: Object.fromEntries(directories.map((directory) => [directory, null])) },
+  } }),
 });
 
 const documents = (...paths: string[]): Record<string, string> => ({
@@ -162,10 +162,10 @@ describe('edge cases', () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       ...documents('docs/product/cart.md'),
-      [CONFIG]: JSON.stringify({
+      [CONFIG]: JSON.stringify({ markdown: {
         frontmatter: { rules: [{ ruleId: 'product', folders: ['docs/product/'] }] },
-        indexes: { directories: { 'docs/': null, 'docs/product/': null } },
-      }),
+        indexes: { folders: { 'docs/': null, 'docs/product/': null } },
+      } }),
     });
     // ACT
     await configured.check(ctx);
@@ -199,10 +199,10 @@ describe('edge cases', () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       ...documents('docs/product/cart.md'),
-      [CONFIG]: JSON.stringify({
+      [CONFIG]: JSON.stringify({ markdown: {
         frontmatter: { rules: [{ ruleId: 'index', folders: ['docs/', 'docs/product/'], fileNames: ['index.md'] }] },
-        indexes: { directories: { 'docs/': null, 'docs/product/': null } },
-      }),
+        indexes: { folders: { 'docs/': null, 'docs/product/': null } },
+      } }),
     });
     // ACT
     await configured.check(ctx);

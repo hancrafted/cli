@@ -13,12 +13,14 @@ import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
+import { markdownReader } from './markdown-reader.impure.ts';
 import { readOldFile } from './project-config.impure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 interface Context {
   readonly settings: CallSettings;
+  readonly cwd: AbsolutePath;
   readonly ports: Ports;
   readonly slots: SlotPool;
   readonly verifySettings: VerifySettings;
@@ -33,7 +35,13 @@ function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
 }
 
 const FACTORIES: Factories = {
-  markdown: ({ settings }) => ({ ...createMarkdownCommand(settings.markdown), name: 'markdown' }),
+  markdown: ({ settings, ports, cwd }) => ({
+    ...createMarkdownCommand({
+      ofCall: settings.markdown,
+      ...markdownReader(ports.fs, cwd),
+    }),
+    name: 'markdown',
+  }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
   evals: ({ ports, slots }) => ({
@@ -63,7 +71,7 @@ function readSlotSettings({ fs, machine }: Ports, cwd: AbsolutePath, userFile: A
   });
 }
 
-function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'settings'> {
+function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'settings' | 'cwd'> {
   const { machine } = ports;
   const userFile = join(machine.configDirectory, 'config.json') as AbsolutePath;
   const { enabled, limits, stepSizes, describe } = readSlotSettings(ports, cwd, userFile);
@@ -84,6 +92,6 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports' | 'set
 }
 
 export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
-  const context = { ports, settings, ...slotsFor(ports, cwd) };
+  const context = { ports, settings, cwd, ...slotsFor(ports, cwd) };
   return Object.values(FACTORIES).map((create) => create(context));
 }

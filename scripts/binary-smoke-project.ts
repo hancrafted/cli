@@ -3,14 +3,15 @@ import { join } from 'node:path';
 
 import { inTemporaryFolder, invoke, platformShape, withoutVariables, writeStubTool } from './binary-smoke-tools.ts';
 
-const MARKDOWN_CONFIG = `body-structure:
-  rules:
-    - ruleId: notes
-      folders: [docs/notes/]
-      intent: A note opens with a title.
-      maxLevel: 2
-      headings:
-        - { purpose: heading, level: 1 }
+const MARKDOWN_CONFIG = `markdown:
+  bodyStructure:
+    rules:
+      - ruleId: notes
+        folders: [docs/notes/]
+        intent: A note opens with a title.
+        maxLevel: 2
+        headings:
+          - { purpose: heading, level: 1 }
 `;
 
 interface MarkdownReport {
@@ -33,7 +34,7 @@ function markdownCheck(binary: string, cwd: string) {
 function markdownProblems(binary: string, cwd: string): string[] {
   const notes = join(cwd, 'docs', 'notes');
   mkdirSync(notes, { recursive: true });
-  writeFileSync(join(cwd, 'markdown-harness.config.yaml'), MARKDOWN_CONFIG);
+  writeFileSync(join(cwd, 'hancrafted.config.yaml'), MARKDOWN_CONFIG);
   writeFileSync(join(notes, 'good.md'), '# Good\n');
   const clean = markdownCheck(binary, cwd);
   writeFileSync(join(notes, 'bad.md'), 'no title\n');

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { sectionFaults } from './section-faults.pure';
 
-const RULES_AT = 'frontmatter.rules';
+const RULES_AT = ['frontmatter', 'rules'];
 const one = { ruleId: 'a', intent: 'first', folders: ['docs/'], fileNames: ['a.md'] };
 const two = { ruleId: 'b', intent: 'second', folders: ['docs/'], fileNames: ['b.md'] };
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('sectionFaults', () => {
@@ -23,7 +25,7 @@ describe('failure cases', () => {
   describe('sectionFaults', () => {
     it('rejects a value that is not a mapping at all', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'frontmatter' }];
+      const expected = [fault('CONFIG_INVALID_VALUE', ['frontmatter'])];
       // ACT
       const actual = sectionFaults(undefined);
       // ASSERT
@@ -33,7 +35,7 @@ describe('failure cases', () => {
     it('rejects an empty rule list', () => {
       // ARRANGE
       const section = { rules: [] };
-      const expected = [{ code: 'CONFIG_EMPTY_RULE_LIST', location: RULES_AT }];
+      const expected = [fault('CONFIG_EMPTY_RULE_LIST', RULES_AT)];
       // ACT
       const actual = sectionFaults(section);
       // ASSERT
@@ -44,7 +46,7 @@ describe('failure cases', () => {
       // ARRANGE
       const twin = { ruleId: 'a', intent: 'second claim', folders: ['docs/'], fileNames: ['b.md'] };
       const section = { rules: [one, twin] };
-      const expected = [{ code: 'CONFIG_DUPLICATE_RULE_ID', location: `${RULES_AT}[1].ruleId` }];
+      const expected = [fault('CONFIG_DUPLICATE_RULE_ID', [...RULES_AT, 1, 'ruleId'])];
       // ACT
       const actual = sectionFaults(section);
       // ASSERT
@@ -54,7 +56,7 @@ describe('failure cases', () => {
     it('rejects a rules key that is not a list', () => {
       // ARRANGE
       const section = { rules: 'oops' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: RULES_AT }];
+      const expected = [fault('CONFIG_INVALID_VALUE', RULES_AT)];
       // ACT
       const actual = sectionFaults(section);
       // ASSERT
@@ -68,7 +70,7 @@ describe('edge cases', () => {
     it('reports a key the section vocabulary does not define', () => {
       // ARRANGE
       const section = { rules: [one], ruels: [] };
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: 'frontmatter.ruels' }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', ['frontmatter', 'ruels'])];
       // ACT
       const actual = sectionFaults(section);
       // ASSERT
@@ -79,7 +81,7 @@ describe('edge cases', () => {
       // ARRANGE
       const nameless = { intent: 'i', folders: ['docs/'], fileNames: ['c.md'] };
       const section = { rules: [one, two, nameless] };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${RULES_AT}[2].ruleId` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...RULES_AT, 2, 'ruleId'])];
       // ACT
       const actual = sectionFaults(section);
       // ASSERT
@@ -90,16 +92,16 @@ describe('edge cases', () => {
       // ARRANGE
       const second = { ruleId: 'a', intent: 'second', folders: ['docs/'], fileNames: ['b.md'] };
       const third = { ruleId: 'a', intent: 'third', folders: ['docs/'], fileNames: ['c.md'] };
-      const expected = [`${RULES_AT}[1].ruleId`, `${RULES_AT}[2].ruleId`];
+      const expected = [1, 2].map((index) => [...RULES_AT, index, 'ruleId']);
       // ACT
       const actual = sectionFaults({ rules: [one, second, third] });
       // ASSERT
-      expect(actual.map((fault) => fault.location)).toEqual(expected);
+      expect(actual.map((fault) => fault.key)).toEqual(expected);
     });
 
     it('rejects a section that is not a mapping', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'frontmatter' }];
+      const expected = [fault('CONFIG_INVALID_VALUE', ['frontmatter'])];
       // ACT
       const actual = sectionFaults('nope');
       // ASSERT

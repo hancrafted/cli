@@ -6,5 +6,5 @@ run:
   - '--root'
   - my docs
   - '--config'
-  - markdown-harness.config.yaml
+  - hancrafted.config.yaml
 exit: 1

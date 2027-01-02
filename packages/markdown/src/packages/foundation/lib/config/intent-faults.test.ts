@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { intentFaults } from './intent-faults.pure.ts';
 
-const AT = 'section.rules[0]';
+const AT = ['section', 'rules', 0];
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('intent faults', () => {
@@ -23,7 +25,7 @@ describe('failure cases', () => {
     it('reports an intent written and left blank, empty or null, at the key', () => {
       // ARRANGE
       const carriers = [{ intent: '' }, { intent: null }];
-      const blank = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
+      const blank = [fault('CONFIG_EMPTY_INTENT', [...AT, 'intent'])];
       const expected = [blank, blank];
       // ACT
       const actual = carriers.map((carrier) => intentFaults(carrier, AT));
@@ -34,7 +36,7 @@ describe('failure cases', () => {
     it('reports an intent of the wrong type as an invalid value, never as blank', () => {
       // ARRANGE
       const carriers = [{ intent: false }, { intent: 0 }, { intent: 5 }, { intent: ['a list'] }, { intent: {} }];
-      const invalid = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.intent` }];
+      const invalid = [fault('CONFIG_INVALID_VALUE', [...AT, 'intent'])];
       const expected = carriers.map(() => invalid);
       // ACT
       const actual = carriers.map((carrier) => intentFaults(carrier, AT));

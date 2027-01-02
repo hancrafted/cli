@@ -1,12 +1,8 @@
 import type { Selector } from '../../../response-contract/lib/config-selector.types.ts';
 import type { FieldAddress, FieldConstraints } from './constraints.types.ts';
 
-export interface AssessConditions {
-  stale: string;
-}
-
 export interface FrontmatterConfig {
-  assess?: AssessConditions;
+  staleInstruction?: string;
 
   rules: FrontmatterRule[];
 }
@@ -18,7 +14,7 @@ export interface RuleCommon {
 
   intent: string;
 
-  excludeFiles?: Selector[];
+  exclude?: Selector[];
 }
 
 export type RulePayload = ConstrainingPayload | NoFrontmatterPayload;
@@ -28,23 +24,23 @@ export interface ConstrainingPayload {
 
   fields?: Record<FieldAddress, FieldConstraints>;
 
-  unknownKeys?: UnknownKeys;
+  unknownFields?: UnknownFields;
 
   exactlyOneOf?: FieldAddress[];
   anyOf?: FieldAddress[];
   allOf?: FieldAddress[];
 
-  assess?: AssessConditions;
+  staleInstruction?: string;
 }
 
 export interface NoFrontmatterPayload {
   frontmatter: 'forbidden';
   fields?: never;
-  unknownKeys?: never;
+  unknownFields?: never;
   exactlyOneOf?: never;
   anyOf?: never;
   allOf?: never;
-  assess?: never;
+  staleInstruction?: never;
 }
 
-export type UnknownKeys = 'allowed' | 'forbidden';
+export type UnknownFields = 'allowed' | 'forbidden';

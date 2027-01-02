@@ -1,5 +1,5 @@
 title: refuses a root that does not exist instead of auditing nothing
-run: hancrafted markdown audit --root gone --config markdown-harness.config.yaml
+run: hancrafted markdown audit --root gone --config hancrafted.config.yaml
 exit: 2
 input:
   projects:

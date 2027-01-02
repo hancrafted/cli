@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/decisions/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/decisions/new.md",
@@ -18,7 +18,7 @@
             "intent": "A decision record reads the same way every time, so a reviewer finds the status and the reasoning without hunting."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "decision"
             ],
             "maxLevel": 3,
@@ -63,7 +63,7 @@
             "intent": "A guide is a title and at least two sections, wherever it lives."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "guide"
             ],
             "maxLevel": 2,
@@ -90,7 +90,7 @@
       "body-structure"
     ],
     "path": "docs/releases/CHANGELOG.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/releases/CHANGELOG.md",
@@ -102,7 +102,7 @@
             "intent": "A guide is a title and at least two sections, wherever it lives."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "guide"
             ],
             "maxLevel": 2,
@@ -126,7 +126,7 @@
             "intent": "A changelog is titled as one and carries one section per release."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "changelog"
             ],
             "maxLevel": 2,

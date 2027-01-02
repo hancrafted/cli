@@ -21,10 +21,11 @@ type IndexResponse = { result: { written?: string[]; unchanged?: string[] } };
 type CheckSummary = { governedFiles: number; invalidFiles: number; invalidIndexes?: number };
 type Check = { result: { summary: CheckSummary; files: { path: string }[] } };
 
+const CONFIG = 'hancrafted.config.yaml';
+const A_LINE_FOR_EACH_FAULT = /^(?:hancrafted\.config\.yaml:\d+: \S.*\n)+$/u;
 const EXPECTED_INDEX_TREE = '.expected-index';
 const EXPECTED_FILE = /^expected-.*\.json$/u;
-const CASE_MARKERS = (file: string): boolean =>
-  EXPECTED_FILE.test(basename(file)) || basename(file) === 'markdown-harness.config.yaml';
+const CASE_MARKERS = (file: string): boolean => EXPECTED_FILE.test(basename(file)) || basename(file) === CONFIG;
 
 const FOLDERS = [
   ...new Set(
@@ -110,7 +111,8 @@ async function rejectionAnswers(dir: string, expected: Frozen, actual: Frozen): 
   if (rejection === undefined) return;
   const run = await hancrafted(dir, []);
   const whole = frozenText(dir, 'expected-check-response.json');
-  expected.rejection = { code: 2, result: rejection, stdout: whole, stderr: '' };
+  const stderr: unknown = existsSync(join(dir, CONFIG)) ? expect.stringMatching(A_LINE_FOR_EACH_FAULT) : '';
+  expected.rejection = { code: 2, result: rejection, stdout: whole, stderr };
   const result = (JSON.parse(run.stdout) as { result: unknown }).result;
   actual.rejection = { code: run.code, result, stdout: run.stdout, stderr: run.stderr };
 }

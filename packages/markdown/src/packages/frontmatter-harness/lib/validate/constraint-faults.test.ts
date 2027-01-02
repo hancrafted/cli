@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { constraintFaults } from './constraint-faults.pure';
 
-const AT = 'frontmatter.rules[0].fields.slug';
+const AT = ['frontmatter', 'rules', 0, 'fields', 'slug'];
+
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
 
 describe('success cases', () => {
   describe('constraintFaults', () => {
@@ -48,7 +50,7 @@ describe('failure cases', () => {
   describe('constraintFaults', () => {
     it('rejects a constraint object stating nothing', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: AT }];
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', AT)];
       // ACT
       const actual = constraintFaults({}, AT);
       // ASSERT
@@ -58,7 +60,7 @@ describe('failure cases', () => {
     it('rejects a pattern with no sibling intent', () => {
       // ARRANGE
       const constraint = { pattern: '^[a-z]+$' };
-      const expected = [{ code: 'CONFIG_MISSING_PATTERN_INTENT', location: AT }];
+      const expected = [fault('CONFIG_MISSING_PATTERN_INTENT', AT)];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -68,7 +70,7 @@ describe('failure cases', () => {
     it('rejects a pattern that will not compile as a regex', () => {
       // ARRANGE
       const constraint = { pattern: '^[a-z', intent: 'unclosed class' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.pattern` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'pattern'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -80,7 +82,7 @@ describe('failure cases', () => {
       const constraint = {
         allowed: [{ value: 'log', intent: 'The update history of a scope', 'newest first.': null }],
       };
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: `${AT}.allowed[0].newest first.` }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', [...AT, 'allowed', 0, 'newest first.'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -90,7 +92,7 @@ describe('failure cases', () => {
     it('rejects an allowed entry carrying no value', () => {
       // ARRANGE
       const constraint = { allowed: [{ intent: 'why' }] };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.allowed[0].value` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'allowed', 0, 'value'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -100,7 +102,7 @@ describe('failure cases', () => {
     it('rejects a key the constraint vocabulary does not define', () => {
       // ARRANGE
       const constraint = { presence: 'required', maxLenght: 3 };
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: `${AT}.maxLenght` }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', [...AT, 'maxLenght'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -110,7 +112,7 @@ describe('failure cases', () => {
     it('rejects a presence outside the three named states', () => {
       // ARRANGE
       const constraint = { presence: 'maybe' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.presence` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'presence'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -120,7 +122,7 @@ describe('failure cases', () => {
     it('rejects a format the vocabulary does not name', () => {
       // ARRANGE
       const constraint = { format: 'email' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.format` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'format'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -130,7 +132,7 @@ describe('failure cases', () => {
     it('rejects a length bound holding a string that looks like a number', () => {
       // ARRANGE
       const constraint = { minLength: '3' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.minLength` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'minLength'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -144,7 +146,7 @@ describe('edge cases', () => {
     it('rejects an intent written and left empty', () => {
       // ARRANGE
       const constraint = { presence: 'required', intent: '' };
-      const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
+      const expected = [fault('CONFIG_EMPTY_INTENT', [...AT, 'intent'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -155,8 +157,8 @@ describe('edge cases', () => {
       // ARRANGE
       const constraint = { presence: 'required', intent: 0, allowed: [{ value: 'reference', intent: false }] };
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.intent` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.allowed[0].intent` },
+        fault('CONFIG_INVALID_VALUE', [...AT, 'intent']),
+        fault('CONFIG_INVALID_VALUE', [...AT, 'allowed', 0, 'intent']),
       ];
       // ACT
       const actual = constraintFaults(constraint, AT);
@@ -167,7 +169,7 @@ describe('edge cases', () => {
     it('rejects an empty intent on an allowed entry', () => {
       // ARRANGE
       const constraint = { allowed: [{ value: 'reference', intent: '' }] };
-      const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.allowed[0].intent` }];
+      const expected = [fault('CONFIG_EMPTY_INTENT', [...AT, 'allowed', 0, 'intent'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -177,7 +179,7 @@ describe('edge cases', () => {
     it('rejects an allowed list that is not a list', () => {
       // ARRANGE
       const constraint = { allowed: 'reference' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.allowed` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'allowed'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -187,7 +189,7 @@ describe('edge cases', () => {
     it('rejects a bare string where an allowed record belongs', () => {
       // ARRANGE
       const constraint = { allowed: ['reference'] };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.allowed[0]` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'allowed', 0])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -197,7 +199,7 @@ describe('edge cases', () => {
     it('reports a blank pattern intent under one code, not two', () => {
       // ARRANGE
       const constraint = { pattern: '^[a-z]+$', intent: '' };
-      const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
+      const expected = [fault('CONFIG_EMPTY_INTENT', [...AT, 'intent'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -206,7 +208,7 @@ describe('edge cases', () => {
 
     it('rejects a constraint that is not a mapping at all', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: AT }];
+      const expected = [fault('CONFIG_INVALID_VALUE', AT)];
       // ACT
       const actual = constraintFaults('required', AT);
       // ASSERT
@@ -217,8 +219,8 @@ describe('edge cases', () => {
       // ARRANGE
       const constraint = { nope: 1, intent: '' };
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: `${AT}.nope` },
-        { code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` },
+        fault('CONFIG_UNRECOGNISED_KEY', [...AT, 'nope']),
+        fault('CONFIG_EMPTY_INTENT', [...AT, 'intent']),
       ];
       // ACT
       const actual = constraintFaults(constraint, AT);
@@ -229,7 +231,7 @@ describe('edge cases', () => {
     it('rejects a presence key written and left blank', () => {
       // ARRANGE
       const constraint = { presence: null };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.presence` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'presence'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -238,11 +240,11 @@ describe('edge cases', () => {
 
     it('reports every out-of-type bound rather than the first', () => {
       // ARRANGE
-      const constraint = { minItems: 'one', maxItems: true, itemMaxLength: [] };
+      const constraint = { minItems: 'one', maxItems: true, maxItemLength: [] };
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.minItems` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.maxItems` },
-        { code: 'CONFIG_INVALID_VALUE', location: `${AT}.itemMaxLength` },
+        fault('CONFIG_INVALID_VALUE', [...AT, 'minItems']),
+        fault('CONFIG_INVALID_VALUE', [...AT, 'maxItems']),
+        fault('CONFIG_INVALID_VALUE', [...AT, 'maxItemLength']),
       ];
       // ACT
       const actual = constraintFaults(constraint, AT);
@@ -262,7 +264,7 @@ describe('edge cases', () => {
     it('rejects a bound of NaN, which a type check alone would admit', () => {
       // ARRANGE
       const constraint = { minLength: NaN };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.minLength` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'minLength'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT
@@ -272,7 +274,7 @@ describe('edge cases', () => {
     it('rejects an infinite bound, which fails in the same silent direction', () => {
       // ARRANGE
       const constraint = { maxItems: Infinity };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.maxItems` }];
+      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'maxItems'])];
       // ACT
       const actual = constraintFaults(constraint, AT);
       // ASSERT

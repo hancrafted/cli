@@ -1,9 +1,9 @@
-import type { UndefinedHeadings } from '../../section.ts';
+import type { UnknownHeadings } from '../../section.ts';
 import type { HeadingRequirement } from '../check/violation.types.ts';
 
 export interface BodyStructureRequirements {
-  types?: readonly string[];
+  documentTypes?: readonly string[];
   maxLevel?: number;
-  undefinedHeadings?: UndefinedHeadings;
+  unknownHeadings?: UnknownHeadings;
   headings?: readonly HeadingRequirement[];
 }

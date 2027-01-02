@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_EMPTY_CONSTRAINT",
-      "location": "body-structure.rules[0]"
+      "location": "markdown.bodyStructure.rules[0]"
     }
   ]
 }

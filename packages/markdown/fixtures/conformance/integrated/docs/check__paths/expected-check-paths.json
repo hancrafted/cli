@@ -8,7 +8,7 @@
       "command": "check",
       "modules": ["frontmatter", "body-structure"],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": ["./docs/scoped/broken.md"],
       "result": {
         "summary": { "governedFiles": 1, "invalidFiles": 1, "totalViolations": 2 },
@@ -48,7 +48,7 @@
       "command": "check",
       "modules": ["frontmatter", "body-structure"],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": ["./docs/scoped/clean.md"],
       "result": {
         "summary": { "governedFiles": 1, "invalidFiles": 0, "totalViolations": 0 },
@@ -66,7 +66,7 @@
       "command": "check",
       "modules": ["frontmatter", "body-structure"],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": ["loose.md", "./loose.md"],
       "result": {
         "summary": { "governedFiles": 0, "invalidFiles": 0, "totalViolations": 0 },
@@ -84,7 +84,7 @@
       "command": "check",
       "modules": ["frontmatter", "body-structure"],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": ["docs/scoped/", "./docs/scoped/broken.md"],
       "result": {
         "summary": { "governedFiles": 3, "invalidFiles": 2, "totalViolations": 3 },
@@ -137,7 +137,7 @@
       "command": "check",
       "modules": ["frontmatter"],
       "root": ".",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "paths": ["docs/scoped/body-only.md", "./loose.md"],
       "result": {
         "summary": { "governedFiles": 1, "invalidFiles": 0, "totalViolations": 0 },

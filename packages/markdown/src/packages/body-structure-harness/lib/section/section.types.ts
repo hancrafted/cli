@@ -8,17 +8,17 @@ export interface BodyStructureConfig {
 export interface BodyStructureRule extends Selector {
   ruleId: string;
   intent: string;
-  types?: readonly string[];
-  excludeFiles?: readonly Selector[];
+  documentTypes?: readonly string[];
+  exclude?: readonly Selector[];
   maxLevel?: number;
-  undefinedHeadings?: UndefinedHeadings;
+  unknownHeadings?: UnknownHeadings;
   headings?: readonly HeadingEntry[];
 }
 
-export type UndefinedHeadings = 'allow' | 'forbid';
+export type UnknownHeadings = 'allowed' | 'forbidden';
 
 export interface AllowedTitle {
-  title: string;
+  value: string;
   intent?: string;
 }
 

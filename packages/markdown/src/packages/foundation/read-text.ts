@@ -7,7 +7,3 @@ export type { FileRead } from './lib/read/file-read.types.ts';
 export function readTextIn(root: string, path: string): FileRead {
   return rememberedRead(hostPathOf(root, [path]));
 }
-
-export function readTextAt(location: string): FileRead {
-  return rememberedRead(location);
-}

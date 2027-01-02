@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/lenient/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/lenient/new.md",
@@ -33,7 +33,7 @@
             "intent": "A lenient note has exactly one title."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "note"
             ],
             "headings": [

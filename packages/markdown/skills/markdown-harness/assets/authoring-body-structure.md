@@ -1,10 +1,10 @@
 # Authoring a `body-structure` section
 
 Reference for the `Convert a document template into a rule over its headings` row of `SKILL.md`, and
-for any `body-structure:` rule added or changed from `authoring-a-config.md`.
+for any `bodyStructure:` rule added or changed from `authoring-a-config.md`.
 
 A kind of document usually keeps its template as prose: a docs template, a skill asset, a sentence
-saying "a decision record has Status, Context and Decision". Nothing checks it. The `body-structure:`
+saying "a decision record has Status, Context and Decision". Nothing checks it. The `bodyStructure:`
 section moves the template into the config, so one declaration steers the agent that writes the file
 and checks the file afterwards.
 
@@ -14,7 +14,7 @@ approves each Rule and decides what a finding means; the **Contributors** are th
 write the documents it governs.
 
 **No config yet?** Author the file first through `authoring-a-config.md`, then return here with it in
-front of you. A config needs one section, not both, so its first Rule may be a `body-structure:` one.
+front of you. A config needs one section, not both, so its first Rule may be a `bodyStructure:` one.
 
 ## 1. Find the template
 
@@ -30,7 +30,7 @@ list), and how the kind is told apart, by its folder or by its `type`.
 ## 2. Choose what the Rule selects
 
 A Rule selects on `folders:`, `fileNames:` (the literal axes `authoring-a-config.md` step 2 describes)
-and `types:`, a list of frontmatter `type` values compared exactly, case included. Every axis the Rule
+and `documentTypes:`, a list of frontmatter `type` values compared exactly, case included. Every axis the Rule
 writes must match, and an absent axis means every. Rules are ordered and the first match is the
 complete set of constraints, so a narrow Rule goes above a broad one.
 
@@ -39,10 +39,10 @@ the file goes ungoverned and nothing says so. Prefer `folders:` when the kind li
 only `type` tells the kind apart, pair the Rule with a `frontmatter:` Rule that requires `type` and
 lists its `allowed` values, because the two sections never read each other.
 
-`hancrafted markdown query` answers with every Rule that could win a path, in config order, each with the `types` it
+`hancrafted markdown query` answers with every Rule that could win a path, in config order, each with the `documentTypes` it
 needs: a path alone cannot say which `type` the file will carry.
 
-_Done when_ the Operator has named the paths or types the Rule governs, and a `types:` Rule has its
+_Done when_ the Operator has named the paths or types the Rule governs, and a `documentTypes:` Rule has its
 `frontmatter:` partner or the Operator has said why not.
 
 ## 3. Write the spine
@@ -66,21 +66,22 @@ of Sources keeps the run from taking it. A list of entries may sit under one hea
 entry as written, so an entry without an `intent` shows a raw regular expression.
 
 ```yaml
-body-structure:
-  rules:
-    - ruleId: research-report
-      folders: [docs/research/]
-      intent: 'A report has one title, a Findings section and one section per source, so a reviewer finds the evidence without hunting.'
-      headings:
-        - { purpose: heading, level: 1, intent: 'What the report is about.' }
-        - { purpose: heading, level: 2, pattern: '^Findings$', intent: 'What was measured, with numbers.' }
-        - {
-            purpose: enumeration,
-            level: 2,
-            pattern: '^Source: ',
-            minCount: 1,
-            intent: 'One section per source consulted.',
-          }
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: research-report
+        folders: [docs/research/]
+        intent: 'A report has one title, a Findings section and one section per source, so a reviewer finds the evidence without hunting.'
+        headings:
+          - { purpose: heading, level: 1, intent: 'What the report is about.' }
+          - { purpose: heading, level: 2, pattern: '^Findings$', intent: 'What was measured, with numbers.' }
+          - {
+              purpose: enumeration,
+              level: 2,
+              pattern: '^Source: ',
+              minCount: 1,
+              intent: 'One section per source consulted.',
+            }
 ```
 
 A key an entry may not carry, or a count range turned around, comes back from the exit-2 loop with its
@@ -95,7 +96,7 @@ An entry names the titles it accepts one of two ways, never both: a `pattern` be
 `CONFIG_PATTERN_WITH_ALLOWED` at `allowed`.
 
 - **`allowed`** is a list of exact titles, `{ title, intent? }` each, the same shape as a frontmatter
-  `allowed` value. Use it for a fixed title or a fixed set: `allowed: [{ title: Decision }]`. A title
+  `allowed` value. Use it for a fixed title or a fixed set: `allowed: [{ value: Decision }]`. A title
   matches whole, exactly and case-sensitively, never searched, so `### added` fails against `Added`
   and `## Decision record` fails against `Decision`. A title is compared with the heading's raw source,
   so `### **Added**` is `**Added**`. On an enumeration a title may repeat inside the run, as a pattern
@@ -135,51 +136,52 @@ A strict [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) file: one opti
 type, in the convention's order, under every release.
 
 ```yaml
-body-structure:
-  rules:
-    - ruleId: changelog
-      folders: [docs/changelog/]
-      intent: 'A changelog has one title and a heading per release, and each release lists its changes under at most one heading per change type, in the order Keep a Changelog gives them.'
-      undefinedHeadings: forbid
-      headings:
-        - { purpose: heading, level: 1, allowed: [{ title: Changelog }], intent: 'The file is the changelog.' }
-        - purpose: enumeration
-          level: 2
-          pattern: '^\['
-          minCount: 1
-          intent: 'One section per release, newest first.'
-          headings:
-            - { purpose: heading, level: 3, presence: optional, allowed: [{ title: Added, intent: 'New features.' }] }
-            - {
-                purpose: heading,
-                level: 3,
-                presence: optional,
-                allowed: [{ title: Changed, intent: 'Changes in existing functionality.' }],
-              }
-            - {
-                purpose: heading,
-                level: 3,
-                presence: optional,
-                allowed: [{ title: Deprecated, intent: 'Soon-to-be removed features.' }],
-              }
-            - {
-                purpose: heading,
-                level: 3,
-                presence: optional,
-                allowed: [{ title: Removed, intent: 'Now removed features.' }],
-              }
-            - { purpose: heading, level: 3, presence: optional, allowed: [{ title: Fixed, intent: 'Any bug fixes.' }] }
-            - {
-                purpose: heading,
-                level: 3,
-                presence: optional,
-                allowed: [{ title: Security, intent: 'In case of vulnerabilities.' }],
-              }
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: changelog
+        folders: [docs/changelog/]
+        intent: 'A changelog has one title and a heading per release, and each release lists its changes under at most one heading per change type, in the order Keep a Changelog gives them.'
+        unknownHeadings: forbidden
+        headings:
+          - { purpose: heading, level: 1, allowed: [{ value: Changelog }], intent: 'The file is the changelog.' }
+          - purpose: enumeration
+            level: 2
+            pattern: '^\['
+            minCount: 1
+            intent: 'One section per release, newest first.'
+            headings:
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Added, intent: 'New features.' }] }
+              - {
+                  purpose: heading,
+                  level: 3,
+                  presence: optional,
+                  allowed: [{ value: Changed, intent: 'Changes in existing functionality.' }],
+                }
+              - {
+                  purpose: heading,
+                  level: 3,
+                  presence: optional,
+                  allowed: [{ value: Deprecated, intent: 'Soon-to-be removed features.' }],
+                }
+              - {
+                  purpose: heading,
+                  level: 3,
+                  presence: optional,
+                  allowed: [{ value: Removed, intent: 'Now removed features.' }],
+                }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Fixed, intent: 'Any bug fixes.' }] }
+              - {
+                  purpose: heading,
+                  level: 3,
+                  presence: optional,
+                  allowed: [{ value: Security, intent: 'In case of vulnerabilities.' }],
+                }
 ```
 
 Against that Rule, a second `### Added` inside one release is `HEADING_REPEATED`, `### Fixed` before
 `### Added` in one release is `HEADING_OUT_OF_ORDER`, and a `### Added` written before the first
-release belongs to no release, so under `forbid` it is `HEADING_UNDEFINED`. Each release is checked on
+release belongs to no release, so under `forbidden` it is `HEADING_UNDEFINED`. Each release is checked on
 its own, so `Added` may follow the previous release's `Fixed`. An Operator who wants the change types
 in any order and any number of times writes one enumeration instead, `minCount: 0` with all six titles
 in its `allowed` list.
@@ -187,26 +189,27 @@ in its `allowed` list.
 A decision record whose fixed sections each carry their own sub-sections:
 
 ```yaml
-body-structure:
-  rules:
-    - ruleId: decision-records
-      folders: [docs/decisions/]
-      intent: 'A decision record weighs at least two options and then states what follows, good and bad.'
-      headings:
-        - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
-        - { purpose: heading, level: 2, allowed: [{ title: Context }] }
-        - purpose: heading
-          level: 2
-          allowed: [{ title: Options, intent: 'The choices weighed, one heading each.' }]
-          headings:
-            - { purpose: enumeration, level: 3, pattern: '^Option ', minCount: 2, intent: 'One option per heading.' }
-        - { purpose: heading, level: 2, allowed: [{ title: Decision }] }
-        - purpose: heading
-          level: 2
-          allowed: [{ title: Consequences }]
-          headings:
-            - { purpose: heading, level: 3, allowed: [{ title: Positive }], mayHold: [unordered-list] }
-            - { purpose: heading, level: 3, allowed: [{ title: Negative }], mayHold: [unordered-list] }
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: decision-records
+        folders: [docs/decisions/]
+        intent: 'A decision record weighs at least two options and then states what follows, good and bad.'
+        headings:
+          - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
+          - { purpose: heading, level: 2, allowed: [{ value: Context }] }
+          - purpose: heading
+            level: 2
+            allowed: [{ value: Options, intent: 'The choices weighed, one heading each.' }]
+            headings:
+              - { purpose: enumeration, level: 3, pattern: '^Option ', minCount: 2, intent: 'One option per heading.' }
+          - { purpose: heading, level: 2, allowed: [{ value: Decision }] }
+          - purpose: heading
+            level: 2
+            allowed: [{ value: Consequences }]
+            headings:
+              - { purpose: heading, level: 3, allowed: [{ value: Positive }], mayHold: [unordered-list] }
+              - { purpose: heading, level: 3, allowed: [{ value: Negative }], mayHold: [unordered-list] }
 ```
 
 An `### Option B` written under `## Decision` is not counted toward `Options`: the headings under
@@ -226,49 +229,50 @@ mix, any order, any count of the kinds named, and a block of a kind not named is
 that is the default every existing Rule relies on. On an enumeration it applies to each repeat.
 
 ```yaml
-body-structure:
-  rules:
-    - ruleId: adr-contract
-      folders: [docs/adr/]
-      types: [adr]
-      intent: 'An ADR has a title and six sections in a fixed order: its context is prose, its decisions are numbered anchors each holding a numbered list, its do and dont blocks are numbered lists, its consequences and compliance sections mix prose with numbered lists, and its references are a bulleted list.'
-      undefinedHeadings: forbid
-      headings:
-        - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
-        - { purpose: heading, level: 2, pattern: '^Context$', mayHold: [prose], intent: 'Why the decision is needed.' }
-        - { purpose: heading, level: 2, pattern: '^Decision$', intent: 'The numbered anchors, each a subsection.' }
-        - {
-            purpose: enumeration,
-            level: 3,
-            pattern: '^[0-9]+\. ',
-            minCount: 1,
-            mayHold: [ordered-list],
-            intent: 'One numbered anchor per decision.',
-          }
-        - { purpose: heading, level: 2, pattern: "^Do's and Don'ts$", intent: 'The rules in short form.' }
-        - { purpose: heading, level: 3, pattern: "^Do's$", mayHold: [ordered-list], intent: 'What to do.' }
-        - { purpose: heading, level: 3, pattern: "^Don'ts$", mayHold: [ordered-list], intent: 'What not to do.' }
-        - {
-            purpose: heading,
-            level: 2,
-            pattern: '^Consequences$',
-            mayHold: [prose, ordered-list],
-            intent: 'What gets easier and harder, under a bold label per list.',
-          }
-        - {
-            purpose: heading,
-            level: 2,
-            pattern: '^Compliance and Enforcement$',
-            mayHold: [prose, ordered-list],
-            intent: 'How the decision is held, in paragraphs and numbered lists.',
-          }
-        - {
-            purpose: heading,
-            level: 2,
-            pattern: '^References$',
-            mayHold: [unordered-list],
-            intent: 'Where to read more.',
-          }
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: adr-contract
+        folders: [docs/adr/]
+        documentTypes: [adr]
+        intent: 'An ADR has a title and six sections in a fixed order: its context is prose, its decisions are numbered anchors each holding a numbered list, its do and dont blocks are numbered lists, its consequences and compliance sections mix prose with numbered lists, and its references are a bulleted list.'
+        unknownHeadings: forbidden
+        headings:
+          - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
+          - { purpose: heading, level: 2, pattern: '^Context$', mayHold: [prose], intent: 'Why the decision is needed.' }
+          - { purpose: heading, level: 2, pattern: '^Decision$', intent: 'The numbered anchors, each a subsection.' }
+          - {
+              purpose: enumeration,
+              level: 3,
+              pattern: '^[0-9]+\. ',
+              minCount: 1,
+              mayHold: [ordered-list],
+              intent: 'One numbered anchor per decision.',
+            }
+          - { purpose: heading, level: 2, pattern: "^Do's and Don'ts$", intent: 'The rules in short form.' }
+          - { purpose: heading, level: 3, pattern: "^Do's$", mayHold: [ordered-list], intent: 'What to do.' }
+          - { purpose: heading, level: 3, pattern: "^Don'ts$", mayHold: [ordered-list], intent: 'What not to do.' }
+          - {
+              purpose: heading,
+              level: 2,
+              pattern: '^Consequences$',
+              mayHold: [prose, ordered-list],
+              intent: 'What gets easier and harder, under a bold label per list.',
+            }
+          - {
+              purpose: heading,
+              level: 2,
+              pattern: '^Compliance and Enforcement$',
+              mayHold: [prose, ordered-list],
+              intent: 'How the decision is held, in paragraphs and numbered lists.',
+            }
+          - {
+              purpose: heading,
+              level: 2,
+              pattern: '^References$',
+              mayHold: [unordered-list],
+              intent: 'Where to read more.',
+            }
 ```
 
 That is a prose template turned into a Rule: an ADR contract that says "context is prose, each decision
@@ -311,46 +315,47 @@ already exists without a finding on every page. Two Rule keys change it:
 
 - **`maxLevel`** (1 to 6) is the deepest level allowed in an open spine. Headings deeper than it are
   one `BODY_STRUCTURE__LEVEL_TOO_DEEP` per level.
-- **`undefinedHeadings`** is `allow` (the default, written out) or `forbid`, which **closes** the
+- **`unknownHeadings`** is `allowed` (the default, written out) or `forbidden`, which **closes** the
   spine at every depth. A heading no entry matches at its position, at any level and the title
   included, is then one `BODY_STRUCTURE__HEADING_UNDEFINED` carrying its `level` and `content`, so a
   closed spine needs a level 1 entry. At its position means an entry of the Rule's own list, or of a
   nested list walked under a heading it sits under. Any other value, `closed` or `Forbid` included, is `CONFIG_INVALID_VALUE`.
 
-Only `forbid` excludes `maxLevel`: `allow` beside `maxLevel` is valid, and `maxLevel` beside `forbid`
+Only `forbidden` excludes `maxLevel`: `allowed` beside `maxLevel` is valid, and `maxLevel` beside `forbidden`
 is `CONFIG_MAX_LEVEL_ON_CLOSED_SPINE` at `maxLevel`. Either repair works, and the Operator chooses:
-delete `maxLevel`, since a closed spine already forbids every depth it does not name, or write `allow`
-to keep the depth limit. A Rule that writes `allow` and nothing else asks nothing of a body and is
-`CONFIG_EMPTY_CONSTRAINT`; `forbid` alone is legal and says the kind has no headings.
+delete `maxLevel`, since a closed spine already forbids every depth it does not name, or write `allowed`
+to keep the depth limit. A Rule that writes `allowed` and nothing else asks nothing of a body and is
+`CONFIG_EMPTY_CONSTRAINT`; `forbidden` alone is legal and says the kind has no headings.
 
 ```yaml
-body-structure:
-  rules:
-    - ruleId: decision-records
-      folders: [docs/decisions/]
-      types: [decision]
-      intent: 'A decision record states its status, context and decision, and no other section.'
-      undefinedHeadings: forbid
-      headings:
-        - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
-        - { purpose: heading, level: 2, allowed: [{ title: Status, intent: 'Proposed, accepted or superseded.' }] }
-        - {
-            purpose: heading,
-            level: 2,
-            allowed: [{ title: Context, intent: 'The forces that made the decision necessary.' }],
-          }
-        - { purpose: heading, level: 2, allowed: [{ title: Decision, intent: 'What was decided, and why.' }] }
-        - {
-            purpose: heading,
-            level: 2,
-            allowed: [{ title: Consequences, intent: 'What gets easier and what gets harder.' }],
-            presence: optional,
-          }
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: decision-records
+        folders: [docs/decisions/]
+        documentTypes: [decision]
+        intent: 'A decision record states its status, context and decision, and no other section.'
+        unknownHeadings: forbidden
+        headings:
+          - { purpose: heading, level: 1, intent: 'The decision, as a short noun phrase.' }
+          - { purpose: heading, level: 2, allowed: [{ value: Status, intent: 'Proposed, accepted or superseded.' }] }
+          - {
+              purpose: heading,
+              level: 2,
+              allowed: [{ value: Context, intent: 'The forces that made the decision necessary.' }],
+            }
+          - { purpose: heading, level: 2, allowed: [{ value: Decision, intent: 'What was decided, and why.' }] }
+          - {
+              purpose: heading,
+              level: 2,
+              allowed: [{ value: Consequences, intent: 'What gets easier and what gets harder.' }],
+              presence: optional,
+            }
 ```
 
 A heading some entry matches at its position (step 5) is not undefined. A second `## Decision` is `HEADING_REPEATED` and a
 misplaced `## Context` is `HEADING_OUT_OF_ORDER`, each reported by its entry. In a closed spine an
-enumeration's run holds its repeats and nothing else. `hancrafted markdown query` copies `undefinedHeadings` into its
+enumeration's run holds its repeats and nothing else. `hancrafted markdown query` copies `unknownHeadings` into its
 answer, so an agent about to write the file hears that no other heading is welcome.
 
 **Closing is the Operator's choice, and open is where to start.** A closed spine reports one violation
@@ -372,10 +377,10 @@ _Done when_ the Operator has approved this Rule in words, and you have written i
 ## 9. Verify, then read what the check says
 
 ```sh
-hancrafted markdown query docs/decisions/anything.md --config markdown-harness.config.yaml
+hancrafted markdown query docs/decisions/anything.md --config hancrafted.config.yaml
 ```
 
-Read the candidates back: the `types`, `undefinedHeadings` and every entry at every depth, `allowed`
+Read the candidates back: the `documentTypes`, `unknownHeadings` and every entry at every depth, `allowed`
 and `mayHold` included, should be what the Operator approved. Exit 2 names the key to fix in `location`, as `authoring-a-config.md` step 4 says, and
 `hancrafted markdown audit` (step 5 there) shows whether the Rule wins the files meant.
 
@@ -392,7 +397,7 @@ and how many were `found`.
 
 `SKILL.md`'s line holds here: the tool reports, and the Operator decides, one finding at a time. A
 finding means the document is wrong and a Contributor fixes it, or the Rule is wrong and the Operator
-changes it (a missing entry, an optional title, `allow` instead of `forbid`), or it waits. Edit a
+changes it (a missing entry, an optional title, `allowed` instead of `forbidden`), or it waits. Edit a
 document only when the Operator asks, and never to turn a count green.
 
 _Done when_ `query` shows the approved Rule, and the Operator has decided what to do about each

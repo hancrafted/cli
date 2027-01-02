@@ -8,7 +8,7 @@ import { indexPathOf, membersOf } from './lib/plan/folder-members.pure.ts';
 import type { FolderPlan, IndexPlan } from './lib/plan/index-plan.types.ts';
 import type { IndexesConfig } from './lib/section/section.types.ts';
 
-const DEFAULT_DESCRIPTION_SOURCE = 'index.md';
+const DEFAULT_DESCRIPTION_FILE = 'index.md';
 
 function frontmatterAt(root: string, path: string): Frontmatter {
   const found = readTextIn(root, path);
@@ -21,7 +21,7 @@ function eachOnce(refusals: readonly IndexRefusal[]): readonly IndexRefusal[] {
 }
 
 export function linkedTargets(root: string, section: IndexesConfig): readonly IndexRefusal[] {
-  const targets = inTreeOrder(Object.keys(section.directories)).map((folder) => readTarget(root, indexPathOf(folder)));
+  const targets = inTreeOrder(Object.keys(section.folders)).map((folder) => readTarget(root, indexPathOf(folder)));
   return eachOnce(
     targets.flatMap((target) =>
       target.kind === 'refused' && target.refusal === 'INDEXES__SYMLINK'
@@ -32,17 +32,17 @@ export function linkedTargets(root: string, section: IndexesConfig): readonly In
 }
 
 export function planFolders(root: string, governed: readonly string[], section: IndexesConfig): readonly FolderPlan[] {
-  const named = inTreeOrder(Object.keys(section.directories));
-  const descriptionSource = section.descriptionSource ?? DEFAULT_DESCRIPTION_SOURCE;
+  const named = inTreeOrder(Object.keys(section.folders));
+  const descriptionFile = section.descriptionFile ?? DEFAULT_DESCRIPTION_FILE;
 
   return named.map((folder) => {
     const index = indexPathOf(folder);
-    const members = membersOf({ folder, named, descriptionSource }, governed);
+    const members = membersOf({ folder, named, descriptionFile }, governed);
     const plan = folderIndex({
       path: index,
       current: readTarget(root, index),
       sources: members.map((member) => ({ ...member, frontmatter: frontmatterAt(root, member.path) })),
-      entryFields: section.directories[folder]?.entryFields ?? [],
+      entryFields: section.folders[folder]?.entryFields ?? [],
     });
     return { folder, reads: [index, ...members.map((member) => member.path)], ...plan };
   });

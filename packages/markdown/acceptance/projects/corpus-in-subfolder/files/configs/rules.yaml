@@ -1,7 +1,8 @@
-frontmatter:
-  rules:
-    - ruleId: notes
-      folders: [docs/]
-      intent: Every note says what it is
-      fields:
-        type: { presence: required }
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        folders: [docs/]
+        intent: Every note says what it is
+        fields:
+          type: { presence: required }

@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/research/index.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/research/index.md",

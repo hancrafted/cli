@@ -1,5 +1,5 @@
 title: refuses --config beside --each
-run: hancrafted markdown check --each parts --config parts/good/markdown-harness.config.yaml
+run: hancrafted markdown check --each parts --config parts/good/hancrafted.config.yaml
 exit: 2
 input:
   projects:

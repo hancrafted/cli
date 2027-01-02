@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_MISSING_RULE_INTENT",
-      "location": "body-structure.rules[0]"
+      "location": "markdown.bodyStructure.rules[0]"
     }
   ]
 }

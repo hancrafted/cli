@@ -1,4 +1,15 @@
+import type { ConfigKey } from '@hancrafted/kernel';
+
 import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import {
+  invalidValue,
+  keyFault,
+  noList,
+  noMap,
+  noneOf,
+  seenAt,
+  unrecognisedKeys,
+} from '../../../foundation/lib/config/key-faults.pure.ts';
 import { compiles } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { AllowedValue, FieldConstraints, Format } from '../section/constraints.types.ts';
@@ -12,7 +23,7 @@ const CONSTRAINT_KEYS: Record<keyof FieldConstraints, true> = {
   pattern: true,
   minItems: true,
   maxItems: true,
-  itemMaxLength: true,
+  maxItemLength: true,
   allowed: true,
   intent: true,
 };
@@ -30,41 +41,39 @@ const BOUND_KEYS: readonly (keyof FieldConstraints)[] = [
   'maxLength',
   'minItems',
   'maxItems',
-  'itemMaxLength',
+  'maxItemLength',
 ];
 
 const ALLOWED_KEYS: Record<keyof AllowedValue, true> = { value: true, intent: true };
 
-function allowedEntryFaults(entry: unknown, at: string): readonly FrontmatterFault[] {
-  if (!isMapping(entry)) return [{ code: 'CONFIG_INVALID_VALUE', location: at }];
+function allowedEntryFaults(entry: unknown, at: ConfigKey): readonly FrontmatterFault[] {
+  if (!isMapping(entry)) return [invalidValue(at, 'must be a map with a value, such as { value: report }')];
 
-  const unrecognised = Object.keys(entry)
-    .filter((key) => !Object.hasOwn(ALLOWED_KEYS, key))
-    .map((key): FrontmatterFault => ({ code: 'CONFIG_UNRECOGNISED_KEY', location: `${at}.${key}` }));
-
-  const valueless: readonly FrontmatterFault[] =
-    'value' in entry ? [] : [{ code: 'CONFIG_INVALID_VALUE', location: `${at}.value` }];
-
-  return [...unrecognised, ...valueless, ...intentFaults(entry, at)];
+  return [
+    ...unrecognisedKeys(entry, ALLOWED_KEYS, at),
+    ...('value' in entry ? [] : [invalidValue([...at, 'value'], 'is missing; write the allowed value')]),
+    ...intentFaults(entry, at),
+  ];
 }
 
-function allowedFaults(constraint: Record<string, unknown>, location: string): readonly FrontmatterFault[] {
+function allowedFaults(constraint: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
   if (!('allowed' in constraint)) return [];
 
+  const key = [...at, 'allowed'];
   const entries = constraint.allowed;
-  if (!Array.isArray(entries)) return [{ code: 'CONFIG_INVALID_VALUE', location: `${location}.allowed` }];
-
-  return entries.flatMap((entry: unknown, index: number) => allowedEntryFaults(entry, `${location}.allowed[${index}]`));
+  if (!Array.isArray(entries)) return [noList(key)];
+  return entries.flatMap((entry: unknown, index: number) => allowedEntryFaults(entry, [...key, index]));
 }
 
-function patternFaults(constraint: Record<string, unknown>, location: string): readonly FrontmatterFault[] {
+function patternFaults(constraint: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
   const pattern = constraint.pattern;
   if (pattern === undefined) return [];
   if (typeof pattern !== 'string' || !compiles(pattern)) {
-    return [{ code: 'CONFIG_INVALID_VALUE', location: `${location}.pattern` }];
+    return [invalidValue([...at, 'pattern'], 'must be a regular expression that compiles')];
   }
   if ('intent' in constraint) return [];
-  return [{ code: 'CONFIG_MISSING_PATTERN_INTENT', location }];
+  const wayOut = 'has a pattern and needs an intent that says it in words';
+  return [seenAt('pattern', keyFault('CONFIG_MISSING_PATTERN_INTENT', at, wayOut))];
 }
 
 function outsideVocabulary(constraint: Record<string, unknown>, key: string, permitted: Record<string, true>): boolean {
@@ -77,29 +86,27 @@ function lacksFiniteBound(constraint: Record<string, unknown>, key: string): boo
   return key in constraint && !Number.isFinite(constraint[key]);
 }
 
-function vocabularyFaults(constraint: Record<string, unknown>, location: string): readonly FrontmatterFault[] {
-  const at = (key: string): FrontmatterFault => ({ code: 'CONFIG_INVALID_VALUE', location: `${location}.${key}` });
-
-  return [
-    ...(outsideVocabulary(constraint, 'presence', PRESENCE_STATES) ? [at('presence')] : []),
-    ...(outsideVocabulary(constraint, 'format', FORMATS) ? [at('format')] : []),
-    ...BOUND_KEYS.filter((key) => lacksFiniteBound(constraint, key)).map(at),
-  ];
+function vocabularyFaults(constraint: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
+  const choices = Object.entries({ presence: PRESENCE_STATES, format: FORMATS })
+    .filter(([key, options]) => outsideVocabulary(constraint, key, options))
+    .map(([key, options]) => noneOf([...at, key], options));
+  const bounds = BOUND_KEYS.filter((key) => lacksFiniteBound(constraint, key));
+  return [...choices, ...bounds.map((key) => invalidValue([...at, key], 'must be a number'))];
 }
 
-export function constraintFaults(constraint: unknown, location: string): readonly FrontmatterFault[] {
-  if (!isMapping(constraint)) return [{ code: 'CONFIG_INVALID_VALUE', location }];
-
-  const keys = Object.keys(constraint);
-  if (keys.length === 0) return [{ code: 'CONFIG_EMPTY_CONSTRAINT', location }];
+export function constraintFaults(constraint: unknown, at: ConfigKey): readonly FrontmatterFault[] {
+  if (!isMapping(constraint)) return [noMap(at)];
+  if (Object.keys(constraint).length === 0) {
+    return [
+      keyFault('CONFIG_EMPTY_CONSTRAINT', at, 'asks for nothing; add a key such as presence, or remove the field'),
+    ];
+  }
 
   return [
-    ...keys
-      .filter((key) => !Object.hasOwn(CONSTRAINT_KEYS, key))
-      .map((key): FrontmatterFault => ({ code: 'CONFIG_UNRECOGNISED_KEY', location: `${location}.${key}` })),
-    ...vocabularyFaults(constraint, location),
-    ...intentFaults(constraint, location),
-    ...allowedFaults(constraint, location),
-    ...patternFaults(constraint, location),
+    ...unrecognisedKeys(constraint, CONSTRAINT_KEYS, at),
+    ...vocabularyFaults(constraint, at),
+    ...intentFaults(constraint, at),
+    ...allowedFaults(constraint, at),
+    ...patternFaults(constraint, at),
   ];
 }

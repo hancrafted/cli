@@ -3,7 +3,7 @@
 const HARNESS_CONFIG = 'harness.config.json';
 const FOLDERS_KEY = 'docsFolders';
 const ROOT_DOCS = ['docs/'];
-const MARKDOWN_CONFIG = 'markdown-harness.config.yaml';
+const MARKDOWN_CONFIG = 'hancrafted.config.yaml';
 const INDEX = 'index.md';
 
 type YamlMapping = Record<string, YamlValue>;
@@ -76,7 +76,7 @@ interface Configured {
 async function configuredFolders(ctx: RuleContext): Promise<Configured> {
   if ((await ctx.glob(MARKDOWN_CONFIG)).length === 0)
     return { documents: new Set(), indexes: new Set(), indexed: new Set() };
-  const config = mappingOf((await ctx.readYAML(MARKDOWN_CONFIG)).content);
+  const config = mappingOf(mappingOf((await ctx.readYAML(MARKDOWN_CONFIG)).content).markdown);
   const rules = listOf(mappingOf(config.frontmatter).rules).map(mappingOf);
   const reaches = (rule: YamlMapping): boolean =>
     rule.fileNames === undefined || listOf(rule.fileNames).includes(INDEX);
@@ -85,7 +85,7 @@ async function configuredFolders(ctx: RuleContext): Promise<Configured> {
   return {
     documents: foldersOf(rules.filter((rule) => rule.fileNames === undefined)),
     indexes: foldersOf(rules.filter(reaches)),
-    indexed: new Set(Object.keys(mappingOf(mappingOf(config.indexes).directories))),
+    indexed: new Set(Object.keys(mappingOf(mappingOf(config.indexes).folders))),
   };
 }
 

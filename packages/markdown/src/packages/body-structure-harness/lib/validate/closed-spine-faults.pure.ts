@@ -1,24 +1,26 @@
-import { invalidValue } from '../../../foundation/lib/config/selector-faults.pure.ts';
-import type { UndefinedHeadings } from '../../section.ts';
+import type { ConfigKey } from '@hancrafted/kernel';
+
+import { keyFault, noneOf } from '../../../foundation/lib/config/key-faults.pure.ts';
+import type { UnknownHeadings } from '../../section.ts';
 import { closesSpine } from '../section/spine-closure.pure.ts';
-import { fault } from './fault.pure.ts';
 import type { BodyStructureFault } from './fault.types.ts';
 import { isLevel } from './spine-faults.pure.ts';
 
-const UNDEFINED_HEADINGS: Record<UndefinedHeadings, true> = { allow: true, forbid: true };
+const UNKNOWN_HEADINGS: Record<UnknownHeadings, true> = { allowed: true, forbidden: true };
 
-function isUndefinedHeadings(value: unknown): value is UndefinedHeadings {
-  return typeof value === 'string' && Object.hasOwn(UNDEFINED_HEADINGS, value);
+function isUnknownHeadings(value: unknown): value is UnknownHeadings {
+  return typeof value === 'string' && Object.hasOwn(UNKNOWN_HEADINGS, value);
 }
 
-export function undefinedHeadingsFaults(rule: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
-  return 'undefinedHeadings' in rule && !isUndefinedHeadings(rule.undefinedHeadings)
-    ? [invalidValue(`${at}.undefinedHeadings`)]
+export function unknownHeadingsFaults(rule: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
+  return 'unknownHeadings' in rule && !isUnknownHeadings(rule.unknownHeadings)
+    ? [noneOf([...at, 'unknownHeadings'], UNKNOWN_HEADINGS)]
     : [];
 }
 
-export function closedSpineFaults(rule: Record<string, unknown>, at: string): readonly BodyStructureFault[] {
+export function closedSpineFaults(rule: Record<string, unknown>, at: ConfigKey): readonly BodyStructureFault[] {
+  const wayOut = 'says nothing beside unknownHeadings: forbidden; remove it';
   return isLevel(rule.maxLevel) && closesSpine(rule)
-    ? [fault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', `${at}.maxLevel`)]
+    ? [keyFault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', [...at, 'maxLevel'], wayOut)]
     : [];
 }

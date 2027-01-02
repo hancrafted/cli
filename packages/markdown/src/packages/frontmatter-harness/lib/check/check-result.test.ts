@@ -92,7 +92,7 @@ describe('edge cases', () => {
         ruleId: 'reference',
         intent: 'Reference pages say how far they can be trusted',
         folders: ['docs/reference/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: {
           status: { allowed: [{ value: 'stable' }] },
           slug: { pattern: '^[a-z]+$', intent: 'lowercase words' },

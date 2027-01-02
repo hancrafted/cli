@@ -9,7 +9,7 @@ const DOCS: RuleHead = {
   ruleId: 'docs',
   intent: 'Docs.',
   folders: ['docs/'],
-  excludeFiles: [{ fileNames: ['draft.md'] }],
+  exclude: [{ fileNames: ['draft.md'] }],
 };
 const INDEX: RuleHead = { ruleId: 'index', intent: 'Index.', fileNames: ['index.md'] };
 const ANY: RuleHead = { ruleId: 'any', intent: 'Any.', folders: ['./', 'docs/'] };

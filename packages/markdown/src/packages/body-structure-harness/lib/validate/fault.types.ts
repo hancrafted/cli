@@ -1,4 +1,4 @@
-import type { ConfigFault, ConfigFaultCode } from '../../../response-contract/lib/config-fault.types.ts';
+import type { ConfigFaultCode, KeyFault } from '../../../response-contract/lib/config-fault.types.ts';
 
 export type BodyStructureFaultCode =
   | ConfigFaultCode
@@ -13,4 +13,4 @@ export type BodyStructureFaultCode =
   | 'CONFIG_NESTED_ENTRY_NOT_DEEPER'
   | 'CONFIG_PATTERN_WITH_ALLOWED';
 
-export type BodyStructureFault = ConfigFault<BodyStructureFaultCode>;
+export type BodyStructureFault = KeyFault<BodyStructureFaultCode>;

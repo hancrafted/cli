@@ -10,7 +10,7 @@ export function selectorMatches(selector: Selector, path: string): boolean {
 }
 
 function excludes(rule: RuleHead, path: string): boolean {
-  return (rule.excludeFiles ?? []).some((exclusion) => selectorMatches(exclusion, path));
+  return (rule.exclude ?? []).some((exclusion) => selectorMatches(exclusion, path));
 }
 
 export function reaches(rule: RuleHead, path: string): boolean {

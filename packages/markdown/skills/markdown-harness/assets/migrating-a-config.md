@@ -40,7 +40,7 @@ agree today and diverge the moment a second `log.md` exists anywhere else in the
 one that means what the old rule meant — and only reach for the name alone when the intent really is
 "this name, wherever it turns up." State which one you picked and why; do not leave it implicit.
 
-**An exclusion**, `excludeFiles: [<glob>]`, uses the same selector object under the same at-least-one
+**An exclusion**, `excludeFiles: [<glob>]`, is named `exclude` now. It uses the same selector object under the same at-least-one
 rule, and it is the one place a wrong translation costs more than a missed file. Under first-match, an
 excluded file does not become exempt — it falls through to whatever rule comes next, and if nothing
 below it matches, the file goes **ungoverned** rather than governed-but-unconstrained. A name-only

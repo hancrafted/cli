@@ -12,7 +12,7 @@ export interface FieldConstraints {
 
   minItems?: number;
   maxItems?: number;
-  itemMaxLength?: number;
+  maxItemLength?: number;
 
   allowed?: AllowedValue[];
 

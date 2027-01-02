@@ -32,9 +32,9 @@ usage: hancrafted markdown [[<module>] check [<path> ...]] [--root <dir>] [--con
   --root <dir>     the directory whose markdown files form the corpus. Default `.`.
                    It needs --config. query takes no --root.
   --config <file>  the config file, resolved from the current directory and never
-                   from --root. Default `markdown-harness.config.yaml`.
+                   from --root. Default `hancrafted.config.yaml`.
   --each <dir>     check or audit only, with no path. Runs the command once for
-                   every immediate subfolder of <dir> that holds a markdown-harness.config.yaml,
+                   every immediate subfolder of <dir> that holds a hancrafted.config.yaml,
                    with that folder as --root and its file as --config, so a rule
                    set that ships inside a folder governs that folder wherever it
                    is copied. Dot-folders are skipped and nothing is entered below
@@ -158,7 +158,7 @@ Reading the output:
 
 Authoring a config:
   Nothing generates a config for you, and only `index` writes to your tree.
-  Write `markdown-harness.config.yaml` at the repo root, then let
+  Write `hancrafted.config.yaml` at the repo root, then let
   `hancrafted markdown query <path>` judge it: a malformed config comes back with a fault
   code and its location inside the file, and a sound one comes back with the
   rule that governs the path. A path no rule matches is invisible — a correct

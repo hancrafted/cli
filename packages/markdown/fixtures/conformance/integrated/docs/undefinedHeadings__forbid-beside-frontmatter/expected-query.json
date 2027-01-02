@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/closed/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/closed/new.md",
@@ -33,7 +33,7 @@
             "intent": "A closed note has one title and no other heading, whatever its frontmatter does."
           },
           "requirements": {
-            "undefinedHeadings": "forbid",
+            "unknownHeadings": "forbidden",
             "headings": [
               {
                 "purpose": "heading",

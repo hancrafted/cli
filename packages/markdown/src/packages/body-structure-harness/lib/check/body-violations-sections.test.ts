@@ -7,7 +7,7 @@ const undefinedHeading = (level: number, content: string) => ({
   violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
   level,
   content,
-  requirement: { undefinedHeadings: 'forbid' },
+  requirement: { unknownHeadings: 'forbidden' },
 });
 
 const check = (fields: Partial<BodyStructureRule>, body: string) =>
@@ -19,7 +19,7 @@ const RELEASE_CHANGES: readonly HeadingEntry[] = ['Added', 'Changed', 'Fixed'].m
   purpose: 'heading',
   level: 3,
   presence: 'optional',
-  allowed: [{ title }],
+  allowed: [{ value: title }],
 }));
 
 const RELEASES: HeadingEntry = {
@@ -31,7 +31,7 @@ const RELEASES: HeadingEntry = {
 };
 
 const CHANGELOG: readonly HeadingEntry[] = [
-  { purpose: 'heading', level: 1, allowed: [{ title: 'Changelog' }] },
+  { purpose: 'heading', level: 1, allowed: [{ value: 'Changelog' }] },
   RELEASES,
 ];
 
@@ -59,14 +59,14 @@ describe('success cases', () => {
       const body = '# Changelog\n\n## [2.0.0]\n\n### Added\n\n### Fixed\n\n## [1.0.0]\n\n### Added\n\n### Changed\n';
       const expected: readonly unknown[] = [];
       // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      const actual = check({ unknownHeadings: 'forbidden', headings: CHANGELOG }, body);
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
     it('matches an allowed title by whole, case-sensitive equality and never by search', () => {
       // ARRANGE
-      const title: HeadingEntry = { purpose: 'heading', level: 1, allowed: [{ title: 'Notes' }, { title: 'Journal' }] };
+      const title: HeadingEntry = { purpose: 'heading', level: 1, allowed: [{ value: 'Notes' }, { value: 'Journal' }] };
       const expected = [[], ['BODY_STRUCTURE__HEADING_MISSING'], ['BODY_STRUCTURE__HEADING_MISSING']];
       // ACT
       const actual = ['# Journal\n', '# notes\n', '# Notes and more\n'].map((body) =>
@@ -78,7 +78,7 @@ describe('success cases', () => {
 
     it('lets an allowed title repeat inside an enumeration run', () => {
       // ARRANGE
-      const entries: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 2, allowed: [{ title: 'Entry' }] };
+      const entries: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 2, allowed: [{ value: 'Entry' }] };
       const expected: readonly unknown[] = [];
       // ACT
       const actual = check({ headings: [entries] }, '## Entry\n\n## Entry\n');
@@ -143,7 +143,7 @@ describe('failure cases', () => {
       const body = '# Changelog\n\n### Added\n\n## [1.0.0]\n\n### Added\n';
       const expected = [undefinedHeading(3, 'Added')];
       // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      const actual = check({ unknownHeadings: 'forbidden', headings: CHANGELOG }, body);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -168,7 +168,7 @@ describe('failure cases', () => {
 
     it('reports an entry missing under the immediate parent heading, at any depth', () => {
       // ARRANGE
-      const details: HeadingEntry = { purpose: 'heading', level: 5, allowed: [{ title: 'Details' }] };
+      const details: HeadingEntry = { purpose: 'heading', level: 5, allowed: [{ value: 'Details' }] };
       const summary: HeadingEntry = { purpose: 'heading', level: 3, headings: [details] };
       const parts: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 1, headings: [summary] };
       const body = '# Guide\n\n## One\n\n### Summary\n\n##### Details\n\n## Two\n\n### Summary\n';
@@ -207,7 +207,7 @@ describe('failure cases', () => {
       const body = '# Changelog\n\n## [1.0.0]\n\n### Improved\n\n#### Detail\n';
       const expected = [undefinedHeading(3, 'Improved'), undefinedHeading(4, 'Detail')];
       // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      const actual = check({ unknownHeadings: 'forbidden', headings: CHANGELOG }, body);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -280,7 +280,7 @@ describe('edge cases', () => {
       const options: HeadingEntry = {
         purpose: 'heading',
         level: 2,
-        allowed: [{ title: 'Options' }],
+        allowed: [{ value: 'Options' }],
         headings: [{ purpose: 'enumeration', level: 3, minCount: 2 }],
       };
       const body = '## Options\n\n### A\n\n## Decision\n\n### B\n';
@@ -363,7 +363,7 @@ describe('edge cases', () => {
       const body = '## Context\n\nProse.\n\n## Appendix\n\n- bullets\n';
       const expected = ['BODY_STRUCTURE__HEADING_UNDEFINED'];
       // ACT
-      const actual = codesOf(check({ undefinedHeadings: 'forbid', headings: [CONTEXT] }, body));
+      const actual = codesOf(check({ unknownHeadings: 'forbidden', headings: [CONTEXT] }, body));
       // ASSERT
       expect(actual).toEqual(expected);
     });

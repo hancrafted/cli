@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_DUPLICATE_RULE_ID",
-      "location": "body-structure.rules[1].ruleId"
+      "location": "markdown.bodyStructure.rules[1].ruleId"
     }
   ]
 }

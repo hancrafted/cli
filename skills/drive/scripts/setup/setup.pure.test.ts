@@ -173,7 +173,7 @@ describe('success cases', () => {
     it('runs hancrafted markdown check over the learnings store with the config the skill ships, then the learnings check', () => {
       // ARRANGE
       const expected =
-        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check';
+        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/hancrafted.config.yaml && node skills/learnings/scripts/learnings.ts check';
       // ACT
       const command = learningsCheckCommand('skills/drive/scripts/drive.ts');
       // ASSERT

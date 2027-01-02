@@ -1,8 +1,8 @@
 import { readHostDirectory, resolvedKindOf } from '../../../foundation/lib/platform/node-host.impure.ts';
-import { DEFAULT_CONFIG } from '../argv/usage.pure.ts';
+import type { MarkdownConfigs } from '../run/config-reading.types.ts';
 import type { EachFolders } from './each.types.ts';
 
-export function eachChildPath(folder: string, name: string): string {
+function eachChildPath(folder: string, name: string): string {
   return `${folder.replace(/\/+$/, '')}/${name}`;
 }
 
@@ -11,7 +11,7 @@ function byCodeUnit(left: string, right: string): number {
   return left > right ? 1 : 0;
 }
 
-export function listEachFolders(folder: string): EachFolders | undefined {
+export function listEachFolders(folder: string, fileIn: MarkdownConfigs['fileIn']): EachFolders | undefined {
   const entries = readHostDirectory(folder);
   if (entries === undefined) return undefined;
 
@@ -21,6 +21,11 @@ export function listEachFolders(folder: string): EachFolders | undefined {
     .map((name) => eachChildPath(folder, name))
     .filter((child) => resolvedKindOf(child) === 'directory')
     .sort(byCodeUnit);
-  const holdsConfig = (child: string) => resolvedKindOf(eachChildPath(child, DEFAULT_CONFIG)) === 'file';
-  return { governed: children.filter(holdsConfig), ungoverned: children.filter((child) => !holdsConfig(child)) };
+  const files = new Map(children.map((child) => [child, fileIn(child)]));
+  return {
+    governed: [...files].flatMap(([root, file]) =>
+      file === undefined ? [] : [{ root, config: eachChildPath(root, file) }],
+    ),
+    ungoverned: children.filter((child) => files.get(child) === undefined),
+  };
 }

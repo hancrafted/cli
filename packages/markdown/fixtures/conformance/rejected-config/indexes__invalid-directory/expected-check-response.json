@@ -5,45 +5,45 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs"
+        "location": "markdown.indexes.folders.docs"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories./docs/"
+        "location": "markdown.indexes.folders./docs/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs/../other/"
+        "location": "markdown.indexes.folders.docs/../other/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.../docs/"
+        "location": "markdown.indexes.folders.../docs/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs/*/"
+        "location": "markdown.indexes.folders.docs/*/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs/list/"
+        "location": "markdown.indexes.folders.docs/list/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories..hidden/"
+        "location": "markdown.indexes.folders..hidden/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs/.drafts/"
+        "location": "markdown.indexes.folders.docs/.drafts/"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "indexes.directories.docs/node_modules/x/"
+        "location": "markdown.indexes.folders.docs/node_modules/x/"
       }
     ]
   }

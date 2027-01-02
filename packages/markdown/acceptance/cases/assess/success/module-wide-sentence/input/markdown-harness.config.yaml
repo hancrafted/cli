@@ -1,9 +1,0 @@
-frontmatter:
-  assess:
-    stale: Ask the owner of the document.
-  rules:
-    - ruleId: runbooks
-      folders: [docs/]
-      intent: A drifted runbook is worse than none
-      fields:
-        stale_after: { presence: required, format: datetime }

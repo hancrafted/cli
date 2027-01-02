@@ -14,7 +14,7 @@ const checkOutput = (governedFiles: number): string =>
 
 const run = (overrides: Partial<EachRun>): EachRun => ({
   root: 'skills/a',
-  config: 'skills/a/markdown-harness.config.yaml',
+  config: 'skills/a/hancrafted.config.yaml',
   code: 0,
   stdout: checkOutput(1),
   stderr: '',
@@ -56,7 +56,7 @@ describe('failure cases', () => {
       const { stderr } = eachTermination('skills', { runs, ungoverned: [] });
       // ASSERT
       expect(stderr).toBe(
-        'skills/a: skills/a/markdown-harness.config.yaml governs no file (design-ADR 0012 §5); move or scope the config\n',
+        'skills/a: skills/a/hancrafted.config.yaml governs no file (design-ADR 0012 §5); move or scope the config\n',
       );
     });
 
@@ -81,7 +81,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(stderr.split('\n')).toEqual([
         'skills/a: warn',
-        'skills/a: skills/a/markdown-harness.config.yaml governs no file (design-ADR 0012 §5); move or scope the config',
+        'skills/a: skills/a/hancrafted.config.yaml governs no file (design-ADR 0012 §5); move or scope the config',
         '',
       ]);
     });

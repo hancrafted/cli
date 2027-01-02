@@ -17,7 +17,7 @@ function allowedKeysFor(rule: FrontmatterRule): readonly string[] {
 }
 
 export function unknownKeyViolations(rule: FrontmatterRule, data: FrontmatterMapping): readonly UnknownKeyViolation[] {
-  if (rule.unknownKeys !== 'forbidden') return [];
+  if (rule.unknownFields !== 'forbidden') return [];
 
   const allowedKeys = allowedKeysFor(rule);
   return Object.keys(data)
@@ -26,6 +26,6 @@ export function unknownKeyViolations(rule: FrontmatterRule, data: FrontmatterMap
       field: key,
       value: evidenceFor(data[key]),
       violation: FIELD_VIOLATION_CODES.UNKNOWN_KEY_FORBIDDEN,
-      requirement: { unknownKeys: 'forbidden' as const, allowedKeys },
+      requirement: { unknownFields: 'forbidden' as const, allowedKeys },
     }));
 }

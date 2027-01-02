@@ -11,22 +11,22 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import type { AbsolutePath, CallPlace } from '@hancrafted/kernel';
+import type { AbsolutePath, NamedPlaces } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { createMarkdownCommand } from '../index.ts';
+import { configsOnDisk } from './configs-on-disk.impure.ts';
 
-const placeAt = (cwd: AbsolutePath): CallPlace => ({ cwd, root: cwd, named: {} });
-
-const CONFIG = 'markdown-harness.config.yaml';
+const CONFIG = 'hancrafted.config.yaml';
 const INDEXED = [
-  'frontmatter:',
-  '  rules:',
-  '    - { ruleId: docs, folders: [docs/, docs/sub/], intent: x }',
-  'indexes:',
-  '  directories:',
-  '    docs/:',
-  '    docs/sub/:',
+  'markdown:',
+  '  frontmatter:',
+  '    rules:',
+  '      - { ruleId: docs, folders: [docs/, docs/sub/], intent: x }',
+  '  indexes:',
+  '    folders:',
+  '      docs/:',
+  '      docs/sub/:',
   '',
 ].join('\n');
 const roots: string[] = [];
@@ -45,14 +45,18 @@ function repositoryWith(files: Readonly<Record<string, string>>): string {
   return root;
 }
 
-async function answer(root: string, argv: readonly string[]) {
+async function answer(root: string, argv: readonly string[], named: NamedPlaces = {}) {
   const written = { stdout: '', stderr: '' };
   const io = {
     out: (text: string) => void (written.stdout += text),
     err: (text: string) => void (written.stderr += text),
     readStdin: async () => '',
   };
-  const code = await createMarkdownCommand().run(argv, io, placeAt(root as AbsolutePath));
+  const code = await createMarkdownCommand(configsOnDisk(root, named.config)).run(argv, io, {
+    cwd: root as AbsolutePath,
+    root: root as AbsolutePath,
+    named,
+  });
   return { code, ...written };
 }
 
@@ -66,7 +70,7 @@ describe('success cases', () => {
     const root = repositoryWith({ 'config.yaml': INDEXED, 'corpus/docs/sub/a.md': 'a\n' });
     const listed = '<!-- indexes:start -->\n\n- [a](a.md)\n\n<!-- indexes:end -->\n';
     // ACT
-    const { code } = await answer(root, ['index', '--root', 'corpus', '--config', 'config.yaml']);
+    const { code } = await answer(root, ['index'], { root: 'corpus', config: 'config.yaml' });
     // ASSERT
     expect(code).toBe('succeeded');
     expect(readFileSync(join(root, 'corpus/docs/sub/index.md'), 'utf8')).toBe(listed);
@@ -170,8 +174,8 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('answers a malformed indexes section as a rejected config, not as a refusal', async () => {
     // ARRANGE
-    const root = repositoryWith({ [CONFIG]: 'indexes:\n  directories:\n    docs:\n', 'docs/a.md': 'a\n' });
-    const faults = [{ code: 'CONFIG_INVALID_VALUE', location: 'indexes.directories.docs' }];
+    const root = repositoryWith({ [CONFIG]: 'markdown:\n  indexes:\n    folders:\n      docs:\n', 'docs/a.md': 'a\n' });
+    const faults = [{ code: 'CONFIG_INVALID_VALUE', location: 'markdown.indexes.folders.docs' }];
     // ACT
     const { code, stdout } = await answer(root, ['index']);
     // ASSERT

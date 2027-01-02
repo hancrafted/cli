@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "parts/bad",
-      "config": "parts/bad/markdown-harness.config.yaml",
+      "config": "parts/bad/hancrafted.config.yaml",
       "exit": 1,
       "response": {
         "command": "check",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "parts/bad",
-        "config": "parts/bad/markdown-harness.config.yaml",
+        "config": "parts/bad/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,
@@ -46,7 +46,7 @@
     },
     {
       "root": "parts/broken",
-      "config": "parts/broken/markdown-harness.config.yaml",
+      "config": "parts/broken/hancrafted.config.yaml",
       "exit": 2,
       "response": {
         "command": "check",
@@ -55,17 +55,17 @@
           "body-structure"
         ],
         "root": "parts/broken",
-        "config": "parts/broken/markdown-harness.config.yaml",
+        "config": "parts/broken/hancrafted.config.yaml",
         "result": {
           "error": "CONFIG_REJECTED",
           "faults": [
             {
               "code": "CONFIG_NO_MODULE_SECTION",
-              "location": "parts/broken/markdown-harness.config.yaml"
+              "location": "markdown"
             },
             {
               "code": "CONFIG_UNRECOGNISED_KEY",
-              "location": "no-such-module"
+              "location": "markdown.no-such-module"
             }
           ]
         }
@@ -73,7 +73,7 @@
     },
     {
       "root": "parts/good",
-      "config": "parts/good/markdown-harness.config.yaml",
+      "config": "parts/good/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -82,7 +82,7 @@
           "body-structure"
         ],
         "root": "parts/good",
-        "config": "parts/good/markdown-harness.config.yaml",
+        "config": "parts/good/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,

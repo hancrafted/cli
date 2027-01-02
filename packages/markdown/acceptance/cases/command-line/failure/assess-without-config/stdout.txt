@@ -5,13 +5,13 @@
   ],
   "path": "docs/a.md",
   "now": "2026-12-01T00:00:00Z",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_NOT_FOUND",
-        "location": "markdown-harness.config.yaml"
+        "location": "hancrafted.config.yaml"
       }
     ]
   }

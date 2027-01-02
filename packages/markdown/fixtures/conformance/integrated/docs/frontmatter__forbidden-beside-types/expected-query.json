@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/sealed/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/sealed/new.md",
@@ -28,7 +28,7 @@
             "intent": "A sealed page has exactly one title."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "sealed"
             ],
             "headings": [

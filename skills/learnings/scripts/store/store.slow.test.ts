@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { USAGE } from './args.pure.ts';
 import { learningsReport } from './learnings.ts';
 import type { Outcome } from './spawn.ts';
-const CONFIG = path.join(import.meta.dirname, '..', '..', 'markdown-harness.config.yaml');
+const CONFIG = path.join(import.meta.dirname, '..', '..', 'hancrafted.config.yaml');
+const HANCRAFTED = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'packages/cli/src/main.ts');
 const FIXED = 'push-exits-zero';
 const FAILURE_MODE = [
   '---',
@@ -108,7 +109,7 @@ function checkStore(record: string): { exit: number | null; report: CheckReport 
   mkdirSync(path.join(store, 'records'));
   writeFileSync(path.join(store, 'failure-modes', `${FIXED}.md`), FAILURE_MODE);
   writeFileSync(path.join(store, 'records', '2026-11-19-sweep.md'), record);
-  const result = spawnSync('hancrafted', ['markdown', 'check', '--root', store, '--config', CONFIG], {
+  const result = spawnSync(process.execPath, [HANCRAFTED, 'markdown', 'check', '--root', store, '--config', CONFIG], {
     encoding: 'utf8',
   });
   return { exit: result.status, report: JSON.parse(result.stdout) as CheckReport };

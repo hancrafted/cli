@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { bodyStructureModule } from '../../body-structure-harness/module.ts';
-import { loadConfig } from '../../foundation/load-config.ts';
 import type { LoadedConfig, ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
 import { MODULE_SET } from '../module-set.ts';
+import { checkedFile } from './configs-on-disk.impure.ts';
 
 function duplicateKeys(modules: readonly ModuleDescriptor<unknown>[]): readonly string[] {
   const seen = new Set<string>();
@@ -18,6 +18,7 @@ function duplicateKeys(modules: readonly ModuleDescriptor<unknown>[]): readonly 
 function descriptorFor(key: string): ModuleDescriptor<unknown> {
   return {
     key,
+    configKey: key,
     validateSection: () => ({ faults: [] }),
     query: () => undefined,
     audit: () => undefined,
@@ -48,7 +49,7 @@ describe('success cases', () => {
     // spec: packages/markdown/docs/decision-records/0010-module-dimension-in-audit-and-assess.md#audit-and-assessment-preserve-module-local-meaning-before-core-composes-them
     it('reaches every read verb through each declared descriptor', () => {
       // ARRANGE
-      const configPath = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
+      const configPath = 'fixtures/conformance/frontmatter/hancrafted.config.yaml';
       const root = 'fixtures/conformance/frontmatter';
       const stalePath = 'docs/freshness/stale.md';
       const logPath = 'docs/log.md';
@@ -70,10 +71,8 @@ describe('success cases', () => {
           check: 'checked',
         },
       ];
-      const loaded = loadConfig(configPath, MODULE_SET);
-      if (loaded.config === undefined)
-        throw new Error('the conformance config must load for this suite to mean anything');
-      const config = loaded.config;
+      const { value: config } = checkedFile(configPath);
+      if (config === undefined) throw new Error('the conformance config must load for this suite to mean anything');
       // ACT
       const actual = MODULE_SET.map((module) => {
         const audit = module.audit?.(root, [logPath], config);
@@ -129,10 +128,9 @@ describe('failure cases', () => {
       const root = 'fixtures/conformance/body-structure/docs/folders__research-folder-reach';
       const absent = 'docs/research/absent.md';
       const expected = { refused: `${root}/${absent}` };
-      const loaded = loadConfig(`${root}/markdown-harness.config.yaml`, MODULE_SET);
-      if (loaded.config === undefined)
+      const { value: config } = checkedFile(`${root}/hancrafted.config.yaml`);
+      if (config === undefined)
         throw new Error('the body-structure spec folder config must load for this case to mean anything');
-      const config = loaded.config;
       // ACT
       const audit = bodyStructureModule.audit?.(root, [absent], config);
       if (audit === undefined)

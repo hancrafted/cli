@@ -57,7 +57,7 @@ _Done when:_ the command prints `recorded <path>`.
 
 ### 3. Check the store
 
-Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `hancrafted markdown check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml`.
+Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `hancrafted markdown check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/hancrafted.config.yaml`.
 
 _Done when:_ it prints a line per store and no `✖`.
 
@@ -109,7 +109,7 @@ A record is an append-only log and carries `type` only. A failure mode carries `
 
 - [ ] `learnings record` printed `recorded <path>`.
 - [ ] `learnings check` printed a line per store and no `✖`.
-- [ ] `hancrafted markdown check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml` exits 0.
+- [ ] `hancrafted markdown check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/hancrafted.config.yaml` exits 0.
 - [ ] After a filed upstream ticket, `learnings list --skill <name>` shows the failure mode as `ticket`.
 
 ### 5. Learn

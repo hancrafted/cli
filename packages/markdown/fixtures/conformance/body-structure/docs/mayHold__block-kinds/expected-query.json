@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "x.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "x.md",
@@ -18,7 +18,7 @@
             "intent": "A guide is a title and at least two sections, wherever it lives."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "guide"
             ],
             "maxLevel": 2,

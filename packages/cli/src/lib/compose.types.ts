@@ -1,6 +1,6 @@
-import type { HandedConfig } from './project-config.types.ts';
+import type { MarkdownReading } from '@hancrafted/markdown';
 
 export interface CallSettings {
-  readonly markdown?: HandedConfig | undefined;
+  readonly markdown?: MarkdownReading | undefined;
   readonly mayStamp?: boolean;
 }

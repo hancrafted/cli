@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const CONFIG = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
+const CONFIG = 'fixtures/conformance/frontmatter/hancrafted.config.yaml';
 
 const USAGE_LEAD = 'usage: hancrafted markdown';
 
@@ -34,6 +34,9 @@ beforeAll(() => {
 afterAll(() => {
   rmSync(canaryRoot, { recursive: true, force: true });
 });
+
+const linesAbout = (config: string, count: number): unknown =>
+  expect.stringMatching(new RegExp(`^(?:${config}:\\d+: \\S.*\\n){${count}}$`));
 
 describe('success cases', () => {
   describe('mh', () => {
@@ -79,30 +82,31 @@ describe('success cases', () => {
     it('returns ordered candidate claims without reading or creating the requested document', () => {
       // ARRANGE
       const config = [
-        'frontmatter:',
-        '  rules:',
-        '    - ruleId: metadata',
-        '      folders: [docs/candidates/]',
-        '      intent: Every candidate names its type.',
-        '      fields:',
-        '        type: { presence: required }',
-        '    - ruleId: front-only',
-        '      folders: [docs/front/]',
-        '      excludeFiles:',
-        '        - { folders: [docs/front/], fileNames: [excluded.md] }',
-        '      intent: Frontmatter only.',
-        '      fields:',
-        '        title: { presence: required }',
-        'body-structure:',
-        '  rules:',
-        '    - { ruleId: guide, folders: [docs/candidates/], types: [guide], intent: Guide heading., headings: [{ purpose: heading, level: 1 }] }',
-        '    - { ruleId: report, folders: [docs/candidates/], types: [report], intent: Report heading., headings: [{ purpose: heading, level: 2 }] }',
-        '    - { ruleId: fallback, folders: [docs/candidates/], intent: Fallback heading., headings: [{ purpose: heading, level: 1 }] }',
-        '    - { ruleId: shadowed, folders: [docs/candidates/], intent: Shadowed heading., headings: [{ purpose: heading, level: 1 }] }',
-        '    - { ruleId: body-only, folders: [docs/body/], intent: Body only., headings: [{ purpose: heading, level: 2 }] }',
+        'markdown:',
+        '  frontmatter:',
+        '    rules:',
+        '      - ruleId: metadata',
+        '        folders: [docs/candidates/]',
+        '        intent: Every candidate names its type.',
+        '        fields:',
+        '          type: { presence: required }',
+        '      - ruleId: front-only',
+        '        folders: [docs/front/]',
+        '        exclude:',
+        '          - { folders: [docs/front/], fileNames: [excluded.md] }',
+        '        intent: Frontmatter only.',
+        '        fields:',
+        '          title: { presence: required }',
+        '  bodyStructure:',
+        '    rules:',
+        '      - { ruleId: guide, folders: [docs/candidates/], documentTypes: [guide], intent: Guide heading., headings: [{ purpose: heading, level: 1 }] }',
+        '      - { ruleId: report, folders: [docs/candidates/], documentTypes: [report], intent: Report heading., headings: [{ purpose: heading, level: 2 }] }',
+        '      - { ruleId: fallback, folders: [docs/candidates/], intent: Fallback heading., headings: [{ purpose: heading, level: 1 }] }',
+        '      - { ruleId: shadowed, folders: [docs/candidates/], intent: Shadowed heading., headings: [{ purpose: heading, level: 1 }] }',
+        '      - { ruleId: body-only, folders: [docs/body/], intent: Body only., headings: [{ purpose: heading, level: 2 }] }',
         '',
       ].join('\n');
-      const configPath = join(canaryRoot, 'markdown-harness.config.yaml');
+      const configPath = join(canaryRoot, 'hancrafted.config.yaml');
       const directory = join(canaryRoot, 'docs', 'candidates');
       const document = join(directory, 'new.md');
       const content = '---\ntype: report\n---\n# conflicting content\n';
@@ -119,7 +123,7 @@ describe('success cases', () => {
           'node_modules/docs/front/new.md',
           'docs/unselected.md',
         ],
-        config: 'markdown-harness.config.yaml',
+        config: 'hancrafted.config.yaml',
         result: {
           results: [
             {
@@ -134,12 +138,12 @@ describe('success cases', () => {
                 {
                   module: 'body-structure',
                   rule: { ruleId: 'guide', intent: 'Guide heading.' },
-                  requirements: { types: ['guide'], headings: [{ purpose: 'heading', level: 1 }] },
+                  requirements: { documentTypes: ['guide'], headings: [{ purpose: 'heading', level: 1 }] },
                 },
                 {
                   module: 'body-structure',
                   rule: { ruleId: 'report', intent: 'Report heading.' },
-                  requirements: { types: ['report'], headings: [{ purpose: 'heading', level: 2 }] },
+                  requirements: { documentTypes: ['report'], headings: [{ purpose: 'heading', level: 2 }] },
                 },
                 {
                   module: 'body-structure',
@@ -220,7 +224,7 @@ describe('failure cases', () => {
   describe('mh', () => {
     it('preserves ordered config faults in one batch rejection', () => {
       // ARRANGE
-      const config = 'fixtures/conformance/rejected-config/frontmatter__fault-order/markdown-harness.config.yaml';
+      const config = 'fixtures/conformance/rejected-config/frontmatter__fault-order/hancrafted.config.yaml';
       const envelope = {
         command: 'query',
         batch: true,
@@ -230,15 +234,15 @@ describe('failure cases', () => {
         result: {
           error: 'CONFIG_REJECTED',
           faults: [
-            { code: 'CONFIG_UNRECOGNISED_KEY', location: 'not-a-module' },
-            { code: 'CONFIG_UNRECOGNISED_KEY', location: 'frontmatter.not-a-section-key' },
-            { code: 'CONFIG_DUPLICATE_RULE_ID', location: 'frontmatter.rules[1].ruleId' },
-            { code: 'CONFIG_EMPTY_INTENT', location: 'frontmatter.rules[0].intent' },
-            { code: 'CONFIG_MISSING_PATTERN_INTENT', location: 'frontmatter.rules[1].fields.slug' },
+            { code: 'CONFIG_UNRECOGNISED_KEY', location: 'markdown.not-a-module' },
+            { code: 'CONFIG_UNRECOGNISED_KEY', location: 'markdown.frontmatter.not-a-section-key' },
+            { code: 'CONFIG_DUPLICATE_RULE_ID', location: 'markdown.frontmatter.rules[1].ruleId' },
+            { code: 'CONFIG_EMPTY_INTENT', location: 'markdown.frontmatter.rules[0].intent' },
+            { code: 'CONFIG_MISSING_PATTERN_INTENT', location: 'markdown.frontmatter.rules[1].fields.slug' },
           ],
         },
       };
-      const expected = { code: 2, stdout: `${JSON.stringify(envelope, null, 2)}\n`, stderr: '' };
+      const expected = { code: 2, stdout: `${JSON.stringify(envelope, null, 2)}\n`, stderr: linesAbout(config, 5) };
       // ACT
       const run = mh('body-structure', 'query', '--batch', 'docs/new.md', 'docs/other.md', '--config', config);
       // ASSERT
@@ -256,7 +260,7 @@ describe('failure cases', () => {
         config,
         result: { error: 'CONFIG_REJECTED', faults: [{ code: 'CONFIG_UNREADABLE', location: config }] },
       };
-      const expected = { code: 2, stdout: `${JSON.stringify(envelope, null, 2)}\n`, stderr: '' };
+      const expected = { code: 2, stdout: `${JSON.stringify(envelope, null, 2)}\n`, stderr: linesAbout(config, 1) };
       // ACT
       const run = mh('query', '--batch', 'docs/new.md', '--config', config);
       // ASSERT
@@ -271,7 +275,7 @@ describe('failure cases', () => {
       { args: ['audit', '--batch'] },
       { args: ['assess', '--batch', 'one.md'] },
       { args: ['--help', '--batch'] },
-      { args: ['query', '--batch', 'one.md', '--root', '.', '--config', 'markdown-harness.config.yaml'] },
+      { args: ['query', '--batch', 'one.md', '--root', '.', '--config', 'hancrafted.config.yaml'] },
       { args: ['query', '--batch', 'one.md', '--now', '2026-01-01T00:00:00Z'] },
       { args: ['query', '--batch', 'one.md', '--unknown'] },
       { args: ['--batch'] },
@@ -292,7 +296,7 @@ describe('failure cases', () => {
       { args: ['--help', '--intents'] },
       { args: ['query', '--intents', '--intents', 'one.md'] },
       { args: ['query', '--intents'] },
-      { args: ['query', '--intents', 'one.md', '--root', '.', '--config', 'markdown-harness.config.yaml'] },
+      { args: ['query', '--intents', 'one.md', '--root', '.', '--config', 'hancrafted.config.yaml'] },
     ])('refuses --intents outside query, repeated or misused: $args', ({ args }) => {
       // ARRANGE
       const expected = { code: 2, stdout: '', lead: USAGE_LEAD };
@@ -335,8 +339,7 @@ describe('failure cases', () => {
 
     it('answers a rejected config under --intents with the same CONFIG_REJECTED result', () => {
       // ARRANGE
-      const config =
-        'fixtures/conformance/rejected-config/body-structure__invalid-purpose/markdown-harness.config.yaml';
+      const config = 'fixtures/conformance/rejected-config/body-structure__invalid-purpose/hancrafted.config.yaml';
       const full = mh('query', 'docs/new.md', '--config', config);
       const expected = { code: full.code, result: (JSON.parse(full.stdout) as { result: unknown }).result };
       // ACT
@@ -356,8 +359,7 @@ describe('failure cases', () => {
 
     it('rejects a fault outside the selected Module in one batch envelope', () => {
       // ARRANGE
-      const config =
-        'fixtures/conformance/rejected-config/body-structure__invalid-purpose/markdown-harness.config.yaml';
+      const config = 'fixtures/conformance/rejected-config/body-structure__invalid-purpose/hancrafted.config.yaml';
       const expected = {
         command: 'query',
         batch: true,
@@ -366,10 +368,10 @@ describe('failure cases', () => {
         config,
         result: {
           error: 'CONFIG_REJECTED',
-          faults: [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].headings[0].purpose' }],
+          faults: [{ code: 'CONFIG_INVALID_VALUE', location: 'markdown.bodyStructure.rules[0].headings[0].purpose' }],
         },
       };
-      const expectedRun = { code: 2, stdout: `${JSON.stringify(expected, null, 2)}\n`, stderr: '' };
+      const expectedRun = { code: 2, stdout: `${JSON.stringify(expected, null, 2)}\n`, stderr: linesAbout(config, 1) };
       // ACT
       const run = mh('frontmatter', 'query', '--batch', 'docs/new.md', '--config', config);
       // ASSERT
@@ -378,7 +380,7 @@ describe('failure cases', () => {
 
     it('rejects malformed YAML with its batch question on stdout', () => {
       // ARRANGE
-      const config = 'fixtures/conformance/rejected-config/file__config-not-yaml/markdown-harness.config.yaml';
+      const config = 'fixtures/conformance/rejected-config/file__config-not-yaml/hancrafted.config.yaml';
       const expected = {
         command: 'query',
         batch: true,
@@ -387,7 +389,7 @@ describe('failure cases', () => {
         config,
         result: { error: 'CONFIG_REJECTED', faults: [{ code: 'CONFIG_NOT_YAML', location: config }] },
       };
-      const expectedRun = { code: 2, stdout: `${JSON.stringify(expected, null, 2)}\n`, stderr: '' };
+      const expectedRun = { code: 2, stdout: `${JSON.stringify(expected, null, 2)}\n`, stderr: linesAbout(config, 1) };
       // ACT
       const run = mh('query', 'docs/new.md', '--config', config, '--batch');
       // ASSERT

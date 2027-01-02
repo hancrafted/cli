@@ -9,8 +9,8 @@ const REPORTS: BodyStructureRule = {
   ruleId: 'reports',
   intent: 'Reports.',
   folders: ['docs/'],
-  types: ['report'],
-  excludeFiles: [{ fileNames: ['scratch.md'] }],
+  documentTypes: ['report'],
+  exclude: [{ fileNames: ['scratch.md'] }],
 };
 
 const UNTYPED: BodyStructureRule = { ruleId: 'untyped', intent: 'Untyped.', folders: ['docs/'] };
@@ -35,7 +35,7 @@ describe('success cases', () => {
           excluded: 0,
         },
         {
-          rule: { ruleId: 'reports', selector: { folders: ['docs/'], types: ['report'] }, intent: 'Reports.' },
+          rule: { ruleId: 'reports', selector: { folders: ['docs/'], documentTypes: ['report'] }, intent: 'Reports.' },
           won: 1,
           shadowed: 1,
           shadowedBy: ['index'],
