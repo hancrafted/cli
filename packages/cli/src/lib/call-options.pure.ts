@@ -63,3 +63,7 @@ export function answersWithoutConfig(command: string, call: CallOptions): boolea
   if (command === 'evals') return HELP.includes(own[0]);
   return own.some((token) => HELP.includes(token)) || (command === 'markdown' && isHook(call));
 }
+
+// decision: packages/verify/docs/decision-records/0001-what-a-verify-run-proves.md
+export const readsConfigOfCommit = (command: string, { argv, named }: CallOptions): boolean =>
+  command === 'verify' && named.config === undefined && argv.includes('--from-hook');

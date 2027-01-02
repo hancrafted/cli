@@ -1,7 +1,7 @@
 import type { AbsolutePath, CallPlace, Io, Outcome } from '@hancrafted/kernel';
 
 import { absoluteFrom } from './absolute-path.pure.ts';
-import { answersWithoutConfig, callOptionsOf } from './call-options.pure.ts';
+import { answersWithoutConfig, callOptionsOf, readsConfigOfCommit } from './call-options.pure.ts';
 import type { CallOptions } from './call-options.types.ts';
 import { SECTIONS } from './compose.impure.ts';
 import {
@@ -62,6 +62,7 @@ async function runConfigured(call: Call | undefined, surroundings: Surroundings)
   const { io, fs, cwd, commandsWith, useExitCodes } = surroundings;
   const config = await readCallConfig({ fs, cwd, command: call?.name, named: call?.named.config }, SECTIONS);
   useExitCodes(config.exitCodes);
+  if (call !== undefined && readsConfigOfCommit(call.name, call)) return runCommand(call, config, surroundings);
   if (config.refusal.length > 0) return refuse(call, config, surroundings);
   if (call !== undefined) return runCommand(call, config, surroundings);
   io.out(usageText(commandsWith({})));
