@@ -46,7 +46,7 @@ describe('failure cases', () => {
   it('names a broken user file, and each value of a usable one that it ignores, under the profile', () => {
     // ARRANGE
     const line = `${USER_FILE}:1: must be a map of keys`;
-    const fault = { key: ['slots', 'profiles'], wayOut: 'it is not an object' };
+    const fault = { line: 2, key: ['slots', 'profiles'], wayOut: 'it is not an object' };
     const users = [userSettings({ kind: 'unreadable', lines: [line] }), userSettings({ faults: [fault] })];
     // ACT
     const actual = users.map((user) => settingsOf({ user }).describe(SNAPSHOT).slice(3));

@@ -53,7 +53,7 @@ In a script, name the profile:
 hancrafted slot init --profile=agents
 ```
 
-Add `--check` to see the change without writing it. The command then ends with exit code 1 when a change is due. The command changes only `slots.profile` and keeps your other settings and your comments.
+Add `--check` to see the change without writing it. The command then ends with exit code 1 when a change is due. The command changes only `slots.profile` and keeps your other settings and your comments. When the `slots` section of the file has a fault, the command names the line and changes nothing.
 
 Turn the pool off for a repository in its `hancrafted.config.yaml`:
 

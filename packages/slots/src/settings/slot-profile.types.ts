@@ -23,11 +23,15 @@ export interface SlotProfileSelection {
   readonly problems: readonly string[];
 }
 
+export interface SlotFault extends Pick<ConfigFault, 'key' | 'wayOut'> {
+  readonly line: number;
+}
+
 export interface UserSettings {
   readonly path: AbsolutePath;
   readonly text: string | undefined;
   readonly kind: 'missing' | 'read' | 'unreadable';
   readonly value: UserSlots;
-  readonly faults: readonly Pick<ConfigFault, 'key' | 'wayOut'>[];
+  readonly faults: readonly SlotFault[];
   readonly lines: readonly string[];
 }

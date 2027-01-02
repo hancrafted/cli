@@ -2,7 +2,7 @@ import { dirname, isAbsolute } from 'node:path';
 
 import type { AbsolutePath, Command, Fs, Io, Ports, Outcome } from '@hancrafted/kernel';
 
-import { slotChoicesOf, slotProfileOf } from '../settings/slot-profile.pure.ts';
+import { brokenSlotLines, slotChoicesOf, slotProfileOf } from '../settings/slot-profile.pure.ts';
 import type { UserSettings } from '../settings/slot-profile.types.ts';
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
@@ -94,8 +94,8 @@ function report({ settings, io }: Run, numbers: string, { name, preview }: Chose
 
 function usableSettings(run: Run): UserSettings | Outcome {
   const user = run.settings.userSettings();
-  if (user.kind !== 'unreadable') return user;
-  return fail(run, `${user.lines.join('\n')}; the file is left unchanged`, 'invalidCall');
+  const lines = user.kind === 'unreadable' ? user.lines : brokenSlotLines(user);
+  return lines.length === 0 ? user : fail(run, `${lines.join('\n')}; the file is left unchanged`, 'invalidCall');
 }
 
 function apply(run: Run, chosen: Chosen): Outcome {

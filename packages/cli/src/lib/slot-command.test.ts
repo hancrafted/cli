@@ -199,6 +199,20 @@ describe('failure cases', () => {
       expect(folder.code).toBe('invalidCall');
     });
 
+    it('stops on a slots section with a fault and changes nothing, also for a preview', async () => {
+      // ARRANGE
+      const text = 'z: 1\nslots:\n  profiles: { mine: { cpuPercent: 0 } }\n  profile: 3\n';
+      // ACT
+      const actual = await Promise.all(
+        [[], ['--check']].map((flags) => slot(['init', '--profile=agents', ...flags], seeded(text))),
+      );
+      // ASSERT
+      for (const run of actual) {
+        expect([run.code, run.file]).toEqual(['invalidCall', text]);
+        expect(run.err).toMatch(/^slot init: \S+:3: slots\.profiles\.mine\.cpuPercent .+\n\S+:4: slots\.profile .+\n$/);
+      }
+    });
+
     it('names the file when it cannot be written', async () => {
       // ARRANGE
       const ports = memoryPorts();

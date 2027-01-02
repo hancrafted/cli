@@ -39,6 +39,12 @@ const ignoredIn = ({ kind, faults, lines }: UserSettings): string[] =>
     ? lines.map((line) => `${line}; the whole file is ignored`)
     : faults.map(({ key, wayOut }) => `${key.join('.')} ignored: ${wayOut}`);
 
+export const brokenSlotLines = ({ path, faults }: UserSettings): string[] =>
+  faults
+    .filter(({ key }) => key[0] === 'slots')
+    .toSorted((one, other) => one.line - other.line)
+    .map(({ key, line, wayOut }) => `${path}:${line}: ${key.join('.')} ${wayOut}`);
+
 export function describeSlotProfile(
   { name, profile, problems }: SlotProfileSelection,
   applied: boolean,
