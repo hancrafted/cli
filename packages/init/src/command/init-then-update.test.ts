@@ -73,4 +73,14 @@ describe('edge cases', () => {
     expect(actual).toEqual(IN_STEP);
     expect(read(cwd, MANIFEST)).not.toContain('#/verify/gitHooks');
   });
+
+  it('keeps the folders of the suites that the config names, in init and in update', async () => {
+    // ARRANGE
+    startWith({ config: 'evals:\n  suiteFolders: [suites/, shop/suites/]\n' });
+    // ACT
+    const actual = await checkAfterInit('evals,evals-manual');
+    // ASSERT
+    expect(actual).toEqual(IN_STEP);
+    expect(read(cwd, '.gitignore')).toContain('shop/suites/*/results/');
+  });
 });

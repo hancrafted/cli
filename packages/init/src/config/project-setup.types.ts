@@ -14,6 +14,7 @@ export interface WrittenConfig {
   readonly markdown?: {
     readonly frontmatter?: { readonly rules?: readonly { readonly folders?: readonly string[] }[] };
   };
+  readonly evals?: { readonly suiteFolders?: readonly string[] };
   readonly slots?: unknown;
 }
 

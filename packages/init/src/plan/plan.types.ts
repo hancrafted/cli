@@ -80,6 +80,7 @@ export interface Answers {
   archgate?: { packs: string[] };
   oxlint?: { rules: CleanCodeRuleId[] };
   husky?: { hooks: HuskyHook[]; plans?: GitHookPlans };
+  suiteFolders?: readonly string[];
 }
 
 export interface AdrSyncRecords {

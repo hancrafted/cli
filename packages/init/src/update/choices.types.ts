@@ -6,6 +6,7 @@ export interface Settled {
   readonly lintRules: readonly CleanCodeRuleId[];
   readonly gitHooks: GitHookPlans;
   readonly ciBinary: CiBinary | undefined;
+  readonly suiteFolders: readonly string[] | undefined;
 }
 
 export interface Inference {

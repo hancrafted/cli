@@ -57,13 +57,14 @@ async function integrationsIn({ ports, cwd, version, config }: Session): Promise
 
 export async function inferChoices(session: Session): Promise<Inference> {
   const { ports, cwd, config } = session;
-  const { settings, gitHooks, packs = [] } = config;
+  const { settings, gitHooks, packs = [], suiteFolders } = config;
   const settled: Settled = {
     packs,
     integrations: settings.integrations ?? (await integrationsIn(session)),
     lintRules: settings.lintRules ?? rulesIn(textOf(ports.fs, cwd, '.oxlintrc.json')),
     gitHooks: gitHooks ?? plansFor(installedHooks(ports.fs, cwd)),
     ciBinary: settings.ciBinary,
+    suiteFolders,
   };
   return { settled, lines: inferredLines(settled, config) };
 }

@@ -53,7 +53,7 @@ function governedFoldersIn({ markdown }: Readonly<Record<string, unknown>>): rea
 }
 
 function initConfigOf({ value, written }: Extract<Reading, { kind: 'resolved' }>): CallConfig['init'] {
-  const { init, hancraftedVersion, project, adr, verify } = value;
+  const { init, hancraftedVersion, project, adr, verify, evals } = value;
   const setsGitHooks = isRecord(written.verify) && written.verify.gitHooks !== undefined;
   return {
     settings: init,
@@ -63,6 +63,7 @@ function initConfigOf({ value, written }: Extract<Reading, { kind: 'resolved' }>
     packs: adr.packs,
     gitHooks: setsGitHooks ? verify.gitHooks : undefined,
     governedFolders: governedFoldersIn(written),
+    suiteFolders: evals.suiteFolders,
   };
 }
 

@@ -40,7 +40,7 @@ const foldersIn = ({ frontmatter }: NonNullable<WrittenConfig['markdown']>): rea
   frontmatter?.rules?.flatMap(({ folders = [] }) => folders) ?? [];
 
 export function configFrom(text: string | undefined, folder = '/project'): InitConfig {
-  const { hancraftedVersion, project, init, adr, verify, markdown } = { ...NOTHING, ...writtenIn(text ?? '') };
+  const { hancraftedVersion, project, init, adr, verify, markdown, evals } = { ...NOTHING, ...writtenIn(text ?? '') };
   return {
     path: join(folder, CONFIG),
     text,
@@ -51,6 +51,7 @@ export function configFrom(text: string | undefined, folder = '/project'): InitC
     packs: adr.packs,
     gitHooks: plansIn(verify),
     governedFolders: markdown && foldersIn(markdown),
+    suiteFolders: evals?.suiteFolders,
     editConfig,
   };
 }

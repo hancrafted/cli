@@ -59,7 +59,7 @@ const given = <Value, Given>(value: Value | undefined, toAnswer: (value: Value) 
 
 export function withWrittenChoices(
   answers: Answers,
-  { settings, gitHooks, packs }: InitConfig,
+  { settings, gitHooks, packs, suiteFolders }: InitConfig,
   ids: Answers['integrations'],
 ): Answers {
   const chosen = new Set([...answers.integrations, ...(settings.integrations ?? [])]);
@@ -67,6 +67,7 @@ export function withWrittenChoices(
     ...answers,
     integrations: ids.filter((id) => chosen.has(id)),
     ...given(settings.ciBinary, (ciBinary) => ({ ciBinary })),
+    ...given(suiteFolders, (folders) => ({ suiteFolders: folders })),
     ...given(packs, (names) => ({ archgate: { packs: [...names] } })),
     ...given(settings.lintRules, (rules) => ({ oxlint: { rules: [...rules] } })),
     ...given(gitHooks, (plans) => ({ husky: { hooks: hooksIn(plans), plans } })),
