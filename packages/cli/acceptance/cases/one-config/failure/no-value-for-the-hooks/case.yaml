@@ -1,0 +1,3 @@
+title: refuses a key without a value and names it, and does not take the default
+run: hancrafted verify acceptance
+exit: 2

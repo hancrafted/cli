@@ -204,6 +204,38 @@ describe('failure cases', () => {
     expect(actual).toEqual(expected);
   });
 
+  it('refuses a file whose whole content is the word for no value', async () => {
+    // ARRANGE
+    const texts = ['null\n', '~\n', '# shop\n---\nNULL\n'];
+
+    // ACT
+    const actual = await Promise.all(texts.map(refusalOf));
+
+    // ASSERT
+    expect(actual.map(({ lines }) => lines)).toEqual(
+      [1, 1, 3].map((line) => [`hancrafted.config.yaml:${line}: must be a map of keys`]),
+    );
+  });
+
+  it('refuses a key without a value that its section does not judge, at any depth', async () => {
+    // ARRANGE
+    const lax: ConfigSection<'slots', unknown> = {
+      name: 'slots',
+      defaults: undefined,
+      check: (merged) => ({ value: merged, faults: [] }),
+      mayBeEmpty: (key) => key[0] === 'free',
+    };
+    const text = 'slots:\n  free:\n  sizes:\n    - 1\n    - { most: }\n';
+
+    // ACT
+    const actual = await createConfig([lax]).read(undefined, () => Promise.resolve({ kind: 'text', text }));
+
+    // ASSERT
+    expect(actual.kind === 'refused' && actual.lines).toEqual([
+      'hancrafted.config.yaml:5: slots.sizes[1].most is empty; give it a value, or remove the key',
+    ]);
+  });
+
   it('refuses a project that has only an old file, and names each one with the way out', async () => {
     // ARRANGE
     const wayOut = 'is not read any more; run hancrafted init and move your settings';
@@ -220,6 +252,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('takes a file without content for a config without keys', async () => {
+    // ARRANGE
+    const texts = ['', '# shop\n', '---\n', '---\n# shop\n'];
+
+    // ACT
+    const actual = await Promise.all(texts.map((text) => reading({ kind: 'text', text })));
+
+    // ASSERT
+    expect(actual.map((answer) => answer.kind === 'resolved' && answer.written)).toEqual(texts.map(() => ({})));
+  });
+
   it('reads no old file beside the new one, for a named config, and when the call ignores them', async () => {
     // ARRANGE
     const both = [...OLD_FILES, 'hancrafted.config.yaml'];

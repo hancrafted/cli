@@ -2,6 +2,7 @@ import type { ConfigFault } from '@hancrafted/kernel';
 
 import type { ConfigValues } from '../document/config-document.types.ts';
 import { SHAPE_CHECKS } from '../section/shape-checks.pure.ts';
+import { emptyKeyFaults } from './empty-keys.pure.ts';
 import { shownFault } from './fault-report.pure.ts';
 import { merged, ownValue } from './merge.pure.ts';
 import type { AnySection, SectionValues } from './reading.types.ts';
@@ -22,9 +23,12 @@ export function checkSections<const Sections extends readonly AnySection[]>(
 ): CheckedSections<Sections> {
   const names = sections.map(({ name }) => name);
   const top = SHAPE_CHECKS.record(values, [], names);
-  const checked = sections.map(({ name, defaults, check }) => {
-    const { value, faults } = check(merged(defaults, ownValue(values, name)), SHAPE_CHECKS);
-    return { name, value, faults: faults.map((fault) => withName(name, fault)) };
+  const checked = sections.map((section) => {
+    const { name, defaults, check } = section;
+    const written = ownValue(values, name);
+    const { value, faults } = check(merged(defaults, written), SHAPE_CHECKS);
+    const all = [...faults, ...emptyKeyFaults(written, section, faults)];
+    return { name, value, faults: all.map((fault) => withName(name, fault)) };
   });
   return {
     value: Object.fromEntries(checked.map(({ name, value }) => [name, value])) as SectionValues<Sections>,
