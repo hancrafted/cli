@@ -1,0 +1,4 @@
+adr:
+  packs: [hmod, evl, hdoc]
+slots:
+  enabled: true

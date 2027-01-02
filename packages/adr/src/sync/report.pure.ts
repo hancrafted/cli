@@ -1,5 +1,4 @@
 import type { Deletion, DeletionOf } from './deletion.types.ts';
-import { PROJECT_CONFIG } from './pack-choice.pure.ts';
 import type { Change, ChoiceRecord, Conflict, Unreadable } from './sync.types.ts';
 
 const LINK_PROBLEMS = {
@@ -56,14 +55,13 @@ export const describeConflict = (conflict: Conflict): string =>
 export const describeUnreadable = ({ path, reason }: Unreadable): string =>
   `${path} cannot be read (${reason}). Nothing was changed. Repair it and run the command again.`;
 
-const packSetting = (packs: readonly string[]): string =>
-  `"adrPacks": [${packs.map((pack) => `"${pack}"`).join(', ')}]`;
+const packSetting = (packs: readonly string[]): string => `"adr: { packs: [${packs.join(', ')}] }"`;
 
-export const describeUnchosen = (installed: readonly string[], requested: readonly string[]): string =>
-  `${PROJECT_CONFIG} has no "adrPacks", but this project holds ADRs of ${installed.join(', ')}. Nothing was changed. Add ${packSetting([...requested, ...installed])} to keep them, or ${packSetting(requested)} to remove them.`;
+export const describeUnchosen = (file: string, installed: readonly string[], requested: readonly string[]): string =>
+  `${file} has no adr.packs, but this project holds ADRs of ${installed.join(', ')}. Nothing was changed. Add ${packSetting([...requested, ...installed])} to keep them, or ${packSetting(requested)} to remove them.`;
 
-export const describeRecorded = ({ path, packs }: ChoiceRecord): string =>
-  `recorded the pack choice (${packs.join(', ')}) in ${path}`;
+export const describeRecorded = ({ file, packs }: ChoiceRecord): string =>
+  `recorded the pack choice (${packs.join(', ')}) in ${file}`;
 
-export const describeUnrecorded = ({ path, packs }: ChoiceRecord): string =>
-  `${path} does not record the pack choice (${packs.join(', ')})`;
+export const describeUnrecorded = ({ file, packs }: ChoiceRecord): string =>
+  `${file} does not record the pack choice (${packs.join(', ')})`;

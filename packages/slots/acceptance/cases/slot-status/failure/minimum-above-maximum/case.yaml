@@ -1,4 +1,4 @@
-title: lowers a testMinimum above testMaximum and says so
+title: lowers a minTestSlots above maxTestSlots and says so
 run: hancrafted slot
 exit: 0
 setup: 16 cores

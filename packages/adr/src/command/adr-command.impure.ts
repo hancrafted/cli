@@ -5,15 +5,14 @@ import type { Catalog, Pack } from '../catalog/catalog.types.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { runArchgate } from '../check/archgate.impure.ts';
-import { applyChange } from '../sync/apply.impure.ts';
+import { applyChange, writeText } from '../sync/apply.impure.ts';
 import { deletionsIn } from '../sync/deletion.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
 import { InvalidCall } from '../sync/invalid-call.pure.ts';
 import { lintNotes } from '../sync/lint-rules.pure.ts';
 import { observe } from '../sync/observe.impure.ts';
-import { choiceRecord } from '../sync/pack-choice.pure.ts';
+import { choiceRecords, textWithChoice } from '../sync/pack-choice.pure.ts';
 import { planSync } from '../sync/plan.pure.ts';
-import { readProjectConfig } from '../sync/project-packs.impure.ts';
 import { placeOf, ROOT_MARKERS } from '../sync/project-root.impure.ts';
 import { absolute } from '../sync/read-input.impure.ts';
 import { openChoiceOf, refusalsOf } from '../sync/refusal.pure.ts';
@@ -22,7 +21,6 @@ import {
   describeConflict,
   describeDrift,
   describeRecorded,
-  describeUnreadable,
   describeUnrecorded,
 } from '../sync/report.pure.ts';
 import type { ChoiceRecord, Conflict, Desired, OpenChoice } from '../sync/sync.types.ts';
@@ -79,7 +77,7 @@ interface Chosen {
   readonly choice: OpenChoice;
 }
 
-function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session): Outcome {
+function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io, settings }: Session): Outcome {
   const { catalog, desired, selected, records, choice } = chosen;
   const observed = observe(ports.fs, cwd, desired);
   const refusals = refusalsOf(observed, desired, choice);
@@ -91,14 +89,13 @@ function applyChosen(args: SyncArgs, chosen: Chosen, { ports, cwd, io }: Session
     const drift = changes.map((change) => describeDrift(change, deletionOf));
     return reportDrift([...drift, ...records.map(describeUnrecorded)], selected, io);
   }
+  const texts = records.map((record) => textWithChoice(settings, record));
   for (const change of changes) {
     applyChange(ports.fs, cwd, change);
     io.out(`${describeApplied(change, deletionOf)}\n`);
   }
-  for (const record of records) {
-    applyChange(ports.fs, cwd, { kind: 'write', path: record.path, text: record.text, why: 'differs' });
-    io.out(`${describeRecorded(record)}\n`);
-  }
+  texts.forEach((text) => writeText(ports.fs, settings.config.path, text));
+  records.forEach((record) => io.out(`${describeRecorded(record)}\n`));
   return reportSync(changes.length + records.length, selected, io);
 }
 
@@ -112,19 +109,16 @@ function noteLint(packs: readonly Pack[], { ports, cwd, io }: Session): void {
 }
 
 function sync(args: SyncArgs, session: Session): Outcome {
-  const { ports, cwd, io } = session;
-  const config = readProjectConfig(ports.fs, cwd);
-  if (config.kind === 'unreadable') return refuse([describeUnreadable(config.input)], io);
+  const { ports, io, settings } = session;
   const catalog = readCatalog(ports.assets);
-  const selection = selectPacks(catalog.manifest, [...(config.packs ?? []), ...args.packs]);
+  const selection = selectPacks(catalog.manifest, [...(settings.packs ?? []), ...args.packs]);
   if (selection.kind === 'unknown') return refuse(badPackMessages(catalog.manifest, selection), io);
-  const record = choiceRecord(config, args.packs);
   const chosen: Chosen = {
     catalog,
     desired: desire(catalog, selection.packs),
     selected: selection.packs.map((pack) => pack.id).join(', '),
-    records: record === undefined ? [] : [record],
-    choice: openChoiceOf(config, catalog.manifest.packs, selection.packs),
+    records: choiceRecords(settings, args.packs),
+    choice: openChoiceOf(settings, catalog.manifest.packs, selection.packs),
   };
   const outcome = applyChosen(args, chosen, session);
   if (outcome !== 'invalidCall') noteLint(selection.packs, session);

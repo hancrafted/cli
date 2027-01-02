@@ -1,0 +1,6 @@
+slots:
+  enabled: true
+  profile: mine
+  profiles:
+    mine:
+      cpuPercent: 10

@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 
+import { ADR_SECTION } from '@hancrafted/adr';
 import {
   CONFIG_FILE,
   type ConfigReading,
@@ -11,11 +12,11 @@ import {
 import { EVALS_SECTION } from '@hancrafted/evals';
 
 import { MARKDOWN_SECTION } from './markdown-section.pure.ts';
-import type { CallConfig, HandedConfig } from './project-config.types.ts';
+import type { CallConfig, CalledConfig, HandedConfig, SlotsSection } from './project-config.types.ts';
 
-export const SECTIONS = [EVALS_SECTION, MARKDOWN_SECTION] as const;
+export const sectionsWith = (slots: SlotsSection) => [ADR_SECTION, EVALS_SECTION, MARKDOWN_SECTION, slots] as const;
 
-type Reading = ConfigReading<ResolvedConfig<typeof SECTIONS>>;
+type Reading = ConfigReading<ResolvedConfig<ReturnType<typeof sectionsWith>>>;
 
 function hasTheFormOfTheOldMarkdownConfig(named: string | undefined, reading: Reading): boolean {
   if (named === undefined || basename(named) === CONFIG_FILE) return false;
@@ -35,15 +36,22 @@ function handedMarkdown(reading: Reading, named: string | undefined): HandedConf
   return isHanded ? { file, section: value.markdown ?? {}, faults: [] } : undefined;
 }
 
-export function callConfigOf(reading: Reading, command: string | undefined, named: string | undefined): CallConfig {
-  const exitCodes = reading.kind === 'resolved' ? reading.value.exitCodes : DEFAULT_EXIT_CODES;
-  if (command === 'markdown' && hasTheFormOfTheOldMarkdownConfig(named, reading)) {
-    return { exitCodes, evals: undefined, markdown: undefined, refusal: [] };
-  }
+const sectionsIn = (reading: Reading): Pick<CallConfig, 'exitCodes' | 'adr' | 'evals' | 'slots'> =>
+  reading.kind === 'resolved'
+    ? {
+        exitCodes: reading.value.exitCodes,
+        adr: reading.value.adr,
+        evals: reading.value.evals,
+        slots: reading.value.slots,
+      }
+    : { exitCodes: DEFAULT_EXIT_CODES, adr: undefined, evals: undefined, slots: undefined };
+
+export function callConfigOf(reading: Reading, { command, named, configText }: CalledConfig): CallConfig {
+  const isOldForm = command === 'markdown' && hasTheFormOfTheOldMarkdownConfig(named, reading);
   return {
-    exitCodes,
-    evals: reading.kind === 'resolved' ? reading.value.evals : undefined,
-    markdown: handedMarkdown(reading, named),
-    refusal: reading.kind === 'refused' ? reading.lines : [],
+    ...sectionsIn(reading),
+    configText,
+    markdown: isOldForm ? undefined : handedMarkdown(reading, named),
+    refusal: reading.kind === 'refused' && !isOldForm ? reading.lines : [],
   };
 }

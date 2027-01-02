@@ -3,6 +3,7 @@ import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createAdrCommand } from '../index.ts';
+import { settingsWith } from './settings.testing.ts';
 
 const ROOT = 'packages/adr/packs';
 const FOLDER = '.archgate/adrs';
@@ -33,11 +34,10 @@ async function linesFor(file: string, text: string, ...flags: string[]): Promise
   };
   const files = {
     '/project/.git': 'gitdir: elsewhere',
-    '/project/harness.config.json': '{ "adrPacks": [] }\n',
     [`/project/${FOLDER}/${file}`]: text,
   };
   const ports = memoryPorts({ assets: ASSETS, files });
-  await createAdrCommand(ports).run(['sync', ...flags], io, placeAt('/project' as AbsolutePath));
+  await createAdrCommand(ports, settingsWith([])).run(['sync', ...flags], io, placeAt('/project' as AbsolutePath));
   return lines.map((line) => line.trimEnd()).filter((line) => line.includes(file));
 }
 

@@ -11,5 +11,5 @@
 .claude/rules/hmod-004-pure-classifier.md is missing
 .claude/rules/hmod-005-impure-classifier.md is missing
 .claude/rules/hmod-006-package-boundaries.md is missing
-harness.config.json does not record the pack choice (hmod)
+hancrafted.config.yaml does not record the pack choice (hmod)
 adr sync --check: 14 difference(s) from the packs (core, hmod); run 'hancrafted adr sync'

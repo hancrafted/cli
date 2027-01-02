@@ -1,4 +1,4 @@
-title: leaves a settings file alone that is not JSON
+title: leaves a settings file alone that is no YAML
 run: hancrafted slot init --profile=agents
 exit: 2
 env:

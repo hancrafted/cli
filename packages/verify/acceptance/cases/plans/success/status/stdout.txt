@@ -1,3 +1,5 @@
-slot pool: off, every request gets its maximum at once
-slot profile: shared (not applied while the pool is off): cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
-slot settings: {{any}}/.config/hancrafted/config.json (not found, using defaults)
+slot pool: 0 of {{any}} cpu slots held{{any}}
+holding: nothing
+waiting: nobody
+slot profile: shared: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4
+slot settings: {{any}}/.config/hancrafted/hancrafted.config.yaml (not found, using defaults)

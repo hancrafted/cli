@@ -27,6 +27,11 @@ export interface Unreadable {
   readonly reason: string;
 }
 
+export type InputRead =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'unreadable'; readonly input: Unreadable };
+
 export interface Observed {
   readonly unreadable: readonly Unreadable[];
   readonly texts: Readonly<Record<string, string | undefined>>;
@@ -64,26 +69,14 @@ export type ProjectPlace =
   | { readonly kind: 'inside'; readonly root: string }
   | { readonly kind: 'none' };
 
-export interface ProjectConfig {
-  readonly kind: 'config';
-  readonly text: string | undefined;
-  readonly packs: readonly string[] | undefined;
-}
-
-export type ProjectConfigRead = ProjectConfig | { readonly kind: 'unreadable'; readonly input: Unreadable };
-
-export type InputRead =
-  | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'missing' }
-  | { readonly kind: 'unreadable'; readonly input: Unreadable };
-
 export interface OpenChoice {
+  readonly file: string;
   readonly requested: readonly string[];
   readonly unchosen: readonly Pack[];
 }
 
 export interface ChoiceRecord {
-  readonly path: string;
-  readonly text: string;
+  readonly file: string;
   readonly packs: readonly string[];
+  readonly chosen: readonly string[];
 }

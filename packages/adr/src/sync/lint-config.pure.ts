@@ -12,7 +12,6 @@ const NO_CONFIG: UsableLintConfig = {
   file: '.oxlintrc.json',
   pluginName: undefined,
   ignoresHarness: false,
-  namesPackageFolders: false,
   switchesOn: () => false,
 };
 
@@ -79,7 +78,6 @@ function jsonConfig(file: string, textOf: TextOf): LintConfig {
       file,
       pluginName: pluginNameIn(layers),
       ignoresHarness: HARNESS_FOLDER.test(JSON.stringify(listOf(own.ignorePatterns))),
-      namesPackageFolders: recordOf(recordOf(own.settings)[PLUGIN_NAME]).packageFolders !== undefined,
       switchesOn: (rule) => switchesOn(layers, rule),
     };
   } catch {
@@ -94,7 +92,6 @@ function scriptConfig(file: string, text: string): UsableLintConfig {
     file,
     pluginName: code.includes(PLUGIN_FILE) ? PLUGIN_NAME : undefined,
     ignoresHarness: HARNESS_FOLDER.test(code),
-    namesPackageFolders: code.includes('packageFolders'),
     switchesOn: (rule) => new RegExp(`["'\`]${rule}${SWITCHED_ON}`).test(code),
   };
 }

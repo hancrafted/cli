@@ -28,6 +28,7 @@ describe('success cases', () => {
       "export { createSlotCommand } from './command/slot-command.impure.ts';",
       "export { slotPool } from './pool/slot-pool.impure.ts';",
       "export { slotSettings } from './settings/slot-settings.pure.ts';",
+      "export { SLOTS_SECTION, USER_SLOTS_SECTION } from './settings/slots-section.pure.ts';",
       "export type { PoolLimits } from './pool/pool.types.ts';",
     ].join('\n');
     // ACT
@@ -58,6 +59,7 @@ describe('failure cases', () => {
       "export { slotCapacity } from './pool/capacity.pure.ts';",
       "export { slotPool, slotCapacity } from './pool/slot-pool.impure.ts';",
       "export { slotSettingsOf } from './settings/slot-settings.pure.ts';",
+      "export { PROFILE_FIELDS } from './settings/slots-section.pure.ts';",
       "export * from './pool/slot-pool.impure.ts';",
       'export const limit = 4;',
       'export {',

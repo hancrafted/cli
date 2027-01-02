@@ -92,7 +92,7 @@ Options:
 
 **Not built yet:** the first row of the table. The Story `setup-owns-what-it-wrote` builds it. Until then, a part that equals the shipped text stays `kept`, also with `--force=<path>`.
 
-**Not built yet:** the keys `adr.packs` and `init.integrations`. The Story `one-config` builds them. Until then, they are `adrPacks` and `integrations` in `harness.config.json`.
+**Not built yet:** `init` and `update` do not use `hancrafted.config.yaml`. The Story `one-config` builds this. Until then, they write and read `adrPacks` and `integrations` in `harness.config.json`, and only `adr` uses `adr.packs`.
 
 1. **Rule** `decide-vocabulary-matches-adr` (archgate, error): the policies in `part.types.ts`, the decisions, conflict reasons and provenances in `decide.types.ts`, against §1.
 2. **Tests:** `decide.test.ts`, `reconcile` through `update-command-*.test.ts`, `conflicts.test.ts`.

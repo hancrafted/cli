@@ -1,4 +1,6 @@
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { EditConfig } from '@hancrafted/kernel';
+
+import type { UserSettings } from '../settings/slot-profile.types.ts';
 
 export interface SlotProfileChoice {
   readonly name: string;
@@ -7,7 +9,8 @@ export interface SlotProfileChoice {
 
 export interface SlotCommandSettings {
   readonly status: () => readonly string[];
-  readonly file: AbsolutePath;
+  readonly userSettings: () => UserSettings;
+  readonly editConfig: EditConfig;
   readonly override: string | undefined;
   readonly ask: (profiles: readonly SlotProfileChoice[], current: string) => Promise<string | undefined>;
 }

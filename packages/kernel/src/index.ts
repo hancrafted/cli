@@ -5,6 +5,9 @@ export type {
   ConfigFault,
   ConfigKey,
   ConfigSection,
+  EditConfig,
+  EditedKey,
+  EditedValue,
   NumberRange,
   ShapeChecks,
 } from './lib/config-section.types.ts';

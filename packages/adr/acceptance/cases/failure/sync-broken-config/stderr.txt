@@ -1,1 +1,1 @@
-adr: harness.config.json is not valid JSON
+hancrafted.config.yaml:1: Flow sequence in block collection must be sufficiently indented and end with a ]; repair the YAML

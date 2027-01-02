@@ -22,9 +22,9 @@ const setups: Readonly<Record<string, Setup>> = {
   '10 cores': computer({ cores: 10 }),
   '16 cores': computer({ cores: 16 }),
   '16 cores that are 90 % busy': computer({ cores: 16, idlePercent: 10 }),
-  'config/hancrafted/config.json is an absolute link to dotfiles/hancrafted.json': absoluteLink(
-    'config/hancrafted/config.json',
-    'dotfiles/hancrafted.json',
+  'config/hancrafted/hancrafted.config.yaml is an absolute link to dotfiles/hancrafted.yaml': absoluteLink(
+    'config/hancrafted/hancrafted.config.yaml',
+    'dotfiles/hancrafted.yaml',
   ),
 };
 

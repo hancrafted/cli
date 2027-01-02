@@ -80,7 +80,13 @@ interface Running {
 }
 
 function startVerify({ root, state }: Repository, plan: string, extra: readonly string[] = []): Running {
-  const environment = { PATH: SYSTEM_PATH, HANCRAFTED_STATE_DIRECTORY: state, HANCRAFTED_LEASE: '', HOME: state };
+  const environment = {
+    PATH: SYSTEM_PATH,
+    HANCRAFTED_STATE_DIRECTORY: state,
+    HANCRAFTED_LEASE: '',
+    HOME: state,
+    HANCRAFTED_SLOTS: 'off',
+  };
   const child = spawn(process.execPath, [ENTRY, 'verify', plan, ...extra], { cwd: root, env: environment });
   let output = '';
   child.stdout.on('data', (chunk: Buffer) => {

@@ -1,9 +1,12 @@
+import type { AdrSettings, ConfigText } from '@hancrafted/adr';
 import type { ExitCodes } from '@hancrafted/config';
 import type { EvalsConfig } from '@hancrafted/evals';
-import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import type { AbsolutePath, ConfigSection, Fs } from '@hancrafted/kernel';
 import type { createMarkdownCommand } from '@hancrafted/markdown';
 
 export type HandedConfig = NonNullable<Parameters<typeof createMarkdownCommand>[0]>;
+
+export type SlotsSection = ConfigSection<'slots', { readonly enabled: boolean }>;
 
 export interface ConfigCall {
   readonly fs: Fs;
@@ -12,9 +15,18 @@ export interface ConfigCall {
   readonly named: string | undefined;
 }
 
+export interface CalledConfig {
+  readonly command: string | undefined;
+  readonly named: string | undefined;
+  readonly configText: ConfigText;
+}
+
 export interface CallConfig {
   readonly exitCodes: ExitCodes;
+  readonly configText: ConfigText;
+  readonly adr: AdrSettings | undefined;
   readonly evals: EvalsConfig | undefined;
+  readonly slots: { readonly enabled: boolean } | undefined;
   readonly markdown: HandedConfig | undefined;
   readonly refusal: readonly string[];
 }

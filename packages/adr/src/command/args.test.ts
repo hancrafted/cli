@@ -106,8 +106,8 @@ describe('edge cases', () => {
     it('says how optional packs are chosen and kept, and names the machine format', () => {
       // ARRANGE
       const needles = [
-        'adrPacks',
-        'harness.config.json',
+        'adr.packs',
+        'hancrafted.config.yaml',
         'adr sync --pack',
         'adr packs list',
         '--output json',

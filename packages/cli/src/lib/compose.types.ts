@@ -1,9 +1,5 @@
-import type { EvalsConfig } from '@hancrafted/evals';
+import type { CallConfig } from './project-config.types.ts';
 
-import type { HandedConfig } from './project-config.types.ts';
-
-export interface CallSettings {
-  readonly evals?: EvalsConfig | undefined;
-  readonly markdown?: HandedConfig | undefined;
+export interface CallSettings extends Partial<Omit<CallConfig, 'exitCodes' | 'refusal'>> {
   readonly mayStamp?: boolean;
 }

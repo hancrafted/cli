@@ -1,1 +1,1 @@
-slot init: {{project}}/config/hancrafted/config.json is left unchanged: it is not an object
+slot init: {{project}}/config/hancrafted/hancrafted.config.yaml:1: must be a map of keys; the file is left unchanged
