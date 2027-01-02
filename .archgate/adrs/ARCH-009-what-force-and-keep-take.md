@@ -34,7 +34,7 @@ Options:
 
 ### 2. Refusals no flag takes
 
-1. A seed the user edited MUST never be written, not under any `--force`. The three setup-choice keys of `hancrafted.config.yaml` (`init.integrations`, `init.lintRules`, `verify.gitHooks`) are the one add-only exception.
+1. A seed the user edited MUST never be written, not under any `--force`. Four parts of `hancrafted.config.yaml` are the add-only exceptions: the setup-choice keys `init.integrations`, `init.lintRules` and `verify.gitHooks`, and the section `markdown`, which MUST be added only when it is absent and was never there.
 2. A JSON value of another type above a part, the root included, not an object where update writes below it or not a list where it adds an item, MUST be `conflict reshaped`, naming the file, the pointer and the user's value. A root that is not an object, `null` included, or a file that is not valid JSON MUST be `conflict reshaped` on every tool and seed part the file holds; its union parts are left alone unless `--force=<path>` names the file, so 22 of the 33 parts of `package.json` are refused, and all 33 under `--force=package.json`. Only an edit, or `--keep` on that path, resolves it, and the refusal names the edit first.
 3. A per-skill markdown config (`skills/<name>/hancrafted.config.yaml`) is never a part.
 

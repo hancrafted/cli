@@ -49,7 +49,7 @@ Pattern: one typed configuration, handed to each command. Price: every command d
 
 ### 5. `--root` and `--config`
 
-1. Every command MUST accept `--root` and `--config`. Only `markdown query` MUST refuse `--root`, because it reads no documents.
+1. Every command MUST accept `--root` and `--config`. Only `markdown query` MUST refuse `--root`, because it reads no documents. `init` and `update` are an exception: they MUST accept a `--config` only when it names `hancrafted.config.yaml` of the project, because the git hooks and CI read only that file.
 2. `--root` without `--config` MUST be refused as an invalid call, and the message MUST name `--config`. `--config` alone stays allowed.
 3. A config named by `--config` MUST be used alone, with its `extends`, and that run MUST NOT write a pass stamp.
 
