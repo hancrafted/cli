@@ -1,7 +1,7 @@
 import type { Answers } from '../plan/plan.types.ts';
 import { yamlQuote } from './github-ci-steps.pure.ts';
 
-export const EXAMPLE_SUITES = 'evals/skills/';
+const EXAMPLE_SUITES = 'evals/skills/';
 
 const EXPRESSION = '${{';
 const LITERAL_EXPRESSION = "${{ '${{' }}";
