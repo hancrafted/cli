@@ -40,6 +40,10 @@ const hooksOf = (hooks: unknown): unknown =>
     ? Object.fromEntries(hooks.map((hook: string) => [hook, PLAN_OF_HOOK[hook] ?? hook]))
     : undefined;
 
+const NEW_IDS: Values = { 'markdown-harness': 'markdown', eval: 'evals', 'eval-manual': 'evals-manual' };
+
+const withNewIds = (ids: unknown): unknown => (Array.isArray(ids) ? ids.map((id: string) => NEW_IDS[id] ?? id) : ids);
+
 const MOVED_KEYS: Readonly<Record<string, readonly MovedKey[]>> = {
   project: [
     { from: 'baseBranch', to: 'baseBranch' },
@@ -48,6 +52,11 @@ const MOVED_KEYS: Readonly<Record<string, readonly MovedKey[]>> = {
     { from: 'zoneGlobs', to: 'zones', change: zonesOf },
   ],
   adr: [{ from: 'adrPacks', to: 'packs' }],
+  init: [
+    { from: 'integrations', to: 'integrations', change: withNewIds },
+    { from: 'oxlintRules', to: 'lintRules' },
+    { from: 'ciBinary', to: 'ciBinary' },
+  ],
   slots: [{ from: 'slots', to: 'enabled', change: (value) => SWITCH[String(value)] ?? value }],
   verify: [
     { from: 'hooks', to: 'gitHooks', change: hooksOf },
@@ -66,6 +75,7 @@ const MOVED_KEYS: Readonly<Record<string, readonly MovedKey[]>> = {
 
 const GONE_KEYS: Readonly<Record<string, readonly string[]>> = {
   project: ['packageGlob', 'adrExemptions', 'adrExemptionUnits'],
+  init: ['huskyHooks', 'hancraftedVersion', 'sourceGlobs', 'jsdocGlobs'],
 };
 
 const PROFILE_FIELDS: Readonly<Record<string, string>> = {
@@ -159,6 +169,15 @@ const sectionsOf = (old: Values, names: readonly string[]): Values =>
       .filter(([, section]) => Object.keys(section).length > 0),
   );
 
+function withSetup(sections: Values, { huskyHooks, hancraftedVersion }: Values): Values {
+  const gitHooks = hooksOf(huskyHooks);
+  return {
+    ...(hancraftedVersion === undefined ? {} : { hancraftedVersion }),
+    ...sections,
+    ...(gitHooks === undefined ? {} : { verify: { ...(sections.verify as Values | undefined), gitHooks } }),
+  };
+}
+
 function refuseTaken(present: string, names: readonly string[]): void {
   const values: unknown = parseDocument(present).toJS();
   const taken = names.filter((name) => isRecord(values) && Object.hasOwn(values, name));
@@ -168,7 +187,8 @@ function refuseTaken(present: string, names: readonly string[]): void {
 export function migratedProject(text: string, { present, sections }: Target): Migrated | undefined {
   const old = parsed(text);
   if (!isRecord(old)) return { config: text, rest: undefined };
-  const moved = sectionsOf(old, sections);
+  const named = sectionsOf(old, sections);
+  const moved = sections.includes('init') ? withSetup(named, old) : named;
   const keys = sections.flatMap((name) => [
     ...(MOVED_KEYS[name] ?? []).map(({ from }) => from),
     ...(GONE_KEYS[name] ?? []),

@@ -17,6 +17,34 @@ describe('success cases', () => {
     });
   });
 
+  it('gives the choices of init their section, and the version and the hooks their own place', () => {
+    // ARRANGE
+    const old = {
+      sourceGlobs: ['src/**/*.ts'],
+      baseBranch: 'main',
+      integrations: ['markdown-harness', 'eval', 'eval-manual', 'husky'],
+      oxlintRules: ['complexity'],
+      huskyHooks: ['pre-commit'],
+      hancraftedVersion: '0.3.3',
+    };
+    // ACT
+    const actual = migratedProject(JSON.stringify(old), { present: '', sections: ['project', 'init'] });
+    // ASSERT
+    expect(actual).toEqual({
+      config: `hancraftedVersion: 0.3.3
+project:
+  baseBranch: main
+init:
+  integrations: [markdown, evals, evals-manual, husky]
+  lintRules: [complexity]
+verify:
+  gitHooks:
+    pre-commit: commit
+`,
+      rest: undefined,
+    });
+  });
+
   it('moves what verify reads, and joins the entries of one step where the last of them stood', () => {
     // ARRANGE
     const step = { command: 'sh', args: ['a.sh'] };

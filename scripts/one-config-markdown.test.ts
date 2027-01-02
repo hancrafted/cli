@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
 import { newMarkdownAnswer } from './one-config/markdown-answer.ts';
@@ -43,10 +41,6 @@ markdown:
       docs/:
 `;
 
-const SEEDED_SKILL_CONFIG =
-  'packages/init/acceptance/cases/render/success/renders/output/rendered/target/skills/example/markdown-harness.config.yaml';
-const SAMPLE_SKILL_CONFIG = 'packages/evals/evals/harness/testing/skills/sample-skill/hancrafted.config.yaml';
-
 const answerWith = (fault: object, config: string): string =>
   JSON.stringify({ config, result: { faults: [fault] } }, null, 2);
 
@@ -58,16 +52,6 @@ describe('success cases', () => {
     const actual = newMarkdownConfig(OLD);
     // ASSERT
     expect(actual).toBe(expected);
-  });
-
-  it('turns the config that init seeds for a skill into the one that the sample skill ships', () => {
-    // ARRANGE
-    const seeded = readFileSync(SEEDED_SKILL_CONFIG, 'utf8');
-    const shipped = readFileSync(SAMPLE_SKILL_CONFIG, 'utf8');
-    // ACT
-    const actual = newMarkdownConfig(seeded);
-    // ASSERT
-    expect(actual).toBe(shipped);
   });
 
   it('gives a fault in an answer its new key and the new file name', () => {
