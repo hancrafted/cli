@@ -1,1 +1,1 @@
-✖ verify unit: hancrafted.config.yaml: docsGlobs must be a list of strings
+hancrafted.config.yaml:3: project.documentFiles must be a list

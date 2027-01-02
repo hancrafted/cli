@@ -1,1 +1,1 @@
-✖ verify all: hancrafted.config.yaml: not valid JSON (Unexpected end of JSON input)
+hancrafted.config.yaml:1: Flow sequence in block collection must be sufficiently indented and end with a ]; repair the YAML

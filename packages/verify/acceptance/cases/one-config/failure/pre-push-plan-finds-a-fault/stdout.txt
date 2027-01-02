@@ -1,0 +1,12 @@
+▶ verify:static {{topic}}: runs in a temporary worktree of refs/heads/topic
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ lint ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ knip ({{any}}s)
+✖ typecheck ({{any}}s)
+./src/sum.ts BREAKS tsc
+tsc gave up
+
+✖ verify:static {{topic}}: FAIL in typecheck

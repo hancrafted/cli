@@ -1,0 +1,3 @@
+▶ verify:unit: runs in a temporary worktree of the staged tree {{staged files}}
+✔ test ({{any}}s)
+✔ verify:unit: PASS

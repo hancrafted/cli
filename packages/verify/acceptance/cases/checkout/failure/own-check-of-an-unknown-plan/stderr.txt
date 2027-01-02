@@ -1,1 +1,1 @@
-✖ verify all: hancrafted.config.yaml: extraVerifySteps[0].plans must name only quick, commit, all, push, static, unit, slow, nightly, build, acceptance
+hancrafted.config.yaml:13: verify.steps.spelling.runsIn[0].plan must be one of quick, commit, all, push, static, unit, slow, nightly, build, acceptance

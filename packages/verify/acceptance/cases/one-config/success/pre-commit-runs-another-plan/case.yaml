@@ -1,0 +1,7 @@
+title: runs the plan that the config names for the pre-commit hook
+run: [git, commit, --message, sound]
+exit: 0
+setup: branch topic with the pre-commit hook
+lines: in any order
+input:
+  projects: [project]

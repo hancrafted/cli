@@ -1,0 +1,7 @@
+title: keeps the shipped time budget when the config changes only the score
+run: hancrafted verify mutation
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

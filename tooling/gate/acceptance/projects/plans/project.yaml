@@ -1,5 +1,5 @@
 copies:
   package.json: package.json
-  harness.config.json: harness.config.json
+  hancrafted.config.yaml: hancrafted.config.yaml
   .husky/pre-commit: .husky/pre-commit
   .husky/pre-push: .husky/pre-push

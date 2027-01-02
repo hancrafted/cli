@@ -1,0 +1,1 @@
+✔ verify:push {{topic}}: nothing to verify, verify.gitHooks gives pre-push no plan

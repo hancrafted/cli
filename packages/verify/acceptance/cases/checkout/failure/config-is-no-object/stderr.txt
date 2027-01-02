@@ -1,1 +1,1 @@
-✖ verify all: hancrafted.config.yaml: must be a JSON object
+hancrafted.config.yaml:1: must be a map of keys

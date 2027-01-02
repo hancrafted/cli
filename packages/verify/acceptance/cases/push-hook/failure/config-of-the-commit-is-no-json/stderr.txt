@@ -1,2 +1,2 @@
-✖ verify push: hancrafted.config.yaml: not valid JSON (Unexpected end of JSON input)
+✖ verify push: hancrafted.config.yaml:1: Flow map must end with a }; repair the YAML
 error: failed to push some refs to '{{project}}/.git/remote.git'
