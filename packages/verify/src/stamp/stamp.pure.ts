@@ -3,7 +3,7 @@ import { DEPENDENCY_INPUTS } from '../snapshot/snapshot.pure.ts';
 import type { PassStamp, InputHash, PushToCover } from './stamp.types.ts';
 export const STAMP_PATH = 'hancrafted/push-stamp.json';
 
-export const STAMPED_INPUTS: readonly string[] = ['harness.config.json', ...DEPENDENCY_INPUTS];
+export const STAMPED_INPUTS: readonly string[] = ['hancrafted.config.yaml', ...DEPENDENCY_INPUTS];
 
 export function inputsFingerprint(hashes: readonly InputHash[]): string {
   return hashes.map(({ name, hash }) => `${hash} ${name}`).join('\n');

@@ -5,7 +5,7 @@ import type { PassStamp } from './stamp.types.ts';
 
 const stamp: PassStamp = {
   commit: 'a'.repeat(40),
-  inputs: '1 harness.config.json\n2 package.json',
+  inputs: '1 hancrafted.config.yaml\n2 package.json',
   steps: ['build', 'lint', 'test'],
 };
 const NEEDED = ['lint', 'test'];
@@ -37,13 +37,13 @@ describe('success cases', () => {
     it('lists each input with its hash, one per line', () => {
       // ARRANGE
       const hashes = [
-        { name: 'harness.config.json', hash: 'h1' },
+        { name: 'hancrafted.config.yaml', hash: 'h1' },
         { name: 'package.json', hash: 'h2' },
       ];
       // ACT
       const actual = inputsFingerprint(hashes);
       // ASSERT
-      expect(actual).toBe('h1 harness.config.json\nh2 package.json');
+      expect(actual).toBe('h1 hancrafted.config.yaml\nh2 package.json');
     });
   });
 });
@@ -61,7 +61,7 @@ describe('failure cases', () => {
 
     it('does not cover the stamped commit once the config, the manifest or the lockfile changed', () => {
       // ARRANGE
-      const changed = '3 harness.config.json\n2 package.json';
+      const changed = '3 hancrafted.config.yaml\n2 package.json';
       // ACT
       const actual = stampCovers(stamp, { commit: stamp.commit, inputs: changed, steps: NEEDED });
       // ASSERT

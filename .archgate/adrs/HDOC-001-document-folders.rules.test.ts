@@ -9,7 +9,7 @@ const configured = ruleSet.rules['doc-folder-configured'];
 const CONFIG = 'markdown-harness.config.yaml';
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
 
-const HARNESS = { 'harness.config.json': '{ "docsFolders": ["docs/", "packages/*/docs/"] }' };
+const HARNESS = { 'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs/", "packages/*/docs/"] } }' };
 
 const configOf = (folders: string[], directories: string[]): Record<string, string> => ({
   ...HARNESS,
@@ -106,11 +106,11 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('fails each docs folder that the config names and docsFolders does not cover, and no other folder', async () => {
+  it('fails each docs folder that the config names and project.documentFolders does not cover, and no other folder', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       ...configOf(['./', 'skills/', 'docs/agents/', 'guides/reports/'], ['packages/shop/docs/']),
-      'harness.config.json': '{ "docsFolders": ["docs/"] }',
+      'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs/"] } }',
       'packages/shop/docs/product/cart.md': '#',
     });
     // ACT
@@ -121,12 +121,12 @@ describe('edge cases', () => {
   });
 
   it.each([
-    { from: 'a config that lists other docs folders', config: '{ "docsFolders": ["guides/"] }', found: 'guides/' },
+    { from: 'a config that lists other docs folders', config: '{ "project": { "documentFolders": ["guides/"] } }', found: 'guides/' },
     { from: 'a config without the list', config: '{}', found: 'docs/' },
   ])('reads the docs folders of $from and no others', async ({ config, found }) => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
-      'harness.config.json': config,
+      'hancrafted.config.yaml': config,
       'docs/product/index.md': '#',
       'guides/product/index.md': '#',
       'packages/shop/docs/product/index.md': '#',
@@ -139,11 +139,11 @@ describe('edge cases', () => {
 
   it('refuses a list of docs folders without trailing slashes', async () => {
     // ARRANGE
-    const { ctx } = fakeRuleContext({ 'harness.config.json': '{ "docsFolders": ["docs"] }' });
+    const { ctx } = fakeRuleContext({ 'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs"] } }' });
     // ACT
     const actual = first.check(ctx);
     // ASSERT
-    await expect(actual).rejects.toThrow('"docsFolders" must be a list of folders');
+    await expect(actual).rejects.toThrow('"project.documentFolders" must be a list of folders');
   });
 
   it('passes a domain that the config does not name at all beside one that it names', async () => {

@@ -1,6 +1,8 @@
+import { join } from 'node:path';
+
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { SECTIONS } from './compose.impure.ts';
@@ -8,6 +10,8 @@ import { olderSections, readCallConfig } from './project-config.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const RULES = 'markdown: { frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] } }\n';
+
+const readerAt = (fs: Fs, folder: AbsolutePath) => async (file: string) => fs.read(join(folder, file) as AbsolutePath);
 
 const fsWith = (files: Readonly<Record<string, string>>) => memoryPorts({ files }).fs;
 
@@ -59,13 +63,13 @@ describe('success cases', () => {
     expect(actual).toEqual([['old'], ['old'], ['new']]);
   });
 
-  it('finds each section of this repository that the old file still sets', () => {
+  it('finds each section of this repository that the old file still sets', async () => {
     // ARRANGE
     const sections = ['hancraftedVersion', 'project', 'adr', 'init', 'slots', 'verify', 'evals', 'markdown'];
     // ACT
-    const actual = olderSections(nodePorts().fs, sourceTreeRoot(), sections);
+    const actual = await olderSections(readerAt(nodePorts().fs, sourceTreeRoot()), sections);
     // ASSERT
-    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'project', 'init', 'verify']);
+    expect(Object.keys(actual.values)).toEqual(['hancraftedVersion', 'init']);
   });
 });
 
@@ -105,11 +109,11 @@ describe('edge cases', () => {
     );
   });
 
-  it('reads an old file that is no JSON as no settings', () => {
+  it('reads an old file that is no JSON as no settings', async () => {
     // ARRANGE
     const fs = fsWith({ '/project/harness.config.json': '{' });
     // ACT
-    const actual = olderSections(fs, cwd, ['adr']);
+    const actual = await olderSections(readerAt(fs, cwd), ['adr']);
     // ASSERT
     expect(actual.values).toEqual({});
   });

@@ -2,3 +2,378 @@ adr:
   packs: [hmod, evl, hdoc]
 slots:
   enabled: true
+project:
+  baseBranch: main
+  documentFiles:
+    - '*.md'
+    - docs/**/*.md
+    - packages/markdown/docs/**/*.md
+    - packages/slots/docs/**/*.md
+    - packages/adr/docs/**/*.md
+    - packages/init/docs/*.md
+    - packages/init/docs/decision-records/**/*.md
+    - packages/verify/docs/**/*.md
+    - packages/evals/docs/**/*.md
+    - .audit/hancrafted-monorepo.*.md
+    - skills/principles/**/*.md
+    - skills/principles/markdown-harness.config.yaml
+    - skills/playbook/**/*.md
+    - skills/playbook/markdown-harness.config.yaml
+    - .agents/skills/principle-*
+    - .agents/skills/playbook-*
+    - .claude/skills/principle-*
+    - .claude/skills/playbook-*
+  documentFolders: [docs/, packages/*/docs/]
+  zones:
+    acceptance:
+      files: [packages/*/acceptance/**, tooling/*/acceptance/**, tooling/acceptance/**]
+      mayImport:
+        - kernel
+        - host
+        - config
+        - slots
+        - verify
+        - verify:contract
+        - adr
+        - adr:contract
+        - init
+        - evals
+        - markdown
+    kernel:
+      files: [packages/kernel/src/**/*.types.ts, packages/kernel/src/index.ts]
+      mayImport: []
+    host:
+      files: [packages/host/src/**]
+      mayImport: [kernel]
+      mayUseNode: true
+    config:
+      files: [packages/config/src/**]
+      mayImport: [kernel]
+    slots:test:
+      files: [packages/slots/src/**/*.test.ts]
+      mayImport: [kernel, host, slots]
+    slots:
+      files: [packages/slots/src/**]
+      mayImport: [kernel]
+    verify:test:
+      files: [packages/verify/src/**/*.test.ts]
+      mayImport: [kernel, host, verify, verify:contract]
+    verify:contract:
+      files:
+        - packages/verify/src/contract.ts
+        - packages/verify/src/plan/plan.types.ts
+        - packages/verify/src/plan/plan-names.pure.ts
+        - packages/verify/src/skipped-hook/skipped-hook.pure.ts
+        - packages/verify/src/skipped-hook/skipped-hook.types.ts
+      mayImport: [kernel, verify]
+      pure: true
+    verify:
+      files: [packages/verify/src/**]
+      mayImport: [kernel, verify:contract]
+    markdown:contract:
+      files: [packages/markdown/src/packages/response-contract/**]
+      mayImport: [kernel]
+    markdown:foundation:
+      files: [packages/markdown/src/packages/foundation/**]
+      mayImport: [kernel, markdown:contract]
+      mayUseNode: true
+    markdown:frontmatter:
+      files: [packages/markdown/src/packages/frontmatter-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    markdown:body-structure:
+      files: [packages/markdown/src/packages/body-structure-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    markdown:indexes:
+      files: [packages/markdown/src/packages/indexes-harness/**]
+      mayImport: [kernel, markdown:contract, markdown:foundation]
+    adr:test:
+      files: [packages/adr/src/**/*.test.ts]
+      mayImport: [kernel, host, adr, adr:contract, adr:packs]
+    adr:contract:
+      files:
+        - packages/adr/src/contract.ts
+        - packages/adr/src/catalog/catalog.types.ts
+        - packages/adr/src/catalog/pack-ids.pure.ts
+        - packages/adr/src/catalog/pack-sources.pure.ts
+        - packages/adr/src/catalog/pack-ids.types.ts
+        - packages/adr/src/sync/sync.types.ts
+        - packages/adr/src/sync/pack-plan.impure.ts
+        - packages/adr/src/sync/observe.impure.ts
+        - packages/adr/src/sync/plan.pure.ts
+        - packages/adr/src/sync/lint-rules.pure.ts
+        - packages/adr/src/sync/retire.pure.ts
+      mayImport: [kernel, adr]
+      pure: true
+    adr:
+      files: [packages/adr/src/**]
+      mayImport: [kernel, adr:contract]
+    adr:packs:
+      files: [packages/adr/packs/**]
+      mayImport: []
+    init:test:
+      files: [packages/init/src/**/*.test.ts, packages/init/src/**/testing/**]
+      mayImport: [kernel, host, adr:contract, verify:contract, init]
+    init:
+      files: [packages/init/src/**]
+      mayImport: [kernel, adr:contract, verify:contract]
+    markdown:
+      files: [packages/markdown/src/**]
+      mayImport:
+        - kernel
+        - markdown:contract
+        - markdown:foundation
+        - markdown:frontmatter
+        - markdown:body-structure
+        - markdown:indexes
+    evals:src:test:
+      files: [packages/evals/src/**/*.test.ts]
+      mayImport: [kernel, host, evals]
+    evals:input-skills:
+      files: [packages/evals/evals/harness/testing/skills/**]
+      mayImport: []
+    evals:smoke:
+      files: [packages/evals/evals/harness/smoke/**]
+      mayImport: [evals:core, evals:edge]
+    evals:test:
+      files: [packages/evals/evals/harness/**/*.test.ts, packages/evals/evals/harness/testing/**]
+      mayImport: [kernel, host, evals:core, evals:edge]
+    evals:
+      files: [packages/evals/src/**]
+      mayImport: [kernel, evals:core, evals:edge]
+    evals:edge:
+      files: [packages/evals/evals/harness/promptfoo/**, packages/evals/evals/harness/phoenix/**]
+      mayImport: [kernel, evals:core]
+    evals:core:
+      files: [packages/evals/evals/harness/**]
+      mayImport: [kernel]
+    evals:assets:
+      files: [packages/evals/assets/**]
+      mayImport: []
+    skill:claude-project-context:
+      files: [skills/claude-project-context/**]
+      mayImport: []
+    skill:drive:
+      files: [skills/drive/**]
+      mayImport: []
+    skill:learnings:
+      files: [skills/learnings/**]
+      mayImport: []
+    skill:refine:
+      files: [skills/refine/**]
+      mayImport: []
+    skill:to-mental-model:
+      files: [skills/to-mental-model/**]
+      mayImport: []
+    skill:to-review:
+      files: [skills/to-review/**]
+      mayImport: []
+    suites:harness:
+      files: [evals/harness/**]
+      mayImport: []
+    suites:refine:
+      files: [evals/skills/refine/**]
+      mayImport: [suites:harness]
+    cli:
+      files: [packages/cli/src/**]
+      mayImport:
+        - kernel
+        - host
+        - config
+        - markdown
+        - adr
+        - init
+        - slots
+        - verify
+        - adr:packs
+        - evals
+        - evals:core
+        - evals:assets
+    tooling:
+      files:
+        - scripts/**
+        - vitest.config.ts
+        - vitest.live.config.ts
+        - vitest.live.setup.ts
+        - vitest.slow.config.ts
+        - vitest.acceptance.config.ts
+        - vitest.setup.ts
+      mayImport: []
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push
+  testBudgetMilliseconds: 10000
+  steps:
+    acceptance:
+      command: npm
+      args: [run, -s, test:acceptance]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: acceptance, phase: 3 }
+        - { plan: push, phase: 4 }
+    acceptance-lock:
+      command: npm
+      args: [run, -s, check:acceptance-lock]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    browser:
+      command: npm
+      args: [run, -s, install:browser]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 1 }
+    slow:
+      command: npm
+      args: [run, -s, test:slow]
+      lane: code
+      runsIn:
+        - { plan: slow, phase: 2 }
+    fallow-dead-code:
+      command: fallow
+      args: [dead-code]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 2 }
+        - { plan: push, phase: 2 }
+    format:
+      command: npm
+      args: [run, -s, format:check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 2 }
+    lint:
+      command: npm
+      args: [run, -s, lint]
+      lane: code
+      runsIn:
+        - { plan: commit, phase: 2 }
+    adr-sync:
+      command: npm
+      args: [run, -s, adr:sync-check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 1 }
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-grader-kit:
+      command: npm
+      args: [run, -s, gen:grader-kit:check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    check-skills:
+      command: npm
+      args: [run, -s, check:skills]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-embedded:
+      command: npm
+      args: [run, -s, gen:embedded:check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    gen-fallowrc:
+      command: npm
+      args: [run, -s, gen:fallowrc:check]
+      lane: docs
+      runsIn:
+        - { plan: commit, phase: 1 }
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    build-bin:
+      command: npm
+      args: [run, -s, build:bin]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 3 }
+        - { plan: push, phase: 5 }
+        - { plan: build, phase: 1 }
+      outputFiles: [dist/hancrafted]
+    build-bin-linux-x64:
+      command: npm
+      args: [run, -s, build:bin:linux-x64]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+      outputFiles: [dist/hancrafted-linux-x64]
+    linux-asset:
+      command: npm
+      args: [run, -s, check:linux-asset]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }
+    locale-parity:
+      command: npm
+      args: [run, -s, check:locale-parity]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    binary-smoke:
+      command: npm
+      args: [run, -s, smoke:bin]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 4 }
+        - { plan: push, phase: 6 }
+        - { plan: build, phase: 2 }
+    adopter-eval:
+      command: npm
+      args: [run, -s, smoke:adopter]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }
+    template-fixed-point:
+      command: npm
+      args: [run, -s, check:templates]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    update-previous-binary:
+      command: npm
+      args: [run, -s, smoke:update]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 4 }
+      showOutput: true
+    parity-init:
+      command: npm
+      args: [run, -s, parity:init]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 2 }
+    eval-strip:
+      command: node
+      args: [scripts/eval-strip/eval-strip.mjs, check]
+      lane: docs
+      runsIn:
+        - { plan: static, phase: 1 }
+        - { plan: all, phase: 1 }
+        - { plan: push, phase: 1 }
+    fake-cli-baseline:
+      command: env
+      args: [sh, scripts/fake-cli-baseline/fake-cli-baseline.sh, cli]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 4 }
+        - plan: push
+          phase: 6
+          args: [U5D_RUNS=1, sh, scripts/fake-cli-baseline/fake-cli-baseline.sh, cli]
+    fake-cli-baseline-binary:
+      command: sh
+      args: [scripts/fake-cli-baseline/fake-cli-baseline.sh, cli, dist/hancrafted]
+      lane: code
+      runsIn:
+        - { plan: build, phase: 3 }

@@ -3,6 +3,7 @@ import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafte
 import { describe, expect, it } from 'vitest';
 
 import { compose } from './compose.impure.ts';
+import { verifySettingsAt } from './verify-settings-at.testing.ts';
 
 const cwd = '/project' as AbsolutePath;
 const SCRIPTS = { lint: 'x', 'format:check': 'x', knip: 'x', boundaries: 'x', 'check:docs': 'x' };
@@ -32,7 +33,7 @@ async function run(argv: string[], variables: Record<string, string>) {
     err: (text) => transcript.push(text),
     readStdin: async () => '',
   };
-  const verify = compose(ports, cwd).find((command) => command.name === 'verify');
+  const verify = compose(ports, cwd, await verifySettingsAt(ports, cwd)).find((command) => command.name === 'verify');
   const code = await verify?.run(argv, io, placeAt(cwd));
   const steps = ports.ran().map(({ command, args, cwd: where }) => ({ command, args, cwd: where }));
   return {

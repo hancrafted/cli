@@ -33,7 +33,7 @@ type Exec = (lease: Lease) => Promise<StepRun>;
 
 async function underLease(step: Step, { plan, context, io }: Scope, exec: Exec): Promise<StepRun> {
   const { ports, stepSizes } = context;
-  const request: SlotRequest = cpuRequestFor(step, plan.name, { cores: ports.machine.cores, stepSizes });
+  const request: SlotRequest = cpuRequestFor(step, plan.priority, { cores: ports.machine.cores, stepSizes });
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
   const note = loweredMinimumNote(step.name, lease);

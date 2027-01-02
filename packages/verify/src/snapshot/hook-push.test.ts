@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner, NOBODY, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, ownStep, settingsReader, settingsText } from '../testing/project-settings.testing.ts';
 
 const GUARD = [
   'test ! -e broken.txt',
@@ -49,7 +50,9 @@ const git = (...args: string[]): Promise<string> => gitRunner(testPorts())(main,
 async function verifyPush(argv: string[], stdin = '', mayStamp = true): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
-  const code = await createVerifyCommand({ ...testPorts(), slots: pool }, { mayStamp }).run(argv, io, placeAt(main));
+  const readSettings = settingsReader(testPorts().fs, () => main);
+  const command = createVerifyCommand({ ...testPorts(), slots: pool }, { mayStamp, readSettings });
+  const code = await command.run(argv, io, placeAt(main));
   return { code, out: printed.join('') };
 }
 
@@ -64,15 +67,14 @@ async function commitAll(message: string): Promise<string> {
   return git('rev-parse', 'HEAD');
 }
 
+function writeGuard(script: string, settings: Parameters<typeof settingsText>[0] = {}): void {
+  const runsIn = [{ plan: settings.gitHooks?.['pre-push'] || ('push' as const), phase: 1 }];
+  const guard = ownStep({ command: 'sh', args: ['-c', `pwd -P >> ${log}; ${script}`], runsIn });
+  write(CONFIG_FILE, settingsText({ steps: { guard }, ...settings }));
+}
+
 async function guardWith(script: string): Promise<string> {
-  const guard = {
-    name: 'guard',
-    command: 'sh',
-    args: ['-c', `pwd -P >> ${log}; ${script}`],
-    plans: ['push'],
-    phase: 1,
-  };
-  write('harness.config.json', `${JSON.stringify({ extraVerifySteps: [guard] })}\n`);
+  writeGuard(script);
   return commitAll('guard');
 }
 
@@ -196,6 +198,46 @@ describe('success cases', () => {
       // ASSERT
       expect(hook.code).toBe('answeredNo');
       expect(ranIn()).toHaveLength(1);
+    });
+
+    it('runs the plan that verify.gitHooks names, at push priority, and reads the stamp of that plan', async () => {
+      // ARRANGE
+      writeGuard(GUARD, { gitHooks: { 'pre-commit': 'commit', 'pre-push': 'all' } });
+      const line = pushLine(await commitAll('all in the hook'), 'refs/heads/main');
+      // ACT
+      const first = await verifyPush(['push', '--from-hook'], line);
+      const again = await verifyPush(['push', '--from-hook'], line);
+      // ASSERT
+      expect([first.out, again.out]).toEqual([
+        expect.stringMatching(/✔ verify:all [0-9a-f]{12}: PASS/),
+        expect.stringMatching(/^✔ verify:all: skipped, [0-9a-f]{12} already passed/),
+      ]);
+      expect(ranIn()).toEqual([expect.stringContaining(worktrees())]);
+      expect(new Set(pool.requests.map(({ priority }) => priority))).toEqual(new Set(['push']));
+    });
+
+    it('lets a push through on the stamp that the plan of the hook wrote by hand, and no other plan writes one', async () => {
+      // ARRANGE
+      writeGuard(GUARD, { gitHooks: { 'pre-commit': 'commit', 'pre-push': 'quick' } });
+      await commitAll('quick in the hook');
+      // ACT
+      const actual = [await verifyPush(['push']), await verifyPush(['quick'])];
+      // ASSERT
+      expect(actual.map(({ out }) => out.includes('pass stamp written'))).toEqual([false, true]);
+    });
+
+    it('verifies nothing when verify.gitHooks of the pushed commit gives pre-push no plan', async () => {
+      // ARRANGE
+      writeGuard('exit 1', { gitHooks: { 'pre-commit': 'commit', 'pre-push': false } });
+      const head = await commitAll('no hook');
+      // ACT
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
+      // ASSERT
+      expect(hook).toEqual({
+        code: 'succeeded',
+        out: `✔ verify:push ${head.slice(0, 12)}: nothing to verify, verify.gitHooks gives pre-push no plan\n`,
+      });
+      expect(ranIn()).toEqual([]);
     });
   });
 });

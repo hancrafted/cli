@@ -24,9 +24,9 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'push', dryRun: false, hook: 'push' },
-        { kind: 'plan', name: 'push', dryRun: true, hook: 'push' },
-        { kind: 'plan', name: 'commit', dryRun: false, hook: 'commit' },
+        { kind: 'plan', name: 'push', dryRun: false, hook: 'pre-push' },
+        { kind: 'plan', name: 'push', dryRun: true, hook: 'pre-push' },
+        { kind: 'plan', name: 'commit', dryRun: false, hook: 'pre-commit' },
       ]);
     });
 

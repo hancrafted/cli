@@ -6,6 +6,7 @@ import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { compose } from './compose.impure.ts';
+import { verifySettingsAt } from './verify-settings-at.testing.ts';
 
 const repository = resolve(process.cwd(), '..', '..') as AbsolutePath;
 
@@ -23,13 +24,22 @@ function portsWithOneCodeChange(): Ports {
 async function phasesOf(plan: string): Promise<string[][]> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: () => undefined, readStdin: async () => '' };
-  const verify = compose(portsWithOneCodeChange(), repository).find((command) => command.name === 'verify');
+  const ports = portsWithOneCodeChange();
+  const settings = await verifySettingsAt(ports, repository);
+  const verify = compose(ports, repository, settings).find((command) => command.name === 'verify');
   await verify?.run([plan, '--dry-run'], io, placeAt(repository));
   return printed
     .join('')
     .split('\n')
     .filter((line) => /^ {2}phase \d+: /.test(line))
     .map((line) => line.replace(/^ {2}phase \d+: /, '').split(', '));
+}
+
+async function stepsOfTheProject() {
+  const { readVerifySettings } = await verifySettingsAt(nodePorts(), repository);
+  const answer = await readVerifySettings?.();
+  if (answer?.kind !== 'resolved') throw new Error(answer?.lines.join('\n'));
+  return answer.value.verify.steps;
 }
 
 const phaseOfStep = (phases: readonly string[][], step: string): number =>
@@ -166,7 +176,7 @@ describe('failure cases', () => {
       '%s runs no two bun compiles in one phase, since concurrent compiles in one folder can share a temp file',
       async (plan) => {
         // ARRANGE
-        const compiles = bunCompileSteps();
+        const compiles = await bunCompileSteps();
         // ACT
         const crowded = (await phasesOf(plan)).filter((names) => names.filter((name) => compiles.has(name)).length > 1);
         // ASSERT
@@ -177,58 +187,46 @@ describe('failure cases', () => {
   });
 });
 
-function bunCompileSteps(): Set<string> {
-  const readJson = (file: string): unknown => {
-    const read = nodePorts().fs.read(`${repository}/${file}` as AbsolutePath);
-    return JSON.parse(read.kind === 'text' ? read.text : '{}');
-  };
-  const { scripts } = readJson('package.json') as { scripts: Record<string, string> };
-  const { extraVerifySteps } = readJson('harness.config.json') as {
-    extraVerifySteps: { name: string; command: string; args: string[] }[];
+async function bunCompileSteps(): Promise<Set<string>> {
+  const manifest = nodePorts().fs.read(`${repository}/package.json` as AbsolutePath);
+  const { scripts } = JSON.parse(manifest.kind === 'text' ? manifest.text : '{}') as {
+    scripts: Record<string, string>;
   };
   const expand = (text: string, seen: ReadonlySet<string>): string =>
     [...text.matchAll(/\bnpm run (?:-s )?([\w:.-]+)/g)]
       .map((match) => match[1] ?? '')
       .filter((name) => !seen.has(name))
       .reduce((all, name) => `${all} ${expand(scripts[name] ?? '', new Set([...seen, name]))}`, text);
-  const runsCompile = (step: { command: string; args: string[] }): boolean =>
+  const runsCompile = (step: { command: string; args: readonly string[] }): boolean =>
     /\bbun build\b.*--compile\b/.test(expand([step.command, ...step.args].join(' '), new Set()));
-  return new Set(extraVerifySteps.filter(runsCompile).map((step) => step.name));
+  const steps = Object.entries(await stepsOfTheProject());
+  return new Set(steps.filter(([, step]) => runsCompile(step)).map(([name]) => name));
 }
 
 describe('edge cases', () => {
   describe('the plans of this repository', () => {
-    it('keeps the synced-ADR, embedded-table and fallow-config checks on the docs lane, which a docs-only change still runs', () => {
+    it('keeps the synced-ADR, embedded-table and fallow-config checks on the docs lane, which a docs-only change still runs', async () => {
       // ARRANGE
-      const read = nodePorts().fs.read(`${repository}/harness.config.json` as AbsolutePath);
-      const config = JSON.parse(read.kind === 'text' ? read.text : '{}') as {
-        extraVerifySteps: { name: string; lane: string }[];
-      };
+      const checks = ['adr-sync', 'gen-embedded', 'gen-fallowrc'];
       // ACT
-      const lanes = config.extraVerifySteps
-        .filter((step) => ['adr-sync', 'gen-embedded', 'gen-fallowrc'].includes(step.name))
-        .map((step) => step.lane);
+      const steps = await stepsOfTheProject();
       // ASSERT
-      expect(lanes).toEqual(['docs', 'docs', 'docs']);
+      expect(checks.map((name) => steps[name].lane)).toEqual(['docs', 'docs', 'docs']);
     });
 
-    it('push runs one fake-cli eval while all and build each run two at once, so a push pays for one eval', () => {
+    it('push runs one fake-cli eval while all and build each run two at once, so a push pays for one eval', async () => {
       // ARRANGE
-      const read = nodePorts().fs.read(`${repository}/harness.config.json` as AbsolutePath);
-      const config = JSON.parse(read.kind === 'text' ? read.text : '{}') as {
-        extraVerifySteps: { name: string; command: string; args: string[]; plans: string[] }[];
-      };
       const expected = { push: 'U5D_RUNS=1', all: 'default', build: 'default' };
       // ACT
-      const runs = Object.fromEntries(
-        config.extraVerifySteps
-          .filter((step) => step.name.startsWith('fake-cli-baseline'))
-          .flatMap((step) =>
-            step.plans.map((plan) => [plan, step.args.find((arg) => arg.startsWith('U5D_RUNS=')) ?? 'default']),
-          ),
-      );
+      const steps = Object.entries(await stepsOfTheProject()).filter(([name]) => name.startsWith('fake-cli-baseline'));
       // ASSERT
-      expect(runs).toEqual(expected);
+      const runs = steps.flatMap(([, step]) =>
+        step.runsIn.map(({ plan, args = step.args }) => [
+          plan,
+          args.find((arg) => arg.startsWith('U5D_RUNS=')) ?? 'default',
+        ]),
+      );
+      expect(Object.fromEntries(runs)).toEqual(expected);
     });
 
     it('all keeps its dead-code, build and binary smoke steps in their phases', async () => {

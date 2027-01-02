@@ -1,9 +1,10 @@
 import { PLAN_NAMES } from '../plan/plan-names.pure.ts';
-import type { PlanName } from '../plan/plan.types.ts';
-import { PLANS } from '../plan/plans.pure.ts';
+import type { GitHook, PlanName } from '../plan/plan.types.ts';
 import type { VerifyArgs } from './args.types.ts';
 
 const DEFAULT_PLAN: PlanName = 'all';
+
+const HOOK_THAT_CALLS: Readonly<Partial<Record<PlanName, GitHook>>> = { commit: 'pre-commit', push: 'pre-push' };
 
 export const USAGE = `usage: hancrafted verify [${[...PLAN_NAMES, 'mutation'].join('|')}] [--gate] [--dry-run] [--from-hook] | <plan> --skippable | --status (default plan: ${DEFAULT_PLAN})`;
 
@@ -38,7 +39,7 @@ const QUESTIONS: readonly { flag: string; ask: (name: PlanName) => VerifyArgs }[
 function planArgs(name: PlanName, flags: readonly string[]): VerifyArgs {
   const question = QUESTIONS.find(({ flag }) => flags.includes(flag));
   if (question !== undefined) return onlyFlags(flags, [question.flag]) ? question.ask(name) : USAGE_ARGS;
-  const { hook } = PLANS[name];
+  const hook = HOOK_THAT_CALLS[name] ?? null;
   if (!onlyFlags(flags, hook === null ? ['--dry-run'] : ['--dry-run', '--from-hook'])) return USAGE_ARGS;
   return { kind: 'plan', name, dryRun: flags.includes('--dry-run'), hook: flags.includes('--from-hook') ? hook : null };
 }

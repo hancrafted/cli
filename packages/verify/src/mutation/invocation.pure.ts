@@ -20,7 +20,7 @@ export function invocation(mode: MutationMode, settings: MutationSettings, facts
   const args = ['mutation', ...scope.args, '--type-aware', '--typecheck', '--allow-dirty'];
   if (facts.hasRunnerConfig) args.push('--runner-config', RUNNER_CONFIG);
   if (mode === 'advisory') args.push('--time-budget', `${settings.timeBudgetSeconds}s`);
-  if (mode === 'gate') args.push('--min-score', String(settings.minScore));
+  if (mode === 'gate') args.push('--min-score', String(settings.minScorePercent));
   return {
     args,
     notes: scope.notes,
@@ -37,9 +37,9 @@ export function verdictOf(mode: MutationMode, settings: MutationSettings, fallow
     };
   }
   if (fallowCode === 0)
-    return { outcome: 'succeeded', line: `✔ mutation gate: the score is at or above ${settings.minScore}%` };
+    return { outcome: 'succeeded', line: `✔ mutation gate: the score is at or above ${settings.minScorePercent}%` };
   if (fallowCode === 1)
-    return { outcome: 'answeredNo', line: `✖ mutation gate: the score is below ${settings.minScore}%` };
+    return { outcome: 'answeredNo', line: `✖ mutation gate: the score is below ${settings.minScorePercent}%` };
   return { outcome: 'environmentFailed', line: `✖ mutation gate: fallow failed with exit code ${fallowCode}` };
 }
 

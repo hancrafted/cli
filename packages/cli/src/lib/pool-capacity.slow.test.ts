@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { CONFIG_FILE } from '@hancrafted/config';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
 import { slotPool } from '@hancrafted/slots';
@@ -55,6 +56,13 @@ function entryArguments(): string[] {
   return ['--import', fixedIdlePreload, ENTRY, 'verify', 'unit'];
 }
 
+const inUnit = (command: string, args: readonly string[]) => ({
+  command,
+  args,
+  lane: 'code',
+  runsIn: [{ plan: 'unit', phase: 1 }],
+});
+
 function makeRepository(seconds: string, steps: number): AbsolutePath {
   const root = temporaryDirectory('pool-capacity-repo-');
   mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true });
@@ -62,14 +70,8 @@ function makeRepository(seconds: string, steps: number): AbsolutePath {
   writeFileSync(tool, '#!/bin/sh\nexec sleep "$1"\n');
   chmodSync(tool, 0o755);
   writeFileSync(join(root, 'package.json'), '{}');
-  const extraVerifySteps = Array.from({ length: steps }, (_, index) => ({
-    name: `work-${index + 1}`,
-    command: 'sleeper',
-    args: [seconds],
-    plans: ['unit'],
-    phase: 1,
-  }));
-  writeFileSync(join(root, 'harness.config.json'), JSON.stringify({ extraVerifySteps }));
+  const own = Array.from({ length: steps }, (_, index) => [`work-${index + 1}`, inUnit('sleeper', [seconds])]);
+  writeFileSync(join(root, CONFIG_FILE), JSON.stringify({ verify: { steps: Object.fromEntries(own) } }));
   return root;
 }
 
@@ -203,12 +205,8 @@ describe('edge cases', () => {
         const outer = makeRepository('0.1', 0);
         const innerRun = `${process.execPath} ${ENTRY} verify unit`;
         writeFileSync(
-          join(outer, 'harness.config.json'),
-          JSON.stringify({
-            extraVerifySteps: [
-              { name: 'inner', command: 'sh', args: ['-c', `cd ${inner} && ${innerRun}`], plans: ['unit'], phase: 1 },
-            ],
-          }),
+          join(outer, CONFIG_FILE),
+          JSON.stringify({ verify: { steps: { inner: inUnit('sh', ['-c', `cd ${inner} && ${innerRun}`]) } } }),
         );
         // ACT
         const result = await verifyUnit(ports, outer, 2);

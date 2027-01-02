@@ -6,22 +6,14 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Plan, VerifyConfig } from '../plan/plan.types.ts';
+import type { Plan } from '../plan/plan.types.ts';
 import { planFor } from '../plan/plans.pure.ts';
 import { gitRunner } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { verifyConfig } from '../testing/project-settings.testing.ts';
 import { runPlan } from './run-plan.impure.ts';
 
-const CONFIG: VerifyConfig = {
-  baseBranch: 'main',
-  buildScript: null,
-  buildGlobs: [],
-  extraSteps: [],
-  hooks: [],
-  docsGlobs: [],
-  testBudgetMilliseconds: 3_000,
-  mutation: { minScore: 60, timeBudgetSeconds: 300 },
-};
+const CONFIG = verifyConfig();
 const RAN_MARKER = 'lint-staged-ran';
 const SKIPPED = '○ lint-staged skipped (lint-staged is not installed or has no configuration)\n';
 

@@ -1,8 +1,8 @@
-export type ZoneSpec = { globs: string[]; allow: string[]; gate?: boolean; pure?: boolean };
-export type ZoneGlobs = Record<string, ZoneSpec>;
+export type Zone = { files: string[]; mayImport: string[]; mayUseNode?: boolean; pure?: boolean };
+export type Zones = Record<string, Zone>;
 
 type Json = Record<string, unknown>;
-type Zone = { name: string; patterns: string[] };
+type FallowZone = { name: string; patterns: string[] };
 type Rule = { from: string; allow: string[] };
 type Call = { from: string; callee: string[] };
 type Entry = { name: string; patterns: string[]; parent?: string };
@@ -15,7 +15,7 @@ export type FallowConfig = {
   ignoreExports: { file: string; exports: string[] }[];
   rules: Record<string, string>;
   boundaries: {
-    zones: Zone[];
+    zones: FallowZone[];
     rules: Rule[];
     coverage: { requireAllFiles: boolean };
     calls: { forbidden: Call[] };
@@ -60,6 +60,7 @@ const RULES = {
 const PURE_BANS = ['Date', 'Date.now', 'Math.random', 'process.*'];
 const PROCESS_BAN = ['process.*'];
 const DEEP = '/**';
+const SOURCE_FOLDER = 'src';
 const PURE_SUFFIX = ':pure';
 
 const isRecord = (value: unknown): value is Json =>
@@ -77,57 +78,49 @@ function listOf(value: unknown, where: string, what: string): string[] {
   return value;
 }
 
-function flagOf(raw: Json, name: 'gate' | 'pure', where: string): Partial<Record<'gate' | 'pure', boolean>> {
+function flagOf(
+  raw: Json,
+  name: 'mayUseNode' | 'pure',
+  where: string,
+): Partial<Record<'mayUseNode' | 'pure', boolean>> {
   const value = raw[name];
   if (value === undefined) return {};
   if (typeof value !== 'boolean') throw new Error(`${where}.${name} must be true or false`);
   return { [name]: value };
 }
 
-function specOf(name: string, raw: unknown): ZoneSpec {
-  const where = `zoneGlobs.${name}`;
+function zoneOf(name: string, raw: unknown): Zone {
+  const where = `project.zones.${name}`;
   if (!isRecord(raw)) throw new Error(`${where} must be an object`);
-  const globs = listOf(raw.globs, `${where}.globs`, 'a non-empty list of globs');
-  if (globs.length === 0) throw new Error(`${where}.globs must be a non-empty list of globs`);
-  const allow = listOf(raw.allow ?? [], `${where}.allow`, 'a list of zone names');
-  return { globs, allow, ...flagOf(raw, 'gate', where), ...flagOf(raw, 'pure', where) };
+  const files = listOf(raw.files, `${where}.files`, 'a non-empty list of path patterns');
+  if (files.length === 0) throw new Error(`${where}.files must be a non-empty list of path patterns`);
+  const mayImport = listOf(raw.mayImport, `${where}.mayImport`, 'a list of zone names');
+  return { files, mayImport, ...flagOf(raw, 'mayUseNode', where), ...flagOf(raw, 'pure', where) };
 }
 
-export function zoneGlobsOf(raw: unknown): ZoneGlobs {
-  if (!isRecord(raw)) throw new Error('zoneGlobs must be an object of zones');
-  return Object.fromEntries(Object.entries(raw).map(([name, spec]) => [name, specOf(name, spec)]));
+export function zonesOf(raw: unknown): Zones {
+  if (!isRecord(raw)) throw new Error('project.zones must be an object of zones');
+  return Object.fromEntries(Object.entries(raw).map(([name, spec]) => [name, zoneOf(name, spec)]));
 }
 
-export function packageGlobsOf(raw: unknown): string[] {
-  const list = typeof raw === 'string' ? [raw] : raw;
-  if (!isStringList(list) || list.length === 0) throw new Error('packageGlob must be a folder glob or a list of them');
-  return list;
-}
-
-function assertKnownAllows(zones: ZoneGlobs): void {
+function assertKnownAllows(zones: Zones): void {
   for (const [name, spec] of Object.entries(zones)) {
-    const missing = spec.allow.find((other) => !(other in zones));
-    if (missing !== undefined) throw new Error(`zoneGlobs.${name}.allow: '${missing}' is no zone in zoneGlobs`);
+    const missing = spec.mayImport.find((other) => !(other in zones));
+    if (missing !== undefined)
+      throw new Error(`project.zones.${name}.mayImport: '${missing}' is no zone in project.zones`);
   }
 }
 
-function overlaps(base: readonly string[], pattern: readonly string[]): boolean {
-  const shared = Math.min(base.length, pattern.length);
-  return base.slice(0, shared).every((segment, index) => pattern[index] === '*' || pattern[index] === segment);
+function pureGlobs(zone: Zone): string[] {
+  return zone.files
+    .filter((glob) => glob.endsWith(DEEP) && glob.split('/').includes(SOURCE_FOLDER))
+    .map((glob) => `${glob}/*.pure.ts`);
 }
 
-function pureGlobs(spec: ZoneSpec, packageGlobs: readonly string[]): string[] {
-  return spec.globs
-    .filter((glob) => glob.endsWith(DEEP))
-    .map((glob) => glob.slice(0, -DEEP.length))
-    .filter((base) => packageGlobs.some((packageGlob) => overlaps(base.split('/'), packageGlob.split('/'))))
-    .map((base) => `${base}/**/*.pure.ts`);
-}
-
-function entriesOf(zones: ZoneGlobs, packageGlobs: readonly string[]): Entry[] {
+function entriesOf(zones: Zones): Entry[] {
   return Object.entries(zones).flatMap(([name, spec]): Entry[] => {
-    const own = { name, patterns: spec.globs };
-    const pure = pureGlobs(spec, packageGlobs);
+    const own = { name, patterns: spec.files };
+    const pure = pureGlobs(spec);
     return pure.length > 0 ? [{ name: `${name}${PURE_SUFFIX}`, patterns: pure, parent: name }, own] : [own];
   });
 }
@@ -150,7 +143,7 @@ function assertNoShadow(entries: readonly Entry[]): void {
     const broad = entries.slice(0, index).find((earlier) => covers(earlier, narrow));
     if (broad === undefined) return;
     throw new Error(
-      `zoneGlobs: zone '${narrow.parent ?? narrow.name}' is listed after '${broad.name}', which already matches every file it names; list the narrower zone first`,
+      `project.zones: zone '${narrow.parent ?? narrow.name}' is listed after '${broad.name}', which already matches every file it names; list the narrower zone first`,
     );
   });
 }
@@ -160,27 +153,30 @@ function siblingOf(entry: Entry, hasPure: ReadonlySet<string>): string[] {
   return hasPure.has(entry.name) ? [`${entry.name}${PURE_SUFFIX}`] : [];
 }
 
-function ruleOf(entry: Entry, zones: ZoneGlobs, hasPure: ReadonlySet<string>): Rule {
-  const allowed = zones[entry.parent ?? entry.name].allow.flatMap((name) =>
+function ruleOf(entry: Entry, zones: Zones, hasPure: ReadonlySet<string>): Rule {
+  const allowed = zones[entry.parent ?? entry.name].mayImport.flatMap((name) =>
     hasPure.has(name) ? [name, `${name}${PURE_SUFFIX}`] : [name],
   );
   return { from: entry.name, allow: [...new Set([...allowed, ...siblingOf(entry, hasPure)])] };
 }
 
-function reachesPlatform(name: string, zones: ZoneGlobs): boolean {
-  const { gate, allow } = zones[name];
-  return gate === true || allow.some((other) => zones[other].gate === true && packageOf(other) !== packageOf(name));
+function reachesPlatform(name: string, zones: Zones): boolean {
+  const { mayUseNode, mayImport } = zones[name];
+  return (
+    mayUseNode === true ||
+    mayImport.some((other) => zones[other].mayUseNode === true && packageOf(other) !== packageOf(name))
+  );
 }
 
-function calleesOf(entry: Entry, zones: ZoneGlobs, hasPure: ReadonlySet<string>): string[] | undefined {
+function calleesOf(entry: Entry, zones: Zones, hasPure: ReadonlySet<string>): string[] | undefined {
   if (entry.parent !== undefined || zones[entry.name].pure === true) return [...PURE_BANS];
   if (hasPure.has(entry.name) && !reachesPlatform(entry.name, zones)) return [...PROCESS_BAN];
   return undefined;
 }
 
-export function fallowConfigOf(zones: ZoneGlobs, packageGlobs: readonly string[]): FallowConfig {
+export function fallowConfigOf(zones: Zones): FallowConfig {
   assertKnownAllows(zones);
-  const entries = entriesOf(zones, packageGlobs);
+  const entries = entriesOf(zones);
   assertNoShadow(entries);
   const hasPure = new Set(entries.flatMap((entry) => (entry.parent === undefined ? [] : [entry.parent])));
   const forbidden = entries.flatMap((entry): Call[] => {
@@ -212,7 +208,7 @@ function keyedDrift({ label, field }: Keyed, current: unknown, expected: readonl
   const want = new Map(expected.map((item) => [String(item[field]), item]));
   return [
     ...[...want.keys()].filter((key) => !have.has(key)).map((key) => `${label} missing from .fallowrc.json: ${key}`),
-    ...[...have.keys()].filter((key) => !want.has(key)).map((key) => `${label} not in zoneGlobs: ${key}`),
+    ...[...have.keys()].filter((key) => !want.has(key)).map((key) => `${label} not in project.zones: ${key}`),
     ...[...want]
       .filter(([key, item]) => have.has(key) && !same(have.get(key), item))
       .map(([key]) => `${label} differs: ${key}`),

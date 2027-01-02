@@ -58,6 +58,7 @@ const plan = (...phases: Step[][]): Plan => ({
   label: 'verify',
   preflight: false,
   audience: 'ci',
+  priority: 'other',
   phases,
 });
 const hookPlan = (...phases: Step[][]): Plan => ({ ...plan(...phases), audience: 'developer' });

@@ -6,7 +6,7 @@ import { readSkippedHooks } from '../facts/skipped-hooks.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import { InvalidCall } from '../lib/invalid-call.pure.ts';
 import type { PlanName } from '../plan/plan.types.ts';
-import { PLANS, planFor, skippable, stepNames } from '../plan/plans.pure.ts';
+import { planFor, skippable, stepNames } from '../plan/plans.pure.ts';
 import type { ClassifiedPlan, Planned } from '../plan/plans.types.ts';
 import { gateAt, printLines } from '../schedule/gate-at.impure.ts';
 import type { Session } from '../schedule/schedule.types.ts';
@@ -15,8 +15,9 @@ import { readBasis, recordPass } from '../stamp/stamp.impure.ts';
 import { describePlan } from './describe-plan.pure.ts';
 import type { PlanRequest } from './verify-command.types.ts';
 
-async function choose(name: PlanName, { ports, cwd }: Session): Promise<Planned & ClassifiedPlan> {
-  const config = await readConfig(ports, cwd);
+async function choose(name: PlanName, session: Session): Promise<Planned & ClassifiedPlan> {
+  const { ports, cwd } = session;
+  const config = await readConfig(session);
   const changes = await readChanges(ports, { name, cwd, baseBranch: config.baseBranch });
   return { config, ...planFor(name, config, changes) };
 }
@@ -41,7 +42,7 @@ async function execute(request: PlanRequest, session: Session): Promise<Outcome>
     printLines(session.io, describePlan(planned.plan, planned.notes));
     return 'succeeded';
   }
-  if (PLANS[request.name].stamps && session.mayStamp) return gateAndStamp(planned, session);
+  if (planned.config.gitHooks['pre-push'] === request.name && session.mayStamp) return gateAndStamp(planned, session);
   return (await gateAt(session, session.cwd, planned)) ? 'succeeded' : 'answeredNo';
 }
 

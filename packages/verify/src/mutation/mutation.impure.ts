@@ -44,7 +44,7 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
 
 async function execute(mode: MutationMode, context: MutationContext): Promise<Outcome> {
   const { ports, cwd, io } = context;
-  const config = await readConfig(ports, cwd);
+  const config = await readConfig(context);
   const run = invocation(mode, config.mutation, {
     mergeBase: mode === 'advisory' ? await mergeBaseOf(config, context) : null,
     hasRunnerConfig: ports.fs.kindOf(join(cwd, RUNNER_CONFIG) as AbsolutePath, true) === 'file',

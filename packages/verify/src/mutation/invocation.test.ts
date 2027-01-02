@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { MutationSettings } from '../plan/plan.types.ts';
 import { cacheDirectory, invocation, verdictOf, RUNNER_CONFIG } from './invocation.pure.ts';
 
-const settings: MutationSettings = { minScore: 70, timeBudgetSeconds: 300 };
+const settings: MutationSettings = { minScorePercent: 70, timeBudgetSeconds: 300 };
 
 const facts = { mergeBase: 'abc123', hasRunnerConfig: true };
 

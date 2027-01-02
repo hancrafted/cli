@@ -1,7 +1,6 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
 
-import type { PlanName, Step } from '../plan/plan.types.ts';
-import { PLANS } from '../plan/plans.pure.ts';
+import type { Step } from '../plan/plan.types.ts';
 import type { CpuBasis, StepSizes } from './schedule.types.ts';
 
 const unprofiled = (available: number): StepSizes => ({
@@ -22,6 +21,6 @@ export function cpuRequest(
   return { kind: 'cpu', minimum: minTestSlots, maximum, priority };
 }
 
-export function cpuRequestFor(step: Step, plan: PlanName, basis: CpuBasis): SlotRequest {
-  return cpuRequest(step.test === undefined ? 'tool' : 'test', PLANS[plan].priority, basis);
+export function cpuRequestFor(step: Step, priority: SlotPriority, basis: CpuBasis): SlotRequest {
+  return cpuRequest(step.test === undefined ? 'tool' : 'test', priority, basis);
 }

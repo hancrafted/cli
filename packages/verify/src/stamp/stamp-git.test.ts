@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
 import { gitRunner, pushLine } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, settingsReader, settingsText } from '../testing/project-settings.testing.ts';
 
 const real = nodePorts();
 const state = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-stamp-state-'))) as AbsolutePath;
@@ -27,13 +28,15 @@ const git = gitRunner(ports);
 function seedCheckout(directory: string): void {
   mkdirSync(path.join(directory, 'node_modules'), { recursive: true });
   writeFileSync(path.join(directory, 'package.json'), '{}\n');
-  writeFileSync(path.join(directory, 'harness.config.json'), '{}\n');
+  writeFileSync(path.join(directory, CONFIG_FILE), '{}\n');
 }
 
 async function verifyPush(cwd: string, argv: string[], stdin = ''): Promise<{ code: Outcome; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => stdin };
-  const code = await createVerifyCommand({ ...ports, slots: pool }).run(argv, io, placeAt(cwd as AbsolutePath));
+  const readSettings = settingsReader(ports.fs, () => cwd as AbsolutePath);
+  const command = createVerifyCommand({ ...ports, slots: pool }, { readSettings });
+  const code = await command.run(argv, io, placeAt(cwd as AbsolutePath));
   return { code, out: printed.join('') };
 }
 
@@ -109,7 +112,7 @@ describe('failure cases', () => {
       // ARRANGE
       const commit = await git(main, 'rev-parse', 'HEAD');
       await verifyPush(main, ['push']);
-      writeFileSync(path.join(main, 'harness.config.json'), '{"baseBranch":"trunk"}\n');
+      writeFileSync(path.join(main, CONFIG_FILE), settingsText({ baseBranch: 'trunk' }));
       // ACT
       const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT

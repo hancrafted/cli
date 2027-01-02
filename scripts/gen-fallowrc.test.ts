@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 const SCRIPT = join(process.cwd(), 'scripts/gen-fallowrc.ts');
-const COPIED = ['harness.config.json', '.fallowrc.json', '.oxfmtrc.json'];
+const COPIED = ['hancrafted.config.yaml', '.fallowrc.json', '.oxfmtrc.json'];
 const REGENERATE = 'npm run gen:fallowrc';
 const cleanups: (() => void)[] = [];
 
@@ -32,6 +33,13 @@ function editJson(directory: string, file: string, edit: (parsed: Record<string,
   const parsed = JSON.parse(readFileSync(path, 'utf8'));
   edit(parsed);
   writeFileSync(path, `${JSON.stringify(parsed, null, 2)}\n`);
+}
+
+function editZones(directory: string, edit: (zones: Record<string, any>) => void): void {
+  const path = join(directory, 'hancrafted.config.yaml');
+  const parsed = parse(readFileSync(path, 'utf8'));
+  edit(parsed.project.zones);
+  writeFileSync(path, stringify(parsed));
 }
 
 describe('success cases', () => {
@@ -75,11 +83,11 @@ describe('failure cases', () => {
       expect(actual.err).toContain(REGENERATE);
     });
 
-    it('fails and names the zone when a zone is added to harness.config.json and not regenerated', () => {
+    it('fails and names the zone when a zone is added to hancrafted.config.yaml and not regenerated', () => {
       // ARRANGE
       const directory = workspace();
-      editJson(directory, 'harness.config.json', (parsed) => {
-        parsed.zoneGlobs.stray = { globs: ['packages/stray/src/**'], allow: ['kernel'] };
+      editZones(directory, (zones) => {
+        zones.stray = { files: ['packages/stray/src/**'], mayImport: ['kernel'] };
       });
       // ACT
       const actual = run(directory, '--check');
@@ -91,10 +99,10 @@ describe('failure cases', () => {
     it('fails and says why when a narrower zone is listed after the broader one', () => {
       // ARRANGE
       const directory = workspace();
-      editJson(directory, 'harness.config.json', (parsed) => {
-        const narrow = parsed.zoneGlobs['slots:test'];
-        delete parsed.zoneGlobs['slots:test'];
-        parsed.zoneGlobs['slots:test'] = narrow;
+      editZones(directory, (zones) => {
+        const narrow = zones['slots:test'];
+        delete zones['slots:test'];
+        zones['slots:test'] = narrow;
       });
       // ACT
       const actual = run(directory, '--check');

@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { CONFIG_FILE } from '@hancrafted/config';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,7 +36,7 @@ beforeEach(async () => {
   write('package.json', '{}\n');
   write('code.ts', 'export const a = 1;\n');
   write('README.md', '# r\n');
-  write('harness.config.json', '{ "docsGlobs": ["*.md"] }\n');
+  write(CONFIG_FILE, 'project: { documentFiles: ["*.md"] }\n');
   write('.gitignore', 'hook.log\n.hooks/\n');
   await git('add', '.');
   await git('commit', '--quiet', '-m', 'first');

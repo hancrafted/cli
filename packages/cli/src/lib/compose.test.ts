@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { compose } from './compose.impure.ts';
 import type { CallSettings } from './compose.types.ts';
+import { verifySettingsAt } from './verify-settings-at.testing.ts';
 
 const cwd = '/project' as AbsolutePath;
 const files = { '/project/package.json': '{}', '/project/node_modules/.bin/vitest': '#!/bin/sh' };
@@ -20,7 +21,8 @@ const io: Io = { out: () => undefined, err: () => undefined, readStdin: async ()
 
 async function runUnit(seed: MemorySeed = {}, slots?: CallSettings['slots']) {
   const ports = memoryPorts({ files, cores: 8, directories: ['/project/node_modules'], ...seed });
-  const verify = compose(ports, cwd, { slots }).find((command) => command.name === 'verify');
+  const settings = { slots, ...(await verifySettingsAt(ports, cwd)) };
+  const verify = compose(ports, cwd, settings).find((command) => command.name === 'verify');
   await verify?.run(['unit'], io, placeAt(cwd));
   const vitest = ports.ran().find((request) => request.command === 'vitest');
   return {
@@ -172,7 +174,8 @@ async function nestedMutationUnderAFullPool(
       },
     },
   };
-  const verify = compose(ports, folder as AbsolutePath).find((command) => command.name === 'verify');
+  const settings = await verifySettingsAt(ports, folder as AbsolutePath);
+  const verify = compose(ports, folder as AbsolutePath, settings).find((command) => command.name === 'verify');
   const giveUp = new Promise<'still waiting'>((done) => setTimeout(() => done('still waiting'), 2_000));
   const outcome = await Promise.race([
     verify?.run(['mutation', '--gate'], io, placeAt(folder as AbsolutePath)),

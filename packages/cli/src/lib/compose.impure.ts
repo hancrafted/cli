@@ -8,7 +8,7 @@ import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/i
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { createSlotCommand, SLOTS_SECTION, slotPool, slotSettings, USER_SLOTS_SECTION } from '@hancrafted/slots';
-import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
+import { createVerifyCommand, type ReadSettings, type VerifyCommandSettings } from '@hancrafted/verify';
 
 import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
@@ -25,7 +25,7 @@ interface Context {
   readonly settings: CallSettings & { readonly configText: ConfigText };
   readonly ports: Ports;
   readonly slots: SlotPool;
-  readonly verifySettings: VerifySettings;
+  readonly verifySettings: Omit<VerifyCommandSettings, 'readSettings'>;
   readonly slotCommandSettings: Parameters<typeof createSlotCommand>[1];
 }
 
@@ -37,6 +37,8 @@ function evalCommand(ports: Ports, slots: SlotPool, { evals }: CallSettings) {
   return createEvalCommand({ ...ports, slots, agentHarness }, settings, evals ?? { suiteFolders: [] });
 }
 
+const withoutConfig: ReadSettings = async () => ({ kind: 'refused', lines: ['this call read no config'] });
+
 const FACTORIES: Factories = {
   markdown: ({ settings }) => ({ ...createMarkdownCommand(settings.markdown), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
@@ -46,8 +48,8 @@ const FACTORIES: Factories = {
     ...createAdrCommand(ports, { packs: adr?.packs, config: configText, editConfig }),
     name: 'adr',
   }),
-  verify: ({ ports, slots, verifySettings, settings }) => ({
-    ...createVerifyCommand({ ...ports, slots }, { ...verifySettings, mayStamp: settings.mayStamp }),
+  verify: ({ ports, slots, verifySettings, settings: { mayStamp, readVerifySettings = withoutConfig } }) => ({
+    ...createVerifyCommand({ ...ports, slots }, { ...verifySettings, mayStamp, readSettings: readVerifySettings }),
     name: 'verify',
   }),
   slot: ({ ports, slotCommandSettings }) => ({ ...createSlotCommand(ports, slotCommandSettings), name: 'slot' }),

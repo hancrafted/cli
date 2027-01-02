@@ -60,6 +60,15 @@ describe('success cases', () => {
     });
   });
 
+  it.each([[null], [undefined]])('gives no build for the build script %s', (buildScript) => {
+    // ARRANGE
+    const old = { buildScript, buildGlobs: ['src/**'] };
+    // ACT
+    const actual = sectionsFromOldFile(old, ['verify']);
+    // ASSERT
+    expect(actual).toEqual({});
+  });
+
   it('joins the entries of one name into one step that runs in more than one place', () => {
     // ARRANGE
     const entries = [

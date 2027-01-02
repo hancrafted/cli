@@ -17,16 +17,25 @@ interface GitRun {
 const commandOf = (command: string[] | GitCommand): GitCommand =>
   Array.isArray(command) ? { args: command } : command;
 
-export async function runGit(ports: GitPorts, cwd: AbsolutePath, command: string[] | GitCommand): Promise<GitRun> {
+export async function runGitUntrimmed(
+  ports: GitPorts,
+  cwd: AbsolutePath,
+  command: string[] | GitCommand,
+): Promise<GitRun> {
   const { args, variables, input } = commandOf(command);
   const environment = ports.machine.baseEnvironment(variables);
   const request = { command: 'git', args, cwd, environment, output: 'capture' as const };
   try {
     const run = await ports.proc.run(input === undefined ? request : { ...request, input });
-    return { status: run.code, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
+    return { status: run.code, stdout: run.stdout, stderr: run.stderr.trim() };
   } catch (error) {
     return { status: null, stdout: '', stderr: errorText(error) };
   }
+}
+
+export async function runGit(ports: GitPorts, cwd: AbsolutePath, command: string[] | GitCommand): Promise<GitRun> {
+  const run = await runGitUntrimmed(ports, cwd, command);
+  return { ...run, stdout: run.stdout.trim() };
 }
 
 export async function mustGit(ports: GitPorts, cwd: AbsolutePath, command: string[] | GitCommand): Promise<GitRun> {

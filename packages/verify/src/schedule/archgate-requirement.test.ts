@@ -6,21 +6,13 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Plan, PlanName, VerifyConfig } from '../plan/plan.types.ts';
+import type { Plan, PlanName } from '../plan/plan.types.ts';
 import { planFor } from '../plan/plans.pure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { verifyConfig } from '../testing/project-settings.testing.ts';
 import { runPlan } from './run-plan.impure.ts';
 
-const CONFIG: VerifyConfig = {
-  baseBranch: 'main',
-  buildScript: null,
-  buildGlobs: [],
-  extraSteps: [],
-  hooks: [],
-  docsGlobs: [],
-  testBudgetMilliseconds: 3_000,
-  mutation: { minScore: 60, timeBudgetSeconds: 300 },
-};
+const CONFIG = verifyConfig();
 const RAN_MARKER = 'archgate-ran';
 const SKIPPED = '○ archgate skipped (archgate is not installed or has no .archgate/adrs folder here or above)\n';
 const PLANS_WITH_ARCHGATE: PlanName[] = ['commit', 'all'];

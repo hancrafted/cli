@@ -21,7 +21,7 @@ async function preflightPasses({ ports, cwd, io }: Session, root: AbsolutePath, 
 export async function gateAt(session: Session, root: AbsolutePath, { plan, notes, config }: Planned): Promise<boolean> {
   const { ports, cwd, io } = session;
   printLines(io, notes);
-  if (plan.preflight && !(await preflightPasses(session, root, config.hooks))) return false;
+  if (plan.preflight && !(await preflightPasses(session, root, config.requiredHooks))) return false;
   const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: root };
   const { testBudgetMilliseconds } = config;
   const { stepSizes } = session;

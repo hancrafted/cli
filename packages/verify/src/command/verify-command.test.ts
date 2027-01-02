@@ -3,7 +3,9 @@ import type { AbsolutePath, Command, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
 import { createVerifyCommand } from '../index.ts';
+import type { VerifyConfig } from '../plan/plan.types.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, ownStep, settingsReader, settingsText } from '../testing/project-settings.testing.ts';
 
 const cwd = '/project' as AbsolutePath;
 
@@ -24,8 +26,9 @@ function setup(seed: MemorySeed = {}) {
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
-  const command: Command = createVerifyCommand({ ...ports, slots: pool });
-  return { ports, out, err, run: (argv: string[]) => command.run(argv, io, placeAt(cwd)) };
+  const readSettings = settingsReader(ports.fs, () => cwd);
+  const command: Command = createVerifyCommand({ ...ports, slots: pool }, { readSettings });
+  return { ports, readSettings, out, err, run: (argv: string[]) => command.run(argv, io, placeAt(cwd)) };
 }
 
 const steps = (ports: ReturnType<typeof memoryPorts>) =>
@@ -34,15 +37,10 @@ const steps = (ports: ReturnType<typeof memoryPorts>) =>
     .filter((request) => request.command !== 'git')
     .map((request) => request.command);
 
-const changing = (paths: string[], extraVerifySteps: object[] = []): MemorySeed => ({
-  files: {
-    ...healthy,
-    '/project/harness.config.json': JSON.stringify({
-      baseBranch: 'main',
-      docsGlobs: ['docs/**/*.md'],
-      extraVerifySteps,
-    }),
-  },
+const CONFIG = `/project/${CONFIG_FILE}`;
+
+const changing = (paths: string[], steps: VerifyConfig['steps'] = {}): MemorySeed => ({
+  files: { ...healthy, [CONFIG]: settingsText({ baseBranch: 'main', documentFiles: ['docs/**/*.md'], steps }) },
   respond: ({ args }) => ({
     code: 0,
     stdout: args[0] === 'diff' ? paths.join('\n') : 'abc',
@@ -51,16 +49,16 @@ const changing = (paths: string[], extraVerifySteps: object[] = []): MemorySeed 
   }),
 });
 
-const BUILD_LINKS = { name: 'links', command: 'links', args: [], plans: ['build'], lane: 'docs' };
+const BUILD_LINKS = { links: ownStep({ command: 'links', lane: 'docs', runsIn: [{ plan: 'build', phase: 1 }] }) };
 
 describe('success cases', () => {
   describe('verify --skippable', () => {
     it.each([
       ['skip', 'a docs-only change', changing(['docs/a.md'])],
       ['run', 'a code change', changing(['docs/a.md', 'src/a.ts'])],
-      ['run', 'Markdown outside docsGlobs', changing(['.archgate/adrs/HCODE-003-comments.md'])],
+      ['run', 'Markdown outside project.documentFiles', changing(['.archgate/adrs/HCODE-003-comments.md'])],
       ['run', 'a branch with no changed path', changing([])],
-      ['run', 'a docs-only change when the plan keeps a docs-lane step', changing(['docs/a.md'], [BUILD_LINKS])],
+      ['run', 'a docs-only change when the plan keeps a docs-lane step', changing(['docs/a.md'], BUILD_LINKS)],
     ])('prints %s for %s and runs no step', async (verdict, _change, seed) => {
       // ARRANGE
       const { ports, out, run } = setup(seed);
@@ -108,10 +106,10 @@ describe('success cases', () => {
 
     it('prints the status it was handed with --status and runs nothing', async () => {
       // ARRANGE
-      const { ports } = setup();
+      const { ports, readSettings } = setup();
       const printed: string[] = [];
       const io = { out: (text: string) => printed.push(text), err: () => undefined, readStdin: async () => '' };
-      const command = createVerifyCommand({ ...ports, slots: grantingPool() }, { status: () => ['one', 'two'] });
+      const command = createVerifyCommand({ ...ports, slots: pool }, { readSettings, status: () => ['one', 'two'] });
       // ACT
       const code = await command.run(['--status'], io, placeAt('/project' as AbsolutePath));
       // ASSERT
@@ -159,12 +157,12 @@ describe('failure cases', () => {
       'ends %j as invalidCall when the config cannot be read, and does not run on the defaults',
       async (argv) => {
         // ARRANGE
-        const { err, run } = setup({ directories: ['/project/harness.config.json'] });
+        const { err, run } = setup({ directories: [CONFIG] });
         // ACT
         const outcome = await run(argv);
         // ASSERT
         expect(outcome).toBe('invalidCall');
-        expect(err.join('')).toContain('harness.config.json: cannot be read (EISDIR)');
+        expect(err.join('')).toContain('hancrafted.config.yaml:1: cannot be read (EISDIR)');
       },
     );
 
@@ -242,26 +240,14 @@ describe('failure cases', () => {
       expect(ports.ran().find((request) => request.command !== 'git')?.args).toContain('console');
     });
 
-    it('reports a malformed config as a failed verify instead of throwing', async () => {
+    it('ends as invalidCall with the lines of a refused config, and runs no step', async () => {
       // ARRANGE
-      const files = { ...healthy, '/project/harness.config.json': '{"extraVerifySteps":"no"}' };
-      const { err, run } = setup({ files });
+      const { ports, err, run } = setup({ files: { ...healthy, [CONFIG]: '{' } });
       // ACT
       const code = await run(['all']);
       // ASSERT
       expect(code).toBe('invalidCall');
-      expect(err.join('')).toContain('✖ verify all: harness.config.json: extraVerifySteps must be a list');
-    });
-
-    it('fails loudly, naming the file and the parse error, when the config is not valid JSON', async () => {
-      // ARRANGE
-      const files = { ...healthy, '/project/harness.config.json': '{"hooks": ["pre-commit"],}' };
-      const { ports, err, run } = setup({ files });
-      // ACT
-      const code = await run(['all']);
-      // ASSERT
-      expect(code).toBe('invalidCall');
-      expect(err.join('')).toMatch(/✖ verify all: harness\.config\.json: not valid JSON \(.+\)/);
+      expect(err).toEqual(['✖ verify all: hancrafted.config.yaml:1: repair the YAML\n']);
       expect(steps(ports)).toEqual([]);
     });
   });
@@ -271,23 +257,23 @@ describe('edge cases', () => {
   describe('verify command', () => {
     it('reads the refs git feeds a pre-push hook from stdin and skips one that names no commit', async () => {
       // ARRANGE
-      const { ports, out } = setup();
+      const { ports, readSettings, out } = setup();
       const io: Io = {
         out: (text) => out.push(text),
         err: () => undefined,
         readStdin: async () => 'refs/heads/main a refs/heads/main b\n',
       };
-      const command = createVerifyCommand({ ...ports, slots: pool });
+      const command = createVerifyCommand({ ...ports, slots: pool }, { readSettings });
       // ACT
       await command.run(['push', '--from-hook', '--dry-run'], io, placeAt(cwd));
       // ASSERT
       expect(out.join('')).toContain('refs/heads/main names no commit');
     });
 
-    it('runs the extra steps the repository config names, in the phase it names', async () => {
+    it('runs the steps the repository config names, in the phase it names', async () => {
       // ARRANGE
-      const extra = [{ name: 'spell', command: 'cspell', args: ['.'], plans: ['all'], phase: 3 }];
-      const files = { ...healthy, '/project/harness.config.json': JSON.stringify({ extraVerifySteps: extra }) };
+      const ownSteps = { spell: ownStep({ command: 'cspell', args: ['.'], runsIn: [{ plan: 'all', phase: 3 }] }) };
+      const files = { ...healthy, [CONFIG]: settingsText({ steps: ownSteps }) };
       const { ports, run } = setup({ files });
       // ACT
       await run(['all']);

@@ -46,7 +46,10 @@ const SECTIONS: Readonly<Record<string, Translation>> = {
     present({
       gitHooks: hooksOf(old.hooks),
       testBudgetMilliseconds: old.testBudgetMilliseconds,
-      build: present({ script: old.buildScript ?? undefined, inputFiles: old.buildGlobs }),
+      build:
+        old.buildScript === null || old.buildScript === undefined
+          ? undefined
+          : present({ script: old.buildScript, inputFiles: old.buildGlobs }),
       mutation: present({
         minScorePercent: old.mutationMinScore,
         timeBudgetSeconds: old.mutationTimeBudgetSeconds,

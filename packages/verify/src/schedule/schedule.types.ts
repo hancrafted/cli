@@ -1,5 +1,6 @@
 import type { AbsolutePath, Io, LeaseOwner, Ports, SlotPool } from '@hancrafted/kernel';
 
+import type { ReadSettings } from '../facts/project-settings.types.ts';
 import type { Step, StepRun } from '../plan/plan.types.ts';
 
 export type SchedulePorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'hash'>;
@@ -12,7 +13,8 @@ export interface StepSizes {
   readonly maxTestSlots: number;
 }
 
-export interface VerifySettings {
+export interface VerifyCommandSettings {
+  readonly readSettings: ReadSettings;
   readonly stepSizes?: StepSizes | undefined;
   readonly status?: () => readonly string[];
   readonly mayStamp?: boolean | undefined;
@@ -27,6 +29,7 @@ export interface Session {
   readonly ports: VerifyPorts;
   readonly cwd: AbsolutePath;
   readonly io: Io;
+  readonly readSettings: ReadSettings;
   readonly stepSizes?: StepSizes | undefined;
   readonly mayStamp?: boolean | undefined;
 }

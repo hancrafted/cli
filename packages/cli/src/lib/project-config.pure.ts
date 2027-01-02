@@ -10,11 +10,13 @@ import {
   shownKey,
 } from '@hancrafted/config';
 import { EVALS_SECTION } from '@hancrafted/evals';
+import { type SettingsAnswer, VERIFY_SECTION } from '@hancrafted/verify';
 
 import { MARKDOWN_SECTION } from './markdown-section.pure.ts';
 import type { CallConfig, CalledConfig, HandedConfig, SlotsSection } from './project-config.types.ts';
 
-export const sectionsWith = (slots: SlotsSection) => [ADR_SECTION, EVALS_SECTION, MARKDOWN_SECTION, slots] as const;
+export const sectionsWith = (slots: SlotsSection) =>
+  [ADR_SECTION, EVALS_SECTION, MARKDOWN_SECTION, VERIFY_SECTION, slots] as const;
 
 type Reading = ConfigReading<ResolvedConfig<ReturnType<typeof sectionsWith>>>;
 
@@ -46,11 +48,22 @@ const sectionsIn = (reading: Reading): Pick<CallConfig, 'exitCodes' | 'adr' | 'e
       }
     : { exitCodes: DEFAULT_EXIT_CODES, adr: undefined, evals: undefined, slots: undefined };
 
-export function callConfigOf(reading: Reading, { command, named, configText }: CalledConfig): CallConfig {
+export function verifySettingsOf(reading: Reading): SettingsAnswer {
+  if (reading.kind === 'refused') return { kind: 'refused', lines: reading.lines };
+  const { verify, project } = reading.value;
+  const { baseBranch, documentFiles } = project;
+  return { kind: 'resolved', value: { verify, baseBranch, documentFiles } };
+}
+
+export function callConfigOf(
+  reading: Reading,
+  { command, named, configText, readVerifySettings }: CalledConfig,
+): CallConfig {
   const isOldForm = command === 'markdown' && hasTheFormOfTheOldMarkdownConfig(named, reading);
   return {
     ...sectionsIn(reading),
     configText,
+    readVerifySettings,
     markdown: isOldForm ? undefined : handedMarkdown(reading, named),
     refusal: reading.kind === 'refused' && !isOldForm ? reading.lines : [],
   };

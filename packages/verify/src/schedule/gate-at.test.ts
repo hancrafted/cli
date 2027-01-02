@@ -2,9 +2,9 @@ import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 
-import { parseVerifyConfig } from '../plan/config.pure.ts';
 import type { Plan, Step } from '../plan/plan.types.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { settingsReader, verifyConfig } from '../testing/project-settings.testing.ts';
 import { gateAt } from './gate-at.impure.ts';
 
 const checkout = '/project' as AbsolutePath;
@@ -16,6 +16,7 @@ const plan = (name: string, extra: Partial<Plan> = {}): Plan => ({
   label: `verify:${name}`,
   preflight: true,
   audience: 'ci',
+  priority: 'other',
   phases: [[OXLINT]],
   ...extra,
 });
@@ -46,8 +47,13 @@ function setup(seed: MemorySeed = {}) {
   const pool = grantingPool();
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
-  const session = { ports: { ...ports, slots: pool }, cwd: checkout, io };
-  const config = parseVerifyConfig({}, 'main');
+  const session = {
+    ports: { ...ports, slots: pool },
+    cwd: checkout,
+    io,
+    readSettings: settingsReader(ports.fs, () => checkout),
+  };
+  const config = verifyConfig();
   const run = (planned: Plan, notes: string[] = [], budget = config.testBudgetMilliseconds) =>
     gateAt(session, snapshot, { plan: planned, notes, config: { ...config, testBudgetMilliseconds: budget } });
   const ranHere = () => ports.ran().filter((request) => request.command === 'oxlint').length;

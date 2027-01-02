@@ -1,3 +1,5 @@
+import type { SlotPriority } from '@hancrafted/kernel';
+
 import type { PLAN_NAMES } from './plan-names.pure.ts';
 
 export type PlanName = (typeof PLAN_NAMES)[number];
@@ -32,6 +34,7 @@ export interface Plan {
   label: string;
   preflight: boolean;
   audience: PlanAudience;
+  priority: SlotPriority;
   phases: Step[][];
 }
 
@@ -51,31 +54,45 @@ export interface StepRun {
   warning?: string;
 }
 
-export interface ExtraStep {
-  name: string;
-  command: string;
-  args: string[];
-  plans: PlanName[];
-  lane: LaneId;
-  phase?: number;
-  outputs?: string[];
-  showOutput?: true;
+export type GitHook = 'pre-commit' | 'pre-push';
+
+export interface PlanPosition {
+  readonly plan: PlanName;
+  readonly phase: number;
+  readonly args?: readonly string[];
+}
+
+export interface OwnStep {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly lane: LaneId;
+  readonly runsIn: readonly PlanPosition[];
+  readonly outputFiles: readonly string[];
+  readonly showOutput: boolean;
+}
+
+export interface BuildSettings {
+  readonly script: string;
+  readonly inputFiles: readonly string[];
 }
 
 export interface MutationSettings {
-  minScore: number;
-  timeBudgetSeconds: number;
+  readonly minScorePercent: number;
+  readonly timeBudgetSeconds: number;
 }
 
-export interface VerifyConfig {
-  baseBranch: string;
-  buildScript: string | null;
-  buildGlobs: string[];
-  extraSteps: ExtraStep[];
-  hooks: string[];
-  docsGlobs: string[];
-  testBudgetMilliseconds: number;
-  mutation: MutationSettings;
+export interface VerifySettings {
+  readonly gitHooks: Readonly<Record<GitHook, PlanName | false>>;
+  readonly requiredHooks: readonly GitHook[];
+  readonly testBudgetMilliseconds: number;
+  readonly build: BuildSettings | undefined;
+  readonly mutation: MutationSettings;
+  readonly steps: Readonly<Record<string, OwnStep>>;
+}
+
+export interface VerifyConfig extends VerifySettings {
+  readonly baseBranch: string;
+  readonly documentFiles: readonly string[];
 }
 
 export interface StagedChanges {

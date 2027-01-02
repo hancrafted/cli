@@ -3,6 +3,7 @@ import type { AbsolutePath, Io, LeaseId, LeaseOwner, SlotPool, SlotRequest } fro
 import { describe, expect, it } from 'vitest';
 
 import { grantingPool } from '../testing/granting-pool.impure.ts';
+import { CONFIG_FILE, settingsReader } from '../testing/project-settings.testing.ts';
 import { runMutation } from './mutation.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -18,14 +19,15 @@ function setup(seed: MemorySeed = {}, fallowCode = 0, slots: SlotPool = pool) {
     return { code, stdout: common ? '/project/.git\n' : '', stderr: '', milliseconds: 0 };
   };
   const ports = memoryPorts({
-    files: { [FALLOW]: '#!/bin/sh', '/project/harness.config.json': '{}' },
+    files: { [FALLOW]: '#!/bin/sh', [`/project/${CONFIG_FILE}`]: '{}' },
     respond,
     ...seed,
   });
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
-  const run = (gate: boolean) => runMutation(gate, { ports, pool: slots, cwd, io });
+  const run = (gate: boolean) =>
+    runMutation(gate, { ports, pool: slots, cwd, io, readSettings: settingsReader(ports.fs, () => cwd) });
   return { ports, out, err, run };
 }
 
@@ -45,7 +47,14 @@ describe('success cases', () => {
       const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
       const stepSizes = { maxToolSlots: 2, minTestSlots: 3, maxTestSlots: 4 };
       // ACT
-      await runMutation(true, { ports, pool: recording, cwd, io, stepSizes });
+      await runMutation(true, {
+        ports,
+        pool: recording,
+        cwd,
+        io,
+        stepSizes,
+        readSettings: settingsReader(ports.fs, () => cwd),
+      });
       // ASSERT
       expect(asked).toEqual([{ kind: 'cpu', minimum: 3, maximum: 4, priority: 'other' }]);
     });
@@ -170,7 +179,7 @@ describe('failure cases', () => {
 
     it('says fallow is missing instead of spawning the running binary: advisory passes, gate fails', async () => {
       // ARRANGE
-      const { ports, err, run } = setup({ files: { '/project/harness.config.json': '{}' } });
+      const { ports, err, run } = setup({ files: { [`/project/${CONFIG_FILE}`]: '{}' } });
       // ACT
       const codes = [await run(false), await run(true)];
       // ASSERT
@@ -196,7 +205,7 @@ describe('edge cases', () => {
   describe('runMutation', () => {
     it('ends the gate as invalidCall for a broken config', async () => {
       // ARRANGE
-      const { run } = setup({ files: { [FALLOW]: '#!/bin/sh', '/project/harness.config.json': '{' } });
+      const { run } = setup({ files: { [FALLOW]: '#!/bin/sh', [`/project/${CONFIG_FILE}`]: '{' } });
       // ACT
       const outcome = await run(true);
       // ASSERT
