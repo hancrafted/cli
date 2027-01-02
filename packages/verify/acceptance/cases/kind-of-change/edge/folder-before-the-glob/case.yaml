@@ -1,4 +1,4 @@
-title: answers run when the folder that docsGlobs names is inside another folder
+title: answers run when the folder that project.documentFiles names is inside another folder
 run: hancrafted verify unit --skippable
 exit: 0
 setup: branch topic

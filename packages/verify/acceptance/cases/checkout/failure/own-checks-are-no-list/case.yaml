@@ -1,4 +1,4 @@
-title: runs no check when the checks of the project are no list
+title: runs no check when a step of the project is no map of keys
 run: hancrafted verify all
 exit: 2
 setup: branch topic
