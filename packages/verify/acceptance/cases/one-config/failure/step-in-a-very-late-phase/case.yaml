@@ -1,0 +1,4 @@
+title: runs a step whatever the number of its phase is, and fails with it
+run: hancrafted verify acceptance
+exit: 1
+setup: branch topic

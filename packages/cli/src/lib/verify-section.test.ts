@@ -104,6 +104,11 @@ describe('failure cases', () => {
     ['command: sh, lane: docs', /^runsIn must be a list$/],
     ['command: sh, lane: docs, runsIn: [{ plan: al, phase: 1 }]', /^runsIn\[0\]\.plan must be one of quick, /],
     ['command: sh, lane: docs, runsIn: [{ plan: all }]', /^runsIn\[0\]\.phase must be a whole number from 1$/],
+    [
+      'command: sh, lane: docs, runsIn: [{ plan: all, phase: 0 }]',
+      /^runsIn\[0\]\.phase must be a whole number from 1$/,
+    ],
+    ['command: sh, lane: docs, runsIn: [{ plan: all, phase: 1.5 }]', /^runsIn\[0\]\.phase must be a whole number /],
     ['command: sh, lane: docs, runsIn: [{ plan: all, phase: 1, arg: [] }]', /^runsIn\[0\]\.arg is no key/],
     [`${STEP}, advisory: true`, /^advisory is no key/],
     [`${STEP}, outputFiles: [""]`, /^outputFiles\[0\] must be the path of a file/],

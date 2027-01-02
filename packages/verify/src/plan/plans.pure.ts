@@ -192,13 +192,13 @@ function ownStep(name: string, step: OwnStep, position: PlanPosition): Step {
 }
 
 function withOwnSteps(plan: Plan, { steps }: VerifyConfig): Plan {
-  const phases = plan.phases.map((phase) => [...phase]);
+  const byPhase = new Map(plan.phases.map((phase, index) => [index + 1, phase]));
   for (const [name, step] of Object.entries(steps)) {
     for (const position of step.runsIn.filter((place) => place.plan === plan.name)) {
-      const index = position.phase - 1;
-      phases[index] = [...(phases[index] ?? []), ownStep(name, step, position)];
+      byPhase.set(position.phase, [...(byPhase.get(position.phase) ?? []), ownStep(name, step, position)]);
     }
   }
+  const phases = [...byPhase].toSorted(([one], [other]) => one - other).map(([, phase]) => phase);
   return { ...plan, phases: phases.filter((phase) => phase.length > 0) };
 }
 
