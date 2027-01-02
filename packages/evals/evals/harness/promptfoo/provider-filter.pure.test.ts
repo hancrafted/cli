@@ -11,33 +11,21 @@ describe('success cases', () => {
   describe('providersToRun', () => {
     it('keeps only the providers whose label matches --filter-providers', () => {
       // ARRANGE
-      const passthrough = ['--filter-providers', '^claude$'];
+      const pattern = '^claude$';
 
       // ACT
-      const chosen = providersToRun(BOTH, passthrough);
+      const chosen = providersToRun(BOTH, pattern);
 
       // ASSERT
       expect(chosen).toEqual([CLAUDE]);
     });
 
-    it('reads the --filter-providers=<regex> and --filter-targets forms too', () => {
-      // ARRANGE
-      const equals = ['--filter-providers=^copilot$'];
-      const alias = ['--filter-targets', '^copilot$'];
-
-      // ACT
-      const chosen = [providersToRun(BOTH, equals), providersToRun(BOTH, alias)];
-
-      // ASSERT
-      expect(chosen).toEqual([[COPILOT], [COPILOT]]);
-    });
-
     it('matches the regex unanchored, as promptfoo does', () => {
       // ARRANGE
-      const passthrough = ['--filter-providers', 'pilo'];
+      const pattern = 'pilo';
 
       // ACT
-      const chosen = providersToRun(BOTH, passthrough);
+      const chosen = providersToRun(BOTH, pattern);
 
       // ASSERT
       expect(chosen).toEqual([COPILOT]);
@@ -49,10 +37,10 @@ describe('failure cases', () => {
   describe('providersToRun', () => {
     it('keeps every provider when no filter is given', () => {
       // ARRANGE
-      const passthrough = ['--filter-metadata', 'id=CAL01'];
+      const pattern = undefined;
 
       // ACT
-      const chosen = providersToRun(BOTH, passthrough);
+      const chosen = providersToRun(BOTH, pattern);
 
       // ASSERT
       expect(chosen).toEqual(BOTH);
@@ -60,10 +48,10 @@ describe('failure cases', () => {
 
     it('keeps every provider when the regex is invalid, so promptfoo reports it', () => {
       // ARRANGE
-      const passthrough = ['--filter-providers', '('];
+      const pattern = '(';
 
       // ACT
-      const chosen = providersToRun(BOTH, passthrough);
+      const chosen = providersToRun(BOTH, pattern);
 
       // ASSERT
       expect(chosen).toEqual(BOTH);
@@ -73,16 +61,15 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('providersToRun', () => {
-    it('keeps none when nothing matches, and ignores a flag with no value', () => {
+    it('keeps none when nothing matches', () => {
       // ARRANGE
-      const nothing = ['--filter-providers', 'nomatch'];
-      const dangling = ['--filter-providers'];
+      const pattern = 'nomatch';
 
       // ACT
-      const chosen = [providersToRun(BOTH, nothing), providersToRun(BOTH, dangling)];
+      const chosen = providersToRun(BOTH, pattern);
 
       // ASSERT
-      expect(chosen).toEqual([[], BOTH]);
+      expect(chosen).toEqual([]);
     });
 
     it('matches a provider with no label on its id', () => {
@@ -90,7 +77,7 @@ describe('edge cases', () => {
       const unlabelled: ConfiguredProvider = { agent: 'fake', id: 'file:///run/provider.mjs' };
 
       // ACT
-      const chosen = providersToRun([unlabelled], ['--filter-providers', 'provider']);
+      const chosen = providersToRun([unlabelled], 'provider');
 
       // ASSERT
       expect(chosen).toEqual([unlabelled]);

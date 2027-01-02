@@ -40,18 +40,12 @@ function splitOff(argv: readonly string[]): CallOptions {
   return { argv: rest, named: { ...below.named, [name]: value }, ...(problem === undefined ? {} : { problem }) };
 }
 
-function wordsOf(argv: readonly string[]): { readonly own: readonly string[]; readonly handedOn: readonly string[] } {
-  const at = argv.indexOf('--');
-  return at === -1 ? { own: argv, handedOn: [] } : { own: argv.slice(0, at), handedOn: argv.slice(at) };
-}
-
 // decision: ARCH-019 §5
 export function callOptionsOf(argv: readonly string[]): CallOptions {
-  const { own, handedOn } = wordsOf(argv);
-  const options = splitOff(own);
+  const options = splitOff(argv);
   const { root, config } = options.named;
   const isRootAlone = options.problem === undefined && root !== undefined && config === undefined;
-  return { ...options, argv: [...options.argv, ...handedOn], ...(isRootAlone ? { problem: ROOT_ALONE } : {}) };
+  return { ...options, ...(isRootAlone ? { problem: ROOT_ALONE } : {}) };
 }
 
 const isHook = ({ argv, named, problem }: CallOptions): boolean =>
@@ -59,9 +53,8 @@ const isHook = ({ argv, named, problem }: CallOptions): boolean =>
 
 // decision: ARCH-019 §4.1
 export function answersWithoutConfig(command: string, call: CallOptions): boolean {
-  const { own } = wordsOf(call.argv);
-  if (command === 'evals') return HELP.includes(own[0]);
-  return own.some((token) => HELP.includes(token)) || (command === 'markdown' && isHook(call));
+  if (command === 'evals') return HELP.includes(call.argv[0]);
+  return call.argv.some((token) => HELP.includes(token)) || (command === 'markdown' && isHook(call));
 }
 
 // decision: packages/verify/docs/decision-records/0001-what-a-verify-run-proves.md

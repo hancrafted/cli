@@ -85,7 +85,7 @@ export async function checkTooling(
   run: { repo: AbsolutePath; providers: readonly ConfiguredProvider[]; args: Args },
 ): Promise<Tooling> {
   const judgeAgent = judgeAgentFrom(settings.judgeAgent);
-  const chosen = providersToRun(run.providers, run.args.passthrough);
+  const chosen = providersToRun(run.providers, run.args.promptfooOptions.get('--filter-providers'));
   for (const { agent } of chosen) {
     const { refusal } = ports.agentHarness.traits(agent);
     if (refusal !== undefined) throw new InvalidCall(refusal);

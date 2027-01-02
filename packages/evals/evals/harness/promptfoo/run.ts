@@ -113,12 +113,13 @@ function storeReport(
 
 function promptfooArguments(
   io: Io,
-  run: { config: string; output: string; regradeFrom?: RunFolder; passthrough: readonly string[] },
+  run: { config: string; output: string; regradeFrom?: RunFolder; options: Args['promptfooOptions'] },
 ): string[] {
+  const options = [...run.options].map(([name, value]) => `${name}=${value}`);
   const base = ['eval', '--config', run.config, '--output', run.output];
-  if (run.regradeFrom === undefined) return [...base, ...run.passthrough];
+  if (run.regradeFrom === undefined) return [...base, ...options];
   io.out(`re-grading ${run.regradeFrom.name}: its outputs, no CLI call\n`);
-  return [...base, '--tag', `regradedFrom=${run.regradeFrom.name}`, ...run.passthrough];
+  return [...base, '--tag', `regradedFrom=${run.regradeFrom.name}`, ...options];
 }
 
 interface Prepared {
@@ -212,7 +213,7 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
       config: transient,
       output: run.promptfoo,
       regradeFrom,
-      passthrough: args.passthrough,
+      options: args.promptfooOptions,
     }),
     cwd: target.repo,
     environment: runEnvironment(ports, target.repo),

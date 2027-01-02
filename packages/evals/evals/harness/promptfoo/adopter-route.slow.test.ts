@@ -112,7 +112,7 @@ describe('success cases', () => {
   describe('offline route', () => {
     it('runs a suite that names claude and copilot with a stand-in claude and --filter-providers, without EVALS_LIVE', async () => {
       // ARRANGE
-      const args = ['--', '--filter-providers', '^claude$'];
+      const args = ['--filter-providers', '^claude$'];
 
       // ACT
       const outcome = await run(installed, 'two-agents', { args, variables: { EVALS_CLAUDE_BIN: standIn } });
