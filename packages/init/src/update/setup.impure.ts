@@ -5,6 +5,8 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { readText } from '../apply/file-access.impure.ts';
 import { messageOf } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
+import { writtenChoices } from '../config/config-choices.pure.ts';
+import type { InitConfig } from '../config/init-config.types.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import { answersOf } from './choices.pure.ts';
@@ -47,10 +49,25 @@ export async function setupOf(session: Session): Promise<Setup> {
 
 const withoutInstalledTypescript = (facts: Facts): Facts => ({ ...facts, typescriptMajor: undefined });
 
-export function shippedOf({ answers }: Setup, facts: Facts, { ports, cwd, version }: Session): ShippedPlan {
+function withoutEmptyChoices(parts: readonly Part[], config: InitConfig): Part[] {
+  const written = writtenChoices(config);
+  return parts.filter(
+    ({ locator, shipped }) =>
+      config.text === undefined ||
+      locator.kind !== 'yaml' ||
+      written.has(locator.pointer) ||
+      !('text' in shipped && shipped.text === '{}'),
+  );
+}
+
+export function shippedOf(
+  { answers }: Pick<Setup, 'answers'>,
+  facts: Facts,
+  { ports, cwd, version, config }: Session,
+): ShippedPlan {
   const actions = planHarness(ports, cwd, { answers, facts: withoutInstalledTypescript(facts), version });
   return {
-    parts: partsOf(actions, version),
+    parts: withoutEmptyChoices(partsOf(actions, version), config),
     actions,
     labels: actions.flatMap((action) => (action.kind === 'ensureLabels' ? action.labels : [])),
     handedOff: handedOffKeys(actions),

@@ -32,6 +32,7 @@ import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import type { Manifest } from '../update/manifest.types.ts';
 import { show } from '../update/print-report.impure.ts';
 import type { Proposal } from '../update/proposal.types.ts';
+import { shippedOf } from '../update/setup.impure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
 import type { InitArgs } from './args.types.ts';
@@ -63,7 +64,7 @@ async function gatherAnswers(args: InitRun, session: Session): Promise<Answers |
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-async function applyOrRestore({ plan, actions, left }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
+async function applyOrRestore({ actions, left }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
   const restore = await checkpoint(ports, cwd, { tree, actions: [...actions] });
@@ -79,7 +80,7 @@ async function applyOrRestore({ plan, actions, left }: Planned, chosen: Chosen, 
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
-    writeManifest(plan, session, { labelsCreated: report.notices.length === 0, left });
+    writeManifest(shippedOf(chosen, facts, session), session, { labelsCreated: report.notices.length === 0, left });
     return report.notices;
   } catch (error) {
     throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);
@@ -150,7 +151,6 @@ function previewPlan(args: InitRun, actions: readonly Action[], session: Session
 }
 
 interface Planned {
-  readonly plan: readonly Action[];
   readonly actions: readonly Action[];
   readonly proposal: Proposal;
   readonly left: Manifest['parts'];
@@ -183,7 +183,7 @@ async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise
     for (const note of learningsNotes(proposal.entries, { answers, config: session.config })) io.out(`${note}\n`);
   const installing = lockedInstalls(judgedInstalls(plan, proposal.entries), locked);
   const actions = withConfigEdits(installing, proposal.config, session.config);
-  const planned = { plan, actions, proposal, left };
+  const planned = { actions, proposal, left };
   if (!args.dryRun && !args.check) return writeOut(args, { ...planned, chosen }, session);
   return args.keep.length > 0 ? previewKept(planned, session) : previewPlan(args, actions, session);
 }

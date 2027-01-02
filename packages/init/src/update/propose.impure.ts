@@ -4,7 +4,6 @@ import { lockedState } from '../apply/locked-state.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import { writtenChoices } from '../config/config-choices.pure.ts';
 import { editedConfig } from '../config/config-edits.pure.ts';
-import type { InitConfig } from '../config/init-config.types.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Label } from '../plan/plan.types.ts';
@@ -169,17 +168,6 @@ async function hooksPlan(
   return { ...plan, notes: [...plan.notes, ...(await skippedHookNotes(ports, cwd))] };
 }
 
-function withoutEmptyChoices(parts: readonly Part[], config: InitConfig): Part[] {
-  const written = writtenChoices(config);
-  return parts.filter(
-    ({ locator, shipped }) =>
-      config.text === undefined ||
-      locator.kind !== 'yaml' ||
-      written.has(locator.pointer) ||
-      !('text' in shipped && shipped.text === '{}'),
-  );
-}
-
 const setupForUpdate = async (session: Session): Promise<JudgedSetup> => ({
   setup: await setupOf(session),
   edits: [],
@@ -189,8 +177,7 @@ const setupForUpdate = async (session: Session): Promise<JudgedSetup> => ({
 async function plannedBy(session: Session, given?: JudgedSetup) {
   const { setup, edits, judged } = given ?? (await setupForUpdate(session));
   const facts = await detect(session.ports, session.cwd, session.config);
-  const planned = shippedOf(setup, facts, session);
-  const plan = { ...planned, parts: withoutEmptyChoices(planned.parts, session.config) };
+  const plan = shippedOf(setup, facts, session);
   const { parts: shipped, bases } = judged(plan);
   const command: CommandName = given === undefined ? 'update' : 'init';
   const locked = lockedState(session.ports.fs, session.cwd);
