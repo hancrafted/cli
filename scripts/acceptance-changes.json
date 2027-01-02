@@ -1137,32 +1137,32 @@
   {
     "path": "packages/markdown/acceptance/cases/audit/failure/missing-root/case.yaml",
     "sha256": "7fe60c74c6194a22370d70add9807e489f7d7d39c6174af5e7686eb7ac4e46d2",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/cases/check-each/failure/with-root/case.yaml",
     "sha256": "c7ba431b590d249e4d0b019878448d4038cf78e208d75be1017de1e777bcc225",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/cases/check/edge/root-with-a-space/case.yaml",
     "sha256": "f3f48e47b45823ad836a0ea75767ebde72bf9ff89a9e44a4282dbdfadf773058",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/cases/check/edge/root-with-a-space/stderr.txt",
     "sha256": "2727f7aab62699be19e209a77f32b9fd7b0eb2cd9f5a60d37b3866a7768c8f97",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/cases/check/failure/path-outside-root/case.yaml",
     "sha256": "fbb749ef4be1ef7586a6e740f526deeb4d57fdb6509e2cce74564d76973caf59",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/cases/query/failure/with-root/case.yaml",
     "sha256": "564f520901954ce7eb85345208bdfce6101a52b53284929e0ac99c2edee8956e",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
     "path": "packages/markdown/acceptance/support/usage.txt",
@@ -1392,11 +1392,6 @@
   {
     "path": "packages/markdown/acceptance/cases/assess/success/rule-sentence-first/stdout.txt",
     "sha256": "f39c3b2cfe122bc8fcae18a8d4002e03c7ce67f5c7a0e14cb60cb24e5aa86a0d",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
-  },
-  {
-    "path": "packages/markdown/acceptance/cases/assess/success/with-root/input/rules.yaml",
-    "sha256": "085eb914a8a2df28bfa5159274f59df74310d73693a1a1315b902f3e35c5c6a4",
     "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
   },
   {
@@ -5237,11 +5232,6 @@
   {
     "path": "packages/markdown/acceptance/unjudged-file.acceptance.test.ts",
     "sha256": "a9a3ec1275214346995f6fdbca337bf37aebf41d511969770bb526c0767285b7",
-    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
-  },
-  {
-    "path": "packages/cli/acceptance/one-config.acceptance.test.ts",
-    "sha256": "397540e4716ce75bc8521a6a9a7439be3007f413148cb83deebb1cd512a954a6",
     "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8291962384"
   },
   {
