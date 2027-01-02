@@ -18,7 +18,6 @@ const run = (overrides: Partial<EachRun>): EachRun => ({
   code: 0,
   stdout: checkOutput(1),
   stderr: '',
-  configLines: [],
   ...overrides,
 });
 
@@ -77,7 +76,7 @@ describe('edge cases', () => {
     it('prints a line about the config as it is, because it names the folder already', () => {
       // ARRANGE
       const line = 'skills/a/hancrafted.config.yaml:2: markdown.rules is no key';
-      const runs = [run({ code: 2, configLines: [line], stderr: 'warn\n' })];
+      const runs = [run({ code: 2, stderr: `${line}\nwarn\n` })];
       // ACT
       const { stderr } = eachTermination('skills', { runs, ungoverned: [] });
       // ASSERT

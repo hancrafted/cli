@@ -26,11 +26,14 @@ function answered(run: EachRun): EachRunResponse {
   };
 }
 
-function attributed(run: EachRun): string {
-  const own = run.stderr
+function attributed({ root, config, stderr }: EachRun): string {
+  return stderr
     .split('\n')
-    .map((line, index, lines) => (line === '' && index === lines.length - 1 ? '' : `${run.root}: ${line}\n`));
-  return [...run.configLines.map((line) => `${line}\n`), ...own].join('');
+    .map((line, index, lines) => {
+      if (line === '' && index === lines.length - 1) return '';
+      return line.startsWith(`${config}:`) ? `${line}\n` : `${root}: ${line}\n`;
+    })
+    .join('');
 }
 
 function governsNothingLine(answer: EachRunResponse): string {

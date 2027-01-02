@@ -7,9 +7,13 @@ export type Refusal = { readonly kind: 'argv-refused'; readonly reason: string }
 
 export type Route = Refusal | { readonly kind: 'routed'; readonly invocation: Invocation };
 
-export type ConfigOutcome<Result> =
-  | { readonly kind: 'rejected'; readonly faults: readonly ConfigFault<string>[] }
-  | { readonly kind: 'answered'; readonly result: Result };
+export interface RejectedConfig {
+  readonly kind: 'rejected';
+  readonly faults: readonly ConfigFault<string>[];
+  readonly lines?: readonly string[];
+}
+
+export type ConfigOutcome<Result> = RejectedConfig | { readonly kind: 'answered'; readonly result: Result };
 
 interface QueryQuestion {
   readonly kind: 'query';

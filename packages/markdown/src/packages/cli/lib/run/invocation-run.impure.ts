@@ -8,7 +8,7 @@ import { indexesModule } from '../../../indexes-harness/module.ts';
 import { linkedTargets, planFolders, planIndexes } from '../../../indexes-harness/plan-indexes.ts';
 import type { CheckPath, ConfigFault } from '../../../response-contract/index.ts';
 import { reaches, scopedCheck } from '../../../response-contract/index.ts';
-import { MODULE_SET } from '../../module-set.ts';
+import { CONFIG_MODULES, MODULE_SET } from '../../module-set.ts';
 import type { Invocation, ReportingCommand } from '../argv/argv.types.ts';
 import { auditVerdict } from './audit-report.pure.ts';
 import type { MarkdownReading, MarkdownSettings } from './config-reading.types.ts';
@@ -41,6 +41,8 @@ const NO_INDEXES_SECTION: ConfigFault = {
   location: `markdown.${indexesModule.configKey}`,
 };
 
+const ADD_SECTION = `add the section with at least one of ${CONFIG_MODULES.map(({ configKey }) => configKey).join(', ')}`;
+
 function asked<TVerb extends ReportingCommand>(invocation: Invocation, verb: TVerb) {
   return implementing(inScope(MODULE_SET, invocation.modules), verb);
 }
@@ -55,7 +57,8 @@ function gatherConfig({ reading: { file, settings, faults } }: Question): Config
     code: 'CONFIG_NO_MODULE_SECTION',
     location: file,
   };
-  return { kind: 'rejected', faults: faults.length === 0 ? [absent] : faults };
+  if (faults.length > 0) return { kind: 'rejected', faults };
+  return { kind: 'rejected', faults: [absent], lines: [`${file}:1: markdown is missing; ${ADD_SECTION}`] };
 }
 
 function gatherQuery(invocation: Question): QueryGathered {

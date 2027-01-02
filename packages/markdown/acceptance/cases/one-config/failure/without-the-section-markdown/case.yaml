@@ -1,0 +1,3 @@
+title: says which section is missing when the config has no section markdown
+run: hancrafted markdown check
+exit: 2

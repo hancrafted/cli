@@ -1,0 +1,3 @@
+title: says for a subfolder which section its config lacks
+run: hancrafted markdown check --each parts
+exit: 2

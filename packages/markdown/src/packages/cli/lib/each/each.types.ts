@@ -7,7 +7,6 @@ export interface EachRun {
   readonly code: ExitCode;
   readonly stdout: string;
   readonly stderr: string;
-  readonly configLines: readonly string[];
 }
 
 export interface EachCall {
