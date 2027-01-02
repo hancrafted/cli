@@ -5,45 +5,45 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_UNRECOGNISED_KEY",
-        "location": "body-structure.rules[0].extra"
+        "location": "markdown.bodyStructure.rules[0].extra"
       },
       {
         "code": "CONFIG_INVALID_VALUE",
-        "location": "body-structure.rules[0].types"
+        "location": "markdown.bodyStructure.rules[0].documentTypes"
       },
       {
         "code": "CONFIG_EMPTY_INTENT",
-        "location": "body-structure.rules[0].headings[0].allowed[1].intent"
+        "location": "markdown.bodyStructure.rules[0].headings[0].allowed[1].intent"
       },
       {
         "code": "CONFIG_DUPLICATE_VOCABULARY_TITLE",
-        "location": "body-structure.rules[0].headings[0].allowed[1].title"
+        "location": "markdown.bodyStructure.rules[0].headings[0].allowed[1].value"
       },
       {
         "code": "CONFIG_PATTERN_WITH_ALLOWED",
-        "location": "body-structure.rules[0].headings[0].allowed"
+        "location": "markdown.bodyStructure.rules[0].headings[0].allowed"
       },
       {
         "code": "CONFIG_EMPTY_INTENT",
-        "location": "body-structure.rules[0].headings[0].intent"
+        "location": "markdown.bodyStructure.rules[0].headings[0].intent"
       },
       {
         "code": "CONFIG_EMPTY_CONSTRAINT",
-        "location": "body-structure.rules[0].headings[0].mayHold"
+        "location": "markdown.bodyStructure.rules[0].headings[0].mayHold"
       },
       {
         "code": "CONFIG_NESTED_ENTRY_NOT_DEEPER",
-        "location": "body-structure.rules[0].headings[0].headings[0].level"
+        "location": "markdown.bodyStructure.rules[0].headings[0].headings[0].level"
       },
       {
         "code": "CONFIG_ENTRY_BEYOND_MAX_LEVEL",
-        "location": "body-structure.rules[0].headings[0].headings[1].level"
+        "location": "markdown.bodyStructure.rules[0].headings[0].headings[1].level"
       }
     ]
   }

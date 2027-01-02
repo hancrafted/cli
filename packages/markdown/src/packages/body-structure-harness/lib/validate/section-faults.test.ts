@@ -9,6 +9,8 @@ const SOUND = {
   headings: [{ purpose: 'heading', level: 1 }],
 };
 
+const fault = (code: string, key: readonly (string | number)[]): unknown => expect.objectContaining({ code, key });
+
 describe('success cases', () => {
   describe('sectionFaults', () => {
     it('finds nothing in a sound section, and narrows it to the section type', () => {
@@ -25,10 +27,10 @@ describe('success cases', () => {
       // ARRANGE
       const base = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent };
       const rules = [
-        { ...base, ruleId: 'a', undefinedHeadings: 'forbid' },
-        { ...base, ruleId: 'b', undefinedHeadings: 'forbid', headings: SOUND.headings },
-        { ...base, ruleId: 'c', undefinedHeadings: 'allow', maxLevel: 3 },
-        { ...base, ruleId: 'd', undefinedHeadings: 'allow', headings: SOUND.headings },
+        { ...base, ruleId: 'a', unknownHeadings: 'forbidden' },
+        { ...base, ruleId: 'b', unknownHeadings: 'forbidden', headings: SOUND.headings },
+        { ...base, ruleId: 'c', unknownHeadings: 'allowed', maxLevel: 3 },
+        { ...base, ruleId: 'd', unknownHeadings: 'allowed', headings: SOUND.headings },
       ];
       const expected: readonly unknown[] = [];
       // ACT
@@ -44,8 +46,8 @@ describe('failure cases', () => {
     it('refuses an unrecognised section key and an empty rule list', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.not-a-section-key' },
-        { code: 'CONFIG_EMPTY_RULE_LIST', location: 'body-structure.rules' },
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'not-a-section-key']),
+        fault('CONFIG_EMPTY_RULE_LIST', ['bodyStructure', 'rules']),
       ];
       // ACT
       const actual = sectionFaults({ 'not-a-section-key': true, rules: [] });
@@ -57,8 +59,8 @@ describe('failure cases', () => {
       // ARRANGE
       const unexplained = { ruleId: 'sound', folders: ['docs/'], headings: SOUND.headings };
       const expected = [
-        { code: 'CONFIG_DUPLICATE_RULE_ID', location: 'body-structure.rules[1].ruleId' },
-        { code: 'CONFIG_MISSING_RULE_INTENT', location: 'body-structure.rules[1]' },
+        fault('CONFIG_DUPLICATE_RULE_ID', ['bodyStructure', 'rules', 1, 'ruleId']),
+        fault('CONFIG_MISSING_RULE_INTENT', ['bodyStructure', 'rules', 1]),
       ];
       // ACT
       const actual = sectionFaults({ rules: [SOUND, unexplained] });
@@ -72,18 +74,18 @@ describe('failure cases', () => {
         maxDepth: 3,
         ruleId: '',
         intent: '',
-        excludeFiles: 'scratch.md',
+        exclude: 'scratch.md',
         maxLevel: 0,
         headings: [{ purpose: 'heading', level: 1, pattern: '' }],
       };
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].maxDepth' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].ruleId' },
-        { code: 'CONFIG_EMPTY_INTENT', location: 'body-structure.rules[0].intent' },
-        { code: 'CONFIG_SELECTOR_MISSING', location: 'body-structure.rules[0]' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].excludeFiles' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].maxLevel' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].headings[0].pattern' },
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'maxDepth']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'ruleId']),
+        fault('CONFIG_EMPTY_INTENT', ['bodyStructure', 'rules', 0, 'intent']),
+        fault('CONFIG_SELECTOR_MISSING', ['bodyStructure', 'rules', 0]),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'exclude']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'maxLevel']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'headings', 0, 'pattern']),
       ];
       // ACT
       const actual = sectionFaults({ rules: [rule] });
@@ -91,19 +93,19 @@ describe('failure cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('puts the exclusion after maxLevel and undefinedHeadings and before headings, beside three other faults', () => {
+    it('puts the exclusion after maxLevel and unknownHeadings and before headings, beside three other faults', () => {
       // ARRANGE
       const rule = {
         maxDepth: 3,
         ...SOUND,
         maxLevel: 3,
-        undefinedHeadings: 'forbid',
+        unknownHeadings: 'forbidden',
         headings: [{ purpose: 'heading', level: 1, pattern: '' }],
       };
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].maxDepth' },
-        { code: 'CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', location: 'body-structure.rules[0].maxLevel' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].headings[0].pattern' },
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'maxDepth']),
+        fault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', ['bodyStructure', 'rules', 0, 'maxLevel']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'headings', 0, 'pattern']),
       ];
       // ACT
       const actual = sectionFaults({ rules: [rule] });
@@ -111,18 +113,18 @@ describe('failure cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('reports an invalid undefinedHeadings after an invalid maxLevel and before headings', () => {
+    it('reports an invalid unknownHeadings after an invalid maxLevel and before headings', () => {
       // ARRANGE
       const rule = {
         ...SOUND,
         maxLevel: 0,
-        undefinedHeadings: 'forbidden',
+        unknownHeadings: 'forbid',
         headings: [{ purpose: 'heading', level: 1, pattern: '' }],
       };
       const expected = [
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].maxLevel' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].undefinedHeadings' },
-        { code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].headings[0].pattern' },
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'maxLevel']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'unknownHeadings']),
+        fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'headings', 0, 'pattern']),
       ];
       // ACT
       const actual = sectionFaults({ rules: [rule] });
@@ -137,7 +139,7 @@ describe('edge cases', () => {
     it('refuses a Rule that writes neither maxLevel nor headings at the Rule', () => {
       // ARRANGE
       const payloadless = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent };
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: 'body-structure.rules[0]' }];
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', ['bodyStructure', 'rules', 0])];
       // ACT
       const actual = sectionFaults({ rules: [payloadless] });
       // ASSERT
@@ -147,9 +149,9 @@ describe('edge cases', () => {
     it('refuses a section that is not a mapping, and rules that are not a list', () => {
       // ARRANGE
       const expected = [
-        [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure' }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules' }],
-        [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0]' }],
+        [fault('CONFIG_INVALID_VALUE', ['bodyStructure'])],
+        [fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules'])],
+        [fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0])],
       ];
       // ACT
       const actual = [sectionFaults(['rules']), sectionFaults({ rules: 'none' }), sectionFaults({ rules: ['sound'] })];
@@ -159,7 +161,7 @@ describe('edge cases', () => {
 
     it('reports a Rule intent written with no value as empty, the code the first Module gives it', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: 'body-structure.rules[0].intent' }];
+      const expected = [fault('CONFIG_EMPTY_INTENT', ['bodyStructure', 'rules', 0, 'intent'])];
       // ACT
       const actual = sectionFaults({ rules: [{ ...SOUND, intent: null }] });
       // ASSERT
@@ -168,9 +170,9 @@ describe('edge cases', () => {
 
     it('refuses an empty types list, which could never win', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].types' }];
+      const expected = [fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'documentTypes'])];
       // ACT
-      const actual = sectionFaults({ rules: [{ ...SOUND, types: [] }] });
+      const actual = sectionFaults({ rules: [{ ...SOUND, documentTypes: [] }] });
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -178,9 +180,9 @@ describe('edge cases', () => {
     it('refuses the retired keys by name', () => {
       // ARRANGE
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].levels' },
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].headings[0].title' },
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].headings[0].prefix' },
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'levels']),
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'headings', 0, 'title']),
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'headings', 0, 'prefix']),
       ];
       // ACT
       const actual = sectionFaults({
@@ -192,18 +194,18 @@ describe('edge cases', () => {
 
     it('refuses allow alone as an empty Rule, since the default written out asks nothing of a body', () => {
       // ARRANGE
-      const alone = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent, undefinedHeadings: 'allow' };
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: 'body-structure.rules[0]' }];
+      const alone = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent, unknownHeadings: 'allowed' };
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', ['bodyStructure', 'rules', 0])];
       // ACT
       const actual = sectionFaults({ rules: [alone] });
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('reports an invalid undefinedHeadings alone once, with no empty-constraint fault beside it', () => {
+    it('reports an invalid unknownHeadings alone once, with no empty-constraint fault beside it', () => {
       // ARRANGE
-      const alone = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent, undefinedHeadings: 'Forbid' };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].undefinedHeadings' }];
+      const alone = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent, unknownHeadings: 'Forbid' };
+      const expected = [fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'unknownHeadings'])];
       // ACT
       const actual = sectionFaults({ rules: [alone] });
       // ASSERT
@@ -212,16 +214,16 @@ describe('edge cases', () => {
 
     it('keeps an empty headings list its own fault beside forbid', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: 'body-structure.rules[0].headings' }];
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', ['bodyStructure', 'rules', 0, 'headings'])];
       // ACT
-      const actual = sectionFaults({ rules: [{ ...SOUND, undefinedHeadings: 'forbid', headings: [] }] });
+      const actual = sectionFaults({ rules: [{ ...SOUND, unknownHeadings: 'forbidden', headings: [] }] });
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
     it('refuses a section that writes no rules key as an empty rule list', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_EMPTY_RULE_LIST', location: 'body-structure.rules' }];
+      const expected = [fault('CONFIG_EMPTY_RULE_LIST', ['bodyStructure', 'rules'])];
       // ACT
       const actual = sectionFaults({});
       // ASSERT
@@ -230,19 +232,24 @@ describe('edge cases', () => {
 
     it('reports forbid beside an invalid maxLevel and an over-deep entry as the one invalid maxLevel', () => {
       // ARRANGE
-      const rule = { ...SOUND, maxLevel: 9, undefinedHeadings: 'forbid', headings: [{ purpose: 'heading', level: 4 }] };
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'body-structure.rules[0].maxLevel' }];
+      const rule = {
+        ...SOUND,
+        maxLevel: 9,
+        unknownHeadings: 'forbidden',
+        headings: [{ purpose: 'heading', level: 4 }],
+      };
+      const expected = [fault('CONFIG_INVALID_VALUE', ['bodyStructure', 'rules', 0, 'maxLevel'])];
       // ACT
       const actual = sectionFaults({ rules: [rule] });
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('refuses undefinedHeadings written at section level: it is a Rule key', () => {
+    it('refuses unknownHeadings written at section level: it is a Rule key', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.undefinedHeadings' }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'unknownHeadings'])];
       // ACT
-      const actual = sectionFaults({ undefinedHeadings: 'forbid', rules: [SOUND] });
+      const actual = sectionFaults({ unknownHeadings: 'forbidden', rules: [SOUND] });
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -251,8 +258,8 @@ describe('edge cases', () => {
       // ARRANGE
       const alone = { ruleId: 'v', folders: SOUND.folders, intent: SOUND.intent, vocabulary: [] };
       const expected = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.rules[0].vocabulary' },
-        { code: 'CONFIG_EMPTY_CONSTRAINT', location: 'body-structure.rules[0]' },
+        fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'rules', 0, 'vocabulary']),
+        fault('CONFIG_EMPTY_CONSTRAINT', ['bodyStructure', 'rules', 0]),
       ];
       // ACT
       const actual = sectionFaults({ rules: [alone] });
@@ -262,8 +269,8 @@ describe('edge cases', () => {
 
     it('still calls an allow-only Rule empty, since the default written out asks nothing', () => {
       // ARRANGE
-      const alone = { ruleId: 'v', folders: SOUND.folders, intent: SOUND.intent, undefinedHeadings: 'allow' };
-      const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: 'body-structure.rules[0]' }];
+      const alone = { ruleId: 'v', folders: SOUND.folders, intent: SOUND.intent, unknownHeadings: 'allowed' };
+      const expected = [fault('CONFIG_EMPTY_CONSTRAINT', ['bodyStructure', 'rules', 0])];
       // ACT
       const actual = sectionFaults({ rules: [alone] });
       // ASSERT
@@ -274,14 +281,14 @@ describe('edge cases', () => {
       // ARRANGE
       const rule = {
         ...SOUND,
-        undefinedHeadings: 'forbid',
+        unknownHeadings: 'forbidden',
         maxLevel: 2,
         headings: [{ purpose: 'heading', level: 1, intent: '', headings: [{ purpose: 'heading', level: 1 }] }],
       };
       const expected = [
-        { code: 'CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', location: 'body-structure.rules[0].maxLevel' },
-        { code: 'CONFIG_EMPTY_INTENT', location: 'body-structure.rules[0].headings[0].intent' },
-        { code: 'CONFIG_NESTED_ENTRY_NOT_DEEPER', location: 'body-structure.rules[0].headings[0].headings[0].level' },
+        fault('CONFIG_MAX_LEVEL_ON_CLOSED_SPINE', ['bodyStructure', 'rules', 0, 'maxLevel']),
+        fault('CONFIG_EMPTY_INTENT', ['bodyStructure', 'rules', 0, 'headings', 0, 'intent']),
+        fault('CONFIG_NESTED_ENTRY_NOT_DEEPER', ['bodyStructure', 'rules', 0, 'headings', 0, 'headings', 0, 'level']),
       ];
       // ACT
       const actual = sectionFaults({ rules: [rule] });
@@ -291,7 +298,7 @@ describe('edge cases', () => {
 
     it('refuses vocabulary written at section level: it is a Rule key', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: 'body-structure.vocabulary' }];
+      const expected = [fault('CONFIG_UNRECOGNISED_KEY', ['bodyStructure', 'vocabulary'])];
       // ACT
       const actual = sectionFaults({ vocabulary: [], rules: [SOUND] });
       // ASSERT

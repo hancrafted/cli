@@ -1,152 +1,81 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
-import { configOf, validateDeclaredSections } from './module-sections.pure';
+import { invalidValue } from './key-faults.pure.ts';
+import { checkModules } from './module-sections.pure.ts';
 
-const handed: { key: string; raw: unknown }[] = [];
+const SILENT = { query: () => undefined, audit: () => undefined, assess: () => undefined, check: () => undefined };
 
-function stubModule<TSection>(key: string, coerce: (raw: unknown) => TSection): ModuleDescriptor<TSection> {
-  return {
-    key,
-    validateSection(raw: unknown) {
-      handed.push({ key, raw });
-      return { section: coerce(raw), faults: [] };
-    },
-    query() {
-      return undefined;
-    },
-    audit() {
-      return undefined;
-    },
-    assess() {
-      return undefined;
-    },
-    check() {
-      return undefined;
-    },
-  };
-}
+const moduleAt = (configKey: string): ModuleDescriptor<unknown> => ({
+  ...SILENT,
+  key: `module-${configKey}`,
+  configKey,
+  validateSection: (raw) => ({ section: { [configKey]: raw }, faults: [] }),
+});
 
-const ALPHA = stubModule('alpha', (raw) => ({ alpha: raw as string }));
-const BETA = stubModule('beta', (raw) => ({ beta: raw as number }));
-const MODULES: readonly ModuleDescriptor<unknown>[] = [ALPHA, BETA];
+const refusing = (configKey: string): ModuleDescriptor<unknown> => ({
+  ...moduleAt(configKey),
+  validateSection: () => ({ faults: [invalidValue([configKey], 'is wrong')] }),
+});
 
-const REJECTING: ModuleDescriptor<unknown> = {
-  key: 'rejecting',
-  validateSection() {
-    return { faults: [{ code: 'CONFIG_INVALID_VALUE', location: 'rejecting' }] };
-  },
-  query() {
-    return undefined;
-  },
-  audit() {
-    return undefined;
-  },
-  assess() {
-    return undefined;
-  },
-  check() {
-    return undefined;
-  },
-};
+const ALPHA = moduleAt('alpha');
+const BETA = moduleAt('beta');
+const MODULES = [ALPHA, BETA];
 
 describe('success cases', () => {
-  describe('validateDeclaredSections', () => {
-    it('hands each Module the raw value written under its own key, never a value read by document position', () => {
-      // ARRANGE
-      handed.length = 0;
-      const document = { beta: 2, alpha: 'mine' };
-      const expected = [
-        { key: 'alpha', raw: 'mine' },
-        { key: 'beta', raw: 2 },
-      ];
-      // ACT
-      validateDeclaredSections(document, MODULES);
-      // ASSERT
-      expect(handed).toEqual(expected);
-    });
-
-    it('stores each Module’s validated section under that Module’s own descriptor', () => {
-      // ARRANGE
-      const document = { beta: 2, alpha: 'mine' };
-      const expectedAlpha = { alpha: 'mine' };
-      const expectedBeta = { beta: 2 };
-      // ACT
-      const outcome = validateDeclaredSections(document, MODULES);
-      // ASSERT
-      expect(outcome.sections.get(ALPHA)).toEqual(expectedAlpha);
-      expect(outcome.sections.get(BETA)).toEqual(expectedBeta);
-    });
-  });
-
-  describe('configOf', () => {
-    it('answers a descriptor the section stored under its own identity', () => {
-      // ARRANGE
-      const expectedAlpha = { alpha: 'mine' };
-      const expectedBeta = { beta: 2 };
-      const sections = new Map<ModuleDescriptor<unknown>, unknown>([
-        [BETA, expectedBeta],
-        [ALPHA, expectedAlpha],
-      ]);
-      // ACT
-      const config = configOf(sections);
-      // ASSERT
-      expect(config.sectionFor(ALPHA)).toEqual(expectedAlpha);
-      expect(config.sectionFor(BETA)).toEqual(expectedBeta);
-    });
+  it('answers each Module with its own section, whatever order the config wrote them in', () => {
+    // ARRANGE
+    const written = { beta: 2, alpha: 'mine' };
+    const expected = [{ alpha: 'mine' }, { beta: 2 }];
+    // ACT
+    const { value, faults } = checkModules(written, MODULES);
+    // ASSERT
+    expect(faults).toEqual([]);
+    expect(MODULES.map((module) => value?.sectionFor(module))).toEqual(expected);
   });
 });
 
 describe('failure cases', () => {
-  describe('validateDeclaredSections', () => {
-    it('collects the fault a Module reports for its own key, and stores no section for it', () => {
-      // ARRANGE
-      const document = { rejecting: 'anything' };
-      const expectedFaults = [{ code: 'CONFIG_INVALID_VALUE', location: 'rejecting' }];
-      // ACT
-      const outcome = validateDeclaredSections(document, [REJECTING]);
-      // ASSERT
-      expect(outcome.faults).toEqual(expectedFaults);
-      expect(outcome.sections.has(REJECTING)).toBe(false);
-    });
+  it('withholds every section when one Module finds a fault', () => {
+    // ARRANGE
+    const written = { alpha: 1, beta: 2 };
+    const expected = { value: undefined, faults: [invalidValue(['beta'], 'is wrong')] };
+    // ACT
+    const actual = checkModules(written, [ALPHA, refusing('beta')]);
+    // ASSERT
+    expect(actual).toEqual(expected);
   });
 
-  describe('configOf', () => {
-    it('answers undefined for a Module whose validation reported a fault instead of a section', () => {
-      // ARRANGE
-      const sections = new Map<ModuleDescriptor<unknown>, unknown>();
-      // ACT
-      const config = configOf(sections);
-      // ASSERT
-      expect(config.sectionFor(REJECTING)).toBeUndefined();
-    });
+  it.each([null, [], 'alpha', 3])('refuses %j, which is no map', (written) => {
+    // ARRANGE
+    const expected = { value: undefined, faults: [invalidValue([], 'must be a map of keys')] };
+    // ACT
+    const actual = checkModules(written, MODULES);
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
+  it('reports a missing section, then each unknown key, before any fault of a Module', () => {
+    // ARRANGE
+    const modules = [refusing('alpha'), BETA];
+    const expected = [
+      ['CONFIG_NO_MODULE_SECTION', 'CONFIG_UNRECOGNISED_KEY'],
+      ['CONFIG_UNRECOGNISED_KEY', 'CONFIG_INVALID_VALUE'],
+    ];
+    // ACT
+    const actual = [{ gamma: 1 }, { alpha: 1, gamma: 1 }].map((written) => checkModules(written, modules).faults);
+    // ASSERT
+    expect(actual.map((faults) => faults.map(({ code }) => code))).toEqual(expected);
   });
 });
 
 describe('edge cases', () => {
-  describe('validateDeclaredSections', () => {
-    it('never calls a Module whose key was not written', () => {
-      // ARRANGE
-      handed.length = 0;
-      const document = { beta: 9 };
-      const expected = ['beta'];
-      // ACT
-      validateDeclaredSections(document, MODULES);
-      // ASSERT
-      expect(handed.map((call) => call.key)).toEqual(expected);
-    });
-  });
-
-  describe('configOf', () => {
-    it('never answers one descriptor with the section stored under a different descriptor', () => {
-      // ARRANGE
-      const expectedBeta = { beta: 2 };
-      const sections = new Map<ModuleDescriptor<unknown>, unknown>([[BETA, expectedBeta]]);
-      // ACT
-      const config = configOf(sections);
-      // ASSERT
-      expect(config.sectionFor(ALPHA)).toBeUndefined();
-      expect(config.sectionFor(BETA)).toEqual(expectedBeta);
-    });
+  it('answers nothing for a Module whose section is not written', () => {
+    // ARRANGE
+    const written = { beta: 2 };
+    // ACT
+    const { value } = checkModules(written, MODULES);
+    // ASSERT
+    expect(value?.sectionFor(ALPHA)).toBeUndefined();
   });
 });

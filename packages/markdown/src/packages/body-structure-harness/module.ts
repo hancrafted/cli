@@ -18,6 +18,7 @@ export const bodyStructureModule: Omit<
   'assess'
 > = {
   key: 'body-structure',
+  configKey: 'bodyStructure',
   validateSection(raw: unknown) {
     return validateBodyStructureSection(raw);
   },

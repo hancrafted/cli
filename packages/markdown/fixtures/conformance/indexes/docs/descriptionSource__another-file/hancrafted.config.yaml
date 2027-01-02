@@ -1,0 +1,12 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: documents
+        folders: [docs/skills/writing/]
+        intent: Documents are listed in the index of their folder
+  indexes:
+    descriptionFile: SKILL.md
+    folders:
+      docs/skills/:
+      docs/skills/writing/:
+      docs/skills/empty/:

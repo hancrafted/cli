@@ -8,7 +8,7 @@ const REPORTS: BodyStructureRule = {
   ruleId: 'reports',
   intent: 'A report has one title and its findings.',
   folders: ['docs/'],
-  types: ['report'],
+  documentTypes: ['report'],
   maxLevel: 2,
   headings: [
     { purpose: 'heading', level: 1 },

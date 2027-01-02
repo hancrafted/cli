@@ -14,6 +14,7 @@ import type { CallSettings } from './compose.types.ts';
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
+import { markdownReader } from './markdown-reader.impure.ts';
 import { configTextAt } from './project-config.impure.ts';
 import { sectionsWith } from './project-config.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
@@ -22,6 +23,7 @@ import { HANCRAFTED_VERSION } from './version.pure.ts';
 export const SECTIONS = sectionsWith(SLOTS_SECTION);
 
 interface Context {
+  readonly cwd: AbsolutePath;
   readonly settings: CallSettings & { readonly configText: ConfigText };
   readonly ports: Ports;
   readonly slots: SlotPool;
@@ -40,7 +42,10 @@ function evalCommand(ports: Ports, slots: SlotPool, { evals }: CallSettings) {
 const withoutConfig: ReadSettings = async () => ({ kind: 'refused', lines: ['this call read no config'] });
 
 const FACTORIES: Factories = {
-  markdown: ({ settings }) => ({ ...createMarkdownCommand(settings.markdown), name: 'markdown' }),
+  markdown: ({ settings, ports, cwd }) => ({
+    ...createMarkdownCommand({ ofCall: settings.markdown, ...markdownReader(ports.fs, cwd, SECTIONS) }),
+    name: 'markdown',
+  }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
   evals: ({ ports, slots, settings }) => ({ ...evalCommand(ports, slots, settings), name: 'evals' }),
@@ -67,7 +72,7 @@ function readUserSettings({ fs, machine }: Ports) {
   return { ...readUserConfig({ path, content }, USER_SLOTS_SECTION), path, text };
 }
 
-function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'ports' | 'settings'> {
+function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'cwd' | 'ports' | 'settings'> {
   const { machine } = ports;
   const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
   const { enabled, limits, stepSizes, describe } = slotSettings({
@@ -96,6 +101,7 @@ function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'ports' | 's
 export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
   const configText = settings.configText ?? configTextAt(ports.fs, cwd);
   const context = {
+    cwd,
     ports,
     settings: { ...settings, configText },
     ...slotsFor(ports, settings.slots?.enabled === true),

@@ -4,13 +4,7 @@ import { support } from './support/words.ts';
 
 const cases = (block: Block) => casesOf('packages/cli/acceptance', block, 'one-config');
 
-const OPEN = [
-  'ignored-by-git',
-  'only-the-old-config',
-  'only-the-old-markdown-config',
-  'rule-folder-without-a-slash',
-  'index-folder-without-a-slash',
-];
+const OPEN = ['only-the-old-config', 'only-the-old-markdown-config'];
 const isOpen = ({ title }: { readonly title: string }): boolean => OPEN.includes(title.split(':')[0]);
 const builtCases = (block: Block) => cases(block).filter((testCase) => !isOpen(testCase));
 const openCases = (block: Block) => cases(block).filter(isOpen);

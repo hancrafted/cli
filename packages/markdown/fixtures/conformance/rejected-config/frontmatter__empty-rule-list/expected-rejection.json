@@ -1,4 +1,4 @@
 {
   "error": "CONFIG_REJECTED",
-  "faults": [{ "code": "CONFIG_EMPTY_RULE_LIST", "location": "frontmatter.rules" }]
+  "faults": [{ "code": "CONFIG_EMPTY_RULE_LIST", "location": "markdown.frontmatter.rules" }]
 }

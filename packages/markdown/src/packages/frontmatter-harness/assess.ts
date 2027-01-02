@@ -26,6 +26,6 @@ export function assessPath(
     rule,
     file: found,
     freshness,
-    prompt: effectivePrompt(winner, section?.assess),
+    prompt: effectivePrompt(winner, section?.staleInstruction),
   });
 }

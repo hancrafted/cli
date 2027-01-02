@@ -12,7 +12,7 @@ What went wrong in each skill's runs, kept so a skill that fails the same way th
 - `<skill>/records/<date>-<topic>.md`: one append-only record per run that went wrong. Each H2 names a failure mode. Front matter: `type: record`, `workflow`, `date`, `fortify`.
 - `<skill>/failure-modes/<slug>.md`: one per failure mode, holding its title, Enforcer and status, never a count. Front matter: `type: failure-mode`, `stale_after` (one month after the last write).
 
-The `learnings` skill's `markdown-harness.config.yaml` is the template for both: read what it asks with `hancrafted markdown query --intents records/<file>.md --config skills/learnings/markdown-harness.config.yaml`. Before creating a failure mode, run `learnings similar --skill <skill> "<failure>"` and cite the match when its Enforcer would catch this case too. `learnings list --skill <skill>` prints each failure mode with its computed count; `learnings check` runs in the docs check.
+The `learnings` skill's `hancrafted.config.yaml` is the template for both: read what it asks with `hancrafted markdown query --intents records/<file>.md --config skills/learnings/hancrafted.config.yaml`. Before creating a failure mode, run `learnings similar --skill <skill> "<failure>"` and cite the match when its Enforcer would catch this case too. `learnings list --skill <skill>` prints each failure mode with its computed count; `learnings check` runs in the docs check.
 
 ## Off
 

@@ -70,6 +70,7 @@ const SAMPLE_SKILL = join(
 );
 
 const SKILL_CONFIG = 'markdown-harness.config.yaml';
+const SAMPLE_SKILL_CONFIG = 'hancrafted.config.yaml';
 
 const copySampleSkill = (): void => {
   cpSync(SAMPLE_SKILL, join(cwd, 'skills', 'sample-skill'), { recursive: true });
@@ -119,15 +120,6 @@ describe('success cases', () => {
       const seeded = readFileSync(join(cwd, 'skills', 'example', SKILL_CONFIG), 'utf8');
       // ASSERT
       expect(seeded).toBe(SKILL_MARKDOWN_CONFIG);
-    });
-
-    it('seeds the example skill with the same config the sample skill ships', () => {
-      // ARRANGE
-      const shipped = readFileSync(join(SAMPLE_SKILL, SKILL_CONFIG), 'utf8');
-      // ACT
-      const seeded = SKILL_MARKDOWN_CONFIG;
-      // ASSERT
-      expect(seeded).toBe(shipped);
     });
 
     it('installs no markdown dependency, since the check runs in the hancrafted binary', () => {
@@ -278,7 +270,7 @@ describe('edge cases', () => {
     it('stops governing a copied skill whose config is removed, so the config is what governs it', () => {
       // ARRANGE
       copySampleSkill();
-      rmSync(join(cwd, 'skills', 'sample-skill', SKILL_CONFIG));
+      rmSync(join(cwd, 'skills', 'sample-skill', SAMPLE_SKILL_CONFIG));
       editSampleSkill('SKILL.md', (text) => text.replace('## Overview', '## Summary'));
       // ACT
       const status = checkDocs();

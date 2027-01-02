@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/tp/two/b.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/tp/two/b.md",
@@ -18,7 +18,7 @@
             "intent": "A guide is a title and at least two sections, wherever it lives."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "guide"
             ],
             "maxLevel": 2,
@@ -42,7 +42,7 @@
             "intent": "Every axis lists three values, so a file is governed only when each axis matches and the match need not be the first listed."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "t1",
               "t2",
               "t3"

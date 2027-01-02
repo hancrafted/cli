@@ -79,15 +79,15 @@ fix by `location`. The script's `config` lines show the same keys by line number
 - **`glob-selector` or `wildcard-in-selector`**, a `path:`, a `fileName:` or a `*` in a selector, is a
   `frontmatter:` rule on the glob grammar. [`migrating-a-config.md`](migrating-a-config.md) translates
   it rule by rule, and an exclusion translates differently from a selector.
-- **`retired-vocabulary`**, a rule-level `vocabulary:` under `body-structure:`, admitted fixed titles
+- **`retired-vocabulary`**, a rule-level `vocabulary:` under `bodyStructure:`, admitted fixed titles
   at a level wherever they appeared. That form is gone. Each title set now belongs in the nested
   `headings:` list of the entry whose section holds those headings, as `allowed` titles. Steps 4 and 5
   of [`authoring-body-structure.md`](authoring-body-structure.md) give the grammar, and the Keep a
   Changelog rule there is the usual translation. Nesting is stricter than the vocabulary was: a
   title written outside its parent's section, which the vocabulary admitted, is now
-  `HEADING_UNDEFINED` under `forbid`. Name that change to the user.
+  `HEADING_UNDEFINED` under `forbidden`. Name that change to the user.
 
-A repository with no `body-structure:` section has nothing to migrate there. Adopting one is new
+A repository with no `bodyStructure:` section has nothing to migrate there. Adopting one is new
 authoring. Offer it after the migration, as its own option.
 
 _Done when_ `hancrafted markdown check` exits 0 or 1. Exit 2 means some fault is still unread.

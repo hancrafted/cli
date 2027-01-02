@@ -13,9 +13,8 @@ every immediate subfolder of `<dir>` that holds `hancrafted.config.yaml`, with t
 its file as the config. The first cut answered a document with no `command` and no type in
 `response-contract`, and it let the corpus pick the config. This record amends 0003 for that flag.
 
-**Not built yet:** the file name `hancrafted.config.yaml`, and discover-then-resolve for a run without `--each`. The
-Stories `one-config` and `nested-config` build them. Until then, the file is `markdown-harness.config.yaml`, and a run
-without `--each` reads one config from the current directory, never from `--root`.
+**Not built yet:** discover-then-resolve for a run without `--each`. The Story `nested-config` builds it. Until then,
+a run without `--each` reads one config from the current directory, never from `--root`.
 
 ## Considered options
 

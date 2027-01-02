@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_UNRECOGNISED_KEY",
-      "location": "body-structure.rules[0].headings[0].title"
+      "location": "markdown.bodyStructure.rules[0].headings[0].title"
     }
   ]
 }

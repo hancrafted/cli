@@ -1,14 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { checkModules } from '../../foundation/lib/config/module-sections.pure.ts';
 import { fileNameOf, folderOf } from '../../foundation/lib/tree/selector-grammar.pure.ts';
-import { loadConfig } from '../../foundation/load-config.ts';
 import { frontmatterModule } from '../module.ts';
 import { queryPath } from '../query.ts';
 import { validateFrontmatterSection } from '../validate-config.ts';
 
-const loaded = loadConfig('fixtures/conformance/frontmatter/markdown-harness.config.yaml', [frontmatterModule]);
-if (loaded.config === undefined) throw new Error('the conformance config must load for this suite to mean anything');
-const section = loaded.config.sectionFor(frontmatterModule);
+const { markdown } = parse(readFileSync('fixtures/conformance/frontmatter/hancrafted.config.yaml', 'utf8'));
+const { value: settings } = checkModules(markdown, [frontmatterModule]);
+if (settings === undefined) throw new Error('the conformance config must load for this suite to mean anything');
+const section = settings.sectionFor(frontmatterModule);
 if (section === undefined)
   throw new Error('the conformance config must name this Module for this suite to mean anything');
 

@@ -1,4 +1,4 @@
-hancrafted markdown check: gone/: its index cannot be built: gone: this folder does not exist; create it or take it out of indexes.directories
+hancrafted markdown check: gone/: its index cannot be built: gone: this folder does not exist; create it or take it out of markdown.indexes.folders
 hancrafted markdown check: old/: the list in its index.md does not match its documents
 hancrafted markdown check: plain/: its index cannot be built: plain/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list
 hancrafted markdown check: to update the lists, fix what cannot be built, then run: hancrafted markdown index

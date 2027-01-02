@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const CONFIG = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
+const CONFIG = 'fixtures/conformance/frontmatter/hancrafted.config.yaml';
 
 const CORPUS_ROOT = 'fixtures/conformance/frontmatter';
 
@@ -54,7 +54,7 @@ function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
-const LOCAL_CONFIG = 'markdown-harness.config.yaml';
+const LOCAL_CONFIG = 'hancrafted.config.yaml';
 
 const STALE_CASE = 'docs/freshness/stale.md';
 
@@ -67,14 +67,15 @@ beforeAll(() => {
   writeFileSync(
     conformingConfig,
     [
-      'frontmatter:',
-      '  rules:',
-      '    - ruleId: every-markdown-file',
-      "      folders: ['./']",
-      '      intent: Every markdown file says what it is',
-      '      fields:',
-      '        type:',
-      '          presence: required',
+      'markdown:',
+      '  frontmatter:',
+      '    rules:',
+      '      - ruleId: every-markdown-file',
+      "        folders: ['./']",
+      '        intent: Every markdown file says what it is',
+      '        fields:',
+      '          type:',
+      '            presence: required',
       '',
     ].join('\n'),
   );
@@ -89,14 +90,15 @@ beforeAll(() => {
   writeFileSync(
     lockedConfig,
     [
-      'frontmatter:',
-      '  rules:',
-      '    - ruleId: every-markdown-file',
-      "      folders: ['./']",
-      '      intent: Governs every markdown file the walker enumerates',
-      '      fields:',
-      '        type:',
-      '          presence: required',
+      'markdown:',
+      '  frontmatter:',
+      '    rules:',
+      '      - ruleId: every-markdown-file',
+      "        folders: ['./']",
+      '        intent: Governs every markdown file the walker enumerates',
+      '        fields:',
+      '          type:',
+      '            presence: required',
       '',
     ].join('\n'),
   );
@@ -109,17 +111,18 @@ beforeAll(() => {
 
   const canaryConfig = (axisKey: 'filenames' | 'fileNames'): string =>
     [
-      'frontmatter:',
-      '  rules:',
-      '    - ruleId: canary-rule',
-      "      folders: ['docs/']",
-      '      excludeFiles:',
-      "        - folders: ['docs/']",
-      `          ${axisKey}: ['c.md']`,
-      '      intent: Tests two-sided exclusion canary',
-      '      fields:',
-      '        type:',
-      '          presence: required',
+      'markdown:',
+      '  frontmatter:',
+      '    rules:',
+      '      - ruleId: canary-rule',
+      "        folders: ['docs/']",
+      '        exclude:',
+      "          - folders: ['docs/']",
+      `            ${axisKey}: ['c.md']`,
+      '        intent: Tests two-sided exclusion canary',
+      '        fields:',
+      '          type:',
+      '            presence: required',
       '',
     ].join('\n');
 
@@ -366,7 +369,7 @@ describe('failure cases', () => {
       // ARRANGE
       const cannotReport = 2;
       const expectedFaults = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'frontmatter.rules[0].excludeFiles.filenames' },
+        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'markdown.frontmatter.rules[0].exclude.filenames' },
       ];
       // ACT
       const run = mh('check', '--root', canaryRoot, '--config', misspelledCanaryConfig);

@@ -1,11 +1,11 @@
 interface ClosureKey {
-  undefinedHeadings?: unknown;
+  unknownHeadings?: unknown;
 }
 
 export function closesSpine(rule: ClosureKey): boolean {
-  return rule.undefinedHeadings === 'forbid';
+  return rule.unknownHeadings === 'forbidden';
 }
 
 export function writesClosureBeyondDefault(rule: ClosureKey): boolean {
-  return 'undefinedHeadings' in rule && rule.undefinedHeadings !== 'allow';
+  return 'unknownHeadings' in rule && rule.unknownHeadings !== 'allowed';
 }

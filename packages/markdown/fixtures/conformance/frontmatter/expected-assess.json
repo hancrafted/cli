@@ -15,7 +15,7 @@
       ],
       "path": "docs/freshness/fresh.md",
       "now": "2026-12-01T00:00:00Z",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "modules": [
           {
@@ -52,7 +52,7 @@
       ],
       "path": "docs/freshness/stale.md",
       "now": "2026-12-01T00:00:00Z",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "modules": [
           {
@@ -91,7 +91,7 @@
       ],
       "path": "docs/freshness/undated.md",
       "now": "2026-12-01T00:00:00Z",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "modules": [
           {
@@ -124,7 +124,7 @@
       ],
       "path": "docs/research/vendor/upstream.md",
       "now": "2026-12-01T00:00:00Z",
-      "config": "markdown-harness.config.yaml",
+      "config": "hancrafted.config.yaml",
       "result": {
         "agentAction": "PROCEED",
         "state": "ungoverned"

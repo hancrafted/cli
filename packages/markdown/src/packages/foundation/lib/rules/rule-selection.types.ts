@@ -5,7 +5,7 @@ import type { Selector } from '../../../response-contract/lib/config-selector.ty
 export type RuleHead = Selector & {
   ruleId: string;
   intent: string;
-  excludeFiles?: readonly Selector[];
+  exclude?: readonly Selector[];
 };
 
 export type Selection = 'selected' | 'excluded' | 'unselected';

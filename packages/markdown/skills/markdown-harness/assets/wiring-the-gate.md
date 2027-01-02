@@ -42,7 +42,7 @@ Three exit codes, and the distinction between the last two is the point:
 so a 2 that is allowed to pass is a gate that has silently stopped running. Measured against 0.0.2:
 
 ```
-no markdown-harness.config.yaml    exit 2    CONFIG_NOT_FOUND
+no hancrafted.config.yaml    exit 2    CONFIG_NOT_FOUND
 frontmatter.rules: []              exit 2    CONFIG_EMPTY_RULE_LIST
 rules that match no file           exit 0    governedFiles: 0
 one governed file in violation     exit 1

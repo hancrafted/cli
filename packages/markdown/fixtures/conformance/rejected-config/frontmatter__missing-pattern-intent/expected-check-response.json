@@ -5,13 +5,13 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "error": "CONFIG_REJECTED",
     "faults": [
       {
         "code": "CONFIG_MISSING_PATTERN_INTENT",
-        "location": "frontmatter.rules[0].fields.slug"
+        "location": "markdown.frontmatter.rules[0].fields.slug"
       }
     ]
   }

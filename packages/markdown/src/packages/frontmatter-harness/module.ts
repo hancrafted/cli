@@ -18,6 +18,7 @@ export const frontmatterModule: ModuleDescriptor<
   FrontmatterFaultCode
 > = {
   key: 'frontmatter',
+  configKey: 'frontmatter',
   validateSection(raw: unknown) {
     return validateFrontmatterSection(raw);
   },

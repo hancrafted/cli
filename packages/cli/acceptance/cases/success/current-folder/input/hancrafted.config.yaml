@@ -1,0 +1,9 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: docs
+        folders: [docs/]
+        intent: Every document is listed
+  indexes:
+    folders:
+      docs/:

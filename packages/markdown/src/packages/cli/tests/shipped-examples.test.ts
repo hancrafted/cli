@@ -1,18 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { loadConfig } from '../../foundation/load-config.ts';
 import { frontmatterModule } from '../../frontmatter-harness/module.ts';
-import { CONFIG_MODULES } from '../module-set.ts';
+import { checkedFile, checkedText } from './configs-on-disk.impure.ts';
 
 const README = 'README.md';
 const STARTER_CONFIG = 'skills/markdown-harness/assets/starter-config.yaml';
-
-const scratch = mkdtempSync(join(tmpdir(), 'mh-shipped-examples-'));
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 function yamlBlocks(markdown: string): string[] {
   const blocks: string[] = [];
@@ -28,13 +22,7 @@ function yamlBlocks(markdown: string): string[] {
 }
 
 function configBlocks(markdown: string): string[] {
-  return yamlBlocks(markdown).filter((block) => /^(?:frontmatter|indexes):/m.test(block));
-}
-
-function loadFromText(yaml: string, name: string) {
-  const path = join(scratch, name);
-  writeFileSync(path, yaml);
-  return loadConfig(path, CONFIG_MODULES);
+  return yamlBlocks(markdown).filter((block) => /^markdown:/m.test(block));
 }
 
 describe('success cases', () => {
@@ -44,10 +32,10 @@ describe('success cases', () => {
       const noFaults = 0;
       const atLeastOneRule = 0;
       // ACT
-      const actual = loadConfig(STARTER_CONFIG, CONFIG_MODULES);
+      const actual = checkedFile(STARTER_CONFIG);
       // ASSERT
       expect(actual.faults).toHaveLength(noFaults);
-      expect(actual.config?.sectionFor(frontmatterModule)?.rules.length).toBeGreaterThan(atLeastOneRule);
+      expect(actual.value?.sectionFor(frontmatterModule)?.rules.length).toBeGreaterThan(atLeastOneRule);
     });
 
     it('loads every config example in the README, with no faults', () => {
@@ -57,7 +45,7 @@ describe('success cases', () => {
       // ACT
       const actual = blocks.map((block, index) => ({
         index,
-        faults: loadFromText(block, `readme-${index}.yaml`).faults,
+        faults: checkedText(block).faults,
       }));
       // ASSERT
       expect(actual).toEqual(blocks.map((_, index) => ({ index, faults: noFaults })));
@@ -69,11 +57,13 @@ describe('failure cases', () => {
   describe('shipped config examples', () => {
     it('reports the exact key when a rule in a shipped example loses its ruleId', () => {
       // ARRANGE
-      const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'frontmatter.rules[0].ruleId' }];
+      const expected = [
+        expect.objectContaining({ code: 'CONFIG_INVALID_VALUE', key: ['frontmatter', 'rules', 0, 'ruleId'] }),
+      ];
       const starter = readFileSync(STARTER_CONFIG, 'utf8');
       const withoutFirstRuleId = starter.replace(/^(\s*)- ruleId: .*$/m, '$1-');
       // ACT
-      const actual = loadFromText(withoutFirstRuleId, 'starter-without-ruleid.yaml');
+      const actual = checkedText(withoutFirstRuleId);
       // ASSERT
       expect(actual.faults).toEqual(expected);
     });

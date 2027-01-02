@@ -1,0 +1,30 @@
+# Spec: A `headings` list nested under an enumeration is walked once under every repeat the enumeration claims.
+# Rules copied from the tier's former shared config in declared order, each folder token rewritten to './'.
+markdown:
+  bodyStructure:
+    rules:
+      - ruleId: guides
+        documentTypes: [guide]
+        intent: 'A guide is a title and at least two sections, wherever it lives.'
+        maxLevel: 2
+        headings:
+          - { purpose: heading, level: 1 }
+          - { purpose: enumeration, level: 2, minCount: 2 }
+
+      - ruleId: nested-changelog
+        folders: ['./']
+        intent: 'A changelog has one title and a heading per release, and each release lists its changes under at most one heading per change type, in the order Keep a Changelog gives them.'
+        unknownHeadings: forbidden
+        headings:
+          - { purpose: heading, level: 1, allowed: [{ value: Changelog }] }
+          - purpose: enumeration
+            level: 2
+            pattern: '^\['
+            minCount: 1
+            headings:
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Added, intent: 'New features.' }] }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Changed, intent: 'Changes in existing functionality.' }] }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Deprecated, intent: 'Soon-to-be removed features.' }] }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Removed, intent: 'Now removed features.' }] }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Fixed, intent: 'Any bug fixes.' }] }
+              - { purpose: heading, level: 3, presence: optional, allowed: [{ value: Security, intent: 'In case of vulnerabilities.' }] }

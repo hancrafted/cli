@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_NOT_YAML",
-      "location": "markdown-harness.config.yaml"
+      "location": "hancrafted.config.yaml"
     }
   ]
 }

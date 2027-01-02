@@ -1,10 +1,7 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { afterAll, describe, expect, it } from 'vitest';
-
-import { loadConfig } from '../../../foundation/load-config.ts';
+import { invalidValue } from '../../../foundation/lib/config/key-faults.pure.ts';
+import { checkModules } from '../../../foundation/lib/config/module-sections.pure.ts';
 import type { ModuleCheck } from '../../../response-contract/index.ts';
 import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import { checkVerdict, corpusVerdict } from './corpus-verdict.pure';
@@ -15,9 +12,6 @@ const MISSING_TYPE = {
   requirement: { presence: 'required' },
 } as const;
 
-const scratch = mkdtempSync(join(tmpdir(), 'mh-corpus-verdict-'));
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-
 interface StandInSection {
   intent: string;
 }
@@ -25,9 +19,10 @@ interface StandInSection {
 function moduleNamed(key: string): ModuleDescriptor<StandInSection> {
   return {
     key,
+    configKey: key,
     validateSection(raw: unknown) {
       const intent = (raw as { intent?: unknown } | null)?.intent;
-      if (typeof intent !== 'string') return { faults: [{ code: 'CONFIG_INVALID_VALUE', location: `${key}.intent` }] };
+      if (typeof intent !== 'string') return { faults: [invalidValue([key, 'intent'], 'is no text')] };
       return { section: { intent }, faults: [] };
     },
     query: () => undefined,
@@ -90,8 +85,7 @@ describe('success cases', () => {
 
     it('reports the blocks in declared Module order, whatever order the config wrote the keys in', () => {
       // ARRANGE
-      const config = join(scratch, 'reversed-keys.yaml');
-      writeFileSync(config, 'alpha:\n  intent: Alpha asks for a type\nzulu:\n  intent: Zulu asks for a type\n');
+      const written = { alpha: { intent: 'Alpha asks for a type' }, zulu: { intent: 'Zulu asks for a type' } };
       const declared = [moduleNamed('zulu'), moduleNamed('alpha')];
       const corpus = ['docs/a.md'];
       const expected = [
@@ -99,10 +93,10 @@ describe('success cases', () => {
         { module: 'alpha', ruleIntent: 'Alpha asks for a type' },
       ];
       // ACT
-      const loaded = loadConfig(config, declared);
+      const loaded = checkModules(written, declared);
       const answers = declared.map((descriptor) => ({
         module: descriptor.key,
-        answer: checkOf(corpus, loaded.config?.sectionFor(descriptor)),
+        answer: checkOf(corpus, loaded.value?.sectionFor(descriptor)),
       }));
       const actual = corpusVerdict(corpus, answers).files.flatMap((file) =>
         file.modules.map((block) => ({ module: block.module, ruleIntent: block.ruleIntent })),

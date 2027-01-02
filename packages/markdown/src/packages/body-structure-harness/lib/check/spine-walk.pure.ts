@@ -14,7 +14,7 @@ function positions(count: number): readonly number[] {
 
 export function matcherFor(entry: HeadingEntry): HeadingMatcher {
   const pattern = entry.pattern === undefined ? undefined : dialectPattern(entry.pattern);
-  const titles = entry.allowed?.map(({ title }) => title);
+  const titles = entry.allowed?.map(({ value }) => value);
   return (heading) =>
     heading.level === entry.level &&
     (pattern === undefined || pattern.test(heading.content)) &&

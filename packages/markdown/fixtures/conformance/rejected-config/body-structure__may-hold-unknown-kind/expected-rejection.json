@@ -3,11 +3,11 @@
   "faults": [
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "body-structure.rules[0].headings[0].mayHold[1]"
+      "location": "markdown.bodyStructure.rules[0].headings[0].mayHold[1]"
     },
     {
       "code": "CONFIG_INVALID_VALUE",
-      "location": "body-structure.rules[0].headings[0].mayHold[2]"
+      "location": "markdown.bodyStructure.rules[0].headings[0].mayHold[2]"
     }
   ]
 }

@@ -27,5 +27,5 @@ export interface RuleRef {
 export interface SelectorRef {
   folders?: readonly string[];
   fileNames?: readonly string[];
-  types?: readonly string[];
+  documentTypes?: readonly string[];
 }

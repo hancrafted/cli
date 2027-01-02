@@ -17,20 +17,19 @@ The decision is two sentences, and they are the rule every later feature is plac
 > The top level is one key per Module, and nothing else. Inside a Module: `rules:` for what varies
 > by path, plus optional Module-wide keys for what does not.
 
-So `assess` sits inside the `frontmatter` Module, at two levels:
+The top level is the section `markdown` of `hancrafted.config.yaml`. So the sentence for `assess`, `staleInstruction`, sits inside the `frontmatter` Module, at two levels:
 
 ```yaml
-frontmatter:
-  assess:
-    stale: This file is past its freshness date. Tell the user and offer to re-verify it.
-  rules:
-    - ruleId: research
-      intent: Research is indexed, so it carries a description and names its sources.
-      path: [docs/research/**/*.md]
-      assess:
-        stale: Re-verify by web research before quoting this.
-      fields:
-        stale_after: { presence: required, format: datetime }
+markdown:
+  frontmatter:
+    staleInstruction: This file is past its freshness date. Tell the user and offer to re-verify it.
+    rules:
+      - ruleId: research
+        intent: Research is indexed, so it carries a description and names its sources.
+        folders: [docs/research/]
+        staleInstruction: Re-verify by web research before quoting this.
+        fields:
+          stale_after: { presence: required, format: datetime }
 ```
 
 This extends a rule that already existed rather than inventing one. `config.types.ts` states that
@@ -39,8 +38,8 @@ section later is a deliberate amendment rather than an accident"_ — enforced b
 `CONFIG_UNRECOGNISED_KEY`. What was missing was only the second half: where a Module's own
 non-path setting goes.
 
-**A Rule's `assess:` replaces the Module default whole; it never merges key by key.** A Rule that
-writes the block owns it entirely, and a Rule that writes nothing gets the default entirely.
+**A Rule's `staleInstruction` replaces the Module default.** A Rule that writes nothing gets the default, and a Rule
+that writes `''` declines it.
 
 ## Considered options
 

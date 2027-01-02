@@ -220,7 +220,7 @@ describe('success cases', () => {
       // ARRANGE
       const root = bareRepo({ 'package.json': JSON.stringify({ scripts: { 'check:docs': 'mh check' } }) });
       installLearningsStub(root);
-      const expected = `mh check && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check`;
+      const expected = `mh check && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/hancrafted.config.yaml && node skills/learnings/scripts/learnings.ts check`;
       // ACT
       setup(root, INSIDE(root));
       const { written } = setup(root, INSIDE(root));

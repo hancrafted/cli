@@ -1,7 +1,0 @@
-frontmatter:
-  rules:
-    - ruleId: notes
-      folders: [docs/, linked/]
-      intent: Every note says what it is
-      fields:
-        type: { presence: required }

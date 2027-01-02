@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 9,
@@ -26,7 +26,7 @@
                 "level": 2,
                 "content": "Rationale",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               }
             ]
@@ -46,7 +46,7 @@
                 "level": 3,
                 "content": "Notes",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               }
             ]
@@ -90,7 +90,7 @@
                 "level": 2,
                 "content": "Rationale",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               },
               {

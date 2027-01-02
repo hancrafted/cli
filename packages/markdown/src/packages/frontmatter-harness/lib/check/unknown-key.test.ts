@@ -7,7 +7,7 @@ const REFERENCE = { ruleId: 'reference', intent: 'Reference pages are looked up 
 
 describe('success cases', () => {
   describe('unknown keys', () => {
-    it('reports nothing when the rule leaves unknownKeys at its default', () => {
+    it('reports nothing when the rule leaves unknownFields at its default', () => {
       // ARRANGE
       const rule: FrontmatterRule = {
         ...REFERENCE,
@@ -22,9 +22,9 @@ describe('success cases', () => {
       expect(actual).toEqual(clean);
     });
 
-    it('reports nothing when unknownKeys is written as allowed', () => {
+    it('reports nothing when unknownFields is written as allowed', () => {
       // ARRANGE
-      const rule: FrontmatterRule = { ...REFERENCE, folders: ['docs/'], unknownKeys: 'allowed', fields: {} };
+      const rule: FrontmatterRule = { ...REFERENCE, folders: ['docs/'], unknownFields: 'allowed', fields: {} };
       const data = { whatever: 1 };
       const clean: readonly unknown[] = [];
       // ACT
@@ -38,7 +38,7 @@ describe('success cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: { type: { presence: 'required' }, slug: { presence: 'optional' } },
       };
       const data = { type: 'reference', slug: 'triage-labels' };
@@ -58,7 +58,7 @@ describe('failure cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/reference/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: { type: { presence: 'required' }, description: { presence: 'required' } },
       };
       const data = { type: 'reference', description: 'A page.', reviewedBy: 'nobody' };
@@ -67,7 +67,7 @@ describe('failure cases', () => {
           field: 'reviewedBy',
           value: 'nobody',
           violation: 'FRONTMATTER__UNKNOWN_KEY_FORBIDDEN',
-          requirement: { unknownKeys: 'forbidden', allowedKeys: ['type', 'description'] },
+          requirement: { unknownFields: 'forbidden', allowedKeys: ['type', 'description'] },
         },
       ];
       // ACT
@@ -81,7 +81,7 @@ describe('failure cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: { type: { presence: 'required' } },
       };
       const data = { zebra: 1, type: 'reference', apple: 2 };
@@ -101,7 +101,7 @@ describe('edge cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: { 'generated.by': { presence: 'required' }, 'sources[].id': { presence: 'required' } },
       };
       const data = { generated: { by: 'claude-opus/5' }, sources: [{ id: 'spec' }] };
@@ -117,7 +117,7 @@ describe('edge cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: {
           sources: { minItems: 1 },
           'sources[].id': { presence: 'required' },
@@ -138,7 +138,7 @@ describe('edge cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         allOf: ['title', 'description'],
         fields: { type: { presence: 'required' } },
       };
@@ -155,7 +155,7 @@ describe('edge cases', () => {
       const rule: FrontmatterRule = {
         ...REFERENCE,
         folders: ['docs/'],
-        unknownKeys: 'forbidden',
+        unknownFields: 'forbidden',
         fields: { type: { presence: 'required' } },
       };
       const data = { type: 'reference', extra: { secret: 'do not print me' } };

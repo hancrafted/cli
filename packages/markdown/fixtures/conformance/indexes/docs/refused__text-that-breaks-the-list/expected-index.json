@@ -7,7 +7,7 @@
       "body-structure"
     ],
     "root": ".",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "written": [],
       "unchanged": [

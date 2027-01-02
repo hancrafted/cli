@@ -1,5 +1,3 @@
-import { basename } from 'node:path';
-
 import { ADR_SECTION } from '@hancrafted/adr';
 import {
   CONFIG_FILE,
@@ -10,32 +8,30 @@ import {
   shownKey,
 } from '@hancrafted/config';
 import { EVALS_SECTION } from '@hancrafted/evals';
+import { MARKDOWN_SECTION, type MarkdownReading } from '@hancrafted/markdown';
 import { type SettingsAnswer, VERIFY_SECTION } from '@hancrafted/verify';
 
-import { MARKDOWN_SECTION } from './markdown-section.pure.ts';
-import type { CallConfig, CalledConfig, HandedConfig, SlotsSection } from './project-config.types.ts';
+import type { CallConfig, CalledConfig, Sections, SlotsSection } from './project-config.types.ts';
 
-export const sectionsWith = (slots: SlotsSection) =>
-  [ADR_SECTION, EVALS_SECTION, MARKDOWN_SECTION, VERIFY_SECTION, slots] as const;
+export const sectionsWith = (slots: SlotsSection): Sections => [
+  ADR_SECTION,
+  EVALS_SECTION,
+  MARKDOWN_SECTION,
+  VERIFY_SECTION,
+  slots,
+];
 
-type Reading = ConfigReading<ResolvedConfig<ReturnType<typeof sectionsWith>>>;
-
-function hasTheFormOfTheOldMarkdownConfig(named: string | undefined, reading: Reading): boolean {
-  if (named === undefined || basename(named) === CONFIG_FILE) return false;
-  return reading.kind === 'resolved'
-    ? reading.value.markdown === undefined
-    : reading.faults.every(({ key }) => key[0] !== MARKDOWN_SECTION.name);
-}
+type Reading = ConfigReading<ResolvedConfig<Sections>>;
 
 const handedFault = ({ file, key, code }: PlacedFault) => ({ code, location: key.length === 0 ? file : shownKey(key) });
 
-function handedMarkdown(reading: Reading, named: string | undefined): HandedConfig | undefined {
-  if (reading.kind === 'refused') {
-    return { file: named ?? CONFIG_FILE, section: undefined, faults: reading.faults.map(handedFault) };
-  }
-  const { file, value } = reading;
-  const isHanded = file !== undefined && (value.markdown !== undefined || named !== undefined);
-  return isHanded ? { file, section: value.markdown ?? {}, faults: [] } : undefined;
+export function markdownReadingOf(
+  reading: ConfigReading<Partial<Pick<ResolvedConfig<Sections>, 'markdown'>>>,
+  file: string,
+): MarkdownReading {
+  if (reading.kind === 'resolved') return { file, settings: reading.value.markdown, faults: [], lines: [] };
+  const isMissing = reading.faults.some(({ code }) => code === 'CONFIG_NOT_FOUND');
+  return { file, faults: reading.faults.map(handedFault), lines: isMissing ? [] : reading.lines };
 }
 
 const sectionsIn = (reading: Reading): Pick<CallConfig, 'exitCodes' | 'adr' | 'evals' | 'slots'> =>
@@ -55,16 +51,13 @@ export function verifySettingsOf(reading: Reading): SettingsAnswer {
   return { kind: 'resolved', value: { verify, baseBranch, documentFiles } };
 }
 
-export function callConfigOf(
-  reading: Reading,
-  { command, named, configText, readVerifySettings }: CalledConfig,
-): CallConfig {
-  const isOldForm = command === 'markdown' && hasTheFormOfTheOldMarkdownConfig(named, reading);
+export function callConfigOf(reading: Reading, { named, configText, readVerifySettings }: CalledConfig): CallConfig {
+  const file = reading.kind === 'resolved' ? reading.file : (named ?? CONFIG_FILE);
   return {
     ...sectionsIn(reading),
     configText,
     readVerifySettings,
-    markdown: isOldForm ? undefined : handedMarkdown(reading, named),
-    refusal: reading.kind === 'refused' && !isOldForm ? reading.lines : [],
+    markdown: file === undefined ? undefined : markdownReadingOf(reading, file),
+    refusal: reading.kind === 'refused' ? reading.lines : [],
   };
 }

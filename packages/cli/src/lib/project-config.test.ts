@@ -10,6 +10,7 @@ import { olderSections, readCallConfig } from './project-config.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const RULES = 'markdown: { frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] } }\n';
+const OLD_RULES = 'frontmatter: { rules: [{ ruleId: page, intent: A page, fileNames: [a.md] }] }\n';
 
 const readerAt = (fs: Fs, folder: AbsolutePath) => async (file: string) => fs.read(join(folder, file) as AbsolutePath);
 
@@ -30,11 +31,11 @@ describe('success cases', () => {
     // ACT
     const actual = await markdownCall(files);
     // ASSERT
-    const rules = [{ ruleId: 'page', intent: 'A page', fileNames: ['a.md'] }];
     expect(actual.markdown).toEqual({
       file: 'hancrafted.config.yaml',
-      section: { frontmatter: { rules } },
+      settings: expect.objectContaining({ sectionFor: expect.any(Function) }),
       faults: [],
+      lines: [],
     });
   });
 
@@ -95,18 +96,46 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('hands markdown nothing for a named file in the old form, or when no config has its section', async () => {
+  it('hands markdown no settings when no config has its section', async () => {
     // ARRANGE
-    const files = {
-      '/project/old.yaml': 'frontmatter: { rules: [] }',
-      '/project/hancrafted.config.yaml': 'project: { baseBranch: main }',
-    };
+    const files = { '/project/hancrafted.config.yaml': 'project: { baseBranch: main }' };
     // ACT
-    const actual = await Promise.all([markdownCall(files, 'old.yaml'), markdownCall(files), markdownCall({})]);
+    const actual = await Promise.all([markdownCall(files), markdownCall({})]);
     // ASSERT
-    expect(actual.map(({ markdown, refusal }) => [markdown, refusal])).toEqual(
-      Array.from({ length: 3 }, () => [undefined, []]),
-    );
+    expect(actual.map(({ markdown, refusal }) => [markdown?.settings, refusal])).toEqual([
+      [undefined, []],
+      [undefined, []],
+    ]);
+  });
+
+  it('leaves a missing config to markdown, which answers it itself', async () => {
+    // ARRANGE
+    const missing = 'none.yaml';
+    // ACT
+    const actual = await markdownCall({}, missing);
+    // ASSERT
+    expect(actual).toMatchObject({
+      markdown: { faults: [{ code: 'CONFIG_NOT_FOUND', location: missing }], lines: [] },
+      refusal: [],
+    });
+  });
+
+  it('reads the old markdown config only when the new config has no section for markdown', async () => {
+    // ARRANGE
+    const old = { '/project/markdown-harness.config.yaml': OLD_RULES };
+    const configs = ['project: { baseBranch: main }', RULES, 'markdown: { frontmatter: 3 }'];
+    // ACT
+    const actual = await Promise.all([
+      markdownCall(old),
+      ...configs.map((config) => markdownCall({ ...old, '/project/hancrafted.config.yaml': config })),
+    ]);
+    // ASSERT
+    expect(actual.map(({ markdown }) => markdown?.file)).toEqual([
+      'markdown-harness.config.yaml',
+      'markdown-harness.config.yaml',
+      'hancrafted.config.yaml',
+      'hancrafted.config.yaml',
+    ]);
   });
 
   it('reads an old file that is no JSON as no settings', async () => {

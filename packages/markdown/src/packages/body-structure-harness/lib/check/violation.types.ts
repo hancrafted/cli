@@ -15,7 +15,7 @@ export interface HeadingRequirement {
 }
 
 export interface AllowedTitleRequirement {
-  title: string;
+  value: string;
   intent?: string;
 }
 
@@ -35,7 +35,7 @@ export interface HeadingUndefinedViolation {
   violation: 'BODY_STRUCTURE__HEADING_UNDEFINED';
   level: number;
   content: string;
-  requirement: { undefinedHeadings: 'forbid' };
+  requirement: { unknownHeadings: 'forbidden' };
 }
 
 export interface BlockKindNotAllowedViolation extends EntryLocator {

@@ -1,0 +1,12 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: documents
+        folders: [current/, old/, plain/]
+        intent: Documents are listed in the index of their folder
+  indexes:
+    folders:
+      current/:
+      gone/:
+      old/:
+      plain/:

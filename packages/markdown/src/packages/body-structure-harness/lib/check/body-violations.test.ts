@@ -39,14 +39,14 @@ const deep = (level: number) => h(level, `L${level}`);
 const closedViolationsOf = (
   headings: readonly HeadingEntry[] | undefined,
   body: string,
-  undefinedHeadings: BodyStructureRule['undefinedHeadings'] = 'forbid',
+  unknownHeadings: BodyStructureRule['unknownHeadings'] = 'forbidden',
 ) => {
   const rule: BodyStructureRule = {
     ruleId: 'r',
     intent: 'A test Rule.',
     folders: ['docs/'],
     headings,
-    undefinedHeadings,
+    unknownHeadings,
   };
   return bodyViolations(rule, body);
 };
@@ -55,7 +55,7 @@ const undefinedHeading = (level: number, content: string) => ({
   violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
   level,
   content,
-  requirement: { undefinedHeadings: 'forbid' },
+  requirement: { unknownHeadings: 'forbidden' },
 });
 
 describe('success cases', () => {
@@ -106,7 +106,7 @@ describe('success cases', () => {
     });
   });
 
-  describe('bodyViolations: undefinedHeadings', () => {
+  describe('bodyViolations: unknownHeadings', () => {
     it('passes a closed document whose every heading an entry matches', () => {
       // ARRANGE
       const outline = [h(1, 'Report'), h(2, 'Source: One'), h(2, 'Source: Two'), h(2, 'Conclusion')];
@@ -133,7 +133,7 @@ describe('success cases', () => {
       const expected: readonly unknown[] = [];
       // ACT
       const actual = [
-        closedViolationsOf([TITLE, CONCLUSION], bodyOf(outline), 'allow'),
+        closedViolationsOf([TITLE, CONCLUSION], bodyOf(outline), 'allowed'),
         violationsOf([TITLE, CONCLUSION], outline),
       ];
       // ASSERT
@@ -217,7 +217,7 @@ describe('failure cases', () => {
     });
   });
 
-  describe('bodyViolations: undefinedHeadings', () => {
+  describe('bodyViolations: unknownHeadings', () => {
     it('reports undefined headings before the missing entries, so a renamed section reads undefined then missing', () => {
       // ARRANGE
       const outline = [h(1, 'Report'), h(2, 'Rationale')];
@@ -384,7 +384,7 @@ describe('edge cases', () => {
     });
   });
 
-  describe('bodyViolations: undefinedHeadings', () => {
+  describe('bodyViolations: unknownHeadings', () => {
     it('never reports a repeated or misplaced heading as undefined: its entry reports it', () => {
       // ARRANGE
       const outline = [h(2, 'Conclusion'), h(2, 'Findings'), h(2, 'Findings')];

@@ -12,7 +12,7 @@ case-insensitive inside any segment carrying a wildcard — so the same config p
 report on a case-insensitive filesystem than on a case-sensitive one, with nothing anywhere saying
 why. The selector is now two keys holding literal tokens — `folders:` and `fileNames:`, at least
 one required — with `path:`, `fileName:` and the `Glob` type retired rather than redefined, and
-`excludeFiles:` a list of the same selector object under the same at-least-one rule. A folder token
+`exclude:` a list of the same selector object under the same at-least-one rule. A folder token
 carries a mandatory trailing `/` and selects that folder alone, the corpus root is `./`, a file name
 is one literal basename compared case-sensitively, a Rule selects `(folder axis) × (name axis)`, and
 an absent axis means every.

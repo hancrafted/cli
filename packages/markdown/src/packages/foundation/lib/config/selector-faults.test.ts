@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
+import { invalidValue, unrecognisedKeys } from './key-faults.pure.ts';
 import {
   axisFaults,
   exclusionFaults,
-  invalidValue,
   isStringList,
   selectorMissingFaults,
   tokenFaults,
-  unrecognisedKeys,
+  tokensBy,
 } from './selector-faults.pure.ts';
 
-const AT = 'section.rules[0]';
-const EXCLUDE_AT = `${AT}.excludeFiles`;
-const invalid = (location: string) => ({ code: 'CONFIG_INVALID_VALUE', location });
-const missing = (location: string) => ({ code: 'CONFIG_SELECTOR_MISSING', location });
-const unrecognised = (location: string) => ({ code: 'CONFIG_UNRECOGNISED_KEY', location });
+const AT = ['section', 'rules', 0];
+const EXCLUDE_AT = [...AT, 'exclude'];
+const faultWith = (code: string) => (key: readonly (string | number)[]) => expect.objectContaining({ code, key });
+const invalid = faultWith('CONFIG_INVALID_VALUE');
+const missing = faultWith('CONFIG_SELECTOR_MISSING');
+const unrecognised = faultWith('CONFIG_UNRECOGNISED_KEY');
 
-const EXTRA = { tags: (tokens: readonly string[]) => tokens.length > 0 && tokens.every((token) => token !== '') };
+const EXTRA = { tags: tokensBy((token) => (token === '' ? 'must not be empty' : undefined), 'must name a tag') };
 
 describe('success cases', () => {
   describe('selector faults', () => {
@@ -26,14 +27,14 @@ describe('success cases', () => {
         folders: ['docs/', './'],
         fileNames: ['index.md'],
         tags: ['note'],
-        excludeFiles: [{ folders: ['docs/v/'] }],
+        exclude: [{ folders: ['docs/v/'] }],
       };
       const expected = [[], [], [], []];
       // ACT
       const actual = [
         selectorMissingFaults(rule, AT, EXTRA),
         axisFaults(rule, AT, EXTRA),
-        tokenFaults(rule, AT, EXTRA),
+        tokenFaults(rule, AT),
         exclusionFaults(rule, AT),
       ];
       // ASSERT
@@ -55,21 +56,21 @@ describe('success cases', () => {
     it('names a value outside its type, and each key outside the vocabulary in written order', () => {
       // ARRANGE
       const written = { b: 1, a: 2, toString: 3 };
-      const expected = [invalid('x.y'), [unrecognised('x.b'), unrecognised('x.toString')]];
+      const expected = [invalid(['x', 'y']), [unrecognised(['x', 'b']), unrecognised(['x', 'toString'])]];
       // ACT
-      const actual = [invalidValue('x.y'), unrecognisedKeys(written, { a: true }, 'x')];
+      const actual = [invalidValue(['x', 'y'], 'is wrong'), unrecognisedKeys(written, { a: true }, ['x'])];
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('finds nothing in an absent, empty or sound excludeFiles', () => {
+    it('finds nothing in an absent, empty or sound exclude', () => {
       // ARRANGE
       const sound = {
-        excludeFiles: [{ folders: ['d/'] }, { fileNames: ['a.md'] }, { folders: ['d/'], fileNames: ['a.md'] }],
+        exclude: [{ folders: ['d/'] }, { fileNames: ['a.md'] }, { folders: ['d/'], fileNames: ['a.md'] }],
       };
       const expected = [[], [], []];
       // ACT
-      const actual = [{}, { excludeFiles: [] }, sound].map((rule) => exclusionFaults(rule, AT));
+      const actual = [{}, { exclude: [] }, sound].map((rule) => exclusionFaults(rule, AT));
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -93,23 +94,23 @@ describe('failure cases', () => {
       // ACT
       const actual = [axisFaults(rule, AT), tokenFaults(rule, AT)];
       // ASSERT
-      const expected = [invalid(`${AT}.folders`), invalid(`${AT}.fileNames`)];
+      const expected = [invalid([...AT, 'folders']), invalid([...AT, 'fileNames'])];
       expect(actual).toEqual([expected, expected]);
     });
 
     it('refuses a Module axis its own judge rejects, after Core axes', () => {
       // ARRANGE
       const rule = { folders: ['docs'], tags: ['ok', ''] };
-      const expected = [invalid(`${AT}.folders`), invalid(`${AT}.tags`)];
+      const expected = [invalid([...AT, 'folders']), invalid([...AT, 'tags'])];
       // ACT
       const actual = axisFaults(rule, AT, EXTRA);
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('refuses an excludeFiles that is not a list of mappings, at the key', () => {
+    it('refuses an exclude that is not a list of mappings, at the key', () => {
       // ARRANGE
-      const rules = [{ excludeFiles: 'docs/' }, { excludeFiles: ['docs/'] }];
+      const rules = [{ exclude: 'docs/' }, { exclude: ['docs/'] }];
       const expected = [[invalid(EXCLUDE_AT)], [invalid(EXCLUDE_AT)]];
       // ACT
       const actual = rules.map((rule) => exclusionFaults(rule, AT));
@@ -119,11 +120,7 @@ describe('failure cases', () => {
 
     it('refuses an exclusion axis of the wrong shape, an empty exclusion, and a malformed token, at the key', () => {
       // ARRANGE
-      const rules = [
-        { excludeFiles: [{ folders: 'docs/' }] },
-        { excludeFiles: [{}] },
-        { excludeFiles: [{ folders: ['docs'] }] },
-      ];
+      const rules = [{ exclude: [{ folders: 'docs/' }] }, { exclude: [{}] }, { exclude: [{ folders: ['docs'] }] }];
       const expected = [[invalid(EXCLUDE_AT)], [missing(EXCLUDE_AT)], [invalid(EXCLUDE_AT)]];
       // ACT
       const actual = rules.map((rule) => exclusionFaults(rule, AT));
@@ -133,8 +130,8 @@ describe('failure cases', () => {
 
     it('reports a wrongly shaped axis ahead of an axisless entry, one fault at the key, whichever entry comes first', () => {
       // ARRANGE
-      const shapeThenAxisless = { excludeFiles: [{ folders: 'x' }, {}] };
-      const axislessThenShape = { excludeFiles: [{}, { folders: 'x' }] };
+      const shapeThenAxisless = { exclude: [{ folders: 'x' }, {}] };
+      const axislessThenShape = { exclude: [{}, { folders: 'x' }] };
       const expected = [[invalid(EXCLUDE_AT)], [invalid(EXCLUDE_AT)]];
       // ACT
       const actual = [exclusionFaults(shapeThenAxisless, AT), exclusionFaults(axislessThenShape, AT)];
@@ -144,8 +141,8 @@ describe('failure cases', () => {
 
     it('refuses a Module axis inside an exclusion as an unrecognised key, since exclusions are Core selectors', () => {
       // ARRANGE
-      const rule = { excludeFiles: [{ tags: ['draft'] }] };
-      const expected = [unrecognised(`${EXCLUDE_AT}.tags`)];
+      const rule = { exclude: [{ tags: ['draft'] }] };
+      const expected = [unrecognised([...EXCLUDE_AT, 'tags'])];
       // ACT
       const actual = exclusionFaults(rule, AT);
       // ASSERT
@@ -159,15 +156,15 @@ describe('edge cases', () => {
     it('reports an unrecognised exclusion key once however many entries carry it, in encounter order', () => {
       // ARRANGE
       const rule = {
-        excludeFiles: [
+        exclude: [
           { folders: ['a/'], filenames: ['a.md'], typo: true },
           { folders: ['b/'], filenames: ['b.md'], extra: 1 },
         ],
       };
       const expected = [
-        unrecognised(`${EXCLUDE_AT}.filenames`),
-        unrecognised(`${EXCLUDE_AT}.typo`),
-        unrecognised(`${EXCLUDE_AT}.extra`),
+        unrecognised([...EXCLUDE_AT, 'filenames']),
+        unrecognised([...EXCLUDE_AT, 'typo']),
+        unrecognised([...EXCLUDE_AT, 'extra']),
       ];
       // ACT
       const actual = exclusionFaults(rule, AT);
@@ -177,8 +174,8 @@ describe('edge cases', () => {
 
     it('reports only the unrecognised key when an exclusion carries nothing else', () => {
       // ARRANGE
-      const rule = { excludeFiles: [{ filenames: ['x.md'] }] };
-      const expected = [unrecognised(`${EXCLUDE_AT}.filenames`)];
+      const rule = { exclude: [{ filenames: ['x.md'] }] };
+      const expected = [unrecognised([...EXCLUDE_AT, 'filenames'])];
       // ACT
       const actual = exclusionFaults(rule, AT);
       // ASSERT
@@ -188,7 +185,7 @@ describe('edge cases', () => {
     it('refuses an empty Core axis at the axis, and leaves keys outside the axes alone', () => {
       // ARRANGE
       const rule = { folders: [], fileNames: [], intent: 'x', ruleId: 'r' };
-      const refused = [invalid(`${AT}.folders`), invalid(`${AT}.fileNames`)];
+      const refused = [invalid([...AT, 'folders']), invalid([...AT, 'fileNames'])];
       const expected = [refused, refused];
       // ACT
       const actual = [axisFaults(rule, AT), tokenFaults(rule, AT)];
@@ -198,7 +195,7 @@ describe('edge cases', () => {
 
     it('refuses an exclusion whose only axis is empty, at the key', () => {
       // ARRANGE
-      const rule = { excludeFiles: [{ folders: [] }] };
+      const rule = { exclude: [{ folders: [] }] };
       const expected = [invalid(EXCLUDE_AT)];
       // ACT
       const actual = exclusionFaults(rule, AT);
@@ -209,11 +206,24 @@ describe('edge cases', () => {
     it('reports a non-list axis once at the axis from axisFaults and not at all from tokenFaults', () => {
       // ARRANGE
       const rule = { folders: 'docs/', tags: [7] };
-      const expected = [[invalid(`${AT}.folders`), invalid(`${AT}.tags`)], []];
+      const expected = [[invalid([...AT, 'folders']), invalid([...AT, 'tags'])], []];
       // ACT
-      const actual = [axisFaults(rule, AT, EXTRA), tokenFaults(rule, AT, EXTRA)];
+      const actual = [axisFaults(rule, AT, EXTRA), tokenFaults(rule, AT)];
       // ASSERT
       expect(actual).toEqual(expected);
+    });
+
+    it('points at the token that is wrong, in an axis and in an exclusion', () => {
+      // ARRANGE
+      const rule = { folders: ['a/', 'b'], exclude: [{ fileNames: ['a.md'] }, { folders: ['c'] }] };
+      const expected = [
+        { foundAt: [...AT, 'folders', 1], wayOut: '"b" must end with a slash: b/' },
+        { foundAt: [...EXCLUDE_AT, 1, 'folders', 0], wayOut: '"c" must end with a slash: c/' },
+      ];
+      // ACT
+      const actual = [...axisFaults(rule, AT), ...exclusionFaults(rule, AT)];
+      // ASSERT
+      expect(actual).toEqual(expected.map((fault) => expect.objectContaining(fault)));
     });
 
     it('tells a list of strings from everything else', () => {

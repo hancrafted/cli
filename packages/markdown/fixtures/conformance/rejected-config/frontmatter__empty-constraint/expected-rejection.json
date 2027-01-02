@@ -1,4 +1,4 @@
 {
   "error": "CONFIG_REJECTED",
-  "faults": [{ "code": "CONFIG_EMPTY_CONSTRAINT", "location": "frontmatter.rules[0].fields.title" }]
+  "faults": [{ "code": "CONFIG_EMPTY_CONSTRAINT", "location": "markdown.frontmatter.rules[0].fields.title" }]
 }

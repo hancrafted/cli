@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseArgv } from './parse-argv.pure';
 
-const DEFAULT_CONFIG = 'markdown-harness.config.yaml';
+const DEFAULT_CONFIG = 'hancrafted.config.yaml';
 const DEFAULT_ROOT = '.';
 const QUERY = 'query';
 const ASSESS = 'assess';

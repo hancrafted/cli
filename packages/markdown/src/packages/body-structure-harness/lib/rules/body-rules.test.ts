@@ -7,8 +7,8 @@ const RESEARCH: BodyStructureRule = {
   ruleId: 'research',
   intent: 'Research reads the same way every time.',
   folders: ['docs/research/'],
-  types: ['research'],
-  excludeFiles: [{ fileNames: ['scratch.md'] }],
+  documentTypes: ['research'],
+  exclude: [{ fileNames: ['scratch.md'] }],
 };
 
 const UNTYPED: BodyStructureRule = {
@@ -17,7 +17,7 @@ const UNTYPED: BodyStructureRule = {
   folders: ['docs/research/'],
 };
 
-const GUIDES: BodyStructureRule = { ruleId: 'guides', intent: 'A guide has sections.', types: ['guide'] };
+const GUIDES: BodyStructureRule = { ruleId: 'guides', intent: 'A guide has sections.', documentTypes: ['guide'] };
 
 const INDEX: BodyStructureRule = { ruleId: 'index', intent: 'Index pages.', fileNames: ['index.md'] };
 
@@ -115,7 +115,7 @@ describe('failure cases', () => {
 
     it('leaves out a Rule whose exclusion removes the path, so it neither appears nor ends the list', () => {
       // ARRANGE
-      const excludedUntyped: BodyStructureRule = { ...UNTYPED, excludeFiles: [{ fileNames: ['scratch.md'] }] };
+      const excludedUntyped: BodyStructureRule = { ...UNTYPED, exclude: [{ fileNames: ['scratch.md'] }] };
       const expected = ['guides'];
       // ACT
       const actual = ids(candidatesFor('docs/research/scratch.md', [RESEARCH, excludedUntyped, GUIDES]));

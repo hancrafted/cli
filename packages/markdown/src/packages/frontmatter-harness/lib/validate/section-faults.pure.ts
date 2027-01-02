@@ -1,45 +1,33 @@
+import type { ConfigKey } from '@hancrafted/kernel';
+
+import { noList, noMap, noRules, unrecognisedKeys } from '../../../foundation/lib/config/key-faults.pure.ts';
+import { duplicateIdFaults } from '../../../foundation/lib/config/rule-id-faults.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { FrontmatterConfig } from '../../section.ts';
-import { assessBlockFaults } from './assess-faults.pure.ts';
 import type { FrontmatterFault } from './fault.types.ts';
 import { ruleFaults } from './rule-faults.pure.ts';
+import { moduleInstructionFaults } from './stale-instruction-faults.pure.ts';
 
-const SECTION = 'frontmatter';
-const RULES = `${SECTION}.rules`;
-const ASSESS = `${SECTION}.assess`;
+const SECTION: ConfigKey = ['frontmatter'];
+const RULES: ConfigKey = [...SECTION, 'rules'];
 
-const SECTION_KEYS: Record<keyof FrontmatterConfig, true> = { rules: true, assess: true };
+const SECTION_KEYS: Record<keyof FrontmatterConfig, true> = { rules: true, staleInstruction: true };
 
-function duplicateIdFaults(rules: readonly unknown[]): readonly FrontmatterFault[] {
-  const claimed = new Set<string>();
-  const faults: FrontmatterFault[] = [];
-  rules.forEach((rule, index) => {
-    if (!isMapping(rule) || typeof rule.ruleId !== 'string') return;
-    if (claimed.has(rule.ruleId))
-      faults.push({ code: 'CONFIG_DUPLICATE_RULE_ID', location: `${RULES}[${index}].ruleId` });
-    claimed.add(rule.ruleId);
-  });
-  return faults;
+function rulesFaults({ rules, staleInstruction }: Record<string, unknown>): readonly FrontmatterFault[] {
+  if (rules === undefined) return [noRules(RULES)];
+  if (!Array.isArray(rules)) return [noList(RULES)];
+  if (rules.length === 0) return [noRules(RULES)];
+  return [
+    ...duplicateIdFaults(rules, RULES),
+    ...rules.flatMap((rule, index) => ruleFaults(rule, [...RULES, index], staleInstruction)),
+  ];
 }
 
 export function sectionFaults(section: unknown): readonly FrontmatterFault[] {
-  if (!isMapping(section)) return [{ code: 'CONFIG_INVALID_VALUE', location: SECTION }];
-
-  const unrecognised = Object.keys(section)
-    .filter((key) => !Object.hasOwn(SECTION_KEYS, key))
-    .map((key): FrontmatterFault => ({ code: 'CONFIG_UNRECOGNISED_KEY', location: `${SECTION}.${key}` }));
-
-  const assess = assessBlockFaults(section.assess, ASSESS);
-
-  const rules = section.rules;
-  if (rules === undefined) return [...unrecognised, ...assess, { code: 'CONFIG_EMPTY_RULE_LIST', location: RULES }];
-  if (!Array.isArray(rules)) return [...unrecognised, ...assess, { code: 'CONFIG_INVALID_VALUE', location: RULES }];
-  if (rules.length === 0) return [...unrecognised, ...assess, { code: 'CONFIG_EMPTY_RULE_LIST', location: RULES }];
-
+  if (!isMapping(section)) return [noMap(SECTION)];
   return [
-    ...unrecognised,
-    ...assess,
-    ...duplicateIdFaults(rules),
-    ...rules.flatMap((rule, index) => ruleFaults(rule, `${RULES}[${index}]`, section.assess)),
+    ...unrecognisedKeys(section, SECTION_KEYS, SECTION),
+    ...moduleInstructionFaults(section, SECTION),
+    ...rulesFaults(section),
   ];
 }

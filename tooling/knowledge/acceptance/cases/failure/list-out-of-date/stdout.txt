@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": {{any}},
@@ -26,7 +26,7 @@
     "body-structure"
   ],
   "root": ".archgate",
-  "config": ".archgate/markdown-harness.config.yaml",
+  "config": ".archgate/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": {{any}},

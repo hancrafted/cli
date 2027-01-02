@@ -4,7 +4,7 @@
   "runs": [
     {
       "root": "packages/evals/evals/harness/testing/skills/sample",
-      "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
+      "config": "packages/evals/evals/harness/testing/skills/sample/hancrafted.config.yaml",
       "exit": 0,
       "response": {
         "command": "check",
@@ -13,7 +13,7 @@
           "body-structure"
         ],
         "root": "packages/evals/evals/harness/testing/skills/sample",
-        "config": "packages/evals/evals/harness/testing/skills/sample/markdown-harness.config.yaml",
+        "config": "packages/evals/evals/harness/testing/skills/sample/hancrafted.config.yaml",
         "result": {
           "summary": {
             "governedFiles": 1,
@@ -34,7 +34,7 @@
     "body-structure"
   ],
   "root": "skills/principles",
-  "config": "skills/principles/markdown-harness.config.yaml",
+  "config": "skills/principles/hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 1,
@@ -60,7 +60,7 @@
                   "level": 2,
                   "allowed": [
                     {
-                      "title": "Invariants",
+                      "value": "Invariants",
                       "intent": "Write one mechanically checkable condition per numbered item. Before keeping it, ask which input would make the check fail. A check can establish that a criterion links to a test. Whether that test proves the claim belongs in Behaviour. Fail if any item requires a judgment of quality or cannot be falsified using the stated inputs and results."
                     }
                   ],

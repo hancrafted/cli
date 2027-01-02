@@ -5,4 +5,4 @@ exit: 0
 input:
   projects:
     - runbooks
-  removes: [markdown-harness.config.yaml]
+  removes: [hancrafted.config.yaml]

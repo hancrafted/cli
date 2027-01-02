@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { readTextAt, readTextIn } from '../read-text.ts';
+import { readTextIn } from '../read-text.ts';
 
 let root = '';
 
@@ -14,7 +14,6 @@ beforeAll(() => {
 
   writeFileSync(join(root, 'docs', 'plain.md'), 'original\n');
   writeFileSync(join(root, 'docs', 'memoised.md'), 'first\n');
-  writeFileSync(join(root, 'at-a-location.yaml'), 'key: value\n');
   mkdirSync(join(root, 'docs', 'a-directory.md'), { recursive: true });
 });
 
@@ -29,15 +28,6 @@ describe('success cases', () => {
       const expected = { kind: 'text', text: 'original\n' };
       // ACT
       const actual = readTextIn(root, 'docs/plain.md');
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('answers the bytes of a file named by one location', () => {
-      // ARRANGE
-      const expected = { kind: 'text', text: 'key: value\n' };
-      // ACT
-      const actual = readTextAt(join(root, 'at-a-location.yaml'));
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -112,13 +102,12 @@ describe('edge cases', () => {
     it('keeps one answer for host-path spellings that normalise to the same file', () => {
       // ARRANGE
       const planted = join(root, 'docs', 'one-answer.md');
-      const equivalent = `${root}/docs/./one-answer.md`;
       const expected = { kind: 'text', text: 'first answer\n' };
       writeFileSync(planted, expected.text);
       // ACT
-      const before = readTextAt(planted);
+      const before = readTextIn(root, 'docs/one-answer.md');
       writeFileSync(planted, 'second answer\n');
-      const after = readTextAt(equivalent);
+      const after = readTextIn(root, 'docs/./one-answer.md');
       // ASSERT
       expect(before).toEqual(expected);
       expect(after).toEqual(expected);

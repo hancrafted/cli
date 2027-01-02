@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/research/anything.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/research/anything.md",
@@ -18,7 +18,7 @@
             "intent": "Research reads the same way every time, so a reviewer can skim it for findings and sources."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "research"
             ],
             "maxLevel": 3,
@@ -57,7 +57,7 @@
             "intent": "A research note is short, so it has one title and at most three sections."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "note",
               "memo",
               "brief"
@@ -102,7 +102,7 @@
       "body-structure"
     ],
     "path": "docs/research/scratch.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/research/scratch.md",
@@ -114,7 +114,7 @@
             "intent": "A research note is short, so it has one title and at most three sections."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "note",
               "memo",
               "brief"

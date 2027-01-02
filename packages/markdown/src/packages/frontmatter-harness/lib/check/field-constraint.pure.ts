@@ -9,7 +9,7 @@ import type { FieldViolation, FieldViolationCode } from './violation.types.ts';
 
 const STRING_KEYS = ['minLength', 'maxLength', 'format', 'pattern'] as const;
 
-const LIST_KEYS = ['minItems', 'maxItems', 'itemMaxLength'] as const;
+const LIST_KEYS = ['minItems', 'maxItems', 'maxItemLength'] as const;
 
 function reportFor(requirement: FieldConstraints) {
   return function report(field: string, code: FieldViolationCode, value?: { of: unknown }): FieldViolation {
@@ -73,11 +73,11 @@ function countViolations(field: string, constraints: FieldConstraints, entries: 
 
 function entryViolations(field: string, constraints: FieldConstraints, entries: readonly unknown[]): FieldViolation[] {
   const report = reportFor(constraints);
-  const { itemMaxLength } = constraints;
-  if (itemMaxLength === undefined) return [];
+  const { maxItemLength } = constraints;
+  if (maxItemLength === undefined) return [];
 
   return entries.flatMap((entry, index) => {
-    if (typeof entry !== 'string' || entry.length <= itemMaxLength) return [];
+    if (typeof entry !== 'string' || entry.length <= maxItemLength) return [];
     return [report(`${field}[${index}]`, FIELD_VIOLATION_CODES.ITEM_TOO_LONG, { of: entry })];
   });
 }

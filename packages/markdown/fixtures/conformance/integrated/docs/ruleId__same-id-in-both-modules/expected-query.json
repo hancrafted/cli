@@ -6,7 +6,7 @@
       "body-structure"
     ],
     "path": "docs/research/new.md",
-    "config": "markdown-harness.config.yaml",
+    "config": "hancrafted.config.yaml",
     "result": {
       "governance": "governed",
       "path": "docs/research/new.md",
@@ -43,7 +43,7 @@
             "intent": "Research opens with a title and gives its findings, so a reviewer reads it the same way every time."
           },
           "requirements": {
-            "types": [
+            "documentTypes": [
               "research"
             ],
             "maxLevel": 2,

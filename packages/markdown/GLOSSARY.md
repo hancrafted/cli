@@ -286,9 +286,9 @@ _Avoid_ as a name for this: path rule, matcher, policy
 
 **selector**:
 How a Rule says which files it is about, on two literal path axes — folders and file names — plus,
-in `body-structure` alone, a `types` axis. A folder token is a literal path from the repo root
+in `body-structure` alone, a `documentTypes` axis. A folder token is a literal path from the repo root
 carrying a mandatory trailing `/` and selecting **that folder alone**, and the corpus root is `./`; a
-file name is one literal basename with its extension, compared case-sensitively; a `types` token is
+file name is one literal basename with its extension, compared case-sensitively; a `documentTypes` token is
 one literal frontmatter `type` value, compared by exact string equality, so a file with no string
 `type` selects no Rule that writes the axis. Every axis the Rule writes must match. An absent axis
 means every, which is the only spelling "all" has, because a selector carries no wildcard anywhere;
@@ -326,7 +326,7 @@ _Avoid_ as a name for this: assertion (taken by **Constraint**), declaration, re
 One assertion a Rule makes about the files it selects, in the Module's own vocabulary. In
 `frontmatter`, one assertion about one field, keyed by field address, and shape-specific by
 construction: `minLength` names strings, `minItems` names lists. In `body-structure`, one assertion
-about the body's headings: a **spine** entry at any depth, `maxLevel`, or `undefinedHeadings`.
+about the body's headings: a **spine** entry at any depth, `maxLevel`, or `unknownHeadings`.
 _Avoid_: validation, assertion, check
 
 **spine**:
@@ -346,7 +346,7 @@ _Avoid_: sub-template, child spine; section for the headings under a heading (a 
 next heading of any level)
 
 **closed spine**:
-A spine whose Rule writes `undefinedHeadings: forbid`, so a heading no entry matches is a violation. It is
+A spine whose Rule writes `unknownHeadings: forbidden`, so a heading no entry matches is a violation. It is
 opt-in per Rule and never a default, and it excludes `maxLevel`, which is the depth floor of an open spine.
 _Avoid_: strict mode, exhaustive spine, sealed
 
@@ -380,7 +380,7 @@ _Avoid_: tracked file, included file, covered file
 
 **Each run**:
 One `check` or `audit` that `--each <dir>` makes for one immediate subfolder of `<dir>`, with that folder
-as its root and its own `markdown-harness.config.yaml` as its config. The `each` response (`command:
+as its root and its own `hancrafted.config.yaml` as its config. The `each` response (`command:
 "each"`) holds one answer per each run and the subfolders that hold no config.
 _Avoid_: shard, sub-corpus, per-folder check
 

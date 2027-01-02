@@ -27,7 +27,7 @@ It copies the three files, then adds one rule to the **root** config between two
 ```
 
 The rule goes in the root config because that is the only place the hook will read — it walks up from
-the file it was handed, stops at the first `markdown-harness.config.yaml`, and resolves the CLI from
+the file it was handed, stops at the first `hancrafted.config.yaml`, and resolves the CLI from
 `node_modules` beside _that_ directory. A config nested in the demo folder therefore finds no
 package and the hook goes silent on a file that is genuinely stale. Measured 2026-09-09.
 

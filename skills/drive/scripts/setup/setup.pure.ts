@@ -169,7 +169,7 @@ export const guardHookLine = (hook: string, command: string): string =>
 
 const DOCS_CHECK_SCRIPT = 'check:docs';
 const DRIVE_LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
-export const HARNESS_CONFIG_FILE = 'markdown-harness.config.yaml';
+export const HARNESS_CONFIG_FILE = 'hancrafted.config.yaml';
 
 export function learningsCheckCommand(driveEntry: string): string {
   const skillsFolder = driveEntry.split('/').slice(0, -3).join('/');

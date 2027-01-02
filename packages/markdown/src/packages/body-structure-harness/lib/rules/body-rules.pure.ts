@@ -7,8 +7,8 @@ import type { Selection } from '../../../foundation/lib/rules/rule-selection.typ
 import type { BodyStructureRule } from '../../section.ts';
 
 function typeMatches(rule: BodyStructureRule, type: string | undefined): boolean {
-  if (rule.types === undefined) return true;
-  return type !== undefined && rule.types.includes(type);
+  if (rule.documentTypes === undefined) return true;
+  return type !== undefined && rule.documentTypes.includes(type);
 }
 
 export function bodySelectionFor(rule: BodyStructureRule, path: string, type: string | undefined): Selection {
@@ -25,7 +25,7 @@ export function winnerFor(
 
 export function candidatesFor(path: string, rules: readonly BodyStructureRule[]): readonly BodyStructureRule[] {
   const reaching = rules.filter((rule) => reaches(rule, path));
-  const last = reaching.findIndex((rule) => rule.types === undefined);
+  const last = reaching.findIndex((rule) => rule.documentTypes === undefined);
   return last === -1 ? reaching : reaching.slice(0, last + 1);
 }
 
@@ -37,6 +37,6 @@ export function pathsToAudit(paths: readonly string[], rules: readonly BodyStruc
   return paths.filter(
     (path) =>
       candidatesFor(path, rules).length > 0 ||
-      rules.some((rule) => rule.types !== undefined && selectorMatches(rule, path)),
+      rules.some((rule) => rule.documentTypes !== undefined && selectorMatches(rule, path)),
   );
 }

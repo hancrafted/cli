@@ -72,7 +72,7 @@ Options:
 
 **Not built yet:** `--force=<path>` for a kept part that already matches. The Story `setup-owns-what-it-wrote` builds it. Until then, such a part stays `kept`.
 
-**Not built yet:** the file `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the setup choices are `integrations`, `oxlintRules` and `huskyHooks` in `harness.config.json`, and the config of a skill is `markdown-harness.config.yaml`.
+**Not built yet:** the setup choices in `hancrafted.config.yaml`. The Story `one-config` builds it. Until then, the setup choices are `integrations`, `oxlintRules` and `huskyHooks` in `harness.config.json`.
 
 1. **Tests:** `args.test.ts`, the `--force`, `--keep`, union, seed and reshaped cases in `update-command-*.test.ts`.
 2. **Review:** no rule reads this ADR; a change to a flag's reach is reviewed against §1.

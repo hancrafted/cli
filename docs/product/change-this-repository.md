@@ -22,7 +22,7 @@ In this repository, `hancrafted` means `node packages/cli/src/main.ts`.
 
 ## Documents
 
-Before you write a document, run `hancrafted markdown query <path>` for its required fields. `"governance": "invisible"` means that no rule covers the path. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `project.documentFiles` of `hancrafted.config.yaml`. HDOC-001 to HDOC-005 hold the conventions.
+Before you write a document, run `hancrafted markdown query <path>` for its required fields. `"governance": "invisible"` means that no rule covers the path. A new folder needs entries in `hancrafted.config.yaml`, and a new domain also in `project.documentFiles` of `hancrafted.config.yaml`. HDOC-001 to HDOC-005 hold the conventions.
 
 ## Decisions
 

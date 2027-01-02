@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FrontmatterRule } from '../../section.ts';
 import { requirementsForRule } from './requirements.pure';
 
-const UNKNOWN_KEYS = 'unknownKeys';
+const UNKNOWN_KEYS = 'unknownFields';
 const CROSS_FIELD = 'crossField';
 const FRONTMATTER = 'frontmatter';
 const FIELDS = 'fields';
@@ -64,7 +64,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('requirementsForRule', () => {
-    it('leaves an unwritten unknownKeys absent rather than spelling it allowed', () => {
+    it('leaves an unwritten unknownFields absent rather than spelling it allowed', () => {
       // ARRANGE
       const rule: FrontmatterRule = { ruleId: 'r', intent: 'i', folders: ['docs/'], fields: {} };
       // ACT
@@ -116,14 +116,14 @@ describe('edge cases', () => {
       expect(CROSS_FIELD in actual && actual.crossField).toEqual(expected);
     });
 
-    it('keeps an explicitly written unknownKeys', () => {
+    it('keeps an explicitly written unknownFields', () => {
       // ARRANGE
       const written = 'forbidden';
-      const rule: FrontmatterRule = { ruleId: 'r', intent: 'i', folders: ['docs/'], unknownKeys: 'forbidden' };
+      const rule: FrontmatterRule = { ruleId: 'r', intent: 'i', folders: ['docs/'], unknownFields: 'forbidden' };
       // ACT
       const actual = requirementsForRule(rule);
       // ASSERT
-      expect(UNKNOWN_KEYS in actual && actual.unknownKeys).toBe(written);
+      expect(UNKNOWN_KEYS in actual && actual.unknownFields).toBe(written);
     });
   });
 });

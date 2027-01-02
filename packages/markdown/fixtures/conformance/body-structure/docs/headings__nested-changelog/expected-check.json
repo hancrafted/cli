@@ -5,7 +5,7 @@
     "body-structure"
   ],
   "root": ".",
-  "config": "markdown-harness.config.yaml",
+  "config": "hancrafted.config.yaml",
   "result": {
     "summary": {
       "governedFiles": 5,
@@ -34,7 +34,7 @@
                   "presence": "optional",
                   "allowed": [
                     {
-                      "title": "Fixed",
+                      "value": "Fixed",
                       "intent": "Any bug fixes."
                     }
                   ]
@@ -66,7 +66,7 @@
                   "presence": "optional",
                   "allowed": [
                     {
-                      "title": "Added",
+                      "value": "Added",
                       "intent": "New features."
                     }
                   ]
@@ -89,7 +89,7 @@
                 "level": 3,
                 "content": "Added",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               }
             ]
@@ -109,7 +109,7 @@
                 "level": 4,
                 "content": "Detail",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               },
               {
@@ -117,7 +117,7 @@
                 "level": 3,
                 "content": "Improved",
                 "requirement": {
-                  "undefinedHeadings": "forbid"
+                  "unknownHeadings": "forbidden"
                 }
               }
             ]

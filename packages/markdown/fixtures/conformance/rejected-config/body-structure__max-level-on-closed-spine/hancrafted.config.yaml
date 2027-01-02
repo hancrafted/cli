@@ -1,0 +1,4 @@
+# body-structure rejected-config case: max level on closed spine.
+# Frozen faults are in expected-rejection.json beside this file; see the closed-spine spec (#225).
+markdown:
+  bodyStructure: { rules: [{ ruleId: sound, folders: [docs/], intent: 'A sound rule, so the only fault reported is the one below.', unknownHeadings: forbidden, maxLevel: 2, headings: [{ purpose: heading, level: 1 }] }] }

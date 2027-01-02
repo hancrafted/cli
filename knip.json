@@ -9,7 +9,7 @@
     ".": {
       "entry": [
         "scripts/*.ts",
-        "scripts/one-config/migrate.ts",
+        "scripts/one-config/{markdown,migrate}.ts",
         "vitest.slow.config.ts",
         "vitest.acceptance.config.ts",
         "skills/*/scripts/*.ts",

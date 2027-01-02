@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = join(process.cwd(), 'scripts/check-glossaries.ts');
 const TREE = {
   'GLOSSARY.md': '',
-  'markdown-harness.config.yaml': 'folders:\n  - ./\n  - packages/shop/\n',
+  'hancrafted.config.yaml': 'folders:\n  - ./\n  - packages/shop/\n',
   'packages/shop/package.json': '{}',
   'packages/shop/GLOSSARY.md': '',
   'packages/kernel/package.json': '{}',
@@ -55,7 +55,7 @@ describe('failure cases', () => {
         code: 1,
         lines: [
           'packages/cart/GLOSSARY.md: does not exist',
-          'markdown-harness.config.yaml: the glossary rule does not list packages/cart/',
+          'hancrafted.config.yaml: the glossary rule does not list packages/cart/',
         ],
       });
     });
@@ -67,7 +67,7 @@ describe('edge cases', () => {
     it('names a glossary of a skill whose folder the config does not govern', () => {
       // ARRANGE
       const tree = { ...TREE, 'skills/sell/GLOSSARY.md': '' };
-      const line = 'markdown-harness.config.yaml: the glossary rule does not list skills/sell/';
+      const line = 'hancrafted.config.yaml: the glossary rule does not list skills/sell/';
       // ACT
       const actual = checkGlossaries(tree);
       // ASSERT

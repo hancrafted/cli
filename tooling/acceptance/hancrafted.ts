@@ -7,7 +7,7 @@ import { onTestFinished } from 'vitest';
 export const REPOSITORY = process.cwd();
 
 export const CONFIG_FILE = 'harness.config.json';
-export const MARKDOWN_CONFIG_FILE = 'markdown-harness.config.yaml';
+export const MARKDOWN_CONFIG_FILE = 'hancrafted.config.yaml';
 
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;

@@ -1,0 +1,9 @@
+# body-structure rejected-config case: invalid undefined headings values.
+# Frozen faults are in expected-rejection.json beside this file; see the closed-spine spec (#225).
+markdown:
+  bodyStructure:
+    rules:
+      - { ruleId: wrong-case, folders: [docs/a/], intent: 'Case matters, so Forbid is not forbid.', unknownHeadings: Forbid, headings: [{ purpose: heading, level: 1 }] }
+      - { ruleId: a-boolean, folders: [docs/b/], intent: 'A boolean is not a name.', unknownHeadings: true, headings: [{ purpose: heading, level: 1 }] }
+      - { ruleId: a-null, folders: [docs/c/], intent: 'A key with nothing after it is null, and null is not allow.', unknownHeadings: ~, headings: [{ purpose: heading, level: 1 }] }
+      - { ruleId: a-list, folders: [docs/d/], intent: 'A list is not a name.', unknownHeadings: [forbid], headings: [{ purpose: heading, level: 1 }] }

@@ -1,0 +1,14 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: notes
+        folders: [docs/]
+        intent: Every note says what it is
+        fields:
+          type: { presence: required }
+  bodyStructure:
+    rules:
+      - ruleId: flat
+        folders: [docs/]
+        intent: Notes stay flat
+        maxLevel: 2

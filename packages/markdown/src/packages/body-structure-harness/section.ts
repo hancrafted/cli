@@ -6,5 +6,5 @@ export type {
   HeadingEntry,
   HeadingPresence,
   HeadingPurpose,
-  UndefinedHeadings,
+  UnknownHeadings,
 } from './lib/section/section.types.ts';

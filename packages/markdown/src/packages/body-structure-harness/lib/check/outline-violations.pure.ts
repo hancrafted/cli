@@ -39,7 +39,7 @@ export function unlistedViolations(
             violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
             level: heading.level,
             content: heading.content,
-            requirement: { undefinedHeadings: 'forbid' },
+            requirement: { unknownHeadings: 'forbidden' },
           },
         ],
   );

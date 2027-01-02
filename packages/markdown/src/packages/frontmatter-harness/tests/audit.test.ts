@@ -10,7 +10,7 @@ const SECTION: FrontmatterConfig = {
       ruleId: 'research',
       intent: 'Research cites what it drew on',
       folders: ['docs/research/', 'docs/research/vendor/'],
-      excludeFiles: [{ folders: ['docs/research/vendor/'] }],
+      exclude: [{ folders: ['docs/research/vendor/'] }],
     },
     {
       ruleId: 'everything',

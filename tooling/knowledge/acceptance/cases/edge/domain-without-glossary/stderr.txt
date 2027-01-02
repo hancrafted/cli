@@ -1,2 +1,2 @@
 packages/zebra/GLOSSARY.md: does not exist
-markdown-harness.config.yaml: the glossary rule does not list packages/zebra/
+hancrafted.config.yaml: the glossary rule does not list packages/zebra/

@@ -4,6 +4,12 @@ All notable changes to the learnings skill are documented in this file. The form
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The rules for a store moved from `markdown-harness.config.yaml` to the section `markdown` of `hancrafted.config.yaml` in the skill folder. A docs check that names the old file with `--config` has to name the new one, and the skill needs a `hancrafted` CLI that reads it.
+
 ## [0.4.1] - 2026-12-23
 
 ### Changed

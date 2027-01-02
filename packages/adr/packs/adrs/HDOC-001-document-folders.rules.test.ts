@@ -6,26 +6,30 @@ import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const first = ruleSet.rules['doc-folder-first-document'];
 const configured = ruleSet.rules['doc-folder-configured'];
-const CONFIG = 'markdown-harness.config.yaml';
+const CONFIG = 'hancrafted.config.yaml';
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
 
-const HARNESS = { 'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs/", "packages/*/docs/"] } }' };
+const DOCUMENT_FOLDERS = ['docs/', 'packages/*/docs/'];
+const PROJECT = { [CONFIG]: JSON.stringify({ project: { documentFolders: DOCUMENT_FOLDERS } }) };
 
-const configOf = (folders: string[], directories: string[]): Record<string, string> => ({
-  ...HARNESS,
-  [CONFIG]: JSON.stringify({
+const configOf = (
+  folders: string[],
+  directories: string[],
+  documentFolders: string[] = DOCUMENT_FOLDERS,
+): Record<string, string> => ({
+  [CONFIG]: JSON.stringify({ project: { documentFolders }, markdown: {
     frontmatter: {
       rules: [
         { ruleId: 'index', folders: directories, fileNames: ['index.md'] },
         { ruleId: 'documents', folders },
       ],
     },
-    indexes: { directories: Object.fromEntries(directories.map((directory) => [directory, null])) },
-  }),
+    indexes: { folders: Object.fromEntries(directories.map((directory) => [directory, null])) },
+  } }),
 });
 
 const documents = (...paths: string[]): Record<string, string> => ({
-  ...HARNESS,
+  ...PROJECT,
   ...Object.fromEntries(paths.map((path) => [path, '#'])),
 });
 
@@ -109,8 +113,7 @@ describe('edge cases', () => {
   it('fails each docs folder that the config names and project.documentFolders does not cover, and no other folder', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
-      ...configOf(['./', 'skills/', 'docs/agents/', 'guides/reports/'], ['packages/shop/docs/']),
-      'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs/"] } }',
+      ...configOf(['./', 'skills/', 'docs/agents/', 'guides/reports/'], ['packages/shop/docs/'], ['docs/']),
       'packages/shop/docs/product/cart.md': '#',
     });
     // ACT
@@ -126,7 +129,7 @@ describe('edge cases', () => {
   ])('reads the docs folders of $from and no others', async ({ config, found }) => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
-      'hancrafted.config.yaml': config,
+      [CONFIG]: config,
       'docs/product/index.md': '#',
       'guides/product/index.md': '#',
       'packages/shop/docs/product/index.md': '#',
@@ -139,7 +142,7 @@ describe('edge cases', () => {
 
   it('refuses a list of docs folders without trailing slashes', async () => {
     // ARRANGE
-    const { ctx } = fakeRuleContext({ 'hancrafted.config.yaml': '{ "project": { "documentFolders": ["docs"] } }' });
+    const { ctx } = fakeRuleContext({ [CONFIG]: '{ "project": { "documentFolders": ["docs"] } }' });
     // ACT
     const actual = first.check(ctx);
     // ASSERT
@@ -162,10 +165,10 @@ describe('edge cases', () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       ...documents('docs/product/cart.md'),
-      [CONFIG]: JSON.stringify({
+      [CONFIG]: JSON.stringify({ markdown: {
         frontmatter: { rules: [{ ruleId: 'product', folders: ['docs/product/'] }] },
-        indexes: { directories: { 'docs/': null, 'docs/product/': null } },
-      }),
+        indexes: { folders: { 'docs/': null, 'docs/product/': null } },
+      } }),
     });
     // ACT
     await configured.check(ctx);
@@ -199,10 +202,10 @@ describe('edge cases', () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
       ...documents('docs/product/cart.md'),
-      [CONFIG]: JSON.stringify({
+      [CONFIG]: JSON.stringify({ markdown: {
         frontmatter: { rules: [{ ruleId: 'index', folders: ['docs/', 'docs/product/'], fileNames: ['index.md'] }] },
-        indexes: { directories: { 'docs/': null, 'docs/product/': null } },
-      }),
+        indexes: { folders: { 'docs/': null, 'docs/product/': null } },
+      } }),
     });
     // ACT
     await configured.check(ctx);

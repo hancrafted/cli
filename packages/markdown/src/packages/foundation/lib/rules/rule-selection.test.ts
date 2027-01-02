@@ -118,7 +118,7 @@ describe('edge cases', () => {
   describe('rule selection', () => {
     it('reports a path the Rule reaches and excludes as excluded, not unselected', () => {
       // ARRANGE
-      const docs = rule({ ruleId: 'docs', folders: ['docs/'], excludeFiles: [{ fileNames: ['draft.md'] }] });
+      const docs = rule({ ruleId: 'docs', folders: ['docs/'], exclude: [{ fileNames: ['draft.md'] }] });
       const expected = ['excluded', 'unselected'];
       // ACT
       const actual = [selectionFor(docs, 'docs/draft.md'), selectionFor(docs, 'src/draft.md')];
@@ -128,7 +128,7 @@ describe('edge cases', () => {
 
     it('removes an excluded path from reach, and lets it fall through to a later Rule', () => {
       // ARRANGE
-      const docs = rule({ ruleId: 'docs', folders: ['docs/'], excludeFiles: [{ fileNames: ['draft.md'] }] });
+      const docs = rule({ ruleId: 'docs', folders: ['docs/'], exclude: [{ fileNames: ['draft.md'] }] });
       const rest = rule({ ruleId: 'rest', fileNames: ['draft.md'] });
       const expected = [false, 'rest'];
       // ACT
@@ -142,7 +142,7 @@ describe('edge cases', () => {
       const docs = rule({
         ruleId: 'docs',
         folders: ['docs/'],
-        excludeFiles: [{ folders: ['docs/'], fileNames: ['x.md'] }],
+        exclude: [{ folders: ['docs/'], fileNames: ['x.md'] }],
       });
       const expected = ['excluded', 'selected'];
       // ACT

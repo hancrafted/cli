@@ -55,7 +55,7 @@ Link the skill directory from both `.agents/skills/` and `.claude/skills/`
 using relative symlinks to the same source under `skills/principles/`.
 [`docs/vision/principles.md`](../vision/principles.md) lists each principle by name and description, so run
 `npm run gen:agents` after a change. Run `npm run check:skills` from the repository root
-to check the [principle rules](../../skills/principles/markdown-harness.config.yaml).
+to check the [principle rules](../../skills/principles/hancrafted.config.yaml).
 
 Before you finish, try to satisfy the wording without reducing the risk. If a
 completed form could pass in place of an actual decision, strengthen the

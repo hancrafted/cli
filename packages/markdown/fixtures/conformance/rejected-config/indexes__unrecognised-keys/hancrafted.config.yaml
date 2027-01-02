@@ -1,0 +1,7 @@
+markdown:
+  indexes:
+    rules: []
+    folders:
+      docs/:
+        descriptionSource: README.md
+        excludeFiles: []

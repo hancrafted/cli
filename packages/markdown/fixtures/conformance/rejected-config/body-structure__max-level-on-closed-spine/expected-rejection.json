@@ -3,7 +3,7 @@
   "faults": [
     {
       "code": "CONFIG_MAX_LEVEL_ON_CLOSED_SPINE",
-      "location": "body-structure.rules[0].maxLevel"
+      "location": "markdown.bodyStructure.rules[0].maxLevel"
     }
   ]
 }
