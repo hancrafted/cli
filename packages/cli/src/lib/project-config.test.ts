@@ -77,6 +77,30 @@ describe('edge cases', () => {
     expect(actual[0].init?.packs).toBeUndefined();
   });
 
+  it('gives defaults for a missing config only when the call may create exactly that file', async () => {
+    // ARRANGE
+    const fs = fsWith({ '/project/shop/harness.config.json': '{}', '/project/hancrafted.config.yaml': 'wrong: 1' });
+    const creatable = '/project/shop/hancrafted.config.yaml' as AbsolutePath;
+    const names = ['shop/hancrafted.config.yaml', 'shop/other.yaml'];
+    // ACT
+    const actual = await Promise.all(
+      names.map((named) => readCallConfig({ fs, cwd, command: 'init', named, creatable }, SECTIONS)),
+    );
+    // ASSERT
+    expect(actual.map(({ refusal }) => refusal)).toEqual([[], ['shop/other.yaml:1: does not exist']]);
+    expect(actual[0].configText).toEqual({ file: names[0], path: creatable, text: undefined });
+  });
+
+  it('reads the config that the call may create when it exists already', async () => {
+    // ARRANGE
+    const creatable = '/project/hancrafted.config.yaml' as AbsolutePath;
+    const fs = fsWith({ [creatable]: 'wrong: 1' });
+    // ACT
+    const actual = await readCallConfig({ fs, cwd, command: 'init', named: creatable, creatable }, SECTIONS);
+    // ASSERT
+    expect(actual.refusal).toHaveLength(1);
+  });
+
   it('hands markdown no settings when no config has its section', async () => {
     // ARRANGE
     const files = { '/project/hancrafted.config.yaml': 'project: { baseBranch: main }' };

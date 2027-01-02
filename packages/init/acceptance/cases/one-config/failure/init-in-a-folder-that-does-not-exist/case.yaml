@@ -1,0 +1,4 @@
+title: names the missing folder and not the config in it
+run: hancrafted init --root shop --config shop/hancrafted.config.yaml --integrations=knip
+exit: 2
+setup: committed

@@ -142,6 +142,29 @@ describe('failure cases', () => {
     expect(errors.join('')).toBe('hancrafted verify: --root nowhere is not a folder that exists; name one that does\n');
   });
 
+  it.each([['verify'], ['init'], ['update']])('names the missing folder and not the config in it: %s', async (name) => {
+    // ARRANGE
+    const { io, errors } = recording();
+    const init: Command = { ...verify, name: 'init' };
+    const update: Command = { ...verify, name: 'update' };
+    const surroundings = { ...withFiles(io), commandsWith: () => [verify, init, update] };
+    // ACT
+    const actual = await execute([name, '--root', 'shop', '--config', 'shop/hancrafted.config.yaml'], surroundings);
+    // ASSERT
+    expect(actual).toBe('invalidCall');
+    expect(errors).toEqual([`hancrafted ${name}: --root shop is not a folder that exists; name one that does\n`]);
+  });
+
+  it('refuses a missing config for init render, which creates none there', async () => {
+    // ARRANGE
+    const { io, errors } = recording();
+    const argv = ['init', 'render', 'out', '--config', 'hancrafted.config.yaml'];
+    // ACT
+    const actual = await execute(argv, withFiles(io));
+    // ASSERT
+    expect([actual, errors]).toEqual(['invalidCall', ['hancrafted.config.yaml:1: does not exist\n']]);
+  });
+
   it.each([[['verify']], [[]], [['nope']]])('refuses %j with a broken config', async (argv) => {
     // ARRANGE
     const { io, errors, said } = recording();

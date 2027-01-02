@@ -1,0 +1,4 @@
+title: plans the new config in another folder that has only the old one, as inside that folder
+run: hancrafted init --root shop --config shop/hancrafted.config.yaml --integrations=knip --dry-run
+exit: 0
+setup: committed

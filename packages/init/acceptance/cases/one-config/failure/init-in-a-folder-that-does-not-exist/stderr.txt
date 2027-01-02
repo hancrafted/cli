@@ -1,0 +1,1 @@
+hancrafted init: --root shop is not a folder that exists; name one that does

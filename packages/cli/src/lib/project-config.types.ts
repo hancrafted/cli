@@ -22,6 +22,7 @@ export interface ConfigCall {
   readonly cwd: AbsolutePath;
   readonly command: string | undefined;
   readonly named: string | undefined;
+  readonly creatable?: AbsolutePath | undefined;
 }
 
 export interface CalledConfig {

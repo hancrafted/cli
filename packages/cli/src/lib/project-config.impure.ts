@@ -6,9 +6,14 @@ import { callConfigOf, configTextOf, verifySettingsOf } from './project-config.p
 import type { CallConfig, ConfigCall, Sections } from './project-config.types.ts';
 
 const WAY_OUT_OF_AN_OLD_FILE = 'init';
+const NO_FILE: ReadAt = async () => ({ kind: 'missing' });
+
+const isNewConfig = ({ cwd, creatable }: ConfigCall, file: string, content: FsRead | undefined): boolean =>
+  absoluteFrom(cwd, file) === creatable && content?.kind === 'missing';
 
 export async function readCallConfig(call: ConfigCall, sections: Sections): Promise<CallConfig> {
   const { fs, cwd, command, named } = call;
+  const file = named ?? CONFIG_FILE;
   const config = createConfig(sections);
   const contents = new Map<string, FsRead>();
   const readHere: ReadAt = async (path) => {
@@ -16,10 +21,11 @@ export async function readCallConfig(call: ConfigCall, sections: Sections): Prom
     contents.set(path, content);
     return content;
   };
-  const reading = await config.read(named, readHere, command === WAY_OUT_OF_AN_OLD_FILE ? 'ignored' : 'refused');
+  const found = await config.read(named, readHere, command === WAY_OUT_OF_AN_OLD_FILE ? 'ignored' : 'refused');
+  const reading = isNewConfig(call, file, contents.get(file)) ? await config.read(undefined, NO_FILE) : found;
   return callConfigOf(reading, {
     call,
-    configText: configTextOf(cwd, named, contents.get(named ?? CONFIG_FILE)),
+    configText: configTextOf(cwd, named, contents.get(file)),
     readVerifySettings: async (readAt) =>
       verifySettingsOf(readAt === undefined || named !== undefined ? reading : await config.read(undefined, readAt)),
   });

@@ -1,0 +1,71 @@
+{
+  "parts": {
+    "block:.npmrc#": {
+      "comment": "hash",
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "file:.nvmrc": {
+      "digest": "sha256:{{any}}",
+      "policy": "seed"
+    },
+    "file:hancrafted.config.yaml": {
+      "digest": "sha256:{{any}}",
+      "policy": "seed"
+    },
+    "file:knip.json": {
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "file:tsconfig.json": {
+      "digest": "sha256:{{any}}",
+      "policy": "seed"
+    },
+    "json:package.json#/devDependencies/knip": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "json:package.json#/devDependencies/typescript": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "json:package.json#/engines/node": {
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "json:package.json#/scripts/knip": {
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "json:package.json#/type": {
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "line:.gitignore#.env": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "line:.gitignore#node_modules/": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/hancraftedVersion": {
+      "digest": "sha256:{{any}}",
+      "policy": "tool"
+    },
+    "yaml:hancrafted.config.yaml#/init/integrations": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/init/lintRules": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    },
+    "yaml:hancrafted.config.yaml#/verify/gitHooks": {
+      "digest": "sha256:{{any}}",
+      "policy": "union"
+    }
+  },
+  "schema": 1,
+  "writer": "{{any}}"
+}

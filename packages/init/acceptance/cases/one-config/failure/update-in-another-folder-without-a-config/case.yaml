@@ -1,0 +1,4 @@
+title: refuses an update when the config that it names does not exist
+run: hancrafted update --root shop --config shop/hancrafted.config.yaml
+exit: 2
+setup: committed

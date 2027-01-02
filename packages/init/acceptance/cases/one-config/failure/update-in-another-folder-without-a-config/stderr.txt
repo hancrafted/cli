@@ -1,0 +1,1 @@
+shop/hancrafted.config.yaml:1: does not exist

@@ -1,7 +1,10 @@
+import { join } from 'node:path';
+
+import { CONFIG_FILE } from '@hancrafted/config';
 import type { AbsolutePath, CallPlace, Io, Outcome } from '@hancrafted/kernel';
 
 import { absoluteFrom } from './absolute-path.pure.ts';
-import { answersWithoutConfig, callOptionsOf, readsConfigOfCommit } from './call-options.pure.ts';
+import { answersWithoutConfig, callOptionsOf, mayCreateConfig, readsConfigOfCommit } from './call-options.pure.ts';
 import type { CallOptions } from './call-options.types.ts';
 import { SECTIONS } from './compose.impure.ts';
 import {
@@ -29,10 +32,10 @@ const placeOf = ({ named }: Call, cwd: AbsolutePath): CallPlace => ({
 
 const ANSWERS_A_MISSING_ROOT_ITSELF = 'markdown';
 
-const problemOf = ({ name, named, problem }: Call, { fs }: Surroundings, { root }: CallPlace): string | undefined =>
-  problem !== undefined || name === ANSWERS_A_MISSING_ROOT_ITSELF || fs.kindOf(root, true) === 'directory'
-    ? problem
-    : `--root ${named.root ?? '.'} is not a folder that exists; name one that does`;
+const missingRootOf = (call: Call, { fs, cwd }: Surroundings): string | undefined =>
+  call.name === ANSWERS_A_MISSING_ROOT_ITSELF || fs.kindOf(placeOf(call, cwd).root, true) === 'directory'
+    ? undefined
+    : `--root ${call.named.root ?? '.'} is not a folder that exists; name one that does`;
 
 async function runCommand(call: Call, config: CallConfig | undefined, surroundings: Surroundings): Promise<Outcome> {
   const { io, cwd, commandsWith } = surroundings;
@@ -44,7 +47,7 @@ async function runCommand(call: Call, config: CallConfig | undefined, surroundin
     return 'invalidCall';
   }
   const place = placeOf(call, cwd);
-  const problem = config === undefined ? undefined : problemOf(call, surroundings, place);
+  const problem = config === undefined ? undefined : (call.problem ?? missingRootOf(call, surroundings));
   if (problem !== undefined) {
     io.err(callProblemText(name, problem));
     return 'invalidCall';
@@ -58,12 +61,23 @@ async function refuse(call: Call | undefined, config: CallConfig, surroundings: 
   return 'invalidCall';
 }
 
+const creatableConfigOf = (call: Call | undefined, cwd: AbsolutePath): AbsolutePath | undefined =>
+  call !== undefined && mayCreateConfig(call.name, call)
+    ? (join(placeOf(call, cwd).root, CONFIG_FILE) as AbsolutePath)
+    : undefined;
+
+const isRefused = (call: Call | undefined, { refusal }: CallConfig, surroundings: Surroundings): boolean =>
+  refusal.length > 0 && (call === undefined || missingRootOf(call, surroundings) === undefined);
+
 async function runConfigured(call: Call | undefined, surroundings: Surroundings): Promise<Outcome> {
   const { io, fs, cwd, commandsWith, useExitCodes } = surroundings;
-  const config = await readCallConfig({ fs, cwd, command: call?.name, named: call?.named.config }, SECTIONS);
+  const config = await readCallConfig(
+    { fs, cwd, command: call?.name, named: call?.named.config, creatable: creatableConfigOf(call, cwd) },
+    SECTIONS,
+  );
   useExitCodes(config.exitCodes);
   if (call !== undefined && readsConfigOfCommit(call.name, call)) return runCommand(call, config, surroundings);
-  if (config.refusal.length > 0) return refuse(call, config, surroundings);
+  if (isRefused(call, config, surroundings)) return refuse(call, config, surroundings);
   if (call !== undefined) return runCommand(call, config, surroundings);
   io.out(usageText(commandsWith({})));
   return 'helpShown';
