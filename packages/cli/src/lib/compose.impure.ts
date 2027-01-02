@@ -87,22 +87,24 @@ function readUserSettings({ fs, machine }: Ports) {
   return { ...readUserConfig({ path, content }, USER_SLOTS_SECTION), path, text };
 }
 
-function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'cwd' | 'ports' | 'settings'> {
+function slotsFor(
+  ports: Ports,
+  { slots: section, say = () => undefined }: CallSettings,
+): Omit<Context, 'cwd' | 'ports' | 'settings'> {
   const { machine } = ports;
   const { HANCRAFTED_SLOTS, HANCRAFTED_SLOT_PROFILE, HANCRAFTED_CPU_SLOTS } = machine.variables;
-  const { enabled, limits, stepSizes, describe } = slotSettings({
+  const settings = slotSettings({
     machine,
-    configured,
+    configured: section?.enabled === true,
     user: readUserSettings(ports),
     overrides: { pool: HANCRAFTED_SLOTS, profile: HANCRAFTED_SLOT_PROFILE, capacity: HANCRAFTED_CPU_SLOTS },
   });
   const unbounded = unboundedPool(ports);
-  const slots = leasePool({
-    inherited: parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]),
-    machine: enabled ? slotPool(ports, limits) : unbounded,
-    unbounded,
-  });
-  const status = () => describe(slots.snapshot());
+  const inherited = parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]);
+  const shared = settings.enabled ? slotPool(ports, settings.limits, { pool: unbounded, say }) : unbounded;
+  const slots = leasePool({ inherited, machine: shared, unbounded });
+  const stepSizes = () => (inherited !== undefined || shared.snapshot().bounded ? settings.stepSizes : undefined);
+  const status = () => settings.describe(slots.snapshot(), stepSizes() !== undefined);
   const slotCommandSettings = {
     status,
     userSettings: () => readUserSettings(ports),
@@ -119,7 +121,7 @@ export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings 
     cwd,
     ports,
     settings: { ...settings, configText },
-    ...slotsFor(ports, settings.slots?.enabled === true),
+    ...slotsFor(ports, settings),
   };
   return Object.values(FACTORIES).map((create) => create(context));
 }

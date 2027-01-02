@@ -49,7 +49,7 @@ describe('failure cases', () => {
     const fault = { line: 2, key: ['slots', 'profiles'], wayOut: 'it is not an object' };
     const users = [userSettings({ kind: 'unreadable', lines: [line] }), userSettings({ faults: [fault] })];
     // ACT
-    const actual = users.map((user) => settingsOf({ user }).describe(SNAPSHOT).slice(3));
+    const actual = users.map((user) => settingsOf({ user }).describe(SNAPSHOT, true).slice(3));
     // ASSERT
     const profile =
       'slot profile: shared: cpuPercent 75, pushReserveSlots 2, maxToolSlots 2, minTestSlots 3, maxTestSlots 4';

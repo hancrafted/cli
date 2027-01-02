@@ -52,7 +52,7 @@ describe('success cases', () => {
         pool: recording,
         cwd,
         io,
-        stepSizes,
+        stepSizes: () => stepSizes,
         readSettings: settingsReader(ports.fs, () => cwd),
       });
       // ASSERT

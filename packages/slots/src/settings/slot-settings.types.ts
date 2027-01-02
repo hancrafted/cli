@@ -20,5 +20,5 @@ export interface SlotSettings {
   readonly enabled: boolean;
   readonly limits: PoolLimits;
   readonly stepSizes: SlotProfile | undefined;
-  readonly describe: (snapshot: PoolSnapshot) => readonly string[];
+  readonly describe: (snapshot: PoolSnapshot, isApplied: boolean) => readonly string[];
 }

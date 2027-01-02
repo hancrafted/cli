@@ -1,0 +1,6 @@
+title: says it with verify --status too
+run: hancrafted verify --status
+exit: 0
+setup: the folder of the pool is read-only
+env:
+  XDG_CONFIG_HOME: '{{project}}/config'

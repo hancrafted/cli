@@ -13,9 +13,11 @@ export interface StepSizes {
   readonly maxTestSlots: number;
 }
 
+export type ReadStepSizes = () => StepSizes | undefined;
+
 export interface VerifyCommandSettings {
   readonly readSettings: ReadSettings;
-  readonly stepSizes?: StepSizes | undefined;
+  readonly stepSizes?: ReadStepSizes;
   readonly status?: () => readonly string[];
   readonly mayStamp?: boolean | undefined;
 }
@@ -30,7 +32,7 @@ export interface Session {
   readonly cwd: AbsolutePath;
   readonly io: Io;
   readonly readSettings: ReadSettings;
-  readonly stepSizes?: StepSizes | undefined;
+  readonly stepSizes?: ReadStepSizes;
   readonly mayStamp?: boolean | undefined;
 }
 
@@ -41,7 +43,7 @@ export interface RunContext {
   readonly checkout: AbsolutePath;
   readonly owner: Omit<LeaseOwner, 'label'>;
   readonly testBudgetMilliseconds: number;
-  readonly stepSizes?: StepSizes | undefined;
+  readonly stepSizes?: ReadStepSizes;
 }
 
 export interface StepResult {

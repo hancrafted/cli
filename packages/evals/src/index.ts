@@ -8,7 +8,7 @@ import { answerJudgeCall } from '../evals/harness/promptfoo/judge-call.ts';
 import { answerProviderCall } from '../evals/harness/promptfoo/provider-call.ts';
 import { runEval, type Surroundings } from '../evals/harness/promptfoo/run.ts';
 import { parseJudgeCall, parseProviderCall } from '../evals/harness/promptfoo/shim-protocol.pure.ts';
-import { underAgentSlot } from './lib/agent-slot.impure.ts';
+import { sayWhenThePoolIsOff, underAgentSlot } from './lib/agent-slot.impure.ts';
 import type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
 import type { EvalsConfig } from './lib/evals-config.types.ts';
 
@@ -58,6 +58,7 @@ async function perform(performance: Performance, invocation: Invocation): Promis
       await exportRun({ fs: ports.fs, io, cwd, suiteFolders }, invocation.args);
       return 'succeeded';
     case 'run':
+      sayWhenThePoolIsOff(ports);
       return runEval(performance, invocation.args);
   }
 }

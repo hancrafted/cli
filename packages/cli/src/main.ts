@@ -40,7 +40,7 @@ await endingEveryError(running, async () => {
     io,
     fs: ports.fs,
     cwd,
-    commandsWith: (settings) => compose(ports, cwd, settings),
+    commandsWith: (settings) => compose(ports, cwd, { ...settings, say: (line) => io.err(`${line}\n`) }),
     useExitCodes: (chosen) => void (exitCodes = chosen),
   });
 });

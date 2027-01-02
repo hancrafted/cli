@@ -1,0 +1,3 @@
+! the slot pool is off for this call, because it cannot write {{project}}/.git/state/slots (ENOTDIR: not a directory)
+To {{project}}/.git/remote.git
+ * [new branch]      topic -> topic

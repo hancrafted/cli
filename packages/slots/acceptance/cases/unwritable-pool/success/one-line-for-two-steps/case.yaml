@@ -1,0 +1,8 @@
+title: says once for the whole call that the pool is off, also with two steps at the same time
+run: hancrafted verify nightly
+exit: 0
+setup: the folder of the pool is read-only
+lines: in any order
+input:
+  projects:
+    - recorded-test-step

@@ -7,11 +7,13 @@ export function slotSettings({ machine, configured, user, overrides }: SlotSetti
   const enabled = slotsEnabled(machine, { forced: overrides.pool, configured });
   const selection = slotProfileOf(user.value, overrides.profile);
   const { cpuPercent, pushReserveSlots } = selection.profile;
-  const notes = describeSlotProfile(selection, enabled, user);
   return {
     enabled,
     limits: { capacity: slotCapacity(overrides.capacity, machine.cores, cpuPercent), pushReserve: pushReserveSlots },
     stepSizes: enabled ? selection.profile : undefined,
-    describe: (snapshot) => [...describeSnapshot(snapshot), ...notes],
+    describe: (snapshot, isApplied) => [
+      ...describeSnapshot(snapshot),
+      ...describeSlotProfile(selection, isApplied, user),
+    ],
   };
 }

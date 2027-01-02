@@ -1,0 +1,1 @@
+! the slot pool is off for this call, because it cannot write {{project}}/skills/greeter/SKILL.md/slots (ENOTDIR: not a directory)

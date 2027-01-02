@@ -1,3 +1,5 @@
+import type { SlotPool } from '@hancrafted/kernel';
+
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 
 export interface Standing {
@@ -13,6 +15,16 @@ export interface Grant {
 export interface PoolLimits {
   readonly capacity: number;
   readonly pushReserve: number;
+}
+
+export interface WithoutPool {
+  readonly pool: SlotPool;
+  readonly say: (line: string) => void;
+}
+
+export interface PoolSwitch {
+  readonly turnsOff: (error: unknown) => boolean;
+  readonly replacement: () => SlotPool | undefined;
 }
 
 export interface Conditions {

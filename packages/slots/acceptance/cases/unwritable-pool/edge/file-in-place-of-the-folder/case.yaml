@@ -1,0 +1,7 @@
+title: runs as with the pool off when a file is in place of the folder
+run: hancrafted verify unit
+exit: 0
+setup: a file is in place of the folder of the pool
+input:
+  projects:
+    - recorded-test-step

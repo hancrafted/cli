@@ -76,6 +76,12 @@ The first rule that applies decides whether the pool is on:
 4. `slots.enabled` in `hancrafted.config.yaml` of the repository decides.
 5. Otherwise, the pool is on.
 
+Where these rules turn the pool on but it cannot write its state folder, it is off for that call. The command says so on stderr:
+
+```text
+! the slot pool is off for this call, because it cannot write /Users/you/Library/Caches/hancrafted/slots (EACCES: permission denied)
+```
+
 > [!NOTE]
 > Rule 3 means that a green CI run says nothing about the pool.
 
