@@ -9,7 +9,6 @@
     ".": {
       "entry": [
         "scripts/*.ts",
-        "scripts/one-config/{markdown,migrate}.ts",
         "vitest.slow.config.ts",
         "vitest.acceptance.config.ts",
         "skills/*/scripts/*.ts",
@@ -21,13 +20,7 @@
         "evals/harness/smoke/graders/*/*/grade.ts",
         "evals/harness/testing/judge-provider.ts"
       ],
-      "project": [
-        "scripts/*.ts",
-        "scripts/one-config/*.ts",
-        "*.ts",
-        "skills/*/{scripts,evals}/**/*.ts",
-        "evals/**/*.ts"
-      ]
+      "project": ["scripts/*.ts", "*.ts", "skills/*/{scripts,evals}/**/*.ts", "evals/**/*.ts"]
     },
     "packages/kernel": {
       "project": ["src/**/*.ts"]
