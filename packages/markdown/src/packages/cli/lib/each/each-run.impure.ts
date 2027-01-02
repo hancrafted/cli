@@ -12,8 +12,8 @@ const isNotFound = ({ faults }: MarkdownReading): boolean => faults.some(({ code
 function runIn({ root, reading }: GovernedFolder, rest: readonly string[], cwd: string): EachRun {
   const { file: config, lines } = reading;
   const answer = run([...rest, '--root', root, '--config', config], cwd, reading);
-  const wayOut = isNotFound(reading) ? lines.map((line) => `${line}\n`).join('') : '';
-  return { root, config, ...answer, stderr: wayOut + answer.stderr };
+  const configLines = isNotFound(reading) ? lines.map((line) => `${root}: ${line}`) : lines;
+  return { root, config, ...answer, configLines };
 }
 
 export async function runEach(

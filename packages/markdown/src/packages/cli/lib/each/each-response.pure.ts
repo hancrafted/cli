@@ -27,10 +27,10 @@ function answered(run: EachRun): EachRunResponse {
 }
 
 function attributed(run: EachRun): string {
-  return run.stderr
+  const own = run.stderr
     .split('\n')
-    .map((line, index, lines) => (line === '' && index === lines.length - 1 ? '' : `${run.root}: ${line}\n`))
-    .join('');
+    .map((line, index, lines) => (line === '' && index === lines.length - 1 ? '' : `${run.root}: ${line}\n`));
+  return [...run.configLines.map((line) => `${line}\n`), ...own].join('');
 }
 
 function governsNothingLine(answer: EachRunResponse): string {

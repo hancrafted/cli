@@ -16,8 +16,13 @@ export function markdownReader(fs: Fs, cwd: AbsolutePath, sections: Sections): O
     read: async (file) =>
       markdownReadingOf(await config.read(file, async (path) => fs.read(absoluteFrom(cwd, path))), file),
     readIn: async (folder) => {
-      const reading = await config.read(undefined, async (path) => fs.read(absoluteFrom(cwd, join(folder, path))));
-      return markdownReadingIn(reading, `${folder}/${CONFIG_FILE}`);
+      const file = `${folder}/${CONFIG_FILE}`;
+      const content = fs.read(absoluteFrom(cwd, file));
+      const reading =
+        content.kind === 'missing'
+          ? await config.read(undefined, async (path) => fs.read(absoluteFrom(cwd, join(folder, path))))
+          : await config.read(file, async () => content);
+      return markdownReadingIn(reading, file);
     },
   };
 }

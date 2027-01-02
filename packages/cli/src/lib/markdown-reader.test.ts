@@ -87,7 +87,7 @@ describe('edge cases', () => {
       {
         file: `folder/${NEW}`,
         faults: [{ code: 'CONFIG_UNREADABLE', location: `folder/${NEW}` }],
-        lines: [`${NEW}:1: cannot be read (EISDIR)`],
+        lines: [`folder/${NEW}:1: cannot be read (EISDIR)`],
       },
       {
         file: `old/${NEW}`,

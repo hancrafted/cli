@@ -1,0 +1,2 @@
+parts/broken/hancrafted.config.yaml:2: markdown needs at least one of frontmatter, bodyStructure, indexes
+parts/broken/hancrafted.config.yaml:2: markdown.no-such-module is no key; known here: bodyStructure, frontmatter, indexes

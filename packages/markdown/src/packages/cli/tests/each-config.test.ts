@@ -121,14 +121,14 @@ describe('failure cases', () => {
       expect(body.runs.map((run: { exit: number }) => run.exit)).toEqual([0, 1]);
     });
 
-    it('exits 2 when a folder config is rejected, and names its faults in the JSON answer alone', () => {
+    it('exits 2 when a folder config is rejected, and names its faults in the JSON answer and on stderr', () => {
       // ARRANGE
       const args = ['check', '--each', 'faulty'];
       // ACT
       const answer = mh(args);
       // ASSERT
       expect(answer.code).toBe(2);
-      expect(answer.stderr).toBe('');
+      expect(answer.stderr).toMatch(/^faulty\/one\/hancrafted\.config\.yaml:1: unknown-module is no key; [^\n]*\n$/);
       expect(JSON.parse(answer.stdout).runs[0].response.result.error).toBe('CONFIG_REJECTED');
     });
 

@@ -138,7 +138,7 @@ Runs `check` (or `audit`) once for every immediate subfolder of `skills/` that h
 that ships inside a folder governs it wherever it is copied. One JSON document answers, `command: "each"`:
 `runs` holds each folder's own response, `ungoverned` lists subfolders with no config. A folder whose
 config governs no file fails and prints one stderr line naming it, and a `<dir>` that does not exist exits 2. A subfolder
-with only an old config file, or with a config that cannot be read, exits 2 and is named. Only `check` and `audit` accept
+with only an old config file, or with a config that is broken or cannot be read, exits 2, and stderr holds one line for each fault. Only `check` and `audit` accept
 the flag, and it cannot be combined with `--root` or `--config`. The scope and its limits are recorded in
 [design-ADR 0012](docs/decision-records/0012-each-envelope-and-folder-config.md).
 
@@ -160,7 +160,7 @@ Five commands, and a `--help` that is the only one not answering in JSON.
 
 The exit codes are the contract: **0** nothing wrong, **1** the corpus is wrong — only
 `check` and a refusing `index` ever exit this — and **2** it could not report at all, which is either a usage error on stderr or a
-rejected config on stdout.
+rejected config on stdout, with one line for each fault on stderr.
 
 Put a Module, `frontmatter` or `body-structure`, in front of a command to run that Module alone — `mh body-structure check`,
 `mh frontmatter assess docs/x.md`. Without one, every Module that implements the command runs. `mh index` takes no Module. Every

@@ -49,7 +49,8 @@ wrong.
    case-sensitive `fileNames` selector matches. `audit` does not apply it.
    Its stderr carries one line, `<root>: <config> governs no file (design-ADR 0012 §5); move or scope the
    config`, so the failure is not silent; the exit code and the envelope are unchanged.
-6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `.
+6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `. A line about a fault of
+   the config is the one that the call in that folder prints, and it starts with the path of the config.
 7. **Discovery is one level.** A subfolder holding no config is listed in `ungoverned` and never entered,
    so `skills/group/inner/` is not run and `skills/group` appears in `ungoverned`. Nesting is not
    discovered because a folder is a unit that travels with its config, and a group is not. A subfolder with only an
