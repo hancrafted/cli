@@ -386,8 +386,8 @@
   },
   {
     "path": "packages/cli/acceptance/cases/failure/eval-refuses-unknown-flag/stderr.txt",
-    "sha256": "1e055cb9febd5c7b95510b38210a235dc1680825f27ba996ca204ab23b0d8154",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "sha256": "4f1f8a3a6418912f6bd1905dd6df0c3a440408331f8a68daf1ea129273d7fbfe",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8307682717"
   },
   {
     "path": "packages/cli/acceptance/cases/success/help/stdout.txt",
@@ -631,8 +631,8 @@
   },
   {
     "path": "packages/evals/acceptance/cases/run/success/filter-by-provider/case.yaml",
-    "sha256": "c8b9ea674d7d8f6e1b5f1b4d2fb5f33c9f34dbe8eee886747c9b8b68e7e191f6",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8270439839"
+    "sha256": "3fe6ee24d1597742ab3208c3a9eef43c9d3d37bd3b22c4c9bb59ff519f1b581b",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8307682717"
   },
   {
     "path": "packages/evals/acceptance/cases/run/success/passing-case/case.yaml",
@@ -761,8 +761,8 @@
   },
   {
     "path": "packages/evals/acceptance/round-trip-and-interrupt.acceptance.test.ts",
-    "sha256": "d64de85ff25e164bd15d434524d090f5c4edb10f2ba06d37a10d5c7091e585c0",
-    "approvedIn": "https://github.com/hancrafted/cli/pull/128#issuecomment-8280939553"
+    "sha256": "b612e0b6d0e80d98f427710703d9bcf12ca43530073a9cddef83b0147c71a3a8",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98#issuecomment-8307682717"
   },
   {
     "path": "packages/init/acceptance/cases/render/success/renders/output/rendered/evals.txt",
