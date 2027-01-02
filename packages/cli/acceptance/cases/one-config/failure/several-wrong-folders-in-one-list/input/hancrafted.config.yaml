@@ -1,0 +1,11 @@
+markdown:
+  frontmatter:
+    rules:
+      - ruleId: pages
+        intent: Each page has a title
+        folders:
+          - docs
+          - guides/
+          - 3
+        fields:
+          title: { presence: required }

@@ -1,0 +1,32 @@
+{
+  "command": "each",
+  "each": "parts",
+  "runs": [
+    {
+      "root": "parts/odd",
+      "config": "parts/odd/hancrafted.config.yaml",
+      "exit": 2,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "parts/odd",
+        "config": "parts/odd/hancrafted.config.yaml",
+        "result": {
+          "error": "CONFIG_REJECTED",
+          "faults": [
+            {
+              "code": "CONFIG_UNREADABLE",
+              "location": "parts/odd/hancrafted.config.yaml"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ungoverned": [
+    "parts/without"
+  ]
+}

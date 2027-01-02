@@ -1,0 +1,8 @@
+project:
+  baseBranch: main
+verify:
+  steps:
+    smoke:
+      command: 'false'
+      lane: always
+      runsIn: [{ plan: acceptance, phase: 4294967296 }]

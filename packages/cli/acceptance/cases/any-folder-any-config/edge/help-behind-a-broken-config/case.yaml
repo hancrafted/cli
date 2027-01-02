@@ -1,0 +1,3 @@
+title: shows the help of evals also when a broken config is named before it
+run: hancrafted evals --config broken.yaml --help
+exit: 0

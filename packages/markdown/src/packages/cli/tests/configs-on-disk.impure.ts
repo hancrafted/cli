@@ -32,5 +32,6 @@ export function configsOnDisk(root: string, file = 'hancrafted.config.yaml'): Ma
     ofCall: readingOf(file),
     fileIn: (folder) => (isThere(placed(join(folder, file))) ? file : undefined),
     read: async (path) => readingOf(path),
+    readIn: async (folder) => (isThere(placed(join(folder, file))) ? readingOf(`${folder}/${file}`) : undefined),
   };
 }

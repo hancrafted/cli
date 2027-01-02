@@ -5,19 +5,19 @@ import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import type { MarkdownConfigs } from '@hancrafted/markdown';
 
 import { absoluteFrom } from './absolute-path.pure.ts';
-import { markdownReadingOf } from './project-config.pure.ts';
+import { markdownReadingIn, markdownReadingOf } from './project-config.pure.ts';
 import type { Sections } from './project-config.types.ts';
 
-export function markdownReader(
-  fs: Fs,
-  cwd: AbsolutePath,
-  sections: Sections,
-): Pick<MarkdownConfigs, 'fileIn' | 'read'> {
+export function markdownReader(fs: Fs, cwd: AbsolutePath, sections: Sections): Omit<MarkdownConfigs, 'ofCall'> {
   const config = createConfig(sections);
   return {
     fileIn: (folder) =>
       fs.kindOf(absoluteFrom(cwd, join(folder, CONFIG_FILE)), true) === 'file' ? CONFIG_FILE : undefined,
     read: async (file) =>
       markdownReadingOf(await config.read(file, async (path) => fs.read(absoluteFrom(cwd, path))), file),
+    readIn: async (folder) => {
+      const reading = await config.read(undefined, async (path) => fs.read(absoluteFrom(cwd, join(folder, path))));
+      return markdownReadingIn(reading, `${folder}/${CONFIG_FILE}`);
+    },
   };
 }

@@ -1,0 +1,1 @@
+hancrafted.config.yaml:4: verify.gitHooks {{any}}

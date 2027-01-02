@@ -199,6 +199,20 @@ describe('failure cases', () => {
       expect(folder.code).toBe('invalidCall');
     });
 
+    it('stops on a slots section with a fault and changes nothing, also for a preview', async () => {
+      // ARRANGE
+      const text = 'z: 1\nslots:\n  profiles: { mine: { cpuPercent: 0 } }\n  profile: 3\n';
+      // ACT
+      const actual = await Promise.all(
+        [[], ['--check']].map((flags) => slot(['init', '--profile=agents', ...flags], seeded(text))),
+      );
+      // ASSERT
+      for (const run of actual) {
+        expect([run.code, run.file]).toEqual(['invalidCall', text]);
+        expect(run.err).toMatch(/^slot init: \S+:3: slots\.profiles\.mine\.cpuPercent .+\n\S+:4: slots\.profile .+\n$/);
+      }
+    });
+
     it('names the file when it cannot be written', async () => {
       // ARRANGE
       const ports = memoryPorts();
@@ -214,6 +228,27 @@ describe('failure cases', () => {
       expect(actual.err).toBe(`slot init: cannot write ${USER_FILE}: EACCES: denied\n`);
       expect(actual.out).toBe('');
       expect(actual.code).toBe('environmentFailed');
+    });
+
+    it('writes nothing over a change that another program made after the last read', async () => {
+      // ARRANGE
+      const ports = memoryPorts(seeded(EXISTING));
+      const other = `${EXISTING}b: 2\n`;
+      const fs = {
+        ...ports.fs,
+        read: (path: AbsolutePath) => {
+          const content = ports.fs.read(path);
+          ports.fs.write(USER_FILE, other);
+          return content;
+        },
+      };
+      const composed = compose({ ...ports, fs }, cwd).find(({ name }) => name === 'slot');
+      ports.fs.write(USER_FILE, EXISTING);
+      const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+      // ACT
+      const actual = await composed?.run(['init', '--profile=agents'], io, placeAt(cwd));
+      // ASSERT
+      expect([actual, ports.fs.read(USER_FILE)]).toEqual(['environmentFailed', { kind: 'text', text: other }]);
     });
 
     it('answers usage with exit 2 to anything it does not know', async () => {

@@ -15,8 +15,7 @@ import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
 import { markdownReader } from './markdown-reader.impure.ts';
-import { configTextAt } from './project-config.impure.ts';
-import { sectionsWith } from './project-config.pure.ts';
+import { configTextOf, sectionsWith } from './project-config.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
@@ -115,7 +114,7 @@ function slotsFor(ports: Ports, configured: boolean): Omit<Context, 'cwd' | 'por
 }
 
 export function compose(ports: Ports, cwd: AbsolutePath, settings: CallSettings = {}): readonly Command[] {
-  const configText = settings.configText ?? configTextAt(ports.fs, cwd);
+  const configText = settings.configText ?? configTextOf(cwd);
   const context = {
     cwd,
     ports,

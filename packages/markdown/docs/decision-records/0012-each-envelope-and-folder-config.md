@@ -52,7 +52,9 @@ wrong.
 6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `.
 7. **Discovery is one level.** A subfolder holding no config is listed in `ungoverned` and never entered,
    so `skills/group/inner/` is not run and `skills/group` appears in `ungoverned`. Nesting is not
-   discovered because a folder is a unit that travels with its config, and a group is not.
+   discovered because a folder is a unit that travels with its config, and a group is not. A subfolder with only an
+   old config file, or with something at the path of its config that cannot be read, holds a config that nobody can
+   apply. It is a run that cannot report, as the call in that folder is (ARCH-019 one-config §4.3).
 
 ## Known limits of the config language
 

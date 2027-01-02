@@ -56,6 +56,47 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('shows a line for each wrong folder of a list, and answers the list once', async () => {
+    // ARRANGE
+    const rule = (folders: string) => `{ ruleId: r, intent: i, folders: ${folders} }`;
+    const text = `markdown:\n  frontmatter:\n    rules:\n      - ${rule('[a,\n        b/,\n        3]')}\n`;
+    const reader = readerOf({ '/project/wrong.yaml': text });
+    // ACT
+    const actual = await reader.read('wrong.yaml');
+    // ASSERT
+    const list = 'markdown.frontmatter.rules[0].folders';
+    expect(actual.lines).toEqual([
+      `wrong.yaml:4: ${list} "a" must end with a slash: a/`,
+      `wrong.yaml:6: ${list} 3 must be text`,
+    ]);
+    expect(actual.faults).toEqual([{ code: 'CONFIG_INVALID_VALUE', location: list }]);
+  });
+
+  it('tells a folder without a config from one whose config nobody can read', async () => {
+    // ARRANGE
+    const reader = readerOf({
+      '/project/none/page.md': '',
+      [`/project/folder/${NEW}/page.md`]: '',
+      '/project/old/harness.config.json': '{}',
+    });
+    // ACT
+    const actual = await Promise.all(['none', 'folder', 'old'].map(reader.readIn));
+    // ASSERT
+    expect(actual).toEqual([
+      undefined,
+      {
+        file: `folder/${NEW}`,
+        faults: [{ code: 'CONFIG_UNREADABLE', location: `folder/${NEW}` }],
+        lines: [`${NEW}:1: cannot be read (EISDIR)`],
+      },
+      {
+        file: `old/${NEW}`,
+        faults: [{ code: 'CONFIG_NOT_FOUND', location: `old/${NEW}` }],
+        lines: [expect.stringMatching(/^harness\.config\.json is not read any more; run hancrafted init /)],
+      },
+    ]);
+  });
+
   it('takes a folder with the name of the config for no config', () => {
     // ARRANGE
     const reader = readerOf({ [`/project/skills/a/${NEW}/page.md`]: '' });

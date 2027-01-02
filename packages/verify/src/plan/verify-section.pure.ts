@@ -38,8 +38,11 @@ const hookCheck =
     return plan.faults.length === 0 ? plan : invalid(false, key, `must be one of ${PLAN_NAMES.join(', ')}, or false`);
   };
 
-function checkHooks(raw: unknown, shape: ShapeChecks): Checked<Pick<VerifySettings, 'gitHooks' | 'requiredHooks'>> {
-  const own = shape.record(raw ?? {}, ['gitHooks'], GIT_HOOKS);
+function checkHooks(
+  raw: unknown = {},
+  shape: ShapeChecks,
+): Checked<Pick<VerifySettings, 'gitHooks' | 'requiredHooks'>> {
+  const own = shape.record(raw, ['gitHooks'], GIT_HOOKS);
   const set = GIT_HOOKS.filter((hook) => Object.hasOwn(own.value, hook));
   const plans = set.map((hook) => ({ hook, plan: hookCheck(shape)(own.value[hook], ['gitHooks', hook]) }));
   return {
@@ -56,7 +59,8 @@ function checkBuild(raw: unknown, shape: ShapeChecks): Checked<BuildSettings | u
   const build = shape.record(raw, ['build'], ['script', 'inputFiles']);
   const wayOut = 'must be the name of a script in package.json, such as build';
   const script = named(shape.text(build.value.script, ['build', 'script']), ['build', 'script'], wayOut);
-  const inputFiles = shape.list(build.value.inputFiles ?? [], ['build', 'inputFiles'], shape.text);
+  const { inputFiles: files = [] } = build.value;
+  const inputFiles = shape.list(files, ['build', 'inputFiles'], shape.text);
   return {
     value: { script: script.value, inputFiles: inputFiles.value },
     faults: faultsIn(build, script, inputFiles),

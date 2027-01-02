@@ -33,6 +33,7 @@ export interface ConfigLayer {
 
 export interface PlacedFault extends KeyPlace {
   readonly code: string;
+  readonly foundAt: ConfigKey;
   readonly wayOut: string;
 }
 

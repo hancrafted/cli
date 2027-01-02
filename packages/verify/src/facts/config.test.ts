@@ -10,21 +10,27 @@ import type { ReadSettings } from './project-settings.types.ts';
 const cwd = '/project' as AbsolutePath;
 const settings = { verify: verifyConfig(), baseBranch: undefined, documentFiles: [] };
 
-function callWith(readSettings: ReadSettings, shown?: string) {
-  const respond = ({ args }: { readonly args: readonly string[] }) => {
-    const stdout = args[0] === 'show' ? shown : 'origin/trunk\n';
-    return { code: stdout === undefined ? 128 : 0, stdout: stdout ?? '', stderr: '', milliseconds: 0 };
+interface Git {
+  readonly show?: string;
+  readonly 'ls-tree'?: string;
+}
+
+function callWith(readSettings: ReadSettings, git: Git = {}) {
+  const respond = ({ args: [name] }: { readonly args: readonly string[] }) => {
+    const stdout = name === 'show' || name === 'ls-tree' ? git[name] : 'origin/trunk\n';
+    const stderr = stdout === undefined ? `fatal: no ${name}` : '';
+    return { code: stdout === undefined ? 128 : 0, stdout: stdout ?? '', stderr, milliseconds: 0 };
   };
   return { ports: memoryPorts({ respond }), cwd, readSettings };
 }
 
-async function seenAt(shown: string | undefined): Promise<FsRead | undefined> {
+async function seenAt(git: Git): Promise<FsRead | undefined> {
   let seen: FsRead | undefined;
   const readSettings: ReadSettings = async (readAt) => {
     seen = await readAt?.('hancrafted.config.yaml');
     return { kind: 'resolved', value: settings };
   };
-  await configAt(callWith(readSettings, shown), 'abc');
+  await configAt(callWith(readSettings, git), 'abc');
   return seen;
 }
 
@@ -51,6 +57,22 @@ describe('failure cases', () => {
     // ASSERT
     await expect(actual).rejects.toEqual(new InvalidCall('a:1: x\na:2: y'));
   });
+
+  it.each([
+    [
+      'cannot show a file that the commit has',
+      { 'ls-tree': 'hancrafted.config.yaml\n' },
+      /^git cannot show .*: fatal: no show$/,
+    ],
+    ['cannot say what the commit has', {}, /^git ls-tree .* failed: fatal: no ls-tree$/],
+  ])('takes no config for missing when git %s', async (_name, git, expected) => {
+    // ARRANGE
+    const call = git;
+    // ACT
+    const actual = seenAt(call);
+    // ASSERT
+    await expect(actual).rejects.toThrow(expected);
+  });
 });
 
 describe('edge cases', () => {
@@ -58,7 +80,7 @@ describe('edge cases', () => {
     // ARRANGE
     const text = '\n\nverify: {}\n';
     // ACT
-    const actual = await Promise.all([seenAt(text), seenAt(undefined)]);
+    const actual = await Promise.all([seenAt({ show: text }), seenAt({ 'ls-tree': '' })]);
     // ASSERT
     expect(actual).toEqual([{ kind: 'text', text }, { kind: 'missing' }]);
   });

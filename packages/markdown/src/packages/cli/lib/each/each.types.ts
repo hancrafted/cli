@@ -1,4 +1,4 @@
-import type { MarkdownConfigs } from '../run/config-reading.types.ts';
+import type { MarkdownConfigs, MarkdownReading } from '../run/config-reading.types.ts';
 import type { ExitCode } from '../run/exit-codes.types.ts';
 
 export interface EachRun {
@@ -27,12 +27,7 @@ export interface EachAnswer {
 
 export interface GovernedFolder {
   readonly root: string;
-  readonly config: string;
-}
-
-export interface EachFolders {
-  readonly governed: readonly GovernedFolder[];
-  readonly ungoverned: readonly string[];
+  readonly reading: MarkdownReading;
 }
 
 export type EachArgv =

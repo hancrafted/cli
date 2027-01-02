@@ -266,6 +266,7 @@ describe('success cases', () => {
       const steps = {
         first: ownStep({ command: 'a', runsIn: runsIn(1) }),
         build: ownStep({ command: 'b', runsIn: runsIn(3) }),
+        last: ownStep({ command: 'd', runsIn: runsIn(4_294_967_296) }),
         check: ownStep({ command: 'c', runsIn: runsIn(5) }),
       };
       // ACT
@@ -276,6 +277,7 @@ describe('success cases', () => {
         ['lint', 'typecheck', 'test', 'knip', 'boundaries'],
         ['build'],
         ['check'],
+        ['last'],
       ]);
     });
 

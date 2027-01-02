@@ -198,6 +198,23 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [['verify', 'push', '--from-hook'], 'succeeded', []],
+    [['verify', 'push'], 'invalidCall', ['hancrafted.config.yaml']],
+    [['verify', 'push', '--from-hook', '--config', 'other.yaml'], 'invalidCall', ['other.yaml']],
+  ])(
+    'leaves a broken config of the checkout to a hook, which reads the one of the commit: %j',
+    async (argv, ...rest) => {
+      // ARRANGE
+      const { io, errors } = recording();
+      const files = { '/project/hancrafted.config.yaml': 'wrong: 1', '/project/other.yaml': 'wrong: 1' };
+      // ACT
+      const actual = await execute(argv, withFiles(io, files));
+      // ASSERT
+      expect([actual, errors.map((text) => text.split(':', 1)[0])]).toEqual(rest);
+    },
+  );
+
   it('ends a call without a command as helpShown', async () => {
     // ARRANGE
     const { io } = recording();

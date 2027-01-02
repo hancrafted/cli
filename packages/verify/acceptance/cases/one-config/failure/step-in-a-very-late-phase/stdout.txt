@@ -1,0 +1,3 @@
+✖ smoke ({{any}})
+
+✖ verify:acceptance: FAIL in smoke

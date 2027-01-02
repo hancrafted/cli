@@ -12,14 +12,16 @@ export const configPathOf = (named: string | undefined): string => named ?? CONF
 
 export function layerOf(file: string, content: FsRead): ConfigLayer | FaultReport {
   if (content.kind === 'missing') {
-    return unusable([{ file, line: 1, key: [], code: 'CONFIG_NOT_FOUND', wayOut: 'does not exist' }]);
+    return unusable([{ file, line: 1, key: [], foundAt: [], code: 'CONFIG_NOT_FOUND', wayOut: 'does not exist' }]);
   }
   if (content.kind === 'failed') {
     const wayOut = `cannot be read (${content.code})`;
-    return unusable([{ file, line: 1, key: [], code: 'CONFIG_UNREADABLE', wayOut }]);
+    return unusable([{ file, line: 1, key: [], foundAt: [], code: 'CONFIG_UNREADABLE', wayOut }]);
   }
   const document = parseConfig(content.text);
   return document.kind === 'broken'
-    ? unusable(document.mistakes.map((mistake) => ({ file, key: [], code: 'CONFIG_NOT_YAML', ...mistake })))
+    ? unusable(
+        document.mistakes.map((mistake) => ({ file, key: [], foundAt: [], code: 'CONFIG_NOT_YAML', ...mistake })),
+      )
     : { values: document.values, placeOf: (key) => ({ file, line: document.lineOf(key), key }) };
 }

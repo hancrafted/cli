@@ -1,5 +1,5 @@
 import type { ConfigKey } from '@hancrafted/kernel';
-import { isAlias, isMap, isSeq, LineCounter, parseDocument, type ParsedNode, visit } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument, type ParsedNode, visit } from 'yaml';
 
 import type { BrokenDocument, ConfigDocument, LocatedMistake, Mistake, Parsed } from './config-document.types.ts';
 import { isRecord } from './record.pure.ts';
@@ -52,12 +52,17 @@ function syntaxMistakes(document: Parsed): Mistake[] {
   return [...others.filter(({ offset }) => offset < end), ...open];
 }
 
+function holdsNothing({ contents }: Parsed): boolean {
+  return contents === null || (isScalar(contents) && contents.source === '');
+}
+
 function valuesOf(document: Parsed): { values: unknown } | { mistakes: Mistake[] } {
+  if (holdsNothing(document)) return { values: {} };
   try {
     const values: unknown = document.toJS();
     JSON.stringify(values);
     const mistakes = unusableNodes(document);
-    return mistakes.length > 0 ? { mistakes } : { values: values ?? {} };
+    return mistakes.length > 0 ? { mistakes } : { values };
   } catch (error) {
     return { mistakes: [{ offset: suspiciousAliasOffset(document), wayOut: wayOutOf(error) }] };
   }

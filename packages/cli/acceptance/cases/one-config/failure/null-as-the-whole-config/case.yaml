@@ -1,0 +1,3 @@
+title: refuses a config whose whole content is null, and runs no check
+run: hancrafted verify acceptance
+exit: 2

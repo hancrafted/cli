@@ -54,6 +54,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('hands out the text that it checked, also when the file changes at once', async () => {
+    // ARRANGE
+    const texts = ['adr: { packs: [hmod] }', 'adr: ['];
+    const fs = { ...fsWith({}), read: () => ({ kind: 'text' as const, text: texts.shift() ?? '' }) };
+    // ACT
+    const actual = await readCallConfig({ fs, cwd, command: 'adr', named: 'shop.yaml' }, SECTIONS);
+    // ASSERT
+    expect([actual.adr?.packs, actual.configText.text]).toEqual([['hmod'], 'adr: { packs: [hmod] }']);
+  });
+
   it('lets only init go on beside an old file, because init is the way out', async () => {
     // ARRANGE
     const fs = fsWith({ '/project/harness.config.json': '{ "adrPacks": ["hmod"] }' });

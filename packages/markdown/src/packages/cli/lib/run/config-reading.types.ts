@@ -14,4 +14,5 @@ export interface MarkdownConfigs {
   readonly ofCall?: MarkdownReading | undefined;
   readonly fileIn: (folder: string) => string | undefined;
   readonly read: (file: string) => Promise<MarkdownReading>;
+  readonly readIn: (folder: string) => Promise<MarkdownReading | undefined>;
 }

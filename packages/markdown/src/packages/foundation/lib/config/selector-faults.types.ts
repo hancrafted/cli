@@ -1,10 +1,9 @@
 import type { ConfigKey } from '@hancrafted/kernel';
 
-export interface TokenProblem {
-  readonly foundAt: ConfigKey;
-  readonly wayOut: string;
-}
+import type { KeyFault } from '../../../response-contract/lib/config-fault.types.ts';
 
-export type AxisCheck = (tokens: readonly string[]) => TokenProblem | undefined;
+export type WayOutOf = (token: string) => string | undefined;
 
-export type Axes = Readonly<Record<string, AxisCheck>>;
+export type ListCheck = (written: unknown, key: ConfigKey, wayOutOf?: WayOutOf) => readonly KeyFault[];
+
+export type Axes = Readonly<Record<string, ListCheck>>;

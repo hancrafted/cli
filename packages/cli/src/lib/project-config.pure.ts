@@ -1,4 +1,4 @@
-import { ADR_SECTION } from '@hancrafted/adr';
+import { ADR_SECTION, type ConfigText } from '@hancrafted/adr';
 import {
   CONFIG_FILE,
   type ConfigReading,
@@ -9,9 +9,11 @@ import {
 } from '@hancrafted/config';
 import { EVALS_SECTION } from '@hancrafted/evals';
 import { INIT_SECTION } from '@hancrafted/init';
+import type { AbsolutePath, FsRead } from '@hancrafted/kernel';
 import { MARKDOWN_SECTION, type MarkdownReading } from '@hancrafted/markdown';
 import { type SettingsAnswer, VERIFY_SECTION } from '@hancrafted/verify';
 
+import { absoluteFrom } from './absolute-path.pure.ts';
 import type { CallConfig, CalledConfig, Sections, SlotsSection } from './project-config.types.ts';
 
 export const sectionsWith = (slots: SlotsSection): Sections => [
@@ -23,9 +25,29 @@ export const sectionsWith = (slots: SlotsSection): Sections => [
   slots,
 ];
 
+export const configTextOf = (
+  cwd: AbsolutePath,
+  file: string = CONFIG_FILE,
+  content: FsRead = { kind: 'missing' },
+): ConfigText => ({
+  file,
+  path: absoluteFrom(cwd, file),
+  text: content.kind === 'text' ? content.text : undefined,
+});
+
 type Reading = ConfigReading<ResolvedConfig<Sections>>;
 
-const handedFault = ({ file, key, code }: PlacedFault) => ({ code, location: key.length === 0 ? file : shownKey(key) });
+const isOtherItem =
+  (fault: PlacedFault) =>
+  (other: PlacedFault): boolean =>
+    other.code === fault.code &&
+    shownKey(other.key) === shownKey(fault.key) &&
+    shownKey(other.foundAt) !== shownKey(fault.foundAt);
+
+const handedFaults = (faults: readonly PlacedFault[]): MarkdownReading['faults'] =>
+  faults
+    .filter((fault, index) => !faults.slice(0, index).some(isOtherItem(fault)))
+    .map(({ file, key, code }) => ({ code, location: key.length === 0 ? file : shownKey(key) }));
 
 const isMissing = (reading: Pick<Extract<Reading, { kind: 'refused' }>, 'faults'>): boolean =>
   reading.faults.some(({ code }) => code === 'CONFIG_NOT_FOUND');
@@ -35,7 +57,13 @@ export function markdownReadingOf(
   file: string,
 ): MarkdownReading {
   if (reading.kind === 'resolved') return { file, settings: reading.value.markdown, faults: [], lines: [] };
-  return { file, faults: reading.faults.map(handedFault), lines: isMissing(reading) ? [] : reading.lines };
+  return { file, faults: handedFaults(reading.faults), lines: isMissing(reading) ? [] : reading.lines };
+}
+
+export function markdownReadingIn(reading: Reading, file: string): MarkdownReading | undefined {
+  if (reading.kind === 'resolved') return reading.file === undefined ? undefined : markdownReadingOf(reading, file);
+  const faults = handedFaults(reading.faults.map((fault) => ({ ...fault, file })));
+  return { file, faults, lines: reading.lines };
 }
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
