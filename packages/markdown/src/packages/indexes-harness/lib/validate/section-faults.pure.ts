@@ -1,7 +1,6 @@
 import type { ConfigKey } from '@hancrafted/kernel';
 
 import { invalidValue, noMap, unrecognisedKeys } from '../../../foundation/lib/config/key-faults.pure.ts';
-import { isStringList } from '../../../foundation/lib/config/selector-faults.pure.ts';
 import { walksInto } from '../../../foundation/lib/tree/corpus-entry.pure.ts';
 import { fileNameWayOut, folderWayOut } from '../../../foundation/lib/tree/selector-grammar.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
@@ -17,10 +16,18 @@ const FOLDER_KEYS: Record<keyof FolderSettings, true> = { entryFields: true };
 
 const BREAKS_AN_ENTRY = /[\r\n[\]<>]/;
 
-function isFieldList(written: unknown): boolean {
-  if (!isStringList(written) || written.length === 0) return false;
-  const named = written.every((field) => field.trim() !== '' && !BREAKS_AN_ENTRY.test(field));
-  return named && new Set(written).size === written.length;
+const FIELD_LIST = 'must be a list of different field names, such as [type, status]';
+
+const isFieldName = (field: unknown): boolean =>
+  typeof field === 'string' && field.trim() !== '' && !BREAKS_AN_ENTRY.test(field);
+
+function fieldListFaults(written: unknown, key: ConfigKey): readonly KeyFault[] {
+  if (!Array.isArray(written) || written.length === 0) return [invalidValue(key, FIELD_LIST)];
+  return written.flatMap((field: unknown, index) =>
+    isFieldName(field) && written.indexOf(field) === index
+      ? []
+      : [{ ...invalidValue(key, FIELD_LIST), foundAt: [...key, index] }],
+  );
 }
 
 function unindexableWayOut(folder: string): string | undefined {
@@ -43,11 +50,9 @@ function folderFaults([folder, settings]: [string, unknown]): readonly KeyFault[
   if (wayOut !== undefined) return [invalidValue(at, wayOut)];
   if (settings === null) return [];
   if (!isMapping(settings)) return [noMap(at)];
-  const fieldList = 'must be a list of different field names, such as [type, status]';
-  const isWrong = 'entryFields' in settings && !isFieldList(settings.entryFields);
   return [
     ...unrecognisedKeys(settings, FOLDER_KEYS, at),
-    ...(isWrong ? [invalidValue([...at, 'entryFields'], fieldList)] : []),
+    ...('entryFields' in settings ? fieldListFaults(settings.entryFields, [...at, 'entryFields']) : []),
   ];
 }
 

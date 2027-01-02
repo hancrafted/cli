@@ -341,24 +341,27 @@ describe('edge cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('points a wrong-typed element at the key rather than at its index', () => {
+    it('points each wrong-typed element at its index, with the key of the list', () => {
       // ARRANGE
-      const rule = { ...sound, anyOf: [true, false] };
-      const expected = [fault('CONFIG_INVALID_VALUE', [...AT, 'anyOf'])];
+      const rule = { ...sound, anyOf: [true, 'title', false] };
+      const key = [...AT, 'anyOf'];
+      const expected = [0, 2].map((index) =>
+        expect.objectContaining({ code: 'CONFIG_INVALID_VALUE', key, foundAt: [...key, index] }),
+      );
       // ACT
       const actual = ruleFaults(rule, AT, NO_MODULE_ASSESS);
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('reports one fault for an axis holding several malformed tokens', () => {
+    it('reports a fault for each malformed token of an axis', () => {
       // ARRANGE
       const rule = { ...sound, folders: ['docs/vision', 'docs/okf'] };
-      const one = 1;
+      const two = 2;
       // ACT
       const actual = ruleFaults(rule, AT, NO_MODULE_ASSESS);
       // ASSERT
-      expect(actual).toHaveLength(one);
+      expect(actual).toHaveLength(two);
     });
 
     it('accepts an empty exclusion list, which names nothing rather than something wrong', () => {

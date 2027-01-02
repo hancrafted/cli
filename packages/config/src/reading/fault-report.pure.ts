@@ -16,12 +16,10 @@ export const shownKey = (key: ConfigKey): string =>
 export const shownFault = ({ key, wayOut }: Pick<ConfigFault, 'key' | 'wayOut'>): string =>
   key.length === 0 ? wayOut : `${shownKey(key)} ${wayOut}`;
 
-const placed = (fault: ConfigFault, { placeOf }: ConfigLayer): PlacedFault => ({
-  ...placeOf(foundAtOf(fault)),
-  key: placeOf(fault.key).key,
-  code: fault.code,
-  wayOut: fault.wayOut,
-});
+function placed({ key, code, wayOut, foundAt = key }: ConfigFault, { placeOf }: ConfigLayer): PlacedFault {
+  const place = placeOf(foundAt);
+  return { ...place, key: placeOf(key).key, foundAt: place.key, code, wayOut };
+}
 
 function byPlace(one: PlacedFault, other: PlacedFault): number {
   if (one.file === other.file) return one.line - other.line;

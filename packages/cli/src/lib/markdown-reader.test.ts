@@ -56,6 +56,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('shows a line for each wrong folder of a list, and answers the list once', async () => {
+    // ARRANGE
+    const rule = (folders: string) => `{ ruleId: r, intent: i, folders: ${folders} }`;
+    const text = `markdown:\n  frontmatter:\n    rules:\n      - ${rule('[a,\n        b/,\n        3]')}\n`;
+    const reader = readerOf({ '/project/wrong.yaml': text });
+    // ACT
+    const actual = await reader.read('wrong.yaml');
+    // ASSERT
+    const list = 'markdown.frontmatter.rules[0].folders';
+    expect(actual.lines).toEqual([
+      `wrong.yaml:4: ${list} "a" must end with a slash: a/`,
+      `wrong.yaml:6: ${list} 3 must be text`,
+    ]);
+    expect(actual.faults).toEqual([{ code: 'CONFIG_INVALID_VALUE', location: list }]);
+  });
+
   it('tells a folder without a config from one whose config nobody can read', async () => {
     // ARRANGE
     const reader = readerOf({

@@ -11,11 +11,10 @@ import {
   unrecognisedKeys,
 } from '../../../foundation/lib/config/key-faults.pure.ts';
 import {
+  axisFaults,
   exclusionFaults,
-  isStringList,
-  noStringList,
   selectorMissingFaults,
-  tokenFaults,
+  textListFaults,
 } from '../../../foundation/lib/config/selector-faults.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { FrontmatterRule, NoFrontmatterPayload, UnknownFields } from '../../section.ts';
@@ -47,7 +46,7 @@ const PAYLOAD_KEYS: Record<Exclude<keyof NoFrontmatterPayload, 'frontmatter'>, t
   staleInstruction: true,
 };
 
-const LIST_KEYS: readonly string[] = ['folders', 'fileNames', 'exactlyOneOf', 'anyOf', 'allOf'];
+const LIST_KEYS: readonly string[] = ['exactlyOneOf', 'anyOf', 'allOf'];
 
 const UNKNOWN_FIELDS_STATES: Record<UnknownFields, true> = { allowed: true, forbidden: true };
 
@@ -70,10 +69,9 @@ function choiceFaults(
 }
 
 function shapeFaults(rule: Record<string, unknown>, at: ConfigKey): readonly FrontmatterFault[] {
-  const lists = LIST_KEYS.filter((key) => key in rule && !isStringList(rule[key]));
   return [
-    ...lists.map((key) => noStringList([...at, key])),
-    ...tokenFaults(rule, at),
+    ...axisFaults(rule, at),
+    ...LIST_KEYS.flatMap((key) => (key in rule ? textListFaults(rule[key], [...at, key]) : [])),
     ...choiceFaults(rule, ['frontmatter', { forbidden: true }], at),
     ...choiceFaults(rule, ['unknownFields', UNKNOWN_FIELDS_STATES], at),
   ];
