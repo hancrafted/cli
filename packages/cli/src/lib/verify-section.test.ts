@@ -98,10 +98,17 @@ describe('failure cases', () => {
   });
 
   it.each([
-    ['lane: docs, runsIn: []', /^command must be text$/],
-    ['command: "", lane: docs, runsIn: []', /^command must be the name of a program/],
-    ['command: sh, runsIn: []', /^lane must be one of always, docs, code, slow, build, mutation$/],
+    ['lane: docs, runsIn: [{ plan: all, phase: 1 }]', /^command must be text$/],
+    ['command: "", lane: docs, runsIn: [{ plan: all, phase: 1 }]', /^command must be the name of a program/],
+    [
+      'command: sh, runsIn: [{ plan: all, phase: 1 }]',
+      /^lane must be one of always, docs, code, slow, build, mutation$/,
+    ],
     ['command: sh, lane: docs', /^runsIn must be a list$/],
+    [
+      'command: sh, lane: docs, runsIn: []',
+      /^runsIn must name at least one plan, .*; delete a step that must not run$/,
+    ],
     ['command: sh, lane: docs, runsIn: [{ plan: al, phase: 1 }]', /^runsIn\[0\]\.plan must be one of quick, /],
     ['command: sh, lane: docs, runsIn: [{ plan: all }]', /^runsIn\[0\]\.phase must be a whole number from 1$/],
     [

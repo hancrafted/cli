@@ -1,0 +1,8 @@
+project:
+  baseBranch: main
+verify:
+  steps:
+    smoke:
+      command: smoke-test
+      lane: always
+      runsIn: []

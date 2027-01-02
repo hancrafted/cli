@@ -106,6 +106,13 @@ const positionCheck =
     return { value: { ...inPlan, args: args.value }, faults: faultsIn(position, plan, phase, args) };
   };
 
+const NO_POSITION = 'must name at least one plan, such as [{ plan: push, phase: 1 }]; delete a step that must not run';
+
+function checkPositions(value: unknown, key: ConfigKey, shape: ShapeChecks): Checked<readonly PlanPosition[]> {
+  const positions = shape.list(value, key, positionCheck(shape));
+  return Array.isArray(value) && value.length === 0 ? invalid(positions.value, key, NO_POSITION) : positions;
+}
+
 function checkStep(raw: unknown, key: ConfigKey, shape: ShapeChecks): Checked<OwnStep> {
   const step = shape.record(raw, key, STEP_KEYS);
   const { args: ownArgs = [], outputFiles: files = [], showOutput: shows = false } = step.value;
@@ -113,7 +120,7 @@ function checkStep(raw: unknown, key: ConfigKey, shape: ShapeChecks): Checked<Ow
   const command = named(shape.text(step.value.command, at), at, 'must be the name of a program, such as npm');
   const args = shape.list(ownArgs, [...key, 'args'], shape.text);
   const lane = shape.choice(step.value.lane, [...key, 'lane'], LANES);
-  const runsIn = shape.list(step.value.runsIn, [...key, 'runsIn'], positionCheck(shape));
+  const runsIn = checkPositions(step.value.runsIn, [...key, 'runsIn'], shape);
   const outputFiles = shape.list(files, [...key, 'outputFiles'], outputCheck(shape));
   const showOutput = shape.flag(shows, [...key, 'showOutput']);
   return {

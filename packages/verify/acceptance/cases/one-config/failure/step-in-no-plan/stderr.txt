@@ -1,0 +1,1 @@
+hancrafted.config.yaml:8: verify.steps.smoke.runsIn must name at least one plan, such as [{ plan: push, phase: 1 }]; delete a step that must not run

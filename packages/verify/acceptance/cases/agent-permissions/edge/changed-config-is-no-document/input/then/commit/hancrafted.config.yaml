@@ -11,4 +11,4 @@ verify:
       command: sh
       args: [check-links.sh]
       lane: docs
-      runsIn: []
+      runsIn: [{ plan: build, phase: 1 }]
