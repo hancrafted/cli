@@ -182,7 +182,7 @@ describe('failure cases', () => {
 
   it('fails a run whose filters select no row, so a typo in a filter cannot read as a pass', async () => {
     // ARRANGE
-    const filter = ['--', '--filter-metadata', 'id=NO-SUCH-CASE'];
+    const filter = ['--filter-metadata', 'id=NO-SUCH-CASE'];
     const refusal = 'no row ran';
 
     // ACT

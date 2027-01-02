@@ -1,0 +1,1 @@
+hancrafted evals refuses '--'. promptfoo gets only --filter-metadata, --filter-providers, --filter-pattern, --filter-first-n, --filter-failing, --repeat and --max-concurrency; put a lasting setting into the promptfooconfig.yaml of the suite

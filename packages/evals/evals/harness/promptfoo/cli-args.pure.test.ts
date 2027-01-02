@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseArgs } from './cli-args.pure.ts';
+import { parseArgs, PROMPTFOO_OPTIONS } from './cli-args.pure.ts';
 
 describe('success cases', () => {
   it('takes the skill first and defaults the ref to HEAD', () => {
     // ARRANGE
-    const expected = { skill: 'refine', ref: 'HEAD', regrade: false, traceContent: false, passthrough: [] };
+    const expected = { skill: 'refine', ref: 'HEAD', regrade: false, traceContent: false, promptfooOptions: [] };
 
     // ACT
     const parsed = parseArgs(['refine']);
@@ -14,35 +14,41 @@ describe('success cases', () => {
     expect(parsed).toEqual(expected);
   });
 
-  it('takes --ref and passes every other argument to promptfoo untouched', () => {
+  it('takes --ref and hands the options of promptfoo on with their values', () => {
     // ARRANGE
     const expected = {
       skill: 'refine',
       ref: 'main',
       regrade: false,
       traceContent: false,
-      passthrough: ['--filter-pattern', 'a', '-j', '2'],
+      promptfooOptions: [
+        ['--filter-pattern', 'a'],
+        ['--max-concurrency', '2'],
+      ],
     };
 
     // ACT
-    const parsed = parseArgs(['refine', '--ref', 'main', '--filter-pattern', 'a', '-j', '2']);
+    const parsed = parseArgs(['refine', '--ref', 'main', '--filter-pattern', 'a', '--max-concurrency', '2']);
 
     // ASSERT
     expect(parsed).toEqual(expected);
   });
 
-  it('takes --regrade anywhere after the skill, leaving the other arguments in order', () => {
+  it('takes --regrade anywhere after the skill, leaving the options of promptfoo in order', () => {
     // ARRANGE
     const expected = {
       skill: 'refine',
       ref: 'HEAD',
       regrade: true,
       traceContent: false,
-      passthrough: ['-j', '2', '--filter-pattern', 'a'],
+      promptfooOptions: [
+        ['--max-concurrency', '2'],
+        ['--filter-pattern', 'a'],
+      ],
     };
 
     // ACT
-    const parsed = parseArgs(['refine', '-j', '2', '--regrade', '--filter-pattern', 'a']);
+    const parsed = parseArgs(['refine', '--max-concurrency', '2', '--regrade', '--filter-pattern', 'a']);
 
     // ASSERT
     expect(parsed).toEqual(expected);
@@ -55,11 +61,11 @@ describe('success cases', () => {
       ref: 'HEAD',
       regrade: false,
       traceContent: true,
-      passthrough: ['-j', '2'],
+      promptfooOptions: [['--max-concurrency', '2']],
     };
 
     // ACT
-    const parsed = parseArgs(['refine', '-j', '--trace-content', '2']);
+    const parsed = parseArgs(['refine', '--trace-content', '--max-concurrency', '2']);
 
     // ASSERT
     expect(parsed).toEqual(expected);
@@ -110,9 +116,97 @@ describe('failure cases', () => {
     // ASSERT
     expect(parse).toThrow(refusal);
   });
+
+  it.each([
+    ['--share', ['--share']],
+    ['-j', ['-j', '2']],
+    ['--filter-targets', ['--filter-targets', 'claude']],
+    ['--env-file=x', ['--env-file=x']],
+    ['--regrade=yes', ['--regrade=yes']],
+    ['--', ['--', '--repeat', '2']],
+    ['second', ['second']],
+    ['second', ['--repeat', '2', 'second']],
+  ])('refuses %s in %j and names what promptfoo may get', (word, others) => {
+    // ARRANGE
+    const parts = [`'${word}'`, ...PROMPTFOO_OPTIONS, 'promptfooconfig.yaml'];
+
+    // ACT
+    const parse = () => parseArgs(['refine', ...others]);
+
+    // ASSERT
+    for (const part of parts) expect(parse).toThrow(part);
+  });
+
+  it.each([
+    [['--repeat']],
+    [['--repeat', '']],
+    [['--repeat=']],
+    [['--repeat', '--filter-pattern', 'a']],
+    [['--repeat', '--regrade']],
+  ])('refuses %j, where --repeat has no value', (others) => {
+    // ARRANGE
+    const refusal = '--repeat needs a value';
+
+    // ACT
+    const parse = () => parseArgs(['refine', ...others]);
+
+    // ASSERT
+    expect(parse).toThrow(refusal);
+  });
+
+  it.each(PROMPTFOO_OPTIONS.filter((option) => option !== '--filter-metadata'))(
+    'refuses %s when it is given twice',
+    (option) => {
+      // ARRANGE
+      const refusal = `${option} is given twice; keep one`;
+
+      // ACT
+      const parse = () => parseArgs(['refine', `${option}=2`, option, '3']);
+
+      // ASSERT
+      expect(parse).toThrow(refusal);
+    },
+  );
 });
 
 describe('edge cases', () => {
+  it.each(PROMPTFOO_OPTIONS)('takes %s with its value behind a space or a =', (option) => {
+    // ARRANGE
+    const expected = [[option, 'id=A01']];
+
+    // ACT
+    const parsed = [[option, 'id=A01'], [`${option}=id=A01`]].map((words) => parseArgs(['refine', ...words]));
+
+    // ASSERT
+    expect(parsed.map(({ promptfooOptions }) => promptfooOptions)).toEqual([expected, expected]);
+  });
+
+  it('takes --filter-metadata more than once and keeps the order of the call', () => {
+    // ARRANGE
+    const expected = [
+      ['--filter-metadata', 'suite=a'],
+      ['--repeat', '2'],
+      ['--filter-metadata', 'id=A01'],
+    ];
+
+    // ACT
+    const parsed = parseArgs(['refine', '--filter-metadata', 'suite=a', '--repeat', '2', '--filter-metadata=id=A01']);
+
+    // ASSERT
+    expect(parsed.promptfooOptions).toEqual(expected);
+  });
+
+  it('takes a value that starts with -- behind a =', () => {
+    // ARRANGE
+    const expected = [['--filter-pattern', '--share']];
+
+    // ACT
+    const parsed = parseArgs(['refine', '--filter-pattern=--share']);
+
+    // ASSERT
+    expect(parsed.promptfooOptions).toEqual(expected);
+  });
+
   it('accepts --ref=value', () => {
     // ARRANGE
     const expected = 'abc123';

@@ -19,7 +19,7 @@ describe('success cases', () => {
     ['evals', ['--config', 'a.yaml', '--help'], true],
     ['evals', ['--', '--help'], false],
     ['verify', ['--status', '--config', '-h'], false],
-    ['verify', ['quick', '--', '-h'], false],
+    ['verify', ['quick', '--', '-h'], true],
     ['markdown', ['assess', '--hook'], true],
     ['markdown', ['assess', '--hook', '--config', 'a.yaml'], false],
     ['verify', ['assess', '--hook'], false],
@@ -54,16 +54,13 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('leaves the words behind -- to the program that gets them', () => {
+  it('takes the two options behind -- too, because no other program gets them', () => {
     // ARRANGE
-    const argv = ['greeter', '--config', 'a.yaml', '--', '--config', 'b.yaml', '--root=c'];
+    const argv = ['greeter', '--config', 'a.yaml', '--', '--config', 'b.yaml'];
     // ACT
     const actual = callOptionsOf(argv);
     // ASSERT
-    expect(actual).toEqual({
-      argv: ['greeter', '--', '--config', 'b.yaml', '--root=c'],
-      named: { config: 'a.yaml' },
-    });
+    expect(actual).toMatchObject({ argv: ['greeter', '--'], problem: '--config is given twice; keep one' });
   });
 
   it('leaves a call without the two options as it is', () => {
