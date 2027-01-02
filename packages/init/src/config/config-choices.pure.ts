@@ -1,3 +1,5 @@
+import { PLAN_OF_HOOK } from '@hancrafted/verify/contract';
+
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { markdownSection } from '../integrations/markdown.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
@@ -13,8 +15,6 @@ const LINT_RULES = '/init/lintRules';
 const GIT_HOOKS = '/verify/gitHooks';
 export const DOCUMENT_RULES = '/markdown';
 export const PINNED_VERSION = '/hancraftedVersion';
-
-const PLAN_OF_HOOK: GitHookPlans = { 'pre-commit': 'commit', 'pre-push': 'push' };
 
 export const plansFor = (hooks: readonly HuskyHook[]): GitHookPlans => ({
   'pre-commit': hooks.includes('pre-commit') && PLAN_OF_HOOK['pre-commit'],

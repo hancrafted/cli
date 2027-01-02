@@ -2,7 +2,7 @@ import { posix, win32 } from 'node:path';
 
 import type { Checked, ConfigKey, ConfigSection, ShapeChecks } from '@hancrafted/kernel';
 
-import { PLAN_NAMES } from './plan-names.pure.ts';
+import { PLAN_NAMES, PLAN_OF_HOOK } from './plan-names.pure.ts';
 import type {
   BuildSettings,
   GitHook,
@@ -18,7 +18,6 @@ const KEYS = ['gitHooks', 'testBudgetMilliseconds', 'build', 'mutation', 'steps'
 const STEP_KEYS = ['command', 'args', 'lane', 'runsIn', 'outputFiles', 'showOutput'];
 const LANES: readonly [LaneId, ...LaneId[]] = ['always', 'docs', 'code', 'slow', 'build', 'mutation'];
 
-const PLAN_OF_HOOK: VerifySettings['gitHooks'] = { 'pre-commit': 'commit', 'pre-push': 'push' };
 const GIT_HOOKS = Object.keys(PLAN_OF_HOOK) as readonly GitHook[];
 
 const invalid = <Value>(value: Value, key: ConfigKey, wayOut: string): Checked<Value> => ({

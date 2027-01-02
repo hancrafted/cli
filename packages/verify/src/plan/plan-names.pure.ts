@@ -10,3 +10,5 @@ export const PLAN_NAMES = [
   'build',
   'acceptance',
 ] as const;
+
+export const PLAN_OF_HOOK = { 'pre-commit': 'commit', 'pre-push': 'push' } as const;
