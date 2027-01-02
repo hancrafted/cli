@@ -6,5 +6,5 @@ knip
 mutation-check
 oxfmt --check .
 oxlint .
-slow tests since main: harness.config.json, passes without a test
+slow tests since main: hancrafted.config.yaml, passes without a test
 tsc --noEmit

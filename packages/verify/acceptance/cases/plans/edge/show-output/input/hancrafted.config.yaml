@@ -1,0 +1,21 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    loud:
+      command: sh
+      args: [-c, echo heard]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }
+      showOutput: true
+    quiet:
+      command: sh
+      args: [-c, echo hidden]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }

@@ -1,0 +1,7 @@
+project:
+  baseBranch: main
+  documentFiles: ['*.md']
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]

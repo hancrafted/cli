@@ -1,0 +1,15 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    scale:
+      command: printenv
+      args: [HANCRAFTED_TIMEOUT_SCALE]
+      lane: code
+      runsIn:
+        - { plan: unit, phase: 1 }
+      showOutput: true

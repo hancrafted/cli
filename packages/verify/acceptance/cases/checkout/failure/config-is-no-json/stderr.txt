@@ -1,1 +1,1 @@
-✖ verify all: harness.config.json: not valid JSON (Unexpected end of JSON input)
+✖ verify all: hancrafted.config.yaml: not valid JSON (Unexpected end of JSON input)

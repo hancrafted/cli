@@ -1,6 +1,0 @@
-{
-  "baseBranch": "main",
-  "buildGlobs": ["src/**"],
-  "buildScript": "build",
-  "docsGlobs": 7
-}

@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    refusing:
+      command: sh
+      args: [-c, echo refused; exit 7]
+      lane: code
+      runsIn:
+        - { plan: all, phase: 1 }

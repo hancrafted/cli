@@ -1,0 +1,14 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  build:
+    script: build
+    inputFiles: [src/**]
+  steps:
+    commits-once:
+      command: sh
+      args: [commits-once.sh]
+      lane: code
+      runsIn:
+        - { plan: push, phase: 6 }

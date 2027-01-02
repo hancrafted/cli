@@ -1,2 +1,2 @@
-✖ verify push: harness.config.json: not valid JSON (Unexpected end of JSON input)
+✖ verify push: hancrafted.config.yaml: not valid JSON (Unexpected end of JSON input)
 error: failed to push some refs to '{{project}}/.git/remote.git'

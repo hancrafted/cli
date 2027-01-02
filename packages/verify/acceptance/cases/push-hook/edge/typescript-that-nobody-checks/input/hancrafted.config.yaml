@@ -1,0 +1,3 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]

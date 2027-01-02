@@ -5,4 +5,4 @@ exit: 1
 setup: branch topic with a pre-push hook that writes its output to a file
 input:
   projects: [project]
-  removes: [harness.config.json, node_modules/.bin/archgate, node_modules/.bin/knip]
+  removes: [hancrafted.config.yaml, node_modules/.bin/archgate, node_modules/.bin/knip]

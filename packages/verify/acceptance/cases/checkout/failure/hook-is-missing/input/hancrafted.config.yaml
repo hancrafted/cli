@@ -1,0 +1,10 @@
+project:
+  baseBranch: main
+  documentFiles: [docs/**/*.md]
+verify:
+  gitHooks:
+    pre-commit: commit
+    pre-push: push
+  build:
+    script: build
+    inputFiles: [src/**]

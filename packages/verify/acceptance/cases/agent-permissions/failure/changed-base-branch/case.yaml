@@ -7,4 +7,4 @@ setup: branch topic starts on the branch release
 lines: in any order
 input:
   projects: [project]
-  removes: [harness.config.json]
+  removes: [hancrafted.config.yaml]
