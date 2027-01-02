@@ -5,7 +5,7 @@ import { parseJsonObject, readPointer, skillPointer } from './json-pointer.pure.
 import { LOCK_FILE } from './locator.pure.ts';
 import type { Locator, TextLocator } from './part.types.ts';
 import { splitLayout } from './text-layout.pure.ts';
-import { withoutYamlKey } from './yaml-key.pure.ts';
+import { withoutTopLevelText } from './yaml-text.pure.ts';
 
 type InFile = Exclude<TextLocator, { kind: 'file' | 'link' }>;
 type FileLocator = Extract<Locator, { kind: 'file' }>;
@@ -56,7 +56,7 @@ function withoutNested({ nested = [] }: FileLocator, fileText: string): string {
   try {
     return nested.reduce(
       (text, inner) =>
-        inner.kind === 'yaml' ? withoutYamlKey(text, inner.pointer) : (inject(inner, text, undefined) ?? ''),
+        inner.kind === 'yaml' ? withoutTopLevelText(text, inner.pointer) : (inject(inner, text, undefined) ?? ''),
       fileText,
     );
   } catch {

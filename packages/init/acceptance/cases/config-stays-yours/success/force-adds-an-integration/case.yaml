@@ -1,0 +1,10 @@
+# The config belongs to the user, so --force takes only what the tool owns.
+title: adds an integration under --force and leaves the config with its comments and its choices as it is
+run: hancrafted update --force
+exit: 0
+setup: the project that the case init/success/sets-up-the-chosen-integrations leaves, then the ignored paths of evals in .gitignore, and in hancrafted.config.yaml the integration evals, a comment above husky and another plan for pre-push
+output:
+  projects:
+  - evals
+  copies:
+    .hancrafted/manifest.json: packages/init/acceptance/support/manifest-changed.txt

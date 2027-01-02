@@ -24,6 +24,7 @@ import type { Manifest, Recorded } from './manifest.types.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { nestParts } from './overlap.pure.ts';
+import { withOwnEdits } from './own-edits.pure.ts';
 import type { Part, PartKey } from './part.types.ts';
 import { preparePlan } from './prepare.pure.ts';
 import type { PreparePlan, PrepareState } from './prepare.types.ts';
@@ -189,23 +190,33 @@ async function plannedBy(session: Session, given?: JudgedSetup) {
   return { command, setup, facts, labels: plan.labels, handedOff: plan.handedOff, shipped, bases, edits, locked };
 }
 
+function readProject(
+  parts: readonly Part[],
+  { owned, bases }: { readonly owned: Manifest; readonly bases: Readonly<Record<PartKey, Recorded>> },
+  { ports, cwd, config }: Session,
+) {
+  const digest = digester(ports.hash);
+  const { currents, textOf } = observeParts(parts, ports.fs, { cwd, choices: writtenChoices(config) });
+  const manifest = withBases(owned, bases, { currents, digest });
+  return { textOf, parts, currents, manifest, digest, reshaped: reshapedParts(parts, textOf) };
+}
+
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
-  const { ports, cwd, version, config } = session;
+  const { ports, version } = session;
   const recorded = given === undefined ? recordedManifest(session) : undefined;
   const { command, setup, facts, labels, handedOff, shipped, bases, edits, locked } = await plannedBy(session, given);
   const { based, owned } = ownedBase(args, { recorded, command, handedOff }, session);
   const parts = nestParts([...shipped, ...retiredOf(owned, shipped)]);
-  const { currents, textOf } = observeParts(parts, ports.fs, { cwd, choices: writtenChoices(config) });
   checkKept(args.keep, parts, command);
-  const digest = digester(ports.hash);
-  const manifest = withBases(owned, bases, { currents, digest });
-  const read = { parts, currents, manifest, digest, reshaped: reshapedParts(parts, textOf) };
+  const { textOf, ...read } = readProject(parts, { owned, bases }, session);
+  const { manifest, digest } = read;
   const { entries, notes } = reconcileSuites({ ...args, ...read }, setup.answers);
   const hooks = await hooksPlan(entries, hooksStateOf(args, session, facts), session);
   const skills = skillPlan(args, session, { command, parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const lasting = lastingNotes({ command, setup, shipped, locked, entries, textOf }, ports);
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
-  const next = nextManifest(entries, manifest, { writer: version, labels: record });
+  const edited = editedConfig(session.config, [...configEditsIn(entries), ...edits]);
+  const next = nextManifest(withOwnEdits(entries, edited, digest), manifest, { writer: version, labels: record });
   return {
     entries,
     effects: effectsOf({ entries, prepare: hooks.effects, skills, labelsDue: tracker.labelsStatus === 'due', locked }),
@@ -216,6 +227,6 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
     manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || based.lines.length > 0,
     notes: [...setup.lines, ...based.lines, ...notes, ...hooks.notes, ...lasting],
     textOf,
-    config: editedConfig(config, [...configEditsIn(entries), ...edits]),
+    config: edited,
   };
 }
